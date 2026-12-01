@@ -6,6 +6,7 @@ use Illuminate\Support\Str;
 use Illuminate\View\ComponentAttributeBag;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\Features\SupportFormObjects\Form;
 use Livewire\Features\SupportQueryString\BaseUrl;
 use Livewire\Livewire;
 use Livewire\Mechanisms\ExtendBlade\ExtendBlade;
@@ -14,99 +15,59 @@ trait InteractsWithLivewire
 {
     protected static ?bool $livewireInstalled = null;
 
-    protected ?\WeakMap $livewireQueries = null;
-
-    public function livewireInstalled(): bool
+    public function isLivewireInstalled(): bool
     {
         return static::$livewireInstalled ??= class_exists(Livewire::class);
     }
 
-    public function livewireRendering(): bool
+    public function isRenderingLivewire(): bool
     {
-        return $this->livewireInstalled() && ExtendBlade::isRenderingLivewireComponent();
+        return $this->isLivewireInstalled() && ExtendBlade::isRenderingLivewireComponent();
     }
 
     public function livewireComponent(): ?Component
     {
-        return $this->livewireInstalled() ? (app('livewire')->current() ?: null) : null;
+        return $this->isLivewireInstalled() ? (app('livewire')->current() ?: null) : null;
     }
 
-    protected function livewireComponentId(): ?string
+    protected function isLivewireRequest(): bool
     {
-        return $this->livewireComponent()?->getId();
-    }
-
-    protected function livewireRequest(): bool
-    {
-        return $this->livewireInstalled() && app('livewire')->isLivewireRequest();
-    }
-
-    protected function livewireOriginalPath(): string
-    {
-        return $this->livewireRequest() ? (string) app('livewire')->originalPath() : request()->path();
-    }
-
-    protected function livewireOriginalQuery(): array
-    {
-        if (! $this->livewireRequest()) {
-            return request()->query();
-        }
-
-        $component = $this->livewireComponent();
-
-        $this->livewireQueries ??= new \WeakMap;
-        $key = $component ?? request();
-
-        [$query, $urlProperties] = $this->livewireQueries[$key] ??= [
-            (function () {
-                parse_str((string) parse_url((string) request()->headers->get('referer'), PHP_URL_QUERY), $query);
-
-                return $query;
-            })(),
-            $component ? $this->livewireUrlProperties($component) : [],
-        ];
-
-        foreach ($urlProperties as $name => $property) {
-            if (! $property->isInitialized($component)) {
-                continue;
-            }
-
-            $value = $property->getValue($component);
-            $value = $value instanceof \BackedEnum ? $value->value : $value;
-
-            if ($value === null || $value === '' || $value === []) {
-                unset($query[$name]);
-            } else {
-                $query[$name] = $value;
-            }
-        }
-
-        return $query;
+        return $this->isLivewireInstalled() && app('livewire')->isLivewireRequest();
     }
 
     protected function livewireUrlProperties(Component $component): array
     {
         $properties = [];
+        $targets = [$component];
 
-        foreach ((new \ReflectionObject($component))->getProperties(\ReflectionProperty::IS_PUBLIC) as $property) {
-            $url = $property->getAttributes(BaseUrl::class, \ReflectionAttribute::IS_INSTANCEOF)[0] ?? null;
+        for ($i = 0; $i < count($targets); $i++) {
+            foreach ((new \ReflectionObject($targets[$i]))->getProperties(\ReflectionProperty::IS_PUBLIC) as $property) {
+                if ($i === 0 && $property->isInitialized($component) && $property->getValue($component) instanceof Form) {
+                    $targets[] = $property->getValue($component);
 
-            if ($url) {
-                $properties[$url->newInstance()->as ?? $property->getName()] = $property;
+                    continue;
+                }
+
+                $url = $property->getAttributes(BaseUrl::class, \ReflectionAttribute::IS_INSTANCEOF)[0] ?? null;
+
+                if ($url) {
+                    $url = $url->newInstance();
+                    $properties[$url->as ?? $property->getName()] = [$targets[$i], $property, $url];
+                }
             }
         }
 
         return $properties;
     }
 
-    public function livewireComponentRendered(): bool
+    public function hasRenderedLivewireComponent(): bool
     {
-        return $this->livewireInstalled() && Livewire::componentHasBeenRendered();
+        return $this->isLivewireInstalled() && Livewire::componentHasBeenRendered();
     }
 
     public function livewireLiveModel(ComponentAttributeBag $attributes): ?string
     {
-        if (! $this->livewireInstalled()) {
+        if (! $this->isLivewireInstalled()) {
             return null;
         }
 
@@ -115,7 +76,7 @@ trait InteractsWithLivewire
         return $directive?->directive && $directive->hasModifier('live') ? $directive->value() : null;
     }
 
-    public function livewirePropertyIs(string $name, string $class): bool
+    public function isLivewirePropertyOfType(string $name, string $class): bool
     {
         $component = $this->livewireComponent();
         $parent = str_contains($name, '.') ? data_get($component, Str::beforeLast($name, '.')) : $component;
@@ -137,18 +98,33 @@ trait InteractsWithLivewire
         return false;
     }
 
-    protected function livewireHasProperty(string $name): bool
+    protected function hasLivewireProperty(string $name): bool
     {
-        $component = $this->livewireComponent();
-        $property = Str::before($name, '.');
+        $target = $this->livewireComponent();
 
-        if (! $component || ! property_exists($component, $property)) {
+        if (! $target) {
             return false;
         }
 
-        $reflection = new \ReflectionProperty($component, $property);
+        // Past the component or a Form any key is accepted: an array, a model or an unset value can't be checked.
+        foreach (explode('.', $name) as $segment) {
+            if (! $target instanceof Component && ! $target instanceof Form) {
+                return true;
+            }
 
-        return $reflection->isPublic()
-            && $reflection->getAttributes(Locked::class) === [];
+            if (! property_exists($target, $segment)) {
+                return false;
+            }
+
+            $reflection = new \ReflectionProperty($target, $segment);
+
+            if (! $reflection->isPublic() || $reflection->getAttributes(Locked::class) !== []) {
+                return false;
+            }
+
+            $target = $reflection->isInitialized($target) ? $reflection->getValue($target) : null;
+        }
+
+        return true;
     }
 }

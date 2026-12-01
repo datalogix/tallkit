@@ -1,5 +1,5 @@
 import { loadable } from './loadable'
-import { getCsrfToken } from '../utils'
+import { csrfHeaders } from '../utils'
 
 export function fetchable({ url = null, data = null, auto = null, options = {} } = {}) {
   const _loadable = loadable()
@@ -22,11 +22,11 @@ export function fetchable({ url = null, data = null, auto = null, options = {} }
         method: 'get',
         headers: { Accept: 'application/json' },
         responseType: 'json',
-        ...options,
+        ...options
       }
 
       if (this.url && auto !== false) {
-        this.fetch()
+        this.$nextTick(() => this.fetch())
       }
 
       if (!this.url && this.data) {
@@ -39,7 +39,7 @@ export function fetchable({ url = null, data = null, auto = null, options = {} }
       const _options = {
         ...(this.options ?? {}),
         ...options,
-        headers: { ...(this.options?.headers ?? {}), ...(options.headers ?? {}) },
+        headers: { ...(this.options?.headers ?? {}), ...(options.headers ?? {}) }
       }
 
       this.url = _url
@@ -53,24 +53,19 @@ export function fetchable({ url = null, data = null, auto = null, options = {} }
       const controller = new AbortController()
       this._controller = controller
 
-      const method = String(_options.method ?? 'get').toUpperCase()
-      const sameOrigin = new URL(_url, window.location.href).origin === window.location.origin
-      const csrf = getCsrfToken()
-      const csrfMeta = document.querySelector('meta[name="csrf-token"]')?.content
-      const headers = !['GET', 'HEAD', 'OPTIONS'].includes(method) && sameOrigin
-        ? { ...(csrf ? { 'X-XSRF-TOKEN': csrf } : csrfMeta ? { 'X-CSRF-TOKEN': csrfMeta } : {}), ..._options.headers }
-        : _options.headers
+      return this.load(async () => {
+        const method = String(_options.method ?? 'get').toUpperCase()
+        const headers = ['GET', 'HEAD', 'OPTIONS'].includes(method)
+          ? _options.headers
+          : { ...csrfHeaders(_url), ..._options.headers }
 
-      this.load(async () => {
         this.response = await window.fetch(_url, { ..._options, headers, signal: controller.signal })
 
         if (!this.response.ok) {
           throw new Error(this.response.statusText || `HTTP ${this.response.status}`)
         }
 
-        this.data = (_options.responseType
-          ? await this.response[_options.responseType]()
-          : this.response)
+        this.data = _options.responseType ? await this.response[_options.responseType]() : this.response
       }, silent)
     },
 

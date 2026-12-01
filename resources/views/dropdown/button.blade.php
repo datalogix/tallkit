@@ -9,6 +9,5 @@
         'icon-trailing::class' => '{ \'rotate-180\': opened }',
     ]))"
     ::aria-expanded="opened"
-    aria-haspopup="true"
-    :iconTrailing="$arrow ?? 'chevron-down'"
+    :iconTrailing="$arrow ?? 'mdi:chevron-down'"
 />

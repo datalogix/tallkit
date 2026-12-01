@@ -1,17 +1,27 @@
-import { bind, eventName, generateId, readingDuration, safeUrl, toMilliseconds } from '../utils'
+import {
+  announce,
+  bind,
+  dataSelector,
+  eventName,
+  focusTargetOutside,
+  generateId,
+  queryData,
+  readingDuration,
+  safeUrl,
+  toMilliseconds
+} from '../utils'
 import { sendToastEvent } from '../toast'
 
 export function toast({ flashed = [], texts = {} } = {}) {
   texts = { loading: 'Loading...', success: 'Success!', error: 'Error!', ...texts }
 
+  let pageVisible = true
+  let userActive = true
+  let idleTimer = null
+  const listeners = []
+
   return {
     toasts: [],
-
-    isPageVisible: false,
-    isUserActive: false,
-    idleTimeout: null,
-    idleDelay: 0,
-    _listeners: [],
 
     init() {
       const active = window.__tallkitToastContainer
@@ -30,11 +40,12 @@ export function toast({ flashed = [], texts = {} } = {}) {
         },
         [`@${eventName('toast-close')}.document`](e) {
           this.removeToast(e.detail.id)
-        },
+        }
       })
 
       window.__tallkitToastReady = true
-      ;(window.__tallkitToastQueue ?? []).forEach(({ event, detail }) => {
+      ;(window.__tallkitToastQueue ?? []).forEach(({ event, detail, promise, messages }) => {
+        if (promise) this.promise(promise, messages)
         if (event === eventName('toast')) this.addToast(detail)
         if (event === eventName('toast-close')) this.removeToast(detail.id)
       })
@@ -46,57 +57,50 @@ export function toast({ flashed = [], texts = {} } = {}) {
     },
 
     initAttentionListeners() {
-      this.isPageVisible = !document.hidden
-      this.isUserActive = true
-      this.idleTimeout = null
-      this.idleDelay = 10000
-
-      this._listeners = []
+      pageVisible = !document.hidden
 
       let ticking = false
+
+      const resetIdleTimer = () => {
+        clearTimeout(idleTimer)
+        idleTimer = setTimeout(() => {
+          userActive = false
+          this.syncAttention()
+        }, 10000)
+      }
 
       const markActive = () => {
         if (ticking) return
         ticking = true
 
         requestAnimationFrame(() => {
-          this.isUserActive = true
-          this.resetIdleTimer()
+          userActive = true
+          resetIdleTimer()
           this.syncAttention()
           ticking = false
         })
       }
 
-      const markIdle = () => {
-        this.isUserActive = false
-        this.syncAttention()
-      }
-
       const add = (target, event, handler, options) => {
         target.addEventListener(event, handler, options)
-        this._listeners.push(() => target.removeEventListener(event, handler, options))
+        listeners.push(() => target.removeEventListener(event, handler, options))
       }
 
       add(document, 'visibilitychange', () => {
-        this.isPageVisible = !document.hidden
+        pageVisible = !document.hidden
         this.syncAttention()
       })
 
-      ;['mousemove', 'mousedown', 'keydown', 'touchstart'].forEach(event => {
+      ;['pointermove', 'pointerdown', 'keydown', 'wheel'].forEach((event) => {
         add(window, event, markActive, { passive: true })
       })
 
-      this.resetIdleTimer = () => {
-        if (this.idleTimeout) clearTimeout(this.idleTimeout)
-        this.idleTimeout = setTimeout(markIdle, this.idleDelay)
-      }
-
-      this.resetIdleTimer()
+      resetIdleTimer()
     },
 
     destroy() {
-      this._listeners.forEach((off) => off())
-      clearTimeout(this.idleTimeout)
+      listeners.forEach((off) => off())
+      clearTimeout(idleTimer)
 
       if (window.__tallkitToastContainer === this.$el) {
         window.__tallkitToastContainer = null
@@ -105,16 +109,16 @@ export function toast({ flashed = [], texts = {} } = {}) {
     },
 
     syncAttention() {
-      const shouldRun = this.isPageVisible && this.isUserActive
+      const shouldRun = pageVisible && userActive
 
       this.toasts.forEach((toast) => {
         if (!toast.duration || !toast.attentionAware) return
 
-        if (shouldRun && toast.pausedAt) {
+        if (shouldRun && toast.pausedByAttention) {
           toast.resume('attention')
         }
 
-        if (!shouldRun && !toast.pausedAt) {
+        if (!shouldRun && !toast.pausedByAttention) {
           toast.pause('attention')
         }
       })
@@ -124,6 +128,15 @@ export function toast({ flashed = [], texts = {} } = {}) {
       const currentToast = props.id ? this.toasts.find((t) => t.id === props.id) : null
 
       if (currentToast) {
+        if (currentToast.closing) {
+          clearTimeout(currentToast.removal)
+          Object.assign(currentToast, { closing: false, visible: true })
+          this.updateToast(currentToast.id, props)
+          currentToast.restart()
+
+          return currentToast
+        }
+
         return this.updateToast(currentToast.id, props)
       }
 
@@ -131,7 +144,7 @@ export function toast({ flashed = [], texts = {} } = {}) {
       const maxStack = props.maxStack ?? 5
 
       if (maxStack !== false) {
-        const sameSlot = this.toasts.filter((t) => t.position === position)
+        const sameSlot = this.toasts.filter((t) => t.position === position && !t.closing)
 
         if (sameSlot.length >= maxStack) {
           const oldest = sameSlot.slice().sort((a, b) => a.createdAt - b.createdAt)[0]
@@ -173,12 +186,17 @@ export function toast({ flashed = [], texts = {} } = {}) {
         'pauseOnHover',
         'swipe',
         'invert',
-        'actions',
+        'actions'
       ]
 
       for (const key in data) {
         if (!allowed.includes(key) || key === 'duration') continue
-        toast[key] = key === 'actions' ? normalizeActions(data[key]) : data[key]
+        toast[key] =
+          key === 'actions'
+            ? normalizeActions(data[key])
+            : key === 'position'
+              ? normalizePosition(data[key])
+              : data[key]
       }
 
       if ('title' in data || 'message' in data) {
@@ -200,20 +218,16 @@ export function toast({ flashed = [], texts = {} } = {}) {
     },
 
     announce(toast) {
-      const region = toast.type === 'error' ? this.$refs.assertiveRegion : this.$refs.politeRegion
+      const text = (value) =>
+        toast.html
+          ? new DOMParser().parseFromString(String(value ?? ''), 'text/html').body.textContent
+          : String(value ?? '')
+      const words = [text(toast.title), text(toast.message)]
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .join('. ')
 
-      if (!region) return
-
-      const text = (value) => toast.html
-        ? new DOMParser().parseFromString(String(value ?? ''), 'text/html').body.textContent
-        : String(value ?? '')
-      const words = [text(toast.title), text(toast.message)].map((part) => part.trim()).filter(Boolean).join('. ')
-
-      if (!words) return
-
-      region.textContent = ''
-      clearTimeout(region._tallkitAnnounce)
-      region._tallkitAnnounce = setTimeout(() => { region.textContent = words }, 100)
+      announce(words, ['error', 'warning'].includes(toast.type) ? 'assertive' : 'polite')
     },
 
     showContent(el, value, html) {
@@ -228,12 +242,17 @@ export function toast({ flashed = [], texts = {} } = {}) {
       const toast = this.toasts.find((t) => t.id === id)
       if (!toast) return
 
-      toast.stop()
-      toast.raf = null
-      toast.visible = false
+      const el = queryData(document, 'toast-id', id)
+      const focusTarget = el?.contains(document.activeElement) ? focusTargetOutside(el) : null
 
-      setTimeout(() => {
-        this.toasts = this.toasts.filter((t) => t.id !== id)
+      toast.stop()
+      toast.visible = false
+      toast.closing = true
+
+      focusTarget?.focus({ preventScroll: true })
+
+      toast.removal = setTimeout(() => {
+        this.toasts = this.toasts.filter((t) => t !== toast)
       }, 300)
     },
 
@@ -289,7 +308,7 @@ export function toast({ flashed = [], texts = {} } = {}) {
     },
 
     group(props, key) {
-      const existing = this.toasts.find((t) => t.groupKey === key)
+      const existing = this.toasts.find((t) => t.groupKey === key && !t.closing)
 
       if (existing) {
         existing.count = (existing.count || 1) + 1
@@ -310,14 +329,13 @@ export function toast({ flashed = [], texts = {} } = {}) {
         ...props,
         groupKey: key,
         count: 1,
-        meta: { count: 1 },
+        meta: { count: 1 }
       })
     },
 
     promise(promise, messages = {}) {
       const toast = this.loading(messages.loading ?? texts.loading)
-      const resolveMessage = (msg, data) =>
-        typeof msg === 'function' ? msg(data) : msg
+      const resolveMessage = (msg, data) => (typeof msg === 'function' ? msg(data) : msg)
 
       promise
         .then((data) => {
@@ -328,7 +346,7 @@ export function toast({ flashed = [], texts = {} } = {}) {
             type: 'success',
             duration: readingDuration(resolveMessage(messages.success, data)),
             progress: true,
-            swipe: true,
+            swipe: true
           })
         })
         .catch((error) => {
@@ -339,7 +357,7 @@ export function toast({ flashed = [], texts = {} } = {}) {
             type: 'error',
             duration: readingDuration(resolveMessage(messages.error, error)) * 1.3,
             progress: true,
-            swipe: true,
+            swipe: true
           })
         })
 
@@ -360,19 +378,15 @@ export function toast({ flashed = [], texts = {} } = {}) {
     dedupe(props, windowMs = 2000) {
       const now = Date.now()
 
-      const exists = this.toasts.find((t) =>
-        t.title === props.title && t.type === props.type &&
-        now - t.createdAt < windowMs
+      const exists = this.toasts.find(
+        (t) => !t.closing && t.title === props.title && t.type === props.type && now - t.createdAt < windowMs
       )
 
       if (exists) {
         return exists
       }
 
-      return this.addToast({
-        ...props,
-        createdAt: now
-      })
+      return this.addToast(props)
     }
   }
 }
@@ -397,20 +411,23 @@ function createToast(props, position, manager) {
     visible: false,
 
     ...toastCountdown(duration, manager),
-    ...toastSwipe(manager),
+    ...toastSwipe(manager)
   })
 }
 
 const PAUSED_BY = { hover: 'pausedByHover', focus: 'pausedByFocus', attention: 'pausedByAttention' }
 
 function toastCountdown(duration, manager) {
+  let remaining = duration
+  let startedAt = 0
+  let pausedAt = null
+  let timer = null
+  let animation = null
+
+  const bar = (id) => queryData(document, 'toast-id', id)?.querySelector(dataSelector('toast-progress'))
+
   return {
-    progressValue: 1,
-    startTime: 0,
     total: duration,
-    elapsedBeforePause: 0,
-    raf: null,
-    pausedAt: null,
     pausedByHover: false,
     pausedByFocus: false,
     pausedByAttention: false,
@@ -418,43 +435,29 @@ function toastCountdown(duration, manager) {
     start() {
       if (!this.duration) return
 
-      this.startTime = performance.now()
+      startedAt = performance.now()
+      timer = setTimeout(() => manager.removeToast(this.id), remaining)
 
-      const loop = (time) => {
-        if (!manager.toasts.find((t) => t.id === this.id)) {
-          this.stop()
-          return
-        }
-
-        if (this.pausedAt) return
-
-        const elapsed = this.elapsedBeforePause + (time - this.startTime)
-        const linear = Math.min(elapsed / this.total, 1)
-
-        if (this.progress) {
-          this.progressValue = 1 - linear
-        }
-
-        if (linear >= 1) {
-          manager.removeToast(this.id)
-          return
-        }
-
-        this.raf = requestAnimationFrame(loop)
+      if (animation?.playState === 'paused') {
+        animation.play()
+        return
       }
 
-      this.raf = requestAnimationFrame(loop)
+      animation =
+        bar(this.id)?.animate?.([{ transform: `scaleX(${remaining / this.total})` }, { transform: 'scaleX(0)' }], {
+          duration: remaining,
+          easing: 'linear',
+          fill: 'forwards'
+        }) ?? null
     },
 
     pause(reason = 'attention') {
-      if (!this.duration) return
-
       this[PAUSED_BY[reason] ?? PAUSED_BY.attention] = true
 
-      if (this.pausedAt) return
+      if (!this.duration || pausedAt) return
 
-      this.pausedAt = performance.now()
-      this.elapsedBeforePause += this.pausedAt - this.startTime
+      pausedAt = performance.now()
+      if (timer) remaining = Math.max(remaining - (pausedAt - startedAt), 0)
 
       this.stop()
     },
@@ -463,26 +466,25 @@ function toastCountdown(duration, manager) {
       this[PAUSED_BY[reason] ?? PAUSED_BY.attention] = false
 
       if (this.pausedByHover || this.pausedByFocus || this.pausedByAttention) return
-      if (!this.pausedAt) return
+      if (!pausedAt) return
 
-      this.pausedAt = null
+      pausedAt = null
       this.start()
     },
 
     stop() {
-      if (this.raf) {
-        cancelAnimationFrame(this.raf)
-        this.raf = null
-      }
+      clearTimeout(timer)
+      timer = null
+      animation?.pause()
     },
 
     restart() {
       this.stop()
+      animation?.cancel()
+      animation = null
 
-      this.pausedAt = null
-      this.elapsedBeforePause = 0
-      this.total = this.duration
-      this.progressValue = 1
+      pausedAt = null
+      remaining = this.total = this.duration
 
       if (!this.visible || !this.duration) return
 
@@ -491,7 +493,9 @@ function toastCountdown(duration, manager) {
       if (this.pausedByHover) this.pause('hover')
       if (this.pausedByFocus) this.pause('focus')
       if (this.pausedByAttention) this.pause('attention')
-    },
+
+      manager.syncAttention()
+    }
   }
 }
 
@@ -546,7 +550,7 @@ function toastSwipe(manager) {
         return
       }
 
-      const width = (e.currentTarget).offsetWidth
+      const width = e.currentTarget.offsetWidth
       const threshold = width * 0.4
 
       if (Math.abs(this.currentX) > threshold) {
@@ -561,7 +565,7 @@ function toastSwipe(manager) {
       this.currentX = 0
       this.currentY = 0
       this.lockDirection = null
-    },
+    }
   }
 }
 
@@ -579,7 +583,10 @@ function normalizeActions(actions) {
         const component = window.Livewire?.find(this.component)
 
         if (!component) {
-          console.warn(`[tallkit] Toast action "${this.label}" could not find Livewire component "${this.component}" to call "${this.method}".`, this)
+          console.warn(
+            `[tallkit] Toast action "${this.label}" could not find Livewire component "${this.component}" to call "${this.method}".`,
+            this
+          )
           return
         }
 
@@ -594,9 +601,11 @@ function normalizeActions(actions) {
 
       if (result instanceof Promise) {
         this.loading = true
-        result.finally(() => { this.loading = false })
+        result.finally(() => {
+          this.loading = false
+        })
       }
-    },
+    }
   }))
 }
 

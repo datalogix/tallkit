@@ -26,10 +26,27 @@ tk:dropdown
     <tk:dropdown.button label="Actions" />
 
     <tk:menu>
-        <tk:menu.item icon="pencil" wire:click="edit" kbd="E">Edit</tk:menu.item>
-        <tk:menu.item icon="content-copy" wire:click="duplicate">Duplicate</tk:menu.item>
+        <tk:menu.item
+            icon="mdi:pencil"
+            wire:click="edit"
+            kbd="E"
+        >
+            Edit
+        </tk:menu.item>
+        <tk:menu.item
+            icon="mdi:content-copy"
+            wire:click="duplicate"
+        >
+            Duplicate
+        </tk:menu.item>
         <tk:menu.separator />
-        <tk:menu.item icon="trash-can" variant="danger" wire:click="delete">Delete</tk:menu.item>
+        <tk:menu.item
+            icon="mdi:trash-can"
+            variant="danger"
+            wire:click="delete"
+        >
+            Delete
+        </tk:menu.item>
     </tk:menu>
 </tk:dropdown>
 ```
@@ -39,12 +56,14 @@ Three actions with icons, a line, and Delete in red when highlighted. Choosing a
 ### From data
 
 ```blade
-<tk:menu :items="[
-    ['label' => 'Profile', 'href' => '/profile', 'icon' => 'account'],
-    ['label' => 'Settings', 'href' => '/settings', 'icon' => 'cog'],
-    null,
-    ['label' => 'Sign out', 'action' => 'logout', 'icon' => 'logout'],
-]" />
+<tk:menu
+    :items="[
+        ['label' => 'Profile', 'href' => '/profile', 'icon' => 'mdi:account'],
+        ['label' => 'Settings', 'href' => '/settings', 'icon' => 'mdi:cog'],
+        null,
+        ['label' => 'Sign out', 'action' => 'logout', 'icon' => 'mdi:logout'],
+    ]"
+/>
 ```
 
 Each entry is an array of `tk:menu.item` props and attributes; an empty entry (`null`) is a separator, and `'separator' => true` adds one after an item. Items with `href` are links that navigate with `wire:navigate`.
@@ -58,9 +77,17 @@ Each entry is an array of `tk:menu.item` props and attributes; an empty entry (`
         <tk:menu.item wire:click="export('pdf')">PDF</tk:menu.item>
     </tk:menu.group>
 
-    <tk:menu.submenu label="Move to" icon="folder-move">
+    <tk:menu.submenu
+        label="Move to"
+        icon="mdi:folder-move"
+    >
         @foreach ($folders as $folder)
-            <tk:menu.item wire:click="move({{ $folder->id }})" wire:key="folder-{{ $folder->id }}">{{ $folder->name }}</tk:menu.item>
+            <tk:menu.item
+                wire:click="move({{ $folder->id }})"
+                wire:key="folder-{{ $folder->id }}"
+            >
+                {{ $folder->name }}
+            </tk:menu.item>
         @endforeach
     </tk:menu.submenu>
 </tk:menu>
@@ -72,8 +99,17 @@ The group has a muted "Export" heading and lines around it. "Move to" opens a se
 
 ```blade
 <tk:menu>
-    <tk:menu.radio.group label="Sort by" wire:model.live="sort" :items="['name' => 'Name', 'date' => 'Date']" />
-    <tk:menu.checkbox.group label="Columns" wire:model.live="columns" :items="['email' => 'Email', 'phone' => 'Phone']" keep-open />
+    <tk:menu.radio.group
+        label="Sort by"
+        wire:model.live="sort"
+        :items="['name' => 'Name', 'date' => 'Date']"
+    />
+    <tk:menu.checkbox.group
+        label="Columns"
+        wire:model.live="columns"
+        :items="['email' => 'Email', 'phone' => 'Phone']"
+        keep-open
+    />
 </tk:menu>
 ```
 
@@ -131,7 +167,7 @@ Takes the props of `tk:menu.item` (`label`, `icon`...) for its row, and `keepOpe
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `checked` | bool | `false` | The initial state, outside a group. |
-| `iconOn` | string | `check` | The icon shown when checked. |
+| `iconOn` | string | `mdi:check` | The icon shown when checked. |
 | `iconOff` | string | `null` | The icon shown when unchecked. |
 
 Inside a group, the item's `value` attribute is compared with the group's value. Also accepts the element props.
@@ -149,13 +185,23 @@ A muted heading (`label` and the element props), and a line, with an optional `l
 | `tk:menu.item`, `tk:menu.radio`, `tk:menu.checkbox` | default | The item text, in place of `label`. |
 | `tk:menu.group`, `tk:menu.submenu`, the choice groups | default | The items inside. |
 
+## Events
+
+`tk:menu.submenu` dispatches these on the element around the item and its menu (the `container:` prefix); they do not bubble.
+
+| Tag | Event | Detail | When |
+|-----|-------|--------|------|
+| `tk:menu.submenu` | `opened` | | The submenu opened. |
+| `tk:menu.submenu` | `closed` | | The submenu closed. |
+
 ## Customization
 
 Classes and attributes on `tk:menu` go to the panel's content box. On the items, they go to the item element, and the parts take the prefixes of the element props.
 
 | Prefix | Tag | Goes to |
 |--------|-----|---------|
-| `item:` | `tk:menu`, choice groups | Each item rendered from `items`. |
+| `container:` | `tk:menu` | The outer `popover` element around the panel's content box. |
+| `item:` | `tk:menu`, choice groups | Each item rendered from `items`. A value set in the item itself wins; classes are added. |
 | `separator:` | `tk:menu` | Each separator rendered from `items`. |
 | `heading:`, `separator-top:`, `separator-bottom:` | `tk:menu.group` | The heading and the lines around the group. |
 | `menu:`, `container:` | `tk:menu.submenu` | The menu it opens, and the element around both. |
@@ -163,7 +209,11 @@ Classes and attributes on `tk:menu` go to the panel's content box. On the items,
 | `container:` | `tk:menu.separator` | The element around the line. |
 
 ```blade
-<tk:menu class="min-w-56" :items="$items" item:class="font-normal" />
+<tk:menu
+    class="min-w-56"
+    :items="$items"
+    item:class="font-normal"
+/>
 ```
 
 ## Accessibility
@@ -172,19 +222,20 @@ Follows the WAI-ARIA menu pattern: `role="menu"`, items with `role="menuitem"`, 
 
 | Key | Action |
 |-----|--------|
-| Arrow Down / Arrow Up | Moves to the next / previous item, skipping disabled ones. |
-| Home / End | Moves to the first / last item. |
+| Arrow Down / Arrow Up | Moves to the next / previous item, wrapping around and skipping disabled ones. |
+| Home / End | Moves to the first / last item; in a text field inside the menu, moves the cursor instead. |
 | A letter | Moves to the next item starting with it. |
-| Enter, Space | Chooses the focused item. |
-| Arrow Right | On a submenu item, opens it and focuses its first item. |
-| Arrow Left | In a submenu, closes it and returns to its item. |
-| Escape | Closes the menu and returns focus to the trigger. |
+| Enter, Space | Chooses the focused item; on a submenu item, opens the submenu. |
+| Arrow Right | On a submenu item, opens it and focuses its first item (Arrow Left on right-to-left pages). |
+| Arrow Left | In a submenu, closes it and returns to its item (Arrow Right on right-to-left pages). |
+| Escape | Closes the innermost open menu (a submenu first) and returns focus to the item or button that opened it. |
 
 ## Behavior notes
 
 - Separators at the start or end of the menu, and two in a row, are hidden, so a list built from data can add them freely.
 - When any item has an icon, the items without one get an empty space of the same width, so the labels line up.
-- A `tk:menu` outside a dropdown or context is shown in place, as a plain list of actions.
+- A `tk:menu` outside a dropdown or context is shown in place, as a plain list of actions, also inside a sidebar or an accordion.
+- Hovering or clicking a submenu item opens it; it closes shortly after the pointer leaves both the item and the submenu, with Arrow Left or with Escape.
 
 ## Related
 

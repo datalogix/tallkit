@@ -1,6 +1,6 @@
 # Skeleton
 
-Gray placeholders in the shape of content that is still loading: lines of text, boxes, avatars. They hold the layout while data arrives, so the page does not jump, and are announced to screen readers as a single "Loading...".
+Gray placeholders in the shape of content that is still loading: lines of text, boxes, avatars. They hold the layout while data arrives, so the page does not jump, and screen readers read them as a single "Loading...".
 
 ```
 tk:skeleton.group
@@ -21,20 +21,27 @@ tk:skeleton.group
             <tk:skeleton.line class="w-2/3" />
         </div>
     </div>
-    <tk:skeleton.box class="w-full h-32" />
+    <tk:skeleton.box class="h-32 w-full" />
 </tk:skeleton.group>
 ```
 
-A round placeholder next to two lines of different widths, and a large box under them, all light gray with a light band sweeping across. Screen readers announce "Loading..." once for the whole group.
+A round placeholder next to two lines of different widths, and a large box under them, all light gray with a light band sweeping across. Screen readers read a single "Loading..." for the whole group instead of the shapes.
 
 ### While Livewire loads
 
 ```blade
-<div wire:loading.remove wire:target="search">
+<div
+    wire:loading.remove
+    wire:target="search"
+>
     @foreach ($results as $result) ... @endforeach
 </div>
 
-<tk:skeleton.group wire:loading wire:target="search" animate="pulse">
+<tk:skeleton.group
+    wire:loading.flex
+    wire:target="search"
+    animate="pulse"
+>
     @foreach (range(1, 3) as $i)
         <tk:skeleton.line />
     @endforeach
@@ -45,7 +52,7 @@ Three pulsing lines take the place of the results while `search` runs.
 
 ### Lazy components
 
-```blade
+```php
 public function placeholder()
 {
     return <<<'HTML'
@@ -71,7 +78,7 @@ The placeholder a lazy Livewire component shows until it loads.
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `size` | string | `md` | A line takes the height of a line of text of that size; a circle and a box, the width and height of an avatar of that size. |
+| `size` | string | `md` | A line is a thin bar standing for a line of text of that size (0.75rem tall at `md`); a circle and a box, the width and height of an avatar of that size. |
 
 ### `tk:skeleton`
 
@@ -89,7 +96,7 @@ The bare placeholder they are built on: full width, rounded, gray. Takes `animat
 Classes and attributes go to the placeholder element; width, height and rounding classes on the tag replace the defaults.
 
 ```blade
-<tk:skeleton.box class="w-full h-40 rounded-xl" />
+<tk:skeleton.box class="h-40 w-full rounded-xl" />
 <tk:skeleton class="h-4 w-24" />
 ```
 

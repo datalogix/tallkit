@@ -7,6 +7,7 @@
 <div
     wire:ignore.self
     popover="manual"
+    tabindex="-1"
     {{
         $attributes->prefixed('container:')
             ->classes('group [:where(&)]:focus:outline-hidden bg-transparent')
@@ -14,8 +15,9 @@
             ->wireKey(TALLKit::stableId('popover'))
     }}
 >
+    {{-- Only the popover owning this panel hides it: a sidebar's or accordion's opened would hide a plain menu. --}}
     <tk:transition
-        x-show="typeof opened === 'undefined' || opened"
+        x-show="typeof popoverElement === 'undefined' || popoverElement !== $el.parentElement || opened"
         :$animation
         :attributes="
             $attributes

@@ -7,15 +7,15 @@
     'submit' => null,
 ])
 @php
+    $boxPlaceholder = string_value($placeholder);
+    [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
 
-$boxPlaceholder = string_value($placeholder);
-[$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
-
-$format ??= str_repeat(match ($charset) { 'alpha' => 'A', 'alphanumeric' => '*', default => '9' }, 6);
-$groups = explode('-', $format);
-$digitCount = strlen(str_replace('-', '', $format));
-$digitIndex = 0;
-
+    $format ??= str_repeat(match ($charset) {
+        'alpha' => 'A', 'alphanumeric' => '*', default => '9'
+    }, 6);
+    $groups = explode('-', $format);
+    $digitCount = strlen(str_replace('-', '', $format));
+    $digitIndex = 0;
 @endphp
 <tk:field.wrapper
     :$name
@@ -23,16 +23,16 @@ $digitIndex = 0;
 >
     <div
         wire:ignore
-        x-data="otp({{ Js::from($submit) }})"
+        x-data="otp({{ Js::from($submit) }}, {{ Js::from(__('Digit :n of :total')) }})"
         role="group"
         dir="ltr"
         id="{{ $id }}"
-        aria-label="{{ $label ? __($label) : __('One-time passcode') }}"
         {{
             $attributes->whereStartsWith('wire:')
                 ->whereDoesntStartWith('wire:model')
                 ->merge([
-                    'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError)
+                    'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
+                    ...(has_content($label) ? ['aria-labelledby' => $id.'-label'] : ['aria-label' => __('One-time passcode')]),
                 ])
         }}
     >
@@ -43,8 +43,9 @@ $digitIndex = 0;
                     ->dataKey('otp-field')
                     ->merge([
                         'name' => $name,
-                        'value' => unless_livewire($value),
+                        'value' => unless_livewire($value, $attributes, $wireModel),
                     ])
+                // The code's binding goes here, whole, or it never reaches its property.
                     ->merge($attributes->whereStartsWith(['wire:model', 'x-model'])->getAttributes() ?: array_filter(['wire:model' => $wireModel]), false)
             }}
         />
@@ -58,15 +59,16 @@ $digitIndex = 0;
                 )
             "
         >
-            @if ($slot->isNotEmpty())
+            @if ($slot->hasActualContent())
                 {{ $slot }}
             @elseif (count($groups) > 1)
                 @foreach ($groups as $group)
                     <tk:otp.group>
                         @for ($i = 0; $i < strlen($group); $i++)
+                            {{-- Counted here: inside a bound attribute, ++ runs twice. --}}
                             @php($digitIndex++)
                             <tk:otp.input
-                                :attributes="$attributes->whereDoesntStartWith(['wire:', 'x-model', 'hidden:'])"
+                                :attributes="$attributes->whereDoesntStartWith(['wire:', 'x-model', 'hidden:'])->except('class')"
                                 :$invalid
                                 :placeholder="$boxPlaceholder"
                                 :aria-label="__('Digit :n of :total', ['n' => $digitIndex, 'total' => $digitCount])"
@@ -87,9 +89,10 @@ $digitIndex = 0;
                 @endforeach
             @else
                 @for ($i = 0; $i < strlen($format); $i++)
+                    {{-- Counted here: inside a bound attribute, ++ runs twice. --}}
                     @php($digitIndex++)
                     <tk:otp.input
-                        :attributes="$attributes->whereDoesntStartWith(['wire:', 'x-model', 'hidden:'])"
+                        :attributes="$attributes->whereDoesntStartWith(['wire:', 'x-model', 'hidden:'])->except('class')"
                         :$invalid
                         :placeholder="$boxPlaceholder"
                         :aria-label="__('Digit :n of :total', ['n' => $digitIndex, 'total' => $digitCount])"

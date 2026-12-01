@@ -3,14 +3,10 @@
 namespace TALLKit\Concerns;
 
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\URL;
-use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Symfony\Component\Mime\MimeTypes;
@@ -18,11 +14,11 @@ use TALLKit\Rules\Upload;
 
 trait InteractsWithUpload
 {
-    protected $uploadsInUse = null;
+    protected ?\Closure $uploadsInUse = null;
 
-    public function uploadsInUse(callable $callback): void
+    public function resolveUploadsInUseUsing(callable $callback): void
     {
-        $this->uploadsInUse = $callback;
+        $this->uploadsInUse = $callback(...);
     }
 
     public function hasUploadsInUse(): bool
@@ -32,7 +28,14 @@ trait InteractsWithUpload
 
     public function uploadsInUseOf(array $paths, string $disk): array
     {
-        return collect(($this->uploadsInUse)($paths, $disk))->values()->all();
+        $used = ($this->uploadsInUse)($paths, $disk);
+
+        // A callback that forgot to return would say nothing is in use, and the prune would delete everything.
+        if (! is_iterable($used)) {
+            throw new \UnexpectedValueException('The uploads in use callback must return the paths in use, got '.get_debug_type($used).'.');
+        }
+
+        return collect($used)->values()->all();
     }
 
     public function uploadDisk(?string $disk = null): string
@@ -45,178 +48,12 @@ trait InteractsWithUpload
         return trim((string) config('tallkit.upload.directory', 'tallkit-uploads'), '/');
     }
 
-    public function editorUploadPaths(?string $html, ?string $disk = null): Collection
-    {
-        $disk = $this->uploadDisk($disk);
-        $directory = $this->uploadDirectory().'/';
-
-        try {
-            $basePath = (string) parse_url(Storage::disk($disk)->url(''), PHP_URL_PATH);
-        } catch (\Throwable) {
-            $basePath = '';
-        }
-
-        preg_match_all('/\b(?:src|href|poster)\s*=\s*(["\'])(.*?)\1/i', (string) $html, $matches);
-
-        return collect($matches[2])
-            ->map(fn ($url) => html_entity_decode($url, ENT_QUOTES | ENT_HTML5))
-            ->map(fn ($url) => $this->uploadPath($url, $disk))
-            ->map(fn ($path) => ltrim($path, '/'))
-            ->map(fn ($path) => ($base = ltrim($basePath, '/')) !== '' && str_starts_with($path, $base) ? substr($path, strlen($base)) : $path)
-            ->map(fn ($path) => ltrim($path, '/'))
-            ->filter(fn ($path) => str_starts_with($path, $directory) && ! preg_match('#(^|[/\\\\])\.\.?([/\\\\]|$)#', $path))
-            ->unique()
-            ->values();
-    }
-
-    protected function uploadUrl(
-        ?string $disk = null,
-        ?string $directory = null,
-        bool $guest = false,
-        ?array $types = null,
-        array|int|null $maxSize = null,
-    ): ?string {
-        if (! Route::has('tallkit.upload')) {
-            return null;
-        }
-
-        if (filled($disk) && ! $this->uploadDiskAllowed($disk)) {
-            throw new \InvalidArgumentException("The disk [{$disk}] isn't configured, or isn't in tallkit.upload.allowed_disks.");
-        }
-
-        return rtrim(request()->getBaseUrl(), '/').URL::temporarySignedRoute(
-            'tallkit.upload',
-            now()->addMinutes((int) ($guest
-                ? config('tallkit.upload.guest_url_ttl', 60 * 2)
-                : config('tallkit.upload.url_ttl', 60 * 24))),
-            array_filter([
-                'disk' => $disk,
-                'directory' => $directory,
-                'guest' => $guest ? 1 : null,
-                'types' => $types ? implode(',', $this->uploadTypesChecked($types)) : null,
-                'max_size' => is_array($maxSize)
-                    ? (array_filter(array_map('intval', $maxSize)) ?: null)
-                    : ($maxSize ? (int) $maxSize : null),
-            ], fn ($value) => $value !== null && $value !== ''),
-            absolute: false,
-        );
-    }
-
-    public function editorUpload(array|bool|null $upload = null): ?array
-    {
-        if ($upload === false) {
-            return null;
-        }
-
-        $upload = is_array($upload) ? $upload : [];
-
-        $guest = (bool) ($upload['guest'] ?? false);
-        $types = $upload['types'] ?? ['image', 'video'];
-
-        if ($guest && ($guestTypes = config('tallkit.upload.guest_types')) !== null) {
-            $types = array_values(array_intersect($types, (array) $guestTypes));
-        }
-
-        if ($types === []) {
-            return null;
-        }
-
-        $upload['maxSize'] = collect($types)
-            ->mapWithKeys(fn ($type) => [$type => $this->uploadMaxSize($type, collect([
-                is_array($upload['maxSize'] ?? null) ? ($upload['maxSize'][$type] ?? null) : ($upload['maxSize'] ?? null),
-                $guest ? config('tallkit.upload.guest_max_size') : null,
-            ])->filter()->min())])
-            ->all();
-
-        $upload['url'] ??= $this->uploadUrl(
-            disk: $upload['disk'] ?? null,
-            directory: $upload['directory'] ?? null,
-            guest: $guest,
-            types: $types,
-            maxSize: $upload['maxSize'],
-        );
-
-        return filled($upload['url'] ?? null) ? Arr::only($upload, ['url', 'maxSize']) : null;
-    }
-
-    protected function uploadTypesChecked(array $types): array
-    {
-        foreach ($types as $type) {
-            if (! array_key_exists($type, $this->uploadFileTypes())) {
-                throw new \InvalidArgumentException("The upload type [{$type}] doesn't exist. Use one of: ".implode(', ', array_keys($this->uploadFileTypes())).'.');
-            }
-        }
-
-        return array_values($types);
-    }
-
-    public function editorUploadMessages(): array
-    {
-        return [
-            'tooLarge' => __('The file may not be larger than :size.'),
-            'invalidType' => __('This file type is not allowed.'),
-            'failed' => __('The file could not be uploaded.'),
-        ];
-    }
-
-    public function editorTranslations(string $editor): array
-    {
-        $t = fn (array $keys) => collect($keys)->mapWithKeys(fn ($text, $key) => [$key => __($text)])->all();
-
-        return match ($editor) {
-            'quill' => [
-                'buttons' => $t([
-                    'bold' => 'Bold', 'italic' => 'Italic', 'underline' => 'Underline', 'strike' => 'Strikethrough',
-                    'header' => 'Heading', 'color' => 'Text color', 'background' => 'Highlight color', 'size' => 'Size',
-                    'script:sub' => 'Subscript', 'script:super' => 'Superscript', 'align' => 'Align',
-                    'indent:-1' => 'Decrease indent', 'indent:+1' => 'Increase indent', 'direction:rtl' => 'Text direction',
-                    'link' => 'Link', 'list:ordered' => 'Numbered list', 'list:bullet' => 'Bullet list', 'list:check' => 'Checklist',
-                    'image' => 'Image', 'video' => 'Video', 'blockquote' => 'Quote', 'code-block' => 'Code block',
-                    'clean' => 'Clear formatting',
-                ]),
-                'texts' => $t([
-                    'normal' => 'Normal', 'heading1' => 'Heading 1', 'heading2' => 'Heading 2', 'heading3' => 'Heading 3',
-                    'heading4' => 'Heading 4', 'heading5' => 'Heading 5', 'heading6' => 'Heading 6',
-                    'small' => 'Small', 'large' => 'Large', 'huge' => 'Huge',
-                    'visit' => 'Visit URL:', 'edit' => 'Edit', 'remove' => 'Remove', 'save' => 'Save',
-                    'enterLink' => 'Enter link:', 'enterVideo' => 'Enter video:', 'enterFormula' => 'Enter formula:',
-                ]),
-            ],
-            'editorjs' => [
-                'ui' => [
-                    'blockTunes' => ['toggler' => $t(['Click to tune' => 'Click to tune', 'or drag to move' => 'or drag to move'])],
-                    'inlineToolbar' => ['converter' => $t(['Convert to' => 'Convert to'])],
-                    'toolbar' => ['toolbox' => $t(['Add' => 'Add'])],
-                    'popover' => $t(['Filter' => 'Filter', 'Nothing found' => 'Nothing found', 'Convert to' => 'Convert to']),
-                ],
-                'toolNames' => $t([
-                    'Text' => 'Text', 'Heading' => 'Heading', 'List' => 'List', 'Warning' => 'Warning', 'Checklist' => 'Checklist',
-                    'Quote' => 'Quote', 'Code' => 'Code', 'Delimiter' => 'Delimiter', 'Raw HTML' => 'Raw HTML', 'Table' => 'Table',
-                    'Link' => 'Link', 'Marker' => 'Marker', 'Bold' => 'Bold', 'Italic' => 'Italic', 'InlineCode' => 'Inline code',
-                    'Underline' => 'Underline', 'Image' => 'Image', 'Embed' => 'Embed',
-                ]),
-                'tools' => [
-                    'warning' => $t(['Title' => 'Title', 'Message' => 'Message']),
-                    'link' => $t(['Add a link' => 'Add a link']),
-                    'list' => $t(['Ordered' => 'Ordered', 'Unordered' => 'Unordered', 'Checklist' => 'Checklist']),
-                ],
-                'blockTunes' => [
-                    'delete' => $t(['Delete' => 'Delete', 'Click to delete' => 'Click to delete']),
-                    'moveUp' => $t(['Move up' => 'Move up']),
-                    'moveDown' => $t(['Move down' => 'Move down']),
-                ],
-            ],
-            default => [],
-        };
-    }
-
-    public function uploadedFiles($value, ?string $disk = null, mixed $stored = false): Collection
+    public function uploadedFiles($value, ?string $disk = null, string|bool $stored = false): Collection
     {
         $disk = $this->uploadDisk($disk);
 
         return Collection::wrap($value)->map(function ($file) use ($disk, $stored) {
-            if (class_exists(TemporaryUploadedFile::class)
-                && $file instanceof TemporaryUploadedFile) {
+            if ($file instanceof TemporaryUploadedFile) {
                 return [
                     'name' => $file->getClientOriginalName(),
                     'url' => $this->temporaryUploadUrl($file),
@@ -229,7 +66,7 @@ trait InteractsWithUpload
                 ];
             }
 
-            if (is_string($file) && ($stored === false || $this->uploadIsStored($file, $stored, $disk))) {
+            if (is_string($file) && ($stored === false || $this->isUploadInDirectory($file, $stored, $disk))) {
                 return $this->resolveStoredFile($file, $disk);
             }
 
@@ -237,7 +74,7 @@ trait InteractsWithUpload
         })->filter()->values();
     }
 
-    /** The browser can send any path: only the ones the server put there are looked up on the disk. */
+    // The browser can send any path: only the ones the server put there are looked up on the disk.
     public function uploadServerValue(object $component, string $field, mixed $value): mixed
     {
         $strings = fn ($items) => collect($items)->flatten()->filter(fn ($item) => is_string($item) && $item !== '');
@@ -248,24 +85,24 @@ trait InteractsWithUpload
 
         $key = $component->getId().'|'.$field;
         $shown = request()->session()->get($this->storageKey('upload-paths'), []);
-        $entry = collect(request()->input('components', []))->first(fn ($entry) => is_array($entry)
-            && is_string($entry['snapshot'] ?? null)
-            && (json_decode($entry['snapshot'], true)['memo']['id'] ?? null) === $component->getId());
+        // Every entry of the component: a payload can repeat it, one entry with the update and one without.
+        $entries = $this->livewireRequestEntries()->filter(fn ($entry) => ($entry['snapshot']['memo']['id'] ?? null) === $component->getId());
 
-        if ($entry === null) {
+        if ($entries->isEmpty()) {
             $trusted = $strings(is_iterable($value) ? $value : [$value]);
         } else {
-            $before = $strings(json_decode($entry['snapshot'], true)['data'] ?? []);
-            $sent = $strings(collect($entry['updates'] ?? [])
+            $before = $strings($entries->map(fn ($entry) => $entry['snapshot']['data'] ?? []));
+            $sent = $strings($entries->flatMap(fn ($entry) => collect($entry['updates'] ?? [])
                 ->filter(fn ($update, $name) => $name === $field
                     || str_starts_with((string) $name, $field.'.')
-                    || str_starts_with($field, $name.'.')));
+                    || str_starts_with($field, $name.'.'))
+                ->values()));
             $known = collect($shown[$key] ?? []);
 
             $trusted = $strings(is_iterable($value) ? $value : [$value])->filter(fn ($path) => $known->contains($path)
                 || (! $before->contains($path) && ! $sent->contains($path)));
 
-            $value = is_array($value) || $value instanceof \Traversable
+            $value = is_iterable($value)
                 ? collect($value)->reject(fn ($file) => is_string($file) && $file !== '' && ! $trusted->contains($file))->values()->all()
                 : (is_string($value) && $value !== '' && ! $trusted->contains($value) ? null : $value);
         }
@@ -277,18 +114,29 @@ trait InteractsWithUpload
         return $value;
     }
 
+    protected function livewireRequestEntries(): Collection
+    {
+        $uploads = $this->state('uploads');
+
+        return $uploads['livewire-entries'] ??= collect(request()->input('components', []))
+            ->map(fn ($entry) => is_array($entry) && is_string($entry['snapshot'] ?? null)
+                ? [...$entry, 'snapshot' => json_decode($entry['snapshot'], true)]
+                : null)
+            ->filter();
+    }
+
     protected function resolveStoredFile(string $file, string $disk): ?array
     {
         $path = $this->uploadPath($file, $disk);
         $key = $this->uploadCacheKey($disk, $path);
-        $request = app('tallkit.uploads');
+        $request = $this->state('uploads');
 
         if (! isset($request[$key])) {
             $local = config("filesystems.disks.{$disk}.driver") === 'local';
 
             try {
                 $request[$key] = $local
-                    ? $this->describeStoredFile($path, $disk)
+                    ? ($this->describeStoredFile($path, $disk) ?? false)
                     : Cache::remember($key, 60 * 5, fn () => $this->describeStoredFile($path, $disk) ?? false);
             } catch (\Throwable) {
                 $request[$key] = false;
@@ -363,12 +211,12 @@ trait InteractsWithUpload
 
         return Collection::wrap($current)
             ->filter(fn ($file) => $file !== null && $file !== '')
-            ->filter(fn ($file) => ! is_string($file) || $this->uploadIsStored($file, $original, $disk))
+            ->filter(fn ($file) => ! is_string($file) || $this->isUploadStored($file, $original, $disk))
             ->values()
             ->all();
     }
 
-    public function uploadIsStored(string $value, $stored, ?string $disk = null): bool
+    public function isUploadStored(string $value, $stored, ?string $disk = null): bool
     {
         if ($value === '' || blank($stored)) {
             return false;
@@ -377,6 +225,20 @@ trait InteractsWithUpload
         $disk = $this->uploadDisk($disk);
 
         return $this->uploadStoredPaths($stored, $disk)->contains($this->uploadPath($value, $disk));
+    }
+
+    public function isUploadInDirectory(string $value, mixed $directory, ?string $disk = null): bool
+    {
+        if (! is_string($directory) && $directory !== true) {
+            return false;
+        }
+
+        $directory = trim($directory === true ? $this->uploadDirectory() : (string) $directory, '/');
+        $path = ltrim($this->uploadPath($value, $this->uploadDisk($disk)), '/');
+
+        return $directory !== ''
+            && str_starts_with($path, $directory.'/')
+            && ! preg_match('#(^|[/\\\\])\.\.?([/\\\\]|$)#', $path);
     }
 
     protected function uploadStoredPaths($value, string $disk): Collection
@@ -396,6 +258,19 @@ trait InteractsWithUpload
         }
     }
 
+    protected function ensureUploadTypes(array $types): array
+    {
+        $known = $this->uploadFileTypes();
+
+        foreach ($types as $type) {
+            if (! array_key_exists($type, $known)) {
+                throw new \InvalidArgumentException("The upload type [{$type}] doesn't exist. Use one of: ".implode(', ', array_keys($known)).'.');
+            }
+        }
+
+        return array_values($types);
+    }
+
     public function uploadFileTypes(): array
     {
         $types = [
@@ -413,7 +288,7 @@ trait InteractsWithUpload
         ];
 
         foreach ((array) config('tallkit.upload.file_types', []) as $type => $extensions) {
-            $types[$type] = array_values(array_unique([...($types[$type] ?? []), ...array_map('strtolower', (array) $extensions)]));
+            $types[$type] = array_values(array_unique([...($types[$type] ?? []), ...array_map(strtolower(...), (array) $extensions)]));
         }
 
         return $types;
@@ -421,21 +296,26 @@ trait InteractsWithUpload
 
     public function uploadFileType(?string $extension): string
     {
-        $extension = Str::lower((string) $extension);
+        return $this->uploadExtensionTypes()[Str::lower((string) $extension)] ?? 'unknown';
+    }
+
+    protected function uploadExtensionTypes(): array
+    {
+        $types = [];
 
         foreach ($this->uploadFileTypes() as $type => $extensions) {
-            if (in_array($extension, $extensions, true)) {
-                return $type;
+            foreach ($extensions as $extension) {
+                $types[$extension] ??= $type;
             }
         }
 
-        return 'unknown';
+        return $types;
     }
 
     public function uploadedFileType(?UploadedFile $file): string
     {
         if (! $file) {
-            return 'default';
+            return 'unknown';
         }
 
         if (! $file->isValid()) {
@@ -449,17 +329,20 @@ trait InteractsWithUpload
             default => null,
         };
 
-        return $category ?? $this->uploadFileType($file->getClientOriginalExtension());
+        // From the content, like the "mimes" rule: by renaming the file,
+        // the client could pick the type with the largest limit.
+        return $category ?? $this->uploadFileType($file->guessExtension());
     }
 
     public function uploadAllowedExtensions(?string $type = null): array
     {
         // Empty means the default: "none" would refuse everything and "any" would let an .html in.
-        $extensions = config('tallkit.upload.allowed_extensions')
+        $extensions = array_map(strtolower(...), (array) config('tallkit.upload.allowed_extensions'))
             ?: collect($this->uploadFileTypes())->except('code')->flatten()->all();
+        $types = $this->uploadExtensionTypes();
 
         return $type
-            ? array_values(array_filter($extensions, fn ($extension) => $this->uploadFileType($extension) === $type))
+            ? array_values(array_filter($extensions, fn ($extension) => ($types[$extension] ?? 'unknown') === $type))
             : array_values($extensions);
     }
 
@@ -477,27 +360,43 @@ trait InteractsWithUpload
     public function uploadHintText(?string $accept, ?int $maxSize, ?int $maxFiles, bool $multiple = true): ?string
     {
         $accepted = $this->uploadAcceptKinds($accept);
+        $types = $this->uploadExtensionTypes();
         $kinds = $accepted
             ? array_keys($accepted)
-            : collect($this->uploadAllowedExtensions())->map(fn ($extension) => $this->uploadFileType($extension))->unique()->all();
+            : collect($this->uploadAllowedExtensions())->map(fn ($extension) => $types[$extension] ?? 'unknown')->unique()->all();
         $sizes = collect($kinds)->map(fn ($kind) => $this->uploadMaxSize($kind, $maxSize ?: null))->unique();
 
         $hint = collect([
-            $maxFiles ? __('Up to :count files', ['count' => $maxFiles]) : null,
+            $maxFiles ? trans_choice('Up to :count file|Up to :count files', $maxFiles, ['count' => $maxFiles]) : null,
             $sizes->count() === 1
-                ? __($multiple ? 'max :size each' : 'max :size', ['size' => Number::fileSize($sizes->first() * 1024)])
+                ? __($multiple ? 'max :size each' : 'max :size', ['size' => $this->formatUploadSize($sizes->first())])
                 : null,
             $accepted ? collect($accepted)->flatten()->unique()->implode(', ') : null,
         ])->filter()->implode(' · ');
 
-        return $hint !== '' ? $hint : null;
+        // "max :size" is written for the middle of the line; when it comes first, it starts the sentence.
+        return $hint !== '' ? Str::ucfirst($hint) : null;
+    }
+
+    // Number::fileSize() needs ext-intl, which the package doesn't require.
+    protected function formatUploadSize(int $kilobytes): string
+    {
+        $units = ['KB', 'MB', 'GB', 'TB'];
+        $size = $kilobytes;
+
+        for ($i = 0; $size / 1024 >= 1 && $i < count($units) - 1; $i++) {
+            $size /= 1024;
+        }
+
+        // Floored, so the hint never states more than the limit; one decimal below 10 keeps 1536 KB as 1.5 MB.
+        return ($size < 10 ? floor($size * 10) / 10 : floor($size)).' '.$units[$i];
     }
 
     protected function uploadAcceptKinds(?string $accept): array
     {
         $kinds = [];
 
-        foreach (array_filter(array_map('trim', explode(',', (string) $accept))) as $rule) {
+        foreach (array_filter(array_map(trim(...), explode(',', (string) $accept))) as $rule) {
             if (str_starts_with($rule, '.')) {
                 $extension = strtolower(substr($rule, 1));
                 $kinds[$this->uploadFileType($extension)][] = strtoupper($extension);
@@ -508,16 +407,16 @@ trait InteractsWithUpload
                     'video' => __('Videos'),
                     default => __('Audio'),
                 };
-            } elseif (str_contains($rule, '/')) {
+            } elseif (str_contains($rule, '/') && ! str_ends_with($rule, '/*')) {
                 $extension = MimeTypes::getDefault()->getExtensions(strtolower($rule))[0] ?? null;
-                $kinds[$extension ? $this->uploadFileType($extension) : 'default'][] = strtoupper($extension ?? Str::after($rule, '/'));
+                $kinds[$extension ? $this->uploadFileType($extension) : 'unknown'][] = strtoupper($extension ?? Str::after($rule, '/'));
             }
         }
 
         return $kinds;
     }
 
-    public function uploadDiskAllowed(string $disk): bool
+    public function isUploadDiskAllowed(string $disk): bool
     {
         $allowed = config('tallkit.upload.allowed_disks') ?? [$this->uploadDisk()];
 
@@ -530,16 +429,16 @@ trait InteractsWithUpload
         ?int $maxSize = null,
         ?int $maxFiles = null,
         bool $multiple = false,
-        mixed $stored = null,
+        mixed $original = null,
         ?string $disk = null,
     ): array {
-        // Without an extension there would be no "mimes" rule and any file (a .php) would pass.
-        if ($type !== null && ! array_key_exists($type, $this->uploadFileTypes())) {
-            throw new \InvalidArgumentException("The upload type [{$type}] doesn't exist. Use one of: ".implode(', ', array_keys($this->uploadFileTypes())).'.');
+        if ($type !== null) {
+            $this->ensureUploadTypes([$type]);
         }
 
         $extensions = $this->uploadAllowedExtensions($type);
 
+        // Without an extension there would be no "mimes" rule and any file (a .php) would pass.
         if ($extensions === []) {
             throw new \InvalidArgumentException("No extension of the upload type [{$type}] is in tallkit.upload.allowed_extensions.");
         }
@@ -547,14 +446,14 @@ trait InteractsWithUpload
         $fileRules = [new Upload([
             'file',
             'mimes:'.implode(',', $extensions),
-        ], $stored, $disk, $type, $maxSize)];
+        ], $original, $disk, $type, $maxSize)];
 
         if (! $multiple) {
             return [$field => $fileRules];
         }
 
         return [
-            $field => array_values(array_filter(['array', $maxFiles ? "max:{$maxFiles}" : null])),
+            $field => array_filter(['array', $maxFiles ? "max:{$maxFiles}" : null]),
             "{$field}.*" => $fileRules,
         ];
     }

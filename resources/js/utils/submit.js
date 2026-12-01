@@ -14,9 +14,16 @@ export function guardFormResubmit() {
       if (event.defaultPrevented || !(form instanceof HTMLFormElement)) return
 
       const target = event.submitter?.getAttribute('formtarget') || form.getAttribute('target')
-      if ((target && target !== '_self') || form.hasAttribute('data-allow-resubmit') || event.submitter?.hasAttribute('data-allow-resubmit')) return
+      if (
+        (target && target !== '_self') ||
+        form.hasAttribute(dataKey('allow-resubmit')) ||
+        event.submitter?.hasAttribute(dataKey('allow-resubmit'))
+      )
+        return
 
-      const buttons = [...form.querySelectorAll(`button[type=submit]${dataSelector('button-loading')}:not([disabled])`)]
+      const buttons = [...form.elements].filter((el) =>
+        el.matches(`button[type=submit]${dataSelector('button-loading')}:not([disabled])`)
+      )
 
       for (const button of buttons) {
         button.disabled = true
@@ -51,18 +58,28 @@ export function guardLoadingButtons() {
 
   guardingLoading = true
 
-  document.addEventListener('click', (event) => {
-    if (event.target?.closest?.(`${dataSelector('button')}[aria-disabled=true]`)) {
+  document.addEventListener(
+    'click',
+    (event) => {
+      // HTML ignores readonly on checkboxes and radios: a canceled click leaves them as they were.
+      if (event.target?.matches?.('input:is([type=checkbox], [type=radio])') && event.target.closest('[readonly]')) {
+        event.preventDefault()
+        return
+      }
+
+      if (event.target?.closest?.(`${dataSelector('button')}[aria-disabled=true]`)) {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        return
+      }
+
+      const button = event.target?.closest?.(`${dataSelector('button')}${dataSelector('button-loading')}`)
+
+      if (!button || !button.hasAttribute('wire:loading.attr')) return
+
       event.preventDefault()
       event.stopImmediatePropagation()
-      return
-    }
-
-    const button = event.target?.closest?.(`${dataSelector('button')}${dataSelector('button-loading')}`)
-
-    if (!button || !button.hasAttribute('wire:loading.attr')) return
-
-    event.preventDefault()
-    event.stopImmediatePropagation()
-  }, true)
+    },
+    true
+  )
 }

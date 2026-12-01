@@ -13,7 +13,7 @@
     placeholder="Search..."
     :label="false"
     type="search"
-    icon="search"
+    icon="mdi:search"
     clearable
     autocomplete="off"
 />

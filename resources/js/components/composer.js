@@ -14,7 +14,7 @@ export function composer({ submit = false } = {}) {
 
       if (hasBlurModel(this.$root)) blurOnFocusLeave(this.$root, this.$root)
 
-      const modes = !submit ? [] : submit === true ? ['enter'] : (Array.isArray(submit) ? submit : [submit])
+      const modes = !submit ? [] : submit === true ? ['enter'] : Array.isArray(submit) ? submit : [submit]
       const control = this.$el.querySelector(`:scope > ${dataSelector('field-control')} ${dataSelector('control')}`)
       const labelFor = control && !control.id ? findInField(this.$el.parentElement, 'label')?.getAttribute('for') : null
 
@@ -38,15 +38,15 @@ export function composer({ submit = false } = {}) {
               }
             })
 
-            if (!shouldSubmit) return
+            if (!shouldSubmit || e.target.readOnly) return
             e.preventDefault()
 
             if (!String(e.target.value ?? '').trim()) return
 
             this.$root?.closest('form')?.requestSubmit()
-          },
-        }),
+          }
+        })
       })
-    },
+    }
   }
 }

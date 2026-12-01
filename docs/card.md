@@ -5,7 +5,10 @@ A bordered box with a white background and a soft shadow that groups related con
 ## Usage
 
 ```blade
-<tk:card title="Invoices" subtitle="Last 30 days">
+<tk:card
+    title="Invoices"
+    subtitle="Last 30 days"
+>
     12 invoices, 3 overdue.
 </tk:card>
 ```
@@ -15,12 +18,22 @@ The title sits at the top in bold, the subtitle under it in muted text, and a th
 ### Image and footer
 
 ```blade
-<tk:card image="/img/cabin.jpg" alt="Wooden cabin by a lake" title="Lakeside cabin" description="Sleeps four, two bedrooms.">
+<tk:card
+    image="/img/cabin.jpg"
+    alt="Wooden cabin by a lake"
+    title="Lakeside cabin"
+    description="Sleeps four, two bedrooms."
+>
     From $120 per night.
 
     <x-slot:footer>
         <div class="border-t border-zinc-100 px-4 py-3">
-            <tk:button variant="primary" href="/cabins/lakeside">Book</tk:button>
+            <tk:button
+                variant="primary"
+                href="/cabins/lakeside"
+            >
+                Book
+            </tk:button>
         </div>
     </x-slot:footer>
 </tk:card>
@@ -31,9 +44,18 @@ The image covers the full width of the card at the top, with no padding around i
 ### Header actions
 
 ```blade
-<tk:card title="Team members" subtitle="Who can access this project">
+<tk:card
+    title="Team members"
+    subtitle="Who can access this project"
+>
     <x-slot:actions>
-        <tk:button size="sm" icon="plus" wire:click="invite">Invite</tk:button>
+        <tk:button
+            size="sm"
+            icon="mdi:plus"
+            wire:click="invite"
+        >
+            Invite
+        </tk:button>
     </x-slot:actions>
 
     <ul>
@@ -50,12 +72,21 @@ The `actions` slot is placed at the end of the header row, beside the title, and
 ```blade
 <div class="grid gap-4 sm:grid-cols-2">
     @foreach ($plans as $plan)
-        <tk:card :title="$plan->name" :subtitle="$plan->features" wire:key="plan-{{ $plan->id }}">
+        <tk:card
+            :title="$plan->name"
+            :subtitle="$plan->features"
+            wire:key="plan-{{ $plan->id }}"
+        >
             <x-slot:actions>
                 <tk:badge>{{ $plan->price }}</tk:badge>
             </x-slot:actions>
 
-            <tk:button variant="primary" wire:click="choose({{ $plan->id }})">Choose</tk:button>
+            <tk:button
+                variant="primary"
+                wire:click="choose({{ $plan->id }})"
+            >
+                Choose
+            </tk:button>
         </tk:card>
     @endforeach
 </div>
@@ -81,7 +112,7 @@ One card per plan. `features` is an array, so the subtitle becomes a bulleted li
 | `footer` | slot | `null` | Content after the padded area, edge to edge. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets the font size, padding, spacing and corner radius, and is passed to the title, texts, icon and badge. |
 
-`icon` and `badge` are not props of the card but are passed to the title: `icon="folder"` puts an icon before it and `badge="New"` a badge after it.
+`icon` and `badge` are not props of the card but are passed to the title: `icon="mdi:folder"` puts an icon before it and `badge="New"` a badge after it.
 
 ## Slots
 
@@ -113,7 +144,13 @@ Classes and attributes go to the card's root `<div>`. To reach an inner element,
 | `content:` | The element wrapping the body. |
 
 ```blade
-<tk:card class="max-w-sm" title="Orders" title:level="2" section:class="p-8" content:class="text-zinc-500">
+<tk:card
+    class="max-w-sm"
+    title="Orders"
+    title:level="2"
+    section:class="p-8"
+    content:class="text-zinc-500"
+>
     No orders yet.
 </tk:card>
 ```
@@ -130,10 +167,10 @@ The card is a plain `<div>` with no role and no keyboard interaction; its conten
 - `prepend` alone does not render the header: it shows only when there is also a title, subtitle, description, append or actions.
 - A title alone does not draw the separator; add `subtitle`, `description`, `append` or `actions`, or pass `separator`.
 - When a card or a table is placed directly in the body, the separator is hidden, unless `separator` is `true`.
-- `content="0"` renders nothing.
+- `content="0"` renders `0`.
 - Inside Livewire the card has no state of its own: every update renders it again from the props.
 
 ## Related
 
-- `tk:section`: the same header and body layout, without the box, padding and image.
-- `tk:form.card`: a card wrapped in a form, with the session alert at the top of the body.
+- [Section](section.md): the same header and body layout, without the box, padding and image.
+- [Form](form.md): `tk:form.card` is a card wrapped in a form, with the session alert at the top of the body.

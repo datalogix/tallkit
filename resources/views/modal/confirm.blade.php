@@ -25,16 +25,15 @@
         'delete' => 'This action is permanent and cannot be undone. All related data will be lost.',
     }"
 >
-    @if ($slot->isNotEmpty())
-        <x-slot:trigger>
-            {{ $slot }}
-        </x-slot:trigger>
+    @if ($slot->hasActualContent())
+        <x-slot:trigger>{{ $slot }}</x-slot:trigger>
     @endif
 
     <div {{ $attributes->prefixed('actions:')->classes('flex items-center gap-2 mt-10') }}>
-        @isset ($actions)
+        @isset($actions)
             {{ $actions }}
         @else
+            {{-- Focus starts on the way out: an Enter pressed out of habit mustn't confirm. --}}
             <tk:modal.close
                 :attributes="$attributes->prefixed('cancel:')"
                 label="Cancel"

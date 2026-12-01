@@ -6,7 +6,7 @@ use Livewire\Mechanisms\HandleComponents\Synthesizers\Synth;
 
 class DateRangeSynth extends Synth
 {
-    public static $key = 'tkdr';
+    public static $key = 'tallkit-date-range';
 
     public static function match($target)
     {
@@ -41,17 +41,18 @@ class DateRangeSynth extends Synth
     public function set(&$target, $key, $value, $property = null)
     {
         $target = match ($key) {
-            'start' => static::unreadable($value) ? $target : DateRange::between($value, $target->end()),
-            'end' => static::unreadable($value) ? $target : DateRange::between($target->start(), $value),
+            'start' => static::isUnreadable($value) ? $target : DateRange::between($value, $target->end()),
+            'end' => static::isUnreadable($value) ? $target : DateRange::between($target->start(), $value),
             'preset' => $this->withPreset($target, $value, $property),
             default => $target,
         };
     }
 
-    // From the browser only text is a date: a number would be read as a timestamp (123 → 1970-01-01).
-    protected static function unreadable($value): bool
+    // From the browser only a real Y-m-d is a date: Carbon would also read "@0", 123, "+1000 years" or "2024-02-30".
+    protected static function isUnreadable($value): bool
     {
-        return filled($value) && (! is_string($value) || DateRange::parseDate($value) === null);
+        return filled($value) && (! is_string($value) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)
+            || DateRange::parseDate($value)?->format('Y-m-d') !== $value);
     }
 
     protected static function text(mixed $value): ?string
@@ -71,16 +72,7 @@ class DateRangeSynth extends Synth
 
     protected static function toArray(DateRange $target): array
     {
-        $data = [
-            'start' => $target->start()?->format('Y-m-d'),
-            'end' => $target->end()?->format('Y-m-d'),
-        ];
-
-        if ($preset = $target->preset()) {
-            $data['preset'] = $preset->value;
-        }
-
-        return $data;
+        return ['start' => null, 'end' => null, ...$target->jsonSerialize()];
     }
 
     protected static function fromArray($value): ?DateRange
@@ -94,14 +86,15 @@ class DateRangeSynth extends Synth
             return null;
         }
 
-        $start = static::text($value['start'] ?? null);
-        $end = static::text($value['end'] ?? null);
+        $start = static::isUnreadable($value['start'] ?? null) ? null : static::text($value['start'] ?? null);
+        $end = static::isUnreadable($value['end'] ?? null) ? null : static::text($value['end'] ?? null);
 
         return match ($preset = DateRangePreset::tryFrom(static::text($value['preset'] ?? null) ?? '')) {
             null => DateRange::between($start, $end),
             DateRangePreset::Custom => DateRange::custom($start, $end),
             DateRangePreset::AllTime => blank($start) ? null : DateRange::allTime($start),
-            default => DateRange::fromPreset($preset),
+            // The browser's dates win: its "today" may not be the server's, and the range must not roll at midnight.
+            default => filled($start) && filled($end) ? DateRange::between($start, $end)?->withPreset($preset) : DateRange::fromPreset($preset),
         };
     }
 

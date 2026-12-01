@@ -2,10 +2,11 @@
 
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Support\Str;
+use Illuminate\View\ComponentAttributeBag;
 use TALLKit\Facades\TALLKit;
 
 if (! function_exists('route_detect')) {
-    function route_detect(array|string|null $routes, $parameters = null, ?string $default = '/')
+    function route_detect(array|string|null $routes, $parameters = null, ?string $default = '/'): ?string
     {
         return TALLKit::routeDetect($routes, $parameters, $default);
     }
@@ -39,9 +40,8 @@ if (! function_exists('make_model')) {
         }
 
         try {
-            return app(Str::of($class)->studly()->prepend('\App\Models\\')->toString());
-        } catch (BindingResolutionException $e) {
-
+            return app(app()->getNamespace().'Models\\'.Str::studly($class));
+        } catch (BindingResolutionException|RuntimeException) {
         }
 
         return null;
@@ -49,28 +49,40 @@ if (! function_exists('make_model')) {
 }
 
 if (! function_exists('in_livewire')) {
-    function in_livewire()
+    function in_livewire(): bool
     {
-        return TALLKit::livewireRendering();
+        return TALLKit::isRenderingLivewire();
     }
 }
 
 if (! function_exists('unless_livewire')) {
-    function unless_livewire(mixed $value): mixed
+    /**
+     * Drops the value inside Livewire, where wire:model fills the field. With $attributes, only
+     * a field bound by wire:model (explicit, or the automatic $wireModel) loses it.
+     */
+    function unless_livewire(mixed $value, ?ComponentAttributeBag $attributes = null, mixed $wireModel = null): mixed
     {
-        return in_livewire() ? null : $value;
+        if (! in_livewire()) {
+            return $value;
+        }
+
+        if ($attributes === null) {
+            return null;
+        }
+
+        return $wireModel || $attributes->whereStartsWith('wire:model')->isNotEmpty() ? null : $value;
     }
 }
 
 if (! function_exists('toast')) {
-    function toast(...$args)
+    function toast(...$args): ?object
     {
         return TALLKit::toast(...$args);
     }
 }
 
 if (! function_exists('alert')) {
-    function alert(...$args)
+    function alert(...$args): ?object
     {
         return TALLKit::alert(...$args);
     }

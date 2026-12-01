@@ -2,25 +2,23 @@
 @props([
     ...TALLKit::elementProps(),
     'paginator',
-    'icon' => 'chevron-right',
+    'icon' => 'mdi:chevron-right',
     'tooltip' => 'Next page',
 ])
 @php
+    $disabled = ! $paginator->hasMorePages();
 
-$disabled = ! $paginator->hasMorePages();
+    $wireKey = method_exists($paginator, 'getCursorName') && in_livewire()
+        ? 'cursor-'.$paginator->getCursorName().'-'.optional($paginator->nextCursor())->encode()
+        : false;
 
-$wireKey = method_exists($paginator, 'getCursorName') && in_livewire()
-    ? 'cursor-' . $paginator->getCursorName() . '-' . optional($paginator->nextCursor())->encode()
-    : false;
-
-$action = method_exists($paginator, 'getCursorName')
-    ? "setPage('{$paginator->nextCursor()?->encode()}','{$paginator->getCursorName()}')"
-    : "nextPage('{$paginator->getPageName()}')";
-
+    $action = method_exists($paginator, 'getCursorName')
+        ? "setPage('{$paginator->nextCursor()?->encode()}','{$paginator->getCursorName()}')"
+        : "nextPage('{$paginator->getPageName()}')";
 @endphp
 <tk:button
     :attributes="$attributes->withElementProps(get_defined_vars(), ['tooltip' => null])"
-    :aria-disabled="$disabled"
+    :aria-disabled="$disabled ? 'true' : false"
     :disabled="$disabled"
     :rel="in_livewire() ? false : 'next'"
     :href="(in_livewire() || $disabled) ? false : $paginator->nextPageUrl()"

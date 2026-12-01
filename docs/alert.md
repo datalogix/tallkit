@@ -1,6 +1,6 @@
 # Alert
 
-A message box inside the page flow: a status, a warning or an error, with an optional title, actions, close button and auto-dismiss timer. Use it for messages that belong to a place on the page; for a floating message that is not tied to the layout use `tk:toast`.
+A message box inside the page flow: a status, a warning or an error, with an optional title, actions, close button and auto-dismiss timer. Use it for messages that belong to a place on the page; for a floating message that is not tied to the layout use [`tk:toast`](toast.md).
 
 ```
 tk:alert
@@ -14,15 +14,25 @@ tk:alert.session
 ## Usage
 
 ```blade
-<tk:alert type="success" title="Profile saved" message="Your changes are live." />
+<tk:alert
+    type="success"
+    title="Profile saved"
+    message="Your changes are live."
+/>
 ```
 
-A green box with a check icon, the title and the message. It stays on the page until the next render.
+A green box with a check icon, the title and the message. Without `closable` or `duration`, it stays on the page.
 
 ### Closable, with a timer
 
 ```blade
-<tk:alert type="info" message="A new version is available." closable duration="8s" progress="bottom" />
+<tk:alert
+    type="info"
+    message="A new version is available."
+    closable
+    duration="8s"
+    progress="bottom"
+/>
 ```
 
 The alert collapses after 8 seconds, or when the close button is clicked. A bar at the bottom edge shrinks as the time runs out, and the countdown stops while the pointer or the focus is on the alert.
@@ -30,11 +40,17 @@ The alert collapses after 8 seconds, or when the close button is clicked. A bar 
 ### Content and actions
 
 ```blade
-<tk:alert type="warning" title="Your trial ends in 3 days">
+<tk:alert
+    type="warning"
+    title="Your trial ends in 3 days"
+>
     Add a payment method to keep your projects.
 
     <x-slot:actions>
-        <tk:button href="/billing" label="Add payment method" />
+        <tk:button
+            href="/billing"
+            label="Add payment method"
+        />
     </x-slot:actions>
 </tk:alert>
 ```
@@ -44,7 +60,11 @@ The default slot is the body, under the title. `actions` sits at the end of the 
 ### A list of messages
 
 ```blade
-<tk:alert type="danger" title="The order could not be placed" :message="['The card was declined.', 'The shipping address is incomplete.']" />
+<tk:alert
+    type="danger"
+    title="The order could not be placed"
+    :message="['The card was declined.', 'The shipping address is incomplete.']"
+/>
 ```
 
 An array in `message` renders as a list, one item per entry.
@@ -103,7 +123,7 @@ Every other attribute is passed to each alert (`closable`, `variant`, `class`...
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `icon` | string | `close` | The button icon. |
+| `icon` | string | `mdi:close` | The button icon. |
 | `size` | string | `md` | Sets the icon size. |
 
 Also accepts the [element props](shared-props.md#element-props) (`label`, `suffix`, `kbd`...).
@@ -144,13 +164,21 @@ The alert also listens to events dispatched on it:
 With Alpine:
 
 ```blade
-<tk:alert message="Unsaved changes." closable @before-dismiss="if (dirty) $event.preventDefault()" />
+<tk:alert
+    message="Unsaved changes."
+    closable
+    @before-dismiss="if (dirty) $event.preventDefault()"
+/>
 ```
 
 Calling a Livewire action:
 
 ```blade
-<tk:alert message="Welcome aboard." closable @dismissed="$wire.hideWelcome()" />
+<tk:alert
+    message="Welcome aboard."
+    closable
+    @dismissed="$wire.hideWelcome()"
+/>
 ```
 
 ## Customization
@@ -159,7 +187,7 @@ Classes and attributes on a tag go to its root element. To reach an inner elemen
 
 | Prefix | Tag | Goes to |
 |--------|-----|---------|
-| `icon:` | `tk:alert` | The icon. |
+| `icon:` | `tk:alert` | The icon. `icon:class` is added to its own classes, and wins over the type color. |
 | `container:` | `tk:alert` | The element wrapping title, message and body. |
 | `title:` | `tk:alert` | The heading. It is a `<p>`; `title:level="2"` makes it an `<h2>`. |
 | `message:` | `tk:alert` | The message text and the body. |
@@ -170,7 +198,15 @@ Classes and attributes on a tag go to its root element. To reach an inner elemen
 | `icon:` | `tk:alert.close` | The button icon. |
 
 ```blade
-<tk:alert type="info" title="Heads up" title:level="2" message="Maintenance tonight at 22:00." message:class="italic" closable close:class="self-start" />
+<tk:alert
+    type="info"
+    title="Heads up"
+    title:level="2"
+    message="Maintenance tonight at 22:00."
+    message:class="italic"
+    closable
+    close:class="self-start"
+/>
 ```
 
 Any element inside the alert with the `data-tallkit-dismissible` attribute closes it on click, which is how a custom button dismisses it:
@@ -178,19 +214,23 @@ Any element inside the alert with the `data-tallkit-dismissible` attribute close
 ```blade
 <tk:alert message="We use cookies.">
     <x-slot:actions>
-        <tk:button label="Got it" data-tallkit-dismissible />
+        <tk:button
+            label="Got it"
+            data-tallkit-dismissible
+        />
     </x-slot:actions>
 </tk:alert>
 ```
 
 ## Accessibility
 
-The alert is a live region, with `aria-atomic="true"` so it is read as a whole. `danger` and `warning` get `role="alert"` and `aria-live="assertive"`; the other types get `role="status"` and `aria-live="polite"`. Pass `role` and `aria-live` to override them, for an alert that is part of the page and not a notification.
+The alert is a live region, with `aria-atomic="true"` so it is read as a whole. `danger` and `warning` get `role="alert"` and `aria-live="assertive"`; the other types get `role="status"` and `aria-live="polite"`. Pass `role` and `aria-live` to override them, for an alert that is part of the page and not a notification. An alert that appears after the page has loaded, like a status from a Livewire action that stays on the page, is also read through a shared hidden live region of the same politeness, because a live region inserted already filled is often not announced. This does not happen for the alerts of a page reached with `wire:navigate`, which are page content, nor for an alert that is hidden or nested inside another alert. Each `tk:alert.session` alert has its own `wire:key`, so a new status replaces the previous alert instead of reusing it. Your own scripts can use the same region with `tallkit.announce(text)`, or `tallkit.announce(text, 'assertive')` for something urgent.
 
 The close button is a `<button>` named "Close" (translated), with a tooltip. The timer stops while the focus is inside the alert, and when the alert closes with the focus inside, the focus moves to the next focusable element on the page. With `prefers-reduced-motion` the alert closes without the collapse animation.
 
 ## Behavior notes
 
+- Without a title, the icon and the actions are centered vertically on the text; with a title, they line up with its top.
 - `progress` only shows with a timer: with `duration="0"` it is ignored.
 - A number in `duration` is milliseconds: `duration="5"` closes the alert almost at once. Write `5s` for seconds.
 - The timer also stops while the browser tab is hidden. It only runs again when nothing is pausing it: pointer, focus, tab and `tallkit:pause` each count on their own.
@@ -202,6 +242,6 @@ The close button is a `<button>` named "Close" (translated), with a tooltip. The
 
 ## Related
 
-- `tk:toast`: a floating message that stacks in a corner of the screen, for feedback not tied to a place on the page.
+- [Toast](toast.md): a floating message that stacks in a corner of the screen, for feedback not tied to a place on the page.
 - [Danger zone](danger-zone.md): an alert with a delete button and a confirmation dialog, for destructive actions.
-- `tk:error.group`: an alert listing the validation errors of a form.
+- [Error](error.md): `tk:error.group`, an alert listing the validation errors of a form.

@@ -2,14 +2,12 @@
     'icon' => null,
 ])
 @php
-
-$separatorClasses = TALLKit::classes('group-last/breadcrumb:hidden mx-2 opacity-75');
-
+    $separatorClasses = TALLKit::classes('group-last/breadcrumb:hidden mx-2 opacity-75');
 @endphp
 @if ($icon == null)
     <tk:icon
         :attributes="$attributes->classes($separatorClasses, 'rtl:-scale-x-100')"
-        icon="chevron-right"
+        icon="mdi:chevron-right"
     />
 @elseif (TALLKit::isSlot(slot: $icon))
     <span {{ $attributes->classes($separatorClasses, 'inline-flex items-center')->merge(['aria-hidden' => 'true']) }}>
@@ -18,7 +16,7 @@ $separatorClasses = TALLKit::classes('group-last/breadcrumb:hidden mx-2 opacity-
 @elseif ($icon === 'slash')
     <tk:icon
         :attributes="$attributes->classes($separatorClasses, 'rtl:-scale-x-100')"
-        icon="slash"
+        icon="tabler:slash"
     />
 @else
     <tk:icon

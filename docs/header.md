@@ -12,20 +12,21 @@ The top bar of a page layout, for the brand, the main navigation and the account
         <tk:appearance.menu class="ms-auto" />
     </tk:header>
 
-    <tk:main>
-        Page content
-    </tk:main>
+    <tk:main>Page content</tk:main>
 </div>
 ```
 
-A `<header>` at least 4rem tall, with horizontal padding and a light gray background (dark gray in dark mode). Its children are laid out in a row, vertically centered: here the brand at the start and the account menu pushed to the end.
+A `<header>` at least 4rem tall, with horizontal padding and a light gray background (dark gray in dark mode). Its children are laid out in a row, vertically centered: here the brand at the start and the appearance menu pushed to the end.
 
 ### Centered content
 
 ```blade
 <tk:header container="lg">
     <tk:brand />
-    <tk:nav class="ms-auto" :items="$links" />
+    <tk:nav
+        class="ms-auto"
+        :items="$links"
+    />
 </tk:header>
 ```
 
@@ -34,7 +35,10 @@ The background spans the whole width, while the content is held in a centered ro
 ### Always in view
 
 ```blade
-<tk:header sticky variant="subtle">
+<tk:header
+    sticky
+    variant="subtle"
+>
     <tk:brand />
 </tk:header>
 ```
@@ -66,7 +70,11 @@ Classes and attributes on the tag go to the `<header>`. With `container`, the co
 | `container:` | `tk:header` | The centered row, when `container` is set. |
 
 ```blade
-<tk:header container="lg" class="border-b" container:class="gap-4">
+<tk:header
+    container="lg"
+    class="border-b"
+    container:class="gap-4"
+>
     <tk:brand />
 </tk:header>
 ```
@@ -85,5 +93,5 @@ A native `<header>`; placed at the top level of the page, outside `<main>` and `
 
 - [Footer](footer.md): the bottom area of the same layout.
 - [Aside](aside.md): the side column of the same layout.
-- `tk:sidebar`: the navigation column, which can collapse and become a drawer on small screens.
+- [Sidebar](sidebar.md): the navigation column, which can collapse and become a drawer on small screens.
 - [Brand](brand.md): the logo and app name usually placed at the start of the header.

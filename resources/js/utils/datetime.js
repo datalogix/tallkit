@@ -3,11 +3,47 @@ export function padDatePart(n) {
 }
 
 export function formatIsoDate(date) {
-  return `${date.getFullYear()}-${padDatePart(date.getMonth() + 1)}-${padDatePart(date.getDate())}`
+  return `${String(date.getFullYear()).padStart(4, '0')}-${padDatePart(date.getMonth() + 1)}-${padDatePart(date.getDate())}`
+}
+
+function inAppTimeZone(value) {
+  const text = String(value ?? '').trim()
+
+  if (!/^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}.*(z|[+-]\d{2}:?\d{2})$/i.test(text)) return text
+
+  const timeZone = document.querySelector('script[data-timezone]')?.dataset.timezone
+
+  if (!timeZone) return text
+
+  const date = new Date(text.replace(' ', 'T').replace(/(\.\d{3})\d+/, '$1'))
+
+  if (Number.isNaN(date.getTime())) return text
+
+  let parts
+
+  try {
+    parts = Object.fromEntries(
+      new Intl.DateTimeFormat('en-CA', {
+        timeZone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23'
+      })
+        .formatToParts(date)
+        .map((part) => [part.type, part.value])
+    )
+  } catch {
+    return text
+  }
+
+  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`
 }
 
 export function normalizeIsoDate(value) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T\s])/.exec(String(value ?? '').trim())
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T\s])/.exec(inAppTimeZone(value))
 
   if (!match) return null
 
@@ -25,11 +61,8 @@ export function parseIsoDate(iso) {
   if (!iso) return null
 
   const [y, m, d] = iso.split('-').map(Number)
-  const date = new Date(y, m - 1, d)
 
-  if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) return null
-
-  return date
+  return new Date(y, m - 1, d)
 }
 
 export function startOfMonth(date) {
@@ -47,7 +80,7 @@ export function endOfMonth(date) {
 export function startOfWeek(date, startDay = 0) {
   const offset = (date.getDay() - startDay + 7) % 7
 
-  return addDays(formatIsoDate(date), -offset)
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() - offset)
 }
 
 export function addDays(iso, n) {
@@ -72,32 +105,38 @@ export function isoWeekNumber(date) {
 
   const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1))
 
-  return Math.ceil((((d - yearStart) / 86400000) + 1) / 7)
+  return Math.ceil(((d - yearStart) / 86400000 + 1) / 7)
 }
 
 export function localeFirstDay(locale) {
   try {
-    const info = new Intl.Locale(locale).weekInfo ?? new Intl.Locale(locale).getWeekInfo?.()
+    const intlLocale = new Intl.Locale(locale)
+    const info = intlLocale.weekInfo ?? intlLocale.getWeekInfo?.()
 
     if (info?.firstDay) {
       return info.firstDay % 7
     }
-  } catch {
-  }
+  } catch {}
 
   return 0
 }
 
-export function localeDateOrder(locale) {
+const EDITABLE_DATE = {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  calendar: 'gregory',
+  numberingSystem: 'latn'
+}
+
+function localeDateOrder(locale) {
   try {
-    const parts = new Intl.DateTimeFormat(locale, { year: 'numeric', month: '2-digit', day: '2-digit' })
-      .formatToParts(new Date(2000, 0, 2))
+    const parts = new Intl.DateTimeFormat(locale, EDITABLE_DATE).formatToParts(new Date(2000, 0, 2))
 
     const order = parts.filter((part) => ['day', 'month', 'year'].includes(part.type)).map((part) => part.type)
 
     if (order.length === 3) return order
-  } catch {
-  }
+  } catch {}
 
   return ['month', 'day', 'year']
 }
@@ -106,7 +145,7 @@ export function formatTypedDate(iso, locale) {
   const date = parseIsoDate(iso)
   if (!date) return ''
 
-  return new Intl.DateTimeFormat(locale, { year: 'numeric', month: '2-digit', day: '2-digit' }).format(date)
+  return new Intl.DateTimeFormat(locale, EDITABLE_DATE).format(date)
 }
 
 export function parseTypedDate(text, locale) {
@@ -148,17 +187,18 @@ export function timeToMinutes(hhmm) {
 }
 
 export function parseTypedTime(token) {
-  let text = String(token ?? '').trim().toLowerCase().replace(/\./g, '')
+  let text = inAppTimeZone(token).toLowerCase().replace(/\./g, '')
 
   if (!text) return null
 
   const dateTime = /^\d{4}-\d{2}-\d{2}[t ](.+)$/.exec(text)
   if (dateTime) text = dateTime[1].replace(/(z|[+-]\d{2}:?\d{2})$/, '')
 
-  const match = /^(\d{1,2}):(\d{2})(?::\d{2}(?:\d+)?)?\s*(am|pm)?$/.exec(text)
-    ?? /^(\d{1,2})h(\d{2})?$/.exec(text)
-    ?? /^(\d{1,2})(\d{2})\s*(am|pm)?$/.exec(text)
-    ?? /^(\d{1,2})()\s*(am|pm)$/.exec(text)
+  const match =
+    /^(\d{1,2}):(\d{2})(?::\d{2}(?:\d+)?)?\s*(am|pm)?$/.exec(text) ??
+    /^(\d{1,2})h(\d{2})?$/.exec(text) ??
+    /^(\d{1,2})(\d{2})\s*(am|pm)?$/.exec(text) ??
+    /^(\d{1,2})()\s*(am|pm)$/.exec(text)
 
   if (!match) return null
 

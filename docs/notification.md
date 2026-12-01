@@ -30,18 +30,26 @@ public function toArray(object $notifiable): array
 
 ```blade
 {{-- In the view of a Livewire component, such as the header's --}}
-<tk:notification grouped echo />
+<tk:notification
+    grouped
+    echo
+/>
 ```
 
-Rendered inside a Livewire component, each unread notification gets a "Mark as read" button, each read one a "Remove" button, and the Unread tab a "Mark all as read" button; they update the database and the item fades out. With `echo`, a new notification broadcast to the user refreshes the panel at once (Laravel Echo must be on the page); `interval="30"` refreshes it every 30 seconds instead.
+Rendered inside a Livewire component, each unread notification gets a "Mark as read" button, each read one a "Remove" button, and the Unread tab a "Mark all as read" button; they update the database and the item collapses. With `echo`, a new notification broadcast to the user refreshes the panel at once (Laravel Echo must be on the page); `interval="30"` refreshes it every 30 seconds instead.
 
 ### Inline, from your own data
 
 ```blade
-<tk:notification variant="inline" :tabs="false" compact :items="$activity" />
+<tk:notification
+    variant="inline"
+    :tabs="false"
+    compact
+    :items="$activity"
+/>
 ```
 
-The panel is placed in the page, without the bell, and lists `$activity`: arrays or objects with the same keys (`id`, `title`, `message`, `type`, `url`, `created_at`, `read_at`). `compact` drops the icons and tightens the spacing.
+The panel is placed in the page, without the bell, and lists `$activity`: arrays or objects with the same keys (`id`, `title`, `message`, `type`, `url`, `created_at`, `read_at`). `compact` drops the icons and tightens the spacing; without tabs it also drops the "Notifications" title.
 
 ## Props
 
@@ -74,25 +82,44 @@ Classes and attributes on the tag go to its wrapper. To reach the parts, prefix 
 | `section:` | `tk:notification` | The panel section, with its title. |
 | `tab-unread:`, `tab-read:` | `tk:notification` | The two tabs (`tab-unread:label="New"`). |
 | `list-unread:`, `list-read:` | `tk:notification` | The two lists (`list-unread:empty="All caught up"`). |
+| `tab-group:`, `tabs:`, `tab-panels:` | `tk:notification` | The tab group, the row of tabs and the panels around the lists. |
+| `tab-panel-unread:`, `tab-panel-read:` | `tk:notification` | The two tab panels. |
 | `mark-all:` | `tk:notification` | The "Mark all as read" button. |
 
+Inside `list-unread:` and `list-read:`, the list takes `item:` (each notification), `group-label:` (the day headings) and `empty:` (the empty message). Inside `item:`, the parts are `icon:`, `icon-container:`, `content:`, `message:`, `description:`, `time:`, `actions:`, `bullet:`, `read:` and `remove:`: `list-unread:item:time:class="text-xs"`.
+
 ```blade
-<tk:notification grouped popover:class="max-w-md" list-unread:empty="All caught up" mark-all:label="Clear" />
+<tk:notification
+    grouped
+    popover:class="max-w-md"
+    list-unread:empty="All caught up"
+    mark-all:label="Clear"
+/>
 ```
 
 ## Accessibility
 
-The bell's accessible name includes the unread count, and the panel is a dropdown with tabs that follow the WAI-ARIA tabs pattern. Each notification with a `url` is a link reached with Tab; the action buttons have names ("Mark as read", "Remove notification") through their tooltips.
+The bell's accessible name includes the unread count, and when the count goes up (a poll or Echo) it is announced politely, and the panel is a `role="dialog"` named "Notifications", with tabs that follow the WAI-ARIA tabs pattern. Each notification with a `url` is a link reached with Tab; the action buttons have names ("Mark as read", "Remove notification") through their tooltips.
 
 ## Behavior notes
 
 - The actions only touch the authenticated user's own notifications: marking as read only unread ones, removing only read ones. A guard sent from the browser is used only when it is one of the app's guards.
-- With `items`, the actions still call the same methods, which act on the user's database notifications with those ids; outside that case they only hide the item.
+- A Livewire component with a `$notificationGuard` property uses that guard for the actions, whatever guard the browser sends. Make it `protected` (or `#[Locked]`) so the browser cannot change it:
+
+  ```php
+  protected ?string $notificationGuard = 'admin';
+  ```
+
+  It only affects the actions: pass the same `guard` to the tag so the panel lists that user's notifications.
+
+- With `items`, the actions still call the same methods, which act on the user's database notifications with those ids, and "Mark all as read" marks only the listed ones; outside that case they only hide the item.
 - Without a logged-in user and without `items`, the panel shows its empty messages ("No new notifications").
 - A `url` with an unsafe scheme (`javascript:`...) is ignored.
+- A `tallkit:dismiss` event dispatched on an item hides it, as "Mark all as read" does with the items of its tab.
+- A component method named `notificationMarkAsRead`, `notificationMarkAllAsRead` or `notificationDelete` is called instead of the built-in action, with the same arguments (`$id` or `$ids`, then `$guard`), unvalidated: they come from the browser, so the method checks them itself (an id is a string or int, `$ids` a list of limited size, `$guard` one of the app's guards). `TALLKit\Livewire\NotificationActions::user($this, $guard)` returns the user the built-in actions would use (honoring `$notificationGuard` and checking the guard), or `null`.
 
 ## Related
 
 - [Dropdown](dropdown.md): the panel the bell opens.
-- `tk:toast`: short messages that appear and go away on their own.
+- [Toast](toast.md): short messages that appear and go away on their own.
 - [Alert](alert.md): a message placed in the page.

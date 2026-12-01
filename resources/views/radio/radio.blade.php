@@ -4,18 +4,16 @@
     'checked' => null,
 ])
 @php
-
-[$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
-$checked = is_array($checked) ? in_array($value, $checked) : (bool) $checked;
-$checked = TALLKit::fieldOldChecked($fieldName, $checked, $value);
-
+    [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
+    $checked = is_array($checked) ? in_array($value, $checked) : (bool) $checked;
+    $checked = TALLKit::fieldOldChecked($fieldName, $checked, $value);
 @endphp
 <tk:field.wrapper
     inline
     :$align
     :$name
     :attributes="$attributes->withFieldProps(get_defined_vars())->except('label')"
-    :label="$slot->isEmpty() ? $label : $slot"
+    :label="$slot->hasActualContent() ? $slot : $label"
 >
     <div
         {{ $attributes->only('disabled')->dataKey('control') }}
@@ -40,16 +38,16 @@ $checked = TALLKit::fieldOldChecked($fieldName, $checked, $value);
                         'wire:model' => $wireModel,
                         'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
                         ...TALLKit::fieldInvalid($invalid),
-                        'aria-label' => $label || $slot->isNotEmpty() ? null : __('Radio'),
+                        'aria-label' => has_content($label, $slot) ? null : __('Radio'),
                     ])
                     ->withoutFieldPrefixes(['icon-area:'])
                     ->classes(
                         '
-                            tk-control-transition
-                            tk-control-surface
-                            tk-control-invalid-border
-                            tk-control-disabled
-                            tk-control-focus-ring
+                            tallkit-control-transition
+                            tallkit-control-surface-strong
+                            tallkit-control-invalid-border
+                            tallkit-control-disabled
+                            tallkit-control-focus-ring
 
                             rounded-full
                             peer
@@ -63,8 +61,8 @@ $checked = TALLKit::fieldOldChecked($fieldName, $checked, $value);
                             checked:disabled:opacity-30
                             dark:checked:disabled:opacity-20
 
-                            enabled:hover:border-zinc-300
-                            dark:enabled:hover:border-white/20
+                            enabled:hover:border-zinc-400
+                            dark:enabled:hover:border-white/30
                         ',
                         match ($color) {
                             'accent' => 'checked:bg-[var(--color-accent)]',

@@ -8,7 +8,14 @@ const SWIPE_THRESHOLD = 50
 const DRAG_LOCK = 10
 const AUTOPLAY_TICK = 100
 
-export function carousel({ name = null, autoplay = false, interval = 5000, advance = 'slide', wrap = true, fade = false } = {}) {
+export function carousel({
+  name = null,
+  autoplay = false,
+  interval = 5000,
+  advance = 'slide',
+  wrap = true,
+  fade = false
+} = {}) {
   let offset = 0
   let drag = null
   let lastTick = 0
@@ -22,8 +29,13 @@ export function carousel({ name = null, autoplay = false, interval = 5000, advan
     _autoplayId: null,
     _paused: false,
     _hovered: false,
-    _hidden: false,
+    _hidden: document.hidden,
     _offscreen: false,
+    // Declared so Alpine keeps them on this component: an undeclared key is written to the outermost x-data.
+    _root: null,
+    _slidesObserver: null,
+    _onVisibilityChange: null,
+    _visibilityObserver: null,
 
     init() {
       this._root = this.$root
@@ -73,12 +85,12 @@ export function carousel({ name = null, autoplay = false, interval = 5000, advan
           isRtl(this._root) ? this.prev() : this.next()
         },
 
-        ['@mouseenter']() {
-          this._hovered = true
+        ['@pointerenter'](event) {
+          if (event.pointerType === 'mouse') this._hovered = true
         },
 
-        ['@mouseleave']() {
-          this._hovered = false
+        ['@pointerleave'](event) {
+          if (event.pointerType === 'mouse') this._hovered = false
         },
 
         ['@focusin'](event) {
@@ -88,7 +100,7 @@ export function carousel({ name = null, autoplay = false, interval = 5000, advan
         ['x-resize']() {
           this.measure()
           this.render({ instant: true })
-        },
+        }
       })
 
       this.startAutoplay()
@@ -112,7 +124,15 @@ export function carousel({ name = null, autoplay = false, interval = 5000, advan
         ['@pointerdown'](event) {
           if (event.pointerType === 'mouse' || !this.canNavigate()) return
 
-          drag = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, locked: false }
+          drag = {
+            id: event.pointerId,
+            x: event.clientX,
+            y: event.clientY,
+            dx: 0,
+            locked: false,
+            track: this.track(),
+            rtl: isRtl(this._root)
+          }
         },
 
         ['@pointermove'](event) {
@@ -137,12 +157,11 @@ export function carousel({ name = null, autoplay = false, interval = 5000, advan
 
           if (fade) return
 
-          const track = this.track()
-          const forward = (dx < 0) !== isRtl(this._root)
+          const forward = dx < 0 !== drag.rtl
           const atEdge = !wrap && (forward ? this.current >= this.maxIndex() : this.current <= 0)
 
-          track.style.transition = 'none'
-          track.style.transform = `translateX(${offset + (atEdge ? dx / 3 : dx)}px)`
+          drag.track.style.transition = 'none'
+          drag.track.style.transform = `translateX(${offset + (atEdge ? dx / 3 : dx)}px)`
         },
 
         ['@pointerup'](event) {
@@ -161,7 +180,7 @@ export function carousel({ name = null, autoplay = false, interval = 5000, advan
             return
           }
 
-          const forward = (dx < 0) !== isRtl(this._root)
+          const forward = dx < 0 !== isRtl(this._root)
 
           forward ? this.next() : this.prev()
         },
@@ -177,7 +196,7 @@ export function carousel({ name = null, autoplay = false, interval = 5000, advan
 
           this.track().style.transition = ''
           this.render()
-        },
+        }
       })
     },
 
@@ -233,16 +252,16 @@ export function carousel({ name = null, autoplay = false, interval = 5000, advan
       return advance === 'page' ? this.visibleCount : 1
     },
 
-    pageCount() {
+    advancesByPage() {
       return advance === 'page'
-        ? Math.max(1, Math.ceil(this.slideCount / this.visibleCount))
-        : this.maxIndex() + 1
+    },
+
+    pageCount() {
+      return advance === 'page' ? Math.max(1, Math.ceil(this.slideCount / this.visibleCount)) : this.maxIndex() + 1
     },
 
     currentPage() {
-      return advance === 'page'
-        ? Math.ceil(this.current / this.visibleCount)
-        : this.current
+      return advance === 'page' ? Math.ceil(this.current / this.visibleCount) : this.current
     },
 
     isPageActive(page) {
@@ -266,9 +285,7 @@ export function carousel({ name = null, autoplay = false, interval = 5000, advan
     },
 
     isIndexVisible(index) {
-      return fade
-        ? index === this.current
-        : index >= this.current && index < this.current + this.visibleCount
+      return fade ? index === this.current : index >= this.current && index < this.current + this.visibleCount
     },
 
     isSlideVisible(el) {
@@ -312,11 +329,11 @@ export function carousel({ name = null, autoplay = false, interval = 5000, advan
 
       this.current = target
 
-      this.render({ instant: wrapped })
+      if (wrapped || this.current === previous) this.render({ instant: wrapped })
       this.resetAutoplay()
 
       if (this.current !== previous) {
-        emit(queryData(this.$root, 'carousel-viewport'), 'changed', { index: this.current })
+        emit(queryData(this._root, 'carousel-viewport'), 'changed', { index: this.current })
         this.$nextTick(() => this.revealThumbnail())
       }
     },
@@ -385,8 +402,8 @@ export function carousel({ name = null, autoplay = false, interval = 5000, advan
       const thumbRect = thumb.getBoundingClientRect()
 
       strip.scrollBy({
-        left: (thumbRect.left + thumbRect.width / 2) - (stripRect.left + stripRect.width / 2),
-        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+        left: thumbRect.left + thumbRect.width / 2 - (stripRect.left + stripRect.width / 2),
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth'
       })
     },
 
@@ -409,7 +426,14 @@ export function carousel({ name = null, autoplay = false, interval = 5000, advan
 
         this.elapsed = Math.min(this.elapsed + delta, interval)
 
-        if (this.elapsed >= interval) this.next()
+        if (this.elapsed < interval) return
+
+        if (!wrap && this.current >= this.maxIndex()) {
+          this.elapsed = 0
+          this.pause()
+        } else {
+          this.next()
+        }
       }, AUTOPLAY_TICK)
     },
 
@@ -430,6 +454,8 @@ export function carousel({ name = null, autoplay = false, interval = 5000, advan
     },
 
     resume() {
+      if (this._paused && !wrap && this.current >= this.maxIndex()) this.goTo(0)
+
       this._paused = false
     },
 
@@ -442,8 +468,8 @@ export function carousel({ name = null, autoplay = false, interval = 5000, advan
     },
 
     togglePause() {
-      this._paused = !this._paused
-    },
+      this._paused ? this.resume() : this.pause()
+    }
   }
 }
 
@@ -477,6 +503,10 @@ export function carouselControls({ name = null } = {}) {
       return !!this.target()?.isPageActive(page)
     },
 
+    advancesByPage() {
+      return !!this.target()?.advancesByPage()
+    },
+
     canNavigate() {
       return !!this.target()?.canNavigate()
     },
@@ -487,6 +517,6 @@ export function carouselControls({ name = null } = {}) {
 
     isLast() {
       return this.target()?.isLast() ?? true
-    },
+    }
   }
 }

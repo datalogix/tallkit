@@ -5,13 +5,16 @@ A chart drawn by one of four JavaScript libraries, chosen with `library` and con
 ## Usage
 
 ```blade
-<tk:chart library="chartjs" :options="[
-    'type' => 'bar',
-    'data' => [
-        'labels' => ['Jan', 'Feb', 'Mar'],
-        'datasets' => [['label' => 'Sales', 'data' => [30, 40, 45]]],
-    ],
-]" />
+<tk:chart
+    library="chartjs"
+    :options="[
+        'type' => 'bar',
+        'data' => [
+            'labels' => ['Jan', 'Feb', 'Mar'],
+            'datasets' => [['label' => 'Sales', 'data' => [30, 40, 45]]],
+        ],
+    ]"
+/>
 ```
 
 A spinner shows while Chart.js loads, then a bar chart with three bars takes its place. `options` is the configuration of the chosen library, as a PHP array: here the one Chart.js takes in `new Chart(canvas, config)`.
@@ -19,7 +22,11 @@ A spinner shows while Chart.js loads, then a bar chart with three bars takes its
 ### Choosing the library
 
 ```blade
-<tk:chart :library="$library" :options="$options" label="Sales per month" />
+<tk:chart
+    :library="$library"
+    :options="$options"
+    label="Sales per month"
+/>
 ```
 
 ```php
@@ -37,7 +44,11 @@ public array $options = [
 ### Updated by Livewire
 
 ```blade
-<tk:chart library="apexcharts" label="Sales per month" :options="$chart" />
+<tk:chart
+    library="apexcharts"
+    label="Sales per month"
+    :options="$chart"
+/>
 ```
 
 ```php
@@ -71,7 +82,10 @@ After `addMonth()` the chart already on the page is updated with the new options
 ### Options from an endpoint
 
 ```blade
-<tk:fetchable url="/reports/sales" chart="chartjs" />
+<tk:fetchable
+    url="/reports/sales"
+    chart="chartjs"
+/>
 ```
 
 `tk:fetchable` requests the URL and draws the JSON it answers with `tk:chart`, so the JSON is the configuration of the library named in `chart`. Attributes prefixed with `chart:` go to the chart.
@@ -85,6 +99,7 @@ After `addMonth()` the chart already on the page is updated with the new options
 | `library` | string | `null` | `apexcharts`, `chartjs`, `echarts` or `frappe-charts`. Required: without it, or with another value, nothing is drawn. |
 | `options` | array | `null` | The configuration of the chosen library. |
 | `label` | string | `Chart` | The accessible name of the chart, translated. |
+| `description` | string \| slot | `null` | A text alternative read by screen readers, linked with `aria-describedby`: what the chart shows ("Sales grew 20% in March"). |
 
 `data-options` is an attribute, not a prop: a JavaScript expression that returns an object of options.
 
@@ -92,11 +107,12 @@ After `addMonth()` the chart already on the page is updated with the new options
 
 ## Events
 
-`rendered` is dispatched on the chart element, the one the tag's attributes go to, and does not bubble: listen on the tag itself. The others are dispatched on the wrapper around it and do not bubble either, so they are listened to with the `loadable:` prefix.
+`rendered` is dispatched on the chart element, the one the tag's attributes go to, and does not bubble: listen on the tag itself. `started`, `completed` and `failed` are dispatched on the wrapper around it and do not bubble either, so they are listened to with the `loadable:` prefix.
 
 | Tag | Event | Detail | When |
 |-----|-------|--------|------|
-| `tk:chart` | `rendered` | `{ chart }`, the library's chart instance | The chart was drawn: the first time and on each update of the options. ApexCharts, Chart.js and ECharts also fire it when the color scheme changes. |
+| `tk:chart` | `rendered` | `{ chart }`, the library's chart instance | The chart was drawn: the first time and on each update of the options. ApexCharts and Chart.js also fire it when the color scheme changes. |
+| `tk:chart` | `started` | | The library started loading. Not fired with `loadable:silent`. |
 | `tk:chart` | `completed` | | The library is loaded; the chart is drawn right after. |
 | `tk:chart` | `failed` | | The library could not be loaded, or the library threw while drawing. |
 
@@ -145,22 +161,21 @@ The size comes from each library: ApexCharts and Frappe Charts take it from the 
 
 ## Accessibility
 
-The chart element has `role="figure"` and an `aria-label`: the `label` prop, or "Chart" translated. Give each chart a `label` that says what it shows. The spinner and the error message are `role="status"` regions. Keyboard interaction inside the chart is the library's own.
+The chart element has `role="figure"` and an `aria-label`: the `label` prop, or "Chart" translated. Give each chart a `label` that says what it shows and a `description` with its main takeaway; the canvas itself is invisible to screen readers, so put a table next to it when the exact values matter. The spinner and the error message are `role="status"` regions. Keyboard interaction inside the chart is the library's own.
 
 ## Behavior notes
 
 - Each library is loaded from jsDelivr by the first chart that uses it, once for all of them: `apexcharts@5`, `chart.js@4`, `echarts@6` and `frappe-charts@1`. When the library is already on `window` (`ApexCharts`, `Chart`, `echarts`, `frappe.Chart`), as when the app bundles it, nothing is requested.
-- `data-options` is merged over `options` at the top level: a key present in both is taken whole from `data-options`.
-- Updates from Livewire are applied differently by each library. ApexCharts merges the new options into the same instance. Chart.js replaces `type`, `data` and `options` of the same instance, and creates a new one when the new options carry `plugins`. ECharts merges them with its own `setOption`, replacing the whole `series` when `series` is present. Frappe Charts draws a new chart from the new options alone.
+- `data-options` is merged deeply over `options`: nested objects are combined key by key (with Chart.js, `{ options: { plugins: { legend: { display: false } } } }` keeps the PHP `options.scales`), while arrays and other values are taken whole from `data-options`.
+- Updates from Livewire are applied differently by each library. ApexCharts merges the new options into the same instance, and creates a new one when a top-level key of the previous options is missing, so an option the server no longer sends (a `title`, `annotations`) disappears. Chart.js replaces `type`, `data` and `options` of the same instance, and creates a new one when the new options carry `plugins`. ECharts merges them with its own `setOption`, replacing the whole `series` when `series` is present and removing the components of a top-level key the new options no longer have. Frappe Charts draws a new chart from the new options alone.
 - The color scheme follows the `dark` class of `<html>` and is applied again when the class changes. ApexCharts draws in the matching mode with a transparent background, unless the options set `theme.mode`. ECharts uses its dark theme with a transparent background. Chart.js switches the global text and grid colors, only while they still hold its own defaults, so a color the app set on `Chart.defaults` is kept. Frappe Charts does not follow the color scheme.
 - ECharts and Frappe Charts redraw when the chart element changes size.
 - A color scheme change and some updates create a new chart instance. Take it from the latest `rendered` event, or call `getChart()`, which Alpine expressions written on the tag can use.
 - `options` that start empty and are filled by a later Livewire update draw the chart at that moment.
 - With neither `options` nor `data-options` nothing is drawn, and no error shows.
-- If the library cannot be loaded, the error message takes the place of the chart. Options a library accepts without throwing but cannot draw leave the chart blank, with no message.
+- If the library cannot be loaded, the error message takes the place of the chart. A later Livewire update with valid options does not draw it again: the page has to be reloaded. Options a library accepts without throwing but cannot draw leave the chart blank, with no message.
 
 ## Related
 
-- [ApexCharts](apexcharts.md): `tk:chart` with `library="apexcharts"`, with ApexCharts examples.
-- [Chart.js](chartjs.md), `tk:echarts`, `tk:frappe-charts`: `tk:chart` with the library fixed, when it is known in advance.
-- `tk:fetchable`: loads data from a URL and, with `chart`, draws it.
+- [ApexCharts](apexcharts.md), [Chart.js](chartjs.md), [ECharts](echarts.md), [Frappe Charts](frappe-charts.md): `tk:chart` with the library fixed, when it is known in advance.
+- [Fetchable](fetchable.md): loads data from a URL and, with `chart`, draws it.

@@ -30,7 +30,7 @@
         match ($variant) {
             'danger' => TALLKit::classes(
                 TALLKit::textNeutral(),
-                'tk-color-red data-active:text-(--tk-on-soft) data-active:bg-(--tk-soft)',
+                'tallkit-color-red data-active:text-(--tallkit-on-soft) data-active:bg-(--tallkit-soft)',
             ),
             default => TALLKit::classes(
                 TALLKit::textNeutral(),
@@ -43,7 +43,7 @@
     :data-keep-open="$keepOpen"
 >
     <x-slot:icon-empty>
-        <span class="w-5 hidden [[data-tallkit-menu]:has(>[data-tallkit-menu-item-has-icon])_&]:block"></span>
+        <span class="[[data-tallkit-menu]:has(>[data-tallkit-menu-item-has-icon])_&]:block hidden w-5"></span>
     </x-slot:icon-empty>
 
     {{ $slot }}

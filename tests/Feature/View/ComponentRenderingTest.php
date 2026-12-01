@@ -3,38 +3,52 @@
 namespace TALLKit\Tests\Feature\View;
 
 use Illuminate\Support\Facades\Blade;
-use TALLKit\Tests\TestCase;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 
-class ComponentRenderingTest extends TestCase
-{
-    public function test_renders_tk_tags_through_the_blade_compiler(): void
-    {
-        $html = Blade::render('<tk:badge data-x="1">Hello</tk:badge>');
+test('renders tk tags through the blade compiler', function () {
+    $html = Blade::render('<tk:badge data-x="1">Hello</tk:badge>');
 
-        $this->assertStringContainsString('Hello', $html);
-        $this->assertStringContainsString('data-x="1"', $html);
-        $this->assertStringNotContainsString('<tk:', $html);
-    }
+    $this->assertStringContainsString('Hello', $html);
+    $this->assertStringContainsString('data-x="1"', $html);
+    $this->assertStringNotContainsString('<tk:', $html);
+});
 
-    public function test_renders_self_closing_tags_in_a_named_slot(): void
-    {
-        Blade::anonymousComponentPath(__DIR__.'/views', 'tkviewtest');
+test('renders self closing tags in a named slot', function () {
+    Blade::anonymousComponentPath(__DIR__.'/views', 'tkviewtest');
 
-        $html = Blade::render('<x-tkviewtest::wrapper><tk:badge slot="extra" data-y="2" /> body</x-tkviewtest::wrapper>');
+    $html = Blade::render('<x-tkviewtest::wrapper><tk:badge slot="extra" data-y="2" /> body</x-tkviewtest::wrapper>');
 
-        $this->assertMatchesRegularExpression('/<section>.*data-y="2".*<\/section>\s*<main>\s*body\s*<\/main>/s', $html);
-    }
+    $this->assertMatchesRegularExpression('/<section>.*data-y="2".*<\/section>\s*<main>\s*body\s*<\/main>/s', $html);
+});
 
-    public function test_scope_directive_passes_arguments_to_the_slot(): void
-    {
-        Blade::anonymousComponentPath(__DIR__.'/views', 'tkviewtest');
+test('self closing tag in a named slot right after text', function () {
+    Blade::anonymousComponentPath(__DIR__.'/views', 'tkviewtest');
 
-        $html = Blade::render(
-            "<x-tkviewtest::rows :items=\"['a', 'b']\">@scope('row', (\$item, \$index), (\$suffix))<i>{{ \$index }}={{ \$item }}{{ \$suffix }}</i>@endscope</x-tkviewtest::rows>",
-            ['suffix' => '!'],
-        );
+    $html = Blade::render('<x-tkviewtest::wrapper>body<tk:badge slot="extra" data-y="2" /></x-tkviewtest::wrapper>');
 
-        $this->assertStringContainsString('<i>0=a!</i>', $html);
-        $this->assertStringContainsString('<i>1=b!</i>', $html);
-    }
-}
+    $this->assertMatchesRegularExpression('/<section>.*data-y="2".*<\/section>\s*<main>\s*body\s*<\/main>/s', $html);
+});
+
+test('scope directive passes arguments to the slot', function () {
+    Blade::anonymousComponentPath(__DIR__.'/views', 'tkviewtest');
+
+    $html = Blade::render(
+        "<x-tkviewtest::rows :items=\"['a', 'b']\">@scope('row', (\$item, \$index), (\$suffix))<i>{{ \$index }}={{ \$item }}{{ \$suffix }}</i>@endscope</x-tkviewtest::rows>",
+        ['suffix' => '!'],
+    );
+
+    $this->assertStringContainsString('<i>0=a!</i>', $html);
+    $this->assertStringContainsString('<i>1=b!</i>', $html);
+});
+
+test('scope sees the error bag', function () {
+    Blade::anonymousComponentPath(__DIR__.'/views', 'tkviewtest');
+
+    $html = Blade::render(
+        "<x-tkviewtest::rows :items=\"['a']\">@scope('row', \$item)<i>{{ \$item }}@error('name'){{ \$message }}@enderror{{ \$errors->count() }}</i>@endscope</x-tkviewtest::rows>",
+        ['errors' => (new ViewErrorBag)->put('default', new MessageBag(['name' => 'Required']))],
+    );
+
+    $this->assertStringContainsString('<i>aRequired1</i>', $html);
+});

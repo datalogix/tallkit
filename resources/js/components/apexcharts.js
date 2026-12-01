@@ -1,4 +1,4 @@
-import { loadRemoteAssets, isDarkMode, onColorSchemeChange, emit } from '../utils'
+import { loadRemoteAssets, isDarkMode, onColorSchemeChange, emit, mergeOptions } from '../utils'
 import { dataOptions } from '../mixins/data-options'
 import { serverOptions } from '../mixins/server-options'
 import { loadable } from './loadable'
@@ -40,9 +40,7 @@ export function apexcharts() {
 
     render(options = {}) {
       try {
-        source = { ...source, ...options }
-
-        const merged = { ...options, ...this.getDataOptions(this.$refs.target) }
+        const merged = mergeOptions(options, this.getDataOptions(this.$refs.target))
 
         this._fixedMode ||= !!merged.theme?.mode
 
@@ -52,12 +50,15 @@ export function apexcharts() {
           merged.chart = { background: 'transparent', ...merged.chart }
         }
 
-        if (chart) {
+        if (chart && Object.keys(source).every((key) => key in options)) {
           chart.updateOptions(merged)
         } else {
+          chart?.destroy()
           chart = new window.ApexCharts(this.$refs.target, merged)
           chart.render()
         }
+
+        source = options
 
         emit(this.$refs.target, 'rendered', { chart }, { later: true })
       } catch (e) {

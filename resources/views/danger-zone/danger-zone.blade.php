@@ -3,9 +3,7 @@
     'actions' => null,
 ])
 @php
-
-$titleId = ($attributes->get('id') ?? TALLKit::stableId('danger-zone')).'-title';
-
+    $titleId = ($attributes->get('id') ?? TALLKit::stableId('danger-zone')).'-title';
 @endphp
 <tk:alert
     :attributes="$attributes->withProps(get_defined_vars(), ['prepend' => null, 'actions' => null, 'pauseOnHover' => null])->whereDoesntStartWith(['modal:', 'trigger:'])"
@@ -18,13 +16,13 @@ $titleId = ($attributes->get('id') ?? TALLKit::stableId('danger-zone')).'-title'
     aria-live="off"
 >
     <x-slot:append>
-        @if ($slot->isEmpty())
+        @if (! $slot->hasActualContent())
             <tk:modal.confirm
                 :attributes="$attributes->prefixed('modal:')"
                 variant="delete"
             >
                 <tk:button
-                    :attributes="$attributes->prefixed('trigger:')->classes('mt-4')"
+                    :attributes="$attributes->prefixed('trigger:')->classes('mt-2')"
                     label="Delete"
                     variant="danger"
                 />

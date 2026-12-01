@@ -50,8 +50,18 @@ An avatar that opens a menu. The first row is "Theme", with the selector at its 
 
 ```blade
 <div x-data>
-    <button type="button" x-on:click="$tallkit.appearance.apply('dark')">Dark</button>
-    <button type="button" x-on:click="$tallkit.appearance.apply('system')">Follow the system</button>
+    <button
+        type="button"
+        x-on:click="$tallkit.appearance.apply('dark')"
+    >
+        Dark
+    </button>
+    <button
+        type="button"
+        x-on:click="$tallkit.appearance.apply('system')"
+    >
+        Follow the system
+    </button>
 
     <span x-text="$tallkit.appearance.mode"></span>
 </div>
@@ -98,14 +108,14 @@ Has no props of its own. Attributes go to the `tk:button.group` it renders, so i
 | `control` | bool \| string | automatic | Which theme control to render. By default the selector row inside the menu, or the toggle button when there is no menu. `toggle` renders the toggle button beside the menu and no row inside it; `selector` renders only the row; `false` renders no theme control. |
 | `items` | array | none | The menu items, as in `tk:menu`. |
 
-Every other attribute goes to the `tk:avatar.menu` it renders (`name`, `src`, `profile`, `size`...).
+Every other attribute goes to the `tk:avatar.menu` it renders (`name`, `src`, `profile`, `size`...). Without `items` or a slot there is no menu, and they go to the toggle button instead (`<tk:appearance.menu class="ms-auto" />`).
 
 ### `tk:appearance.menu-item`
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `label` | string \| slot | `Theme` | The text of the row, translated. |
-| `icon` | string \| slot | `palette-outline` | The icon before the label. |
+| `icon` | string \| slot | `mdi:palette-outline` | The icon before the label. |
 
 Also accepts the other [element props](shared-props.md#element-props).
 
@@ -141,7 +151,11 @@ Classes and attributes on a tag go to its root element, except on `tk:appearance
 `tk:appearance.menu` also takes the prefixes of `tk:avatar.menu` (`trigger:`, `menu:`, `avatar:`...).
 
 ```blade
-<tk:appearance.selector size="sm" class="mx-auto" system:tooltip="Same as my device" />
+<tk:appearance.selector
+    size="sm"
+    class="mx-auto"
+    system:tooltip="Same as my device"
+/>
 ```
 
 ## Accessibility
@@ -170,5 +184,5 @@ Arrow Left and Arrow Right are swapped in a right-to-left page. In the menu open
 
 ## Related
 
-- `tk:avatar.menu`: the account menu alone, with no theme control.
-- `tk:layout.sidebar` and `tk:layout.header`: page layouts that already place `tk:appearance.menu` in the header; their `appearance` prop is its `control`.
+- [Avatar](avatar.md): `tk:avatar.menu` is the account menu alone, with no theme control.
+- [Layout](layout.md): `tk:layout.sidebar` and `tk:layout.header` are page layouts that already place `tk:appearance.menu` in the header; their `appearance` prop is its `control`.

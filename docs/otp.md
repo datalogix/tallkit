@@ -14,7 +14,10 @@ tk:otp
 ## Usage
 
 ```blade
-<tk:otp wire:model="code" label="Verification code" />
+<tk:otp
+    wire:model="code"
+    label="Verification code"
+/>
 ```
 
 ```php
@@ -26,9 +29,19 @@ Six boxes for digits under the label. Typing a digit fills the box and moves to 
 ### Format and characters
 
 ```blade
-<tk:otp name="code" format="999-999" />
-<tk:otp name="ref" charset="alpha" format="AAA" />
-<tk:otp name="key" format="****-****" />
+<tk:otp
+    name="code"
+    format="999-999"
+/>
+<tk:otp
+    name="ref"
+    charset="alpha"
+    format="AAA"
+/>
+<tk:otp
+    name="key"
+    format="****-****"
+/>
 ```
 
 `format` sets the number of boxes and what each accepts: `9` a digit, `A` a letter, `*` either, and `-` a separator between groups, drawn as a dash. Letters are shown and stored in upper case. `charset` sets the default format of six boxes: `numeric`, `alpha` or `alphanumeric`.
@@ -37,10 +50,18 @@ Six boxes for digits under the label. Typing a digit fills the box and moves to 
 
 ```blade
 <form wire:submit="verify">
-    <tk:otp wire:model="code" submit="auto" />
+    <tk:otp
+        wire:model="code"
+        submit="auto"
+    />
 </form>
 
-<tk:otp name="pin" submit="pinEntered" private format="9999" />
+<tk:otp
+    name="pin"
+    submit="pinEntered"
+    private
+    format="9999"
+/>
 ```
 
 With `submit="auto"`, the form is submitted as soon as the last box is filled. Any other string is the name of a Livewire event dispatched with the code, for a `#[On('pinEntered')]` method. `private` masks the characters like a password.
@@ -56,7 +77,7 @@ With `submit="auto"`, the form is submitted as soon as the last box is filled. A
 | `private` | bool | `false` | Hides the characters, as a password. |
 | `submit` | string | `null` | `auto` submits the form when the code is complete; another string is a Livewire event dispatched with the code. |
 
-Also accepts the [field props](shared-props.md#field-props) (`label`, `description`, `help`, `placeholder`...). `placeholder` is shown in every box (`placeholder="0"`). `wire:model` and `x-model` bind the code as a string.
+Also accepts the [field props](shared-props.md#field-props) (`label`, `description`, `help`, `placeholder`...) and the [field control props](shared-props.md#field-control-props). `placeholder` is shown in every box (`placeholder="0"`). `wire:model` and `x-model` bind the code as a string.
 
 ### `tk:otp.input`, `tk:otp.group` and `tk:otp.separator`
 
@@ -84,13 +105,20 @@ Events are dispatched on the first box (`focused` and `blurred` on the box conce
 With Alpine:
 
 ```blade
-<tk:otp name="code" x-on:completed="ready = true" x-on:incomplete="ready = false" />
+<tk:otp
+    name="code"
+    x-on:completed="ready = true"
+    x-on:incomplete="ready = false"
+/>
 ```
 
 Calling a Livewire action:
 
 ```blade
-<tk:otp wire:model="code" x-on:completed="$wire.verify($event.detail.value)" />
+<tk:otp
+    wire:model="code"
+    x-on:completed="$wire.verify($event.detail.value)"
+/>
 ```
 
 ## Customization
@@ -103,12 +131,16 @@ Classes on the tag go to the row of boxes; other attributes go to each box. The 
 | `input:` | `tk:otp` | Classes for each box (`input:class="font-mono"`). |
 
 ```blade
-<tk:otp name="code" size="lg" input:class="font-mono text-xl" />
+<tk:otp
+    name="code"
+    size="lg"
+    input:class="font-mono text-xl"
+/>
 ```
 
 ## Accessibility
 
-The boxes are a `role="group"` named by the label (or "One-time passcode"), and each box is named "Digit 1 of 6"... The first box has `autocomplete="one-time-code"`, so browsers and phones offer the code received by SMS. The direction is always left to right.
+The boxes are a `role="group"` named by the label (or "One-time passcode"), and each box is named "Digit 1 of 6"... The first box has `autocomplete="one-time-code"`, so browsers and phones offer the code received by SMS. Boxes written by hand get the same names and the autofill on the first box when they don't bring their own. The direction is always left to right.
 
 | Key | Action |
 |-----|--------|
@@ -118,13 +150,13 @@ The boxes are a `role="group"` named by the label (or "One-time passcode"), and 
 
 ## Behavior notes
 
-- Focusing an empty box moves the focus to the first empty one, so the code is always typed in order.
+- Focusing an empty box from outside the code moves the focus to the first empty one, so the code is typed in order; moving between boxes leaves it where it lands.
 - The automatic submit or event happens once per complete code: changing a character and completing it again fires it again.
 - A value set on the server fills the boxes.
 - The row has `wire:ignore`: a Livewire update does not reset what is being typed.
+- Resetting the form puts the boxes back to the code the field started with (bound to Livewire, the property's current value).
 
 ## Related
 
 - [Input](input.md): a single text field, with masks.
-- `tk:password`: a password field with strength rules.
-- `tk:two-factor`: the two-factor authentication screens that use this field.
+- [Password](password.md): a password field with strength rules.

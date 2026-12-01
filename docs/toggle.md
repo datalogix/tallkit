@@ -17,7 +17,11 @@ A button reading "Wrap lines", with a darker background while on. Clicking it, o
 ### Icon only
 
 ```blade
-<tk:toggle name="bold" icon="format-bold" tooltip="Bold" />
+<tk:toggle
+    name="bold"
+    icon="mdi:format-bold"
+    tooltip="Bold"
+/>
 ```
 
 A square button with the bold icon. The tooltip is also its accessible name.
@@ -25,7 +29,14 @@ A square button with the bold icon. The tooltip is also its accessible name.
 ### Different icon and text per state
 
 ```blade
-<tk:toggle name="favorite" icon-on="star" icon-off="star-outline" label-on="Favorited" label-off="Favorite" variant="filled" />
+<tk:toggle
+    name="favorite"
+    icon-on="mdi:star"
+    icon-off="mdi:star-outline"
+    label-on="Favorited"
+    label-off="Favorite"
+    variant="filled"
+/>
 ```
 
 An outlined star and "Favorite" while off; a filled star and "Favorited" while on.
@@ -61,17 +72,25 @@ Classes go to the button; other attributes to the hidden checkbox. The parts tak
 
 | Prefix | Tag | Goes to |
 |--------|-----|---------|
+| `control:` | `tk:toggle` | The button. |
+| `label:` | `tk:toggle` | The button text, when there is no `labelOn`/`labelOff`. |
 | `icon-on:`, `icon-off:` | `tk:toggle` | The icons. |
 | `label-checked:`, `label-unchecked:` | `tk:toggle` | The `labelOn` and `labelOff` texts. |
 | `loading:` | `tk:toggle` | The spinner. |
 
 ```blade
-<tk:toggle name="pin" icon="pin" tooltip="Pin" class="rounded-full" icon-on:class="text-amber-500" />
+<tk:toggle
+    name="pin"
+    icon="mdi:pin"
+    tooltip="Pin"
+    class="rounded-full"
+    icon-on:class="text-amber-500"
+/>
 ```
 
 ## Accessibility
 
-A native checkbox inside the button, so screen readers announce it as checked or not checked, named by its text or tooltip ("Toggle" when it has neither). Space flips it; it is reached with Tab.
+A native checkbox inside the button, so screen readers announce it as checked or not checked, named by its text or tooltip ("Toggle" when it has neither). With `label-on`/`label-off` the state text is hidden from screen readers and the name stays its `label`, so it does not change with the state. Space flips it; it is reached with Tab. While blocked by a request it has `aria-busy` and `aria-disabled`.
 
 ## Behavior notes
 

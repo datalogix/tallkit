@@ -1,4 +1,4 @@
-import { dataKey } from './naming'
+import { dataKey, dataSelector } from './naming'
 import { emit } from './event'
 
 export function hasLivewire() {
@@ -35,6 +35,7 @@ let skippingDismissed = false
 export function keepDismissed(el) {
   el.hidden = true
   el.setAttribute(dataKey('dismissed'), '')
+  el.__tallkitDismissedText = el.textContent
 
   if (skippingDismissed || !window.Livewire) return
 
@@ -45,12 +46,15 @@ export function keepDismissed(el) {
 
     const html = toEl?.outerHTML ?? null
 
-    target.__tallkitDismissedHtml ??= html
+    if (target.__tallkitDismissedHtml === undefined && toEl?.textContent === target.__tallkitDismissedText) {
+      target.__tallkitDismissedHtml = html
+    }
 
     if (html !== null && html !== target.__tallkitDismissedHtml) {
       target.removeAttribute(dataKey('dismissed'))
       target.hidden = false
       delete target.__tallkitDismissedHtml
+      delete target.__tallkitDismissedText
 
       emit(target, 'restored')
 
@@ -68,7 +72,7 @@ export function syncIgnoredFieldState() {
 
   syncingIgnoredFields = true
 
-  const attributes = ['aria-invalid', 'data-invalid', 'aria-describedby']
+  const attributes = ['aria-invalid', 'data-invalid', 'aria-describedby', 'disabled', 'readonly']
 
   window.Livewire.hook('morph.updating', ({ el, toEl }) => {
     if (!el?.hasAttribute?.('wire:ignore') || !toEl?.querySelectorAll) return
@@ -82,7 +86,15 @@ export function syncIgnoredFieldState() {
 
     for (const [from, to] of pairs) {
       for (const name of attributes) {
-        const value = to.getAttribute(name)
+        let value = to.getAttribute(name)
+
+        if (name === 'aria-describedby') {
+          const tips = (from.getAttribute(name) ?? '')
+            .split(' ')
+            .filter((id) => id && document.getElementById(id)?.closest(dataSelector('tooltip-descriptions')))
+
+          if (tips.length) value = [...new Set([...(value ?? '').split(' ').filter(Boolean), ...tips])].join(' ')
+        }
 
         if (value === null) {
           from.removeAttribute(name)

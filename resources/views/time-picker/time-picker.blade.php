@@ -13,20 +13,20 @@
     'dropdown' => null,
 ])
 @php
+    [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
+    $value = TALLKit::fieldOldValue($fieldName, $value);
 
-[$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
-$value = TALLKit::fieldOldValue($fieldName, $value);
+    $value = TALLKit::fieldDateValue($value, 'H:i');
+    $min = TALLKit::fieldDateValue($min, 'H:i');
+    $max = TALLKit::fieldDateValue($max, 'H:i');
+    $unavailable = TALLKit::fieldDateValue($unavailable, 'H:i');
+    $openTo = TALLKit::fieldDateValue($openTo, 'H:i');
+    $locale = TALLKit::resolveLocale($locale);
 
-$value = TALLKit::fieldDateValue($value, 'H:i');
-$min = TALLKit::fieldDateValue($min, 'H:i');
-$max = TALLKit::fieldDateValue($max, 'H:i');
-$unavailable = TALLKit::fieldDateValue($unavailable, 'H:i');
-$openTo = TALLKit::fieldDateValue($openTo, 'H:i');
-$locale = TALLKit::resolveLocale($locale);
-
-$disabled = $attributes->enabled('disabled');
-$readonly = $attributes->enabled('readonly');
-
+    $disabled = $attributes->isEnabled('disabled');
+    $readonly = $attributes->isEnabled('readonly');
+    $placeholderText = TALLKit::translate(string_value($placeholder, 'Select time'));
+    $describedBy = TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError);
 @endphp
 <tk:field.wrapper
     :$name
@@ -34,31 +34,37 @@ $readonly = $attributes->enabled('readonly');
 >
     <div
         wire:ignore
-        x-data="timePicker({{ Js::from([
-            'value' => $value,
-            'multiple' => (bool) $multiple,
-            'format' => $format,
-            'locale' => $locale,
-            'interval' => max(1, (int) ($interval ?? 30)),
-            'min' => $min,
-            'max' => $max,
-            'unavailable' => $unavailable,
-            'openTo' => $openTo,
-            'trigger' => $dropdown === false ? 'input' : $trigger,
-        ]) }})"
-        {{ $attributes->prefixed('picker:')->classes('contents') }}
+        x-data="timePicker({{
+            Js::from([
+                'value' => $value,
+                'multiple' => (bool) $multiple,
+                'format' => $format,
+                'locale' => $locale,
+                'interval' => max(1, (int) ($interval ?? 30)),
+                'min' => $min,
+                'max' => $max,
+                'unavailable' => $unavailable,
+                'openTo' => $openTo,
+                'trigger' => $dropdown === false ? 'input' : $trigger,
+            ])
+        }})"
+        {{
+            $attributes->prefixed('picker:')
+                ->merge(['wire:key' => $attributes->get('wire:key')])
+                ->classes('contents')
+        }}
     >
         <tk:field.control
             :$size
             :attributes="$attributes->withFieldControlProps(get_defined_vars())
                 ->classes(
-                    'tk-control-wrapper-expanded',
+                    'tallkit-control-wrapper-expanded',
                     TALLKit::roundedSize(size: $size, mode: 'large'),
                     TALLKit::controlFocusRingNested(color: $color, expanded: true),
                 )"
-            :icon="$icon ?? 'clock-outline'"
+            icon="mdi:clock-outline"
             :icon:size="TALLKit::adjustSize(size: $size)"
-            :iconTrailing="$dropdown === false ? null : 'chevron-down'"
+            :iconTrailing="$dropdown === false ? null : 'mdi:chevron-down'"
             :icon-trailing:size="TALLKit::adjustSize(size: $size)"
         >
             <input
@@ -68,12 +74,13 @@ $readonly = $attributes->enabled('readonly');
                         ->dataKey('time-picker')
                         ->merge([
                             'name' => $name,
-                            'value' => unless_livewire(is_array($value) ? implode(',', $value) : $value),
+                            'value' => unless_livewire(is_array($value) ? implode(',', $value) : $value, $attributes, $wireModel),
                             'wire:model' => $wireModel,
                         ])
                         ->withoutFieldPrefixes([
                             'picker:', 'trigger:', 'placeholder:', 'formatted:', 'popover:', 'list:', 'slot:',
                         ])
+                        ->except(['class', 'wire:key'])
                 }}
             />
 
@@ -90,15 +97,15 @@ $readonly = $attributes->enabled('readonly');
                                 'aria-haspopup' => $dropdown === false ? null : 'listbox',
                                 'autocomplete' => 'off',
                                 'id' => $id,
-                                'placeholder' => __(string_value($placeholder, 'Select time')),
-                                'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
+                                'placeholder' => $placeholderText,
+                                'aria-describedby' => $describedBy,
                                 ...TALLKit::fieldInvalid($invalid),
                                 'aria-readonly' => $readonly ? 'true' : null,
                                 'disabled' => $disabled ?: null,
                                 'readonly' => ($multiple || $readonly) ?: null,
                             ])
                             ->classes(
-                                'tk-field-control-base w-full',
+                                'tallkit-field-control-base w-full',
                                 TALLKit::fontSize(size: $size, mode: 'large'),
                                 TALLKit::height(size: $size),
                                 TALLKit::paddingStart(size: $size, mode: 'large'),
@@ -135,26 +142,26 @@ $readonly = $attributes->enabled('readonly');
                     "
                     variant="none"
                     :$id
-                    :aria-labelledby="trim(($label ? $id.'-label ' : '').$id.'-value')"
-                    :aria-describedby="TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError)"
+                    :aria-labelledby="has_content($label) ? $id.'-label '.$id.'-value' : null"
+                    :aria-describedby="$describedBy"
                     :aria-readonly="$readonly ? 'true' : null"
                     :$disabled
                     :$size
                 >
                     <span
-                        x-show="!formatted()"
+                        x-show="! formatted()"
                         {{
                             $attributes->prefixed('placeholder:')
-                                ->classes(TALLKit::textNeutral(variant: 'muted'))
+                                ->classes('min-w-0 flex-1 truncate text-start', TALLKit::textNeutral(variant: 'muted'))
                         }}
-                    >{{ __(string_value($placeholder, 'Select time')) }}</span>
+                    >{{ $placeholderText }}</span>
                     <span
                         x-show="formatted()"
                         x-text="formatted()"
                         {{
                             $attributes->prefixed('formatted:')
                                 ->merge(['id' => $id.'-value'])
-                                ->classes('overflow-hidden text-ellipsis')
+                                ->classes('min-w-0 flex-1 line-clamp-1 whitespace-normal text-start')
                         }}
                     ></span>
                 </tk:button>
@@ -178,7 +185,10 @@ $readonly = $attributes->enabled('readonly');
                             ->merge(['aria-label' => __('Time')])
                     }}
                 >
-                    <template x-for="slot in slots()" :key="slot">
+                    <template
+                        x-for="slot in slots()"
+                        :key="slot"
+                    >
                         <tk:button
                             :attributes="$attributes->prefixed('slot:')
                                 ->classes(
@@ -208,4 +218,11 @@ $readonly = $attributes->enabled('readonly');
             </tk:popover>
         @endunless
     </div>
+    {{-- Outside wire:ignore, so each Livewire update brings them. --}}
+    <script
+        type="application/json"
+        {{ TALLKit::dataKey('options') }}
+    >
+        {!! Illuminate\Support\Js::encode(['min' => $min, 'max' => $max, 'unavailable' => $unavailable]) !!}
+    </script>
 </tk:field.wrapper>

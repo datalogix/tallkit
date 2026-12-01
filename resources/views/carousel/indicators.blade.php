@@ -22,26 +22,29 @@
             x-text="`${currentPage() + 1} / ${pageCount()}`"
         ></span>
     @else
-        <template x-for="page in pageCount()" :key="page">
+        <template
+            x-for="page in pageCount()"
+            :key="page"
+        >
             <button
                 {{
                     $attributes->prefixed('indicator:')
                         ->classes([
                             '
-                                size-6 flex items-center justify-center rounded-full
-                                focus-visible:tk-focus-outline focus-visible:outline-offset-0
-                                before:content-[\'\'] before:size-2 before:rounded-full before:transition-colors
-                                before:bg-zinc-800/20 hover:before:bg-zinc-800/40
-                                dark:before:bg-white/20 dark:hover:before:bg-white/40
-                            ',
-                            'tk-color-'.$color.' [&[data-active]]:before:bg-(--tk-fill)' => TALLKit::isColor($color),
+                    size-6 flex items-center justify-center rounded-full
+                    focus-visible:tallkit-focus-outline focus-visible:outline-offset-0
+                    before:content-[\'\'] before:size-2 before:rounded-full before:transition-colors
+                    before:bg-zinc-800/20 hover:before:bg-zinc-800/40
+                    dark:before:bg-white/20 dark:hover:before:bg-white/40
+                    ',
+                            'tallkit-color-'.$color.' [&[data-active]]:before:bg-(--tallkit-fill)' => TALLKit::isColor($color),
                             '[&[data-active]]:before:bg-[var(--color-accent)]' => ! TALLKit::isColor($color),
                         ])
                 }}
                 type="button"
                 x-on:click="goToPage(page - 1)"
                 :aria-current="isPageActive(page - 1) ? 'true' : null"
-                :aria-label="{{ Js::from(__('Go to slide :number')) }}.replace(':number', page)"
+                :aria-label="advancesByPage() ? {{ Js::from(__('Go to page :page')) }}.replace(':page', page) : {{ Js::from(__('Go to slide :number')) }}.replace(':number', page)"
                 :data-active="isPageActive(page - 1) ? '' : null"
             ></button>
         </template>

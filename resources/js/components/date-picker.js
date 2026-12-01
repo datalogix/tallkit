@@ -1,10 +1,21 @@
-import { queryData, formatIsoDate, parseIsoDate, startOfMonth, startOfWeek, endOfMonth, addDays, addMonths, formatTypedDate, parseTypedDate, localeDateOrder } from '../utils'
-
-const startOfQuarter = (date) => new Date(date.getFullYear(), Math.floor(date.getMonth() / 3) * 3, 1)
-const endOfQuarter = (date) => new Date(date.getFullYear(), Math.floor(date.getMonth() / 3) * 3 + 3, 0)
+import {
+  queryData,
+  formatIsoDate,
+  parseIsoDate,
+  startOfMonth,
+  startOfWeek,
+  endOfMonth,
+  addDays,
+  addMonths,
+  formatTypedDate,
+  parseTypedDate
+} from '../utils'
 import { popover } from './popover'
 import { calendar } from './calendar'
 import { bindableField } from '../mixins/bindable-field'
+
+const startOfQuarter = (date) => new Date(date.getFullYear(), Math.floor(date.getMonth() / 3) * 3, 1)
+const endOfQuarter = (date) => new Date(date.getFullYear(), Math.floor(date.getMonth() / 3) * 3 + 3, 0)
 
 const DATE_STYLES = ['full', 'long', 'medium', 'short']
 const DEFAULT_FORMAT = 'medium'
@@ -21,23 +32,33 @@ export function datePicker({
   ...calendarOptions
 } = {}) {
   if (format && !DATE_STYLES.includes(format)) {
-    console.warn(`[tallkit] tk:date-picker received an invalid "format" ("${format}"). Expected one of: ${DATE_STYLES.join(', ')}. Falling back to "${DEFAULT_FORMAT}".`)
+    console.warn(
+      `[tallkit] tk:date-picker received an invalid "format" ("${format}"). Expected one of: ${DATE_STYLES.join(', ')}. Falling back to "${DEFAULT_FORMAT}".`
+    )
     format = DEFAULT_FORMAT
   }
 
   const mode = range ? 'range' : null
+  let formatter = null
+  let formatterLocale = null
   const _popover = popover({ mode: 'dropdown', position: 'bottom', align: 'start' })
   const _calendar = calendar({ range, multiple, openTo, ...calendarOptions })
   const _bindableField = bindableField({
     key: 'date-picker',
     property: 'committed',
-    serialize() { return this.committedString() },
+    serialize() {
+      return this.committedString()
+    },
     deserialize(raw) {
       this.preset = raw?.preset ?? null
 
       return this.parseInitialValue(raw)
     },
-    toWire: dateRange ? function () { return this.committedRange() } : null,
+    toWire: dateRange
+      ? function () {
+          return this.committedRange()
+        }
+      : null
   })
 
   return {
@@ -49,6 +70,11 @@ export function datePicker({
     preset: null,
     typed: '',
     typing: false,
+
+    destroy() {
+      _popover.destroy.call(this)
+      _calendar.destroy.call(this)
+    },
 
     init() {
       _popover.init.call(this)
@@ -68,11 +94,12 @@ export function datePicker({
         this.syncTyped()
 
         if (confirm) return
+        if (mode === 'range' && this.value && !(this.value.start && this.value.end)) return
 
         this.committed = this.value
 
         if (multiple) return
-        if (mode === 'range' && !(this.value?.start && this.value?.end)) return
+        if (mode === 'range' && !this.value) return
         if (this.typing) return
 
         this.close()
@@ -113,9 +140,15 @@ export function datePicker({
     },
 
     close() {
-      if (confirm) this.value = this.committed
+      if (confirm || (mode === 'range' && this.value && !(this.value.start && this.value.end))) this.revert()
 
       _popover.close.call(this)
+    },
+
+    revert() {
+      this.value = this.committed
+      this.rangeAnchor = null
+      this.hoverIso = null
     },
 
     apply() {
@@ -124,7 +157,7 @@ export function datePicker({
     },
 
     cancel() {
-      this.value = this.committed
+      this.revert()
       this.close()
     },
 
@@ -141,12 +174,14 @@ export function datePicker({
     formatted() {
       if (!this.value) return null
 
-      let fmt
+      if (formatterLocale !== this.locale) {
+        try {
+          formatter = new Intl.DateTimeFormat(this.locale, { dateStyle: format ?? DEFAULT_FORMAT })
+        } catch {
+          formatter = new Intl.DateTimeFormat(undefined, { dateStyle: DEFAULT_FORMAT })
+        }
 
-      try {
-        fmt = new Intl.DateTimeFormat(this.locale, { dateStyle: format ?? DEFAULT_FORMAT })
-      } catch {
-        fmt = new Intl.DateTimeFormat(undefined, { dateStyle: DEFAULT_FORMAT })
+        formatterLocale = this.locale
       }
 
       if (mode === 'range') {
@@ -157,18 +192,20 @@ export function datePicker({
 
         if (!start || !end) return null
 
-        return fmt.formatRange ? fmt.formatRange(start, end) : `${fmt.format(start)} – ${fmt.format(end)}`
+        return formatter.formatRange
+          ? formatter.formatRange(start, end)
+          : `${formatter.format(start)} – ${formatter.format(end)}`
       }
 
       if (multiple) {
         const dates = (this.value ?? []).map(parseIsoDate).filter(Boolean)
 
-        return dates.length ? dates.map((date) => fmt.format(date)).join(', ') : null
+        return dates.length ? dates.map((date) => formatter.format(date)).join(', ') : null
       }
 
       const date = parseIsoDate(this.value)
 
-      return date ? fmt.format(date) : null
+      return date ? formatter.format(date) : null
     },
 
     committedRange() {
@@ -199,7 +236,7 @@ export function datePicker({
     },
 
     maskPattern() {
-      const single = localeDateOrder(this.locale).map((part) => (part === 'year' ? '9999' : '99')).join('/')
+      const single = formatTypedDate('2000-01-02', this.locale).replace(/\d/g, '9')
 
       return mode === 'range' ? `${single} – ${single}` : single
     },
@@ -227,9 +264,19 @@ export function datePicker({
       return this.value ? formatTypedDate(this.value, this.locale) : ''
     },
 
-    commitTyped() {
+    commitTyped(final = false) {
       if (this.isDisabled()) return
       if (!this.typable()) return
+
+      if (final && !this.typed.trim()) {
+        if (this.firstSelectedIso()) {
+          this.clear()
+          this.dispatchPicked(this.value)
+        }
+
+        return
+      }
+
       if ((this.typed.match(/\d/g) ?? []).length < this.requiredDigitCount()) return
 
       if (mode === 'range') {
@@ -237,15 +284,19 @@ export function datePicker({
         const start = parseTypedDate(rawStart, this.locale)
         const end = parseTypedDate(rawEnd, this.locale)
 
-        if (start) {
-          this.setRangeBound('start', start)
-          this.anchorMonth = startOfMonth(parseIsoDate(start))
-        }
+        if (!start || !end) return
 
-        if (end) {
-          this.setRangeBound('end', end)
-          this.anchorMonth = startOfMonth(parseIsoDate(end))
-        }
+        const [lo, hi] = start <= end ? [start, end] : [end, start]
+
+        this.rangeAnchor = null
+
+        if (!this.rangeAllowed(lo, hi) || (this.value?.start === lo && this.value?.end === hi)) return
+
+        this.value = { start: lo, end: hi }
+        this.hoverIso = null
+        this.focused = hi
+        this.anchorMonth = startOfMonth(parseIsoDate(hi))
+        this.dispatchPicked(this.value)
       } else {
         const iso = parseTypedDate(this.typed, this.locale)
 
@@ -259,7 +310,7 @@ export function datePicker({
     },
 
     confirmTyped() {
-      this.commitTyped()
+      this.commitTyped(true)
       this.typing = false
       this.syncTyped()
 
@@ -272,7 +323,7 @@ export function datePicker({
         return
       }
 
-      this.commitTyped()
+      this.commitTyped(true)
       this.typing = false
       this.syncTyped()
     },
@@ -283,7 +334,7 @@ export function datePicker({
       const today = formatIsoDate(new Date())
       const todayDate = parseIsoDate(today)
       const week = (iso) => {
-        const start = startOfWeek(parseIsoDate(iso), this.startDay)
+        const start = formatIsoDate(startOfWeek(parseIsoDate(iso), this.startDay))
 
         return { start, end: addDays(start, 6) }
       }
@@ -297,36 +348,71 @@ export function datePicker({
 
         return { start: formatIsoDate(startOfQuarter(date)), end: formatIsoDate(endOfQuarter(date)) }
       }
-      const year = (offset) => ({ start: `${todayDate.getFullYear() + offset}-01-01`, end: `${todayDate.getFullYear() + offset}-12-31` })
+      const months = (count) => {
+        const end = this.shiftMonth(today, count)
+
+        return parseIsoDate(end).getDate() < todayDate.getDate() ? end : addDays(end, -1)
+      }
+      const year = (offset) => ({
+        start: `${todayDate.getFullYear() + offset}-01-01`,
+        end: `${todayDate.getFullYear() + offset}-12-31`
+      })
 
       switch (key) {
-        case 'today': return { start: today, end: today }
-        case 'yesterday': return { start: addDays(today, -1), end: addDays(today, -1) }
-        case 'tomorrow': return { start: addDays(today, 1), end: addDays(today, 1) }
-        case 'thisWeek': return week(today)
-        case 'lastWeek': return week(addDays(today, -7))
-        case 'nextWeek': return week(addDays(today, 7))
-        case 'last7Days': return { start: addDays(today, -6), end: today }
-        case 'last14Days': return { start: addDays(today, -13), end: today }
-        case 'last30Days': return { start: addDays(today, -29), end: today }
-        case 'next7Days': return { start: today, end: addDays(today, 6) }
-        case 'next14Days': return { start: today, end: addDays(today, 13) }
-        case 'next30Days': return { start: today, end: addDays(today, 29) }
-        case 'thisMonth': return month(0)
-        case 'lastMonth': return month(-1)
-        case 'nextMonth': return month(1)
-        case 'thisQuarter': return quarter(0)
-        case 'lastQuarter': return quarter(-1)
-        case 'nextQuarter': return quarter(1)
-        case 'thisYear': return year(0)
-        case 'lastYear': return year(-1)
-        case 'nextYear': return year(1)
-        case 'yearToDate': return { start: `${todayDate.getFullYear()}-01-01`, end: today }
-        case 'last3Months': return { start: this.shiftMonth(addDays(today, 1), -3), end: today }
-        case 'last6Months': return { start: this.shiftMonth(addDays(today, 1), -6), end: today }
-        case 'next3Months': return { start: today, end: this.shiftMonth(addDays(today, -1), 3) }
-        case 'next6Months': return { start: today, end: this.shiftMonth(addDays(today, -1), 6) }
-        default: return null
+        case 'today':
+          return { start: today, end: today }
+        case 'yesterday':
+          return { start: addDays(today, -1), end: addDays(today, -1) }
+        case 'tomorrow':
+          return { start: addDays(today, 1), end: addDays(today, 1) }
+        case 'thisWeek':
+          return week(today)
+        case 'lastWeek':
+          return week(addDays(today, -7))
+        case 'nextWeek':
+          return week(addDays(today, 7))
+        case 'last7Days':
+          return { start: addDays(today, -6), end: today }
+        case 'last14Days':
+          return { start: addDays(today, -13), end: today }
+        case 'last30Days':
+          return { start: addDays(today, -29), end: today }
+        case 'next7Days':
+          return { start: today, end: addDays(today, 6) }
+        case 'next14Days':
+          return { start: today, end: addDays(today, 13) }
+        case 'next30Days':
+          return { start: today, end: addDays(today, 29) }
+        case 'thisMonth':
+          return month(0)
+        case 'lastMonth':
+          return month(-1)
+        case 'nextMonth':
+          return month(1)
+        case 'thisQuarter':
+          return quarter(0)
+        case 'lastQuarter':
+          return quarter(-1)
+        case 'nextQuarter':
+          return quarter(1)
+        case 'thisYear':
+          return year(0)
+        case 'lastYear':
+          return year(-1)
+        case 'nextYear':
+          return year(1)
+        case 'yearToDate':
+          return { start: `${todayDate.getFullYear()}-01-01`, end: today }
+        case 'last3Months':
+          return { start: this.shiftMonth(addDays(today, 1), -3), end: today }
+        case 'last6Months':
+          return { start: this.shiftMonth(addDays(today, 1), -6), end: today }
+        case 'next3Months':
+          return { start: today, end: months(3) }
+        case 'next6Months':
+          return { start: today, end: months(6) }
+        default:
+          return null
       }
     },
 
@@ -356,6 +442,6 @@ export function datePicker({
       this.value = range
       this.focused = range.end
       this.dispatchPicked(range)
-    },
+    }
   }
 }

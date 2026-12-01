@@ -1,4 +1,4 @@
-import { emit, eventName, storageKey, setStoredText } from './utils'
+import { emit, eventName, storageKey, getStoredText, setStoredText } from './utils'
 
 export function consent(state = 'granted') {
   const value = state === 'granted' ? 'granted' : 'denied'
@@ -7,10 +7,20 @@ export function consent(state = 'granted') {
 
   const update = { ad_storage: value, ad_user_data: value, ad_personalization: value, analytics_storage: value }
 
-  window.gtag = window.gtag || function () { window.dataLayer.push(arguments) }
+  window.gtag =
+    window.gtag ||
+    function () {
+      window.dataLayer.push(arguments)
+    }
   window.gtag('consent', 'update', update)
 
   setStoredText(storageKey('consent'), value)
 
   emit(document, eventName('consent'), { state: value })
+}
+
+consent.state = () => {
+  const value = getStoredText(storageKey('consent'))
+
+  return value === 'granted' || value === 'denied' ? value : null
 }

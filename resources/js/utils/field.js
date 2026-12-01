@@ -1,9 +1,6 @@
 import { dataSelector, queryData } from './naming'
 
-export function setFieldValue(
-  el,
-  value
-) {
+export function setFieldValue(el, value) {
   if (!el) return
 
   el.value = value?.toString() ?? ''
@@ -11,10 +8,7 @@ export function setFieldValue(
   el.dispatchEvent(new Event('change', { bubbles: true }))
 }
 
-export function setFieldChecked(
-  el,
-  checked
-) {
+export function setFieldChecked(el, checked) {
   if (!el || el.checked === checked) return
 
   el.checked = checked

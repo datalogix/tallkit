@@ -17,12 +17,14 @@
     aria-label="{{ __('Search') }}"
 >
     <x-slot:trigger>
-        @if ($slot->isEmpty())
+        @if (! $slot->hasActualContent())
             <tk:button
-                :attributes="$attributes->prefixed('trigger:')"
+                :attributes="$attributes->prefixed('trigger:')->merge(
+                    has_content($shortcut) && ! $attributes->has('trigger:kbd') ? ['kbd' => $shortcut, 'kbd:shortcut' => $shortcut] : [],
+                )"
                 label="Search"
                 :$size
-                icon="search"
+                icon="mdi:search"
                 variant="filled"
             />
         @else
@@ -40,16 +42,12 @@
     >
         {{ $content ?? '' }}
 
-        @isset ($search)
-            <x-slot:search>
-                {{ $search }}
-            </x-slot:search>
+        @isset($search)
+            <x-slot:search>{{ $search }}</x-slot:search>
         @endisset
 
-        @isset ($empty)
-            <x-slot:empty>
-                {{ $empty }}
-            </x-slot:empty>
+        @isset($empty)
+            <x-slot:empty>{{ $empty }}</x-slot:empty>
         @endisset
     </tk:command>
 </tk:modal>

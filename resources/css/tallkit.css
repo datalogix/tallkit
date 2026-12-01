@@ -1,15 +1,16 @@
 @import './theme.css';
-@import './animation.css';
 @import './alpine.css';
 @import './appearance.css';
 @import './colors.css';
 @import './editor.css';
 @import './fields.css';
 @import './focus.css';
-@import './forced-colors.css';
 @import './layout.css';
 @import './sizes.css';
 @import './table.css';
 @import './tooltip.css';
+@import './animation.css';
+@import './forced-colors.css';
 
 @source '../views';
+@source '../../src';

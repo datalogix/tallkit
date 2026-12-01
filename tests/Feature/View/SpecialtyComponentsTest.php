@@ -1,0 +1,157 @@
+<?php
+
+namespace TALLKit\Tests\Feature\View;
+
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
+
+test('steps written by hand come after the items', function () {
+    $html = Blade::render('<tk:stepper current="2" :items="[[\'label\' => \'A\'], [\'label\' => \'B\'], [\'label\' => \'C\']]"><tk:stepper.step label="D" /></tk:stepper>');
+
+    preg_match_all('/data-status="([a-z]+)"/', $html, $statuses);
+
+    $this->assertSame(['completed', 'active', 'pending', 'pending'], $statuses[1]);
+});
+
+test('total counts the steps written by hand', function () {
+    $html = Blade::render('<tk:stepper current="1" :items="[[\'label\' => \'A\'], [\'label\' => \'B\']]"><tk:stepper.step label="C" /></tk:stepper>');
+
+    preg_match_all('/Step \d+ of (\d+):/', $html, $totals);
+
+    $this->assertSame(['3', '3'], $totals[1]);
+    $this->assertSame([], app('tallkit')->state('component-state')->getArrayCopy());
+});
+
+test('each step is a list item and a link keeps its role', function () {
+    $html = tags(Blade::render('<tk:stepper current="1"><tk:stepper.step label="A" href="/a" />Oct 12</tk:stepper>'));
+
+    $this->assertMatchesRegularExpression('/<div role="listitem"\s*>/', $html);
+    $this->assertMatchesRegularExpression('/<a(?![^>]*role=)[^>]*href="\/a"/', $html);
+});
+
+test('step state is text for screen readers and translated', function () {
+    app()->setLocale('pt_BR');
+
+    $html = Blade::render('<tk:stepper current="2" :items="[[\'label\' => \'A\'], [\'label\' => \'B\']]" />');
+
+    $this->assertStringContainsString('Etapa 1 de 2:', $html);
+    $this->assertStringContainsString('(concluída)', $html);
+    $this->assertStringContainsString('(atual)', $html);
+    $this->assertStringNotContainsString('aria-label="Etapa', $html);
+});
+
+test('pending step by hand keeps its bullet', function () {
+    $html = Blade::render('<tk:stepper current="1"><tk:stepper.step label="A" /><tk:stepper.step label="B" /></tk:stepper>');
+
+    $this->assertStringContainsString('invisible', $html);
+});
+
+test('credit card form nests its fields and points the card at them', function () {
+    $html = Blade::render('<tk:credit-card.form name="payment" required />');
+
+    $this->assertStringContainsString('id="tallkit-credit-card-form-payment"', $html);
+    $this->assertStringContainsString('\\u0022for\\u0022:\\u0022tallkit-credit-card-form-payment\\u0022', $html);
+
+    foreach (['number' => 'cc-number', 'holder_name' => 'cc-name', 'cvv' => 'cc-csc'] as $key => $token) {
+        $this->assertMatchesRegularExpression('/<input[^>]*name="payment\['.$key.'\]"[^>]*autocomplete="'.$token.'"[^>]*required/', $html);
+    }
+
+    foreach (['expiration_month' => 'cc-exp-month', 'expiration_year' => 'cc-exp-year'] as $key => $token) {
+        $this->assertMatchesRegularExpression('/<select[^>]*name="payment\['.$key.'\]"[^>]*autocomplete="'.$token.'"[^>]*required/', $html);
+    }
+
+    $this->assertStringContainsString('value="12"', $html);
+    $this->assertStringContainsString('value="'.now()->year.'"', $html);
+    $this->assertStringContainsString('value="'.(now()->year + 10).'"', $html);
+    $this->assertStringNotContainsString('value="'.(now()->year + 11).'"', $html);
+});
+
+test('credit card fields take the expiration as one masked input', function () {
+    $html = Blade::render('<tk:credit-card.fields expiration="input" expiration:placeholder="MM / YY" />');
+
+    $this->assertMatchesRegularExpression('/<input[^>]*name="expiration"[^>]*placeholder="MM \/ YY"[^>]*x-mask="99\/99"|<input[^>]*name="expiration"[^>]*x-mask="99\/99"/', $html);
+    $this->assertStringNotContainsString('cc-exp-month', $html);
+    $this->assertStringContainsString('grid-cols-2', $html);
+});
+
+test('credit card form hides the card and forwards prefixed attributes', function () {
+    $html = Blade::render('<tk:credit-card.form :preview="false" number:wire:model="form.card" holder:field:class="xx-holder" cvv:placeholder="CVC" />');
+
+    $this->assertStringNotContainsString('creditCard(', $html);
+    $this->assertMatchesRegularExpression('/name="number"[^>]*wire:model="form.card"/', $html);
+    $this->assertMatchesRegularExpression('/class="[^"]*col-span-full[^"]*xx-holder/', $html);
+    $this->assertMatchesRegularExpression('/placeholder="CVC"[^>]*autocomplete="cc-csc"|autocomplete="cc-csc"[^>]*placeholder="CVC"/', $html);
+});
+
+test('credit card form sends preview attributes to the card', function () {
+    $html = Blade::render('<tk:credit-card.form id="pay" preview:class="xx-card" />');
+
+    $this->assertMatchesRegularExpression('/x-data="creditCard[^>]*class="[^"]*xx-card/s', $html);
+    $this->assertStringContainsString('\\u0022for\\u0022:\\u0022pay\\u0022', $html);
+});
+
+test('address field classes add to the grid ones', function () {
+    $html = Blade::render('<tk:address.form zipcode:field:class="mt-2" city:field:class="xx-city" />');
+
+    $this->assertMatchesRegularExpression('/class="[^"]*col-span-2[^"]*mt-2/', $html);
+    $this->assertMatchesRegularExpression('/class="[^"]*has-\[\[inert\]\]:opacity-disabled[^"]*xx-city/', $html);
+});
+
+test('address form takes section slots and names itself', function () {
+    $html = Blade::render(<<<'BLADE'
+        <tk:address.form>
+            <x-slot:title>Billing</x-slot:title>
+            <x-slot:actions><button>Copy</button></x-slot:actions>
+        </tk:address.form>
+        BLADE);
+
+    $this->assertStringContainsString('Billing', $html);
+    $this->assertStringContainsString('<button>Copy</button>', $html);
+    preg_match('/aria-labelledby="([^"]+)"/', $html, $match);
+    $this->assertStringContainsString('id="'.$match[1].'"', $html);
+
+    $this->assertStringNotContainsString('aria-labelledby', Blade::render('<tk:address.form aria-label="Home" :lookup="false" />'));
+});
+
+test('address form with a name wires its errors', function () {
+    View::share('errors', (new ViewErrorBag)->put('default', new MessageBag(['billing.zipcode' => ['Required']])));
+
+    $html = tags(Blade::render('<tk:address.form name="billing" />'));
+
+    $this->assertMatchesRegularExpression('/<input(?=[^>]*name="billing\[zipcode\]")(?=[^>]*aria-invalid="true")/', $html);
+});
+
+test('hidden errors are not announced', function () {
+    $this->assertStringContainsString('! $el.hidden && $tk.announce', Blade::render('<tk:error message="x" hidden />'));
+});
+
+test('section content zero is rendered', function () {
+    $this->assertMatchesRegularExpression('/>\s*0\s*</', Blade::render('<tk:section title="T" content="0" />'));
+});
+
+test('stepper line prefix reaches the steps of items', function () {
+    $html = Blade::render('<tk:stepper :items="[[\'label\' => \'A\'], [\'label\' => \'B\']]" line:class="line-x" />');
+
+    $this->assertSame(2, substr_count($html, 'line-x'));
+    $this->assertStringNotContainsString('line:class', $html);
+});
+
+test('address formats its parts from data in an address element', function () {
+    $html = tags(Blade::render('<tk:address :data="$data" number="20" />', ['data' => ['address' => 'Rua A', 'number' => '10', 'city' => 'Curitiba', 'state' => 'PR', 'zipcode' => '80000000']]));
+
+    $this->assertMatchesRegularExpression('/<address[^>]*>\s*<svg.*<\/svg>\s*Rua A, 20\s*<br>\s*Curitiba - PR, 80000-000\s*<\/address>/', $html);
+});
+
+test('inline address joins the lines with a comma', function () {
+    $html = tags(Blade::render('<tk:address address="Rua A" city="Curitiba" inline />'));
+
+    $this->assertMatchesRegularExpression('/Rua A\s*,\s*Curitiba\s*<\/address>/', $html);
+    $this->assertStringNotContainsString('<br>', $html);
+});
+
+test('address renders nothing when every part is empty', function () {
+    $this->assertSame('', trim(Blade::render('<tk:address />')));
+    $this->assertStringContainsString('Extra', Blade::render('<tk:address>Extra</tk:address>'));
+});

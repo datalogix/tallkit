@@ -6,9 +6,7 @@
     'actions' => null,
 ])
 @php
-
-$errorBag = TALLKit::errorBag(bag: $bag);
-
+    $errorBag = TALLKit::errorBag(bag: $bag);
 @endphp
 @if ($errorBag->isNotEmpty())
     <tk:alert

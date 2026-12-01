@@ -1,4 +1,15 @@
-import { dataKey, queryData, loadRemoteModule, loadStyle, uploadEditorFile, reportUploadFailed, emit, isRtl, isRendered } from '../utils'
+import {
+  dataKey,
+  queryData,
+  loadRemoteModule,
+  loadStyle,
+  uploadEditorFile,
+  reportUploadFailed,
+  emit,
+  isRtl,
+  isRendered,
+  mergeOptions
+} from '../utils'
 import { dataOptions } from '../mixins/data-options'
 import { EDITOR_GROUP_ORDER, editorField, parseToolbar } from '../mixins/editor'
 import { loadable } from './loadable'
@@ -16,19 +27,19 @@ const GROUPS = {
   heading: {},
   color: {
     scripts: (v) => [esm('@tiptap/extension-text-style', v)],
-    extensions: ([textStyle]) => [textStyle.TextStyleKit],
+    extensions: ([textStyle]) => [textStyle.TextStyleKit]
   },
   size: {
     scripts: (v) => [esm('@tiptap/extension-text-style', v)],
-    extensions: ([textStyle]) => [textStyle.TextStyleKit],
+    extensions: ([textStyle]) => [textStyle.TextStyleKit]
   },
   script: {
     scripts: (v) => [esm('@tiptap/extension-subscript', v), esm('@tiptap/extension-superscript', v)],
-    extensions: ([subscript, superscript]) => [subscript.default, superscript.default],
+    extensions: ([subscript, superscript]) => [subscript.default, superscript.default]
   },
   align: {
     scripts: (v) => [esm('@tiptap/extension-text-align', v)],
-    extensions: ([textAlign]) => [textAlign.default.configure({ types: ['heading', 'paragraph'] })],
+    extensions: ([textAlign]) => [textAlign.default.configure({ types: ['heading', 'paragraph'] })]
   },
   link: {},
   list: {},
@@ -36,10 +47,11 @@ const GROUPS = {
     scripts: (v) => [esm('@tiptap/extension-image', v), esm('@tiptap/core', v)],
     extensions: ([image, core]) => [
       image.default.configure({
+        allowBase64: true,
         resize: {
           enabled: true,
-          alwaysPreserveAspectRatio: true,
-        },
+          alwaysPreserveAspectRatio: true
+        }
       }),
       core.Node.create({
         name: 'video',
@@ -52,8 +64,8 @@ const GROUPS = {
             src: { default: null },
             width: {
               default: null,
-              renderHTML: (attrs) => (attrs.width ? { style: `width: ${attrs.width}` } : {}),
-            },
+              renderHTML: (attrs) => (attrs.width ? { style: `width: ${attrs.width}` } : {})
+            }
           }
         },
 
@@ -61,54 +73,53 @@ const GROUPS = {
           return [{ tag: 'video' }]
         },
 
-        renderHTML({
-          HTMLAttributes
-        }) {
+        renderHTML({ HTMLAttributes }) {
           return ['video', core.mergeAttributes({ controls: '' }, HTMLAttributes)]
         },
 
         addCommands() {
           return {
-            setVideo: (options) => ({
-              commands
-            }) => commands.insertContent({ type: this.name, attrs: options }),
+            setVideo:
+              (options) =>
+              ({ commands }) =>
+                commands.insertContent({ type: this.name, attrs: options })
           }
-        },
-      }),
-    ],
+        }
+      })
+    ]
   },
   table: {
     scripts: (v) => [esm('@tiptap/extension-table', v)],
-    extensions: ([table]) => [table.TableKit],
+    extensions: ([table]) => [table.TableKit]
   },
   quote: {},
-  code: {},
+  code: {}
 }
 
-export function tiptap(
-  {
-    options = {},
-    scripts = [],
-    styles = [],
-    toolbar = null,
-    upload = {},
-    version = null,
-    messages = {},
-    labelledBy = null,
-  } = {}
-) {
+export function tiptap({
+  options = {},
+  scripts = [],
+  styles = [],
+  toolbar = null,
+  upload = {},
+  version = null,
+  messages = {},
+  labelledBy = null
+} = {}) {
   const _loadable = loadable()
 
-  let resolvedVersion = version || DEFAULT_TIPTAP_VERSION
+  const resolvedVersion = version || DEFAULT_TIPTAP_VERSION
 
   let editor = null
 
-  const message = (key, replace = {}) => Object.entries(replace).reduce(
-    (text, [name, value]) => text.replaceAll(`:${name}`, value),
-    messages[key] ?? {
-      linkUrl: 'Link URL',
-    }[key],
-  )
+  const message = (key, replace = {}) =>
+    Object.entries(replace).reduce(
+      (text, [name, value]) => text.replaceAll(`:${name}`, value),
+      messages[key] ??
+        {
+          linkUrl: 'Link URL'
+        }[key]
+    )
 
   return {
     ..._loadable,
@@ -117,7 +128,6 @@ export function tiptap(
 
     groups: [],
     extraModules: [],
-
     tick: 0,
 
     getEditor() {
@@ -133,7 +143,7 @@ export function tiptap(
       this.load(async () => {
         const [{ Editor }, { default: StarterKit }] = await loadRemoteModule([
           esm('@tiptap/core', resolvedVersion),
-          esm('@tiptap/starter-kit', resolvedVersion),
+          esm('@tiptap/starter-kit', resolvedVersion)
         ])
 
         const extensions = [StarterKit]
@@ -163,7 +173,7 @@ export function tiptap(
     },
 
     applyExternalValue(value) {
-      editor.commands.setContent(value ?? '')
+      editor.commands.setContent(value ?? '', { emitUpdate: false })
     },
 
     run(command) {
@@ -205,6 +215,7 @@ export function tiptap(
 
       try {
         const src = await this.handleUpload(file, 'image')
+        if (!editor) return
         editor.chain().focus().setImage({ src, alt: file.name }).run()
       } catch (e) {
         this.uploadFailed(e, file, 'image')
@@ -220,6 +231,7 @@ export function tiptap(
 
       try {
         const src = await this.handleUpload(file, 'video')
+        if (!editor) return
         editor.chain().focus().setVideo({ src }).run()
       } catch (e) {
         this.uploadFailed(e, file, 'video')
@@ -253,7 +265,9 @@ export function tiptap(
     },
 
     setBackgroundColor(value) {
-      value ? editor.chain().focus().setBackgroundColor(value).run() : editor.chain().focus().unsetBackgroundColor().run()
+      value
+        ? editor.chain().focus().setBackgroundColor(value).run()
+        : editor.chain().focus().unsetBackgroundColor().run()
     },
 
     setFontSize(value) {
@@ -263,33 +277,43 @@ export function tiptap(
     mount(EditorClass, extensions) {
       if (this.isDestroyed()) return
 
+      const extra = mergeOptions(options, this.getDataOptions(this.input))
+
       editor = new EditorClass({
-        element: this.$refs.root,
-        extensions,
-        content: this.input.value ?? '',
-        editorProps: {
-          attributes: {
-            class: 'tiptap-content',
-            [dataKey('control')]: '',
-            role: 'textbox',
-            'aria-multiline': 'true',
-            ...(labelledBy ? { 'aria-labelledby': labelledBy } : {}),
-            ...(this.input.hasAttribute('aria-describedby') ? { 'aria-describedby': this.input.getAttribute('aria-describedby') } : {}),
-            ...(this.input.hasAttribute('aria-invalid') ? { 'aria-invalid': 'true' } : {}),
+        ...mergeOptions(
+          {
+            element: this.$refs.root,
+            content: this.input.value ?? '',
+            editorProps: {
+              attributes: {
+                class: 'tallkit-tiptap-content',
+                [dataKey('control')]: '',
+                role: 'textbox',
+                'aria-multiline': 'true',
+                ...(labelledBy ? { 'aria-labelledby': labelledBy } : {})
+              }
+            }
           },
+          extra
+        ),
+        extensions: [...extensions, ...(extra.extensions ?? [])],
+        onUpdate: (props) => {
+          this.sync(props.editor.isEmpty ? '' : props.editor.getHTML())
+          extra.onUpdate?.(props)
         },
-        onUpdate: ({
-          editor
-        }) => { this.sync(editor.isEmpty ? '' : editor.getHTML()) },
-        onSelectionUpdate: () => { this.tick++ },
-        onTransaction: () => { this.tick++ },
-        ...options,
-        ...this.getDataOptions(this.$refs.root),
+        onTransaction: (props) => {
+          this.tick++
+          extra.onTransaction?.(props)
+        }
       })
 
-      this.followLockState((locked) => {
-        if (editor && editor.isEditable === locked) editor.setEditable(!locked)
-      }, () => queryData(this.$root, 'editor-toolbar'))
+      this.followLockState(
+        (locked) => {
+          if (editor && editor.isEditable === locked) editor.setEditable(!locked)
+        },
+        () => queryData(this.$root, 'editor-toolbar')
+      )
+      this.followFieldAria(() => editor?.view.dom)
 
       this.initToolbarKeys()
 
@@ -306,8 +330,10 @@ export function tiptap(
       const toolbar = queryData(this.$root, 'editor-toolbar')
       if (!toolbar) return
 
-      const items = () => Array.from(toolbar.querySelectorAll('button'))
-        .filter((el) => !el.closest('[popover]') && !el.disabled && isRendered(el))
+      const items = () =>
+        Array.from(toolbar.querySelectorAll('button')).filter(
+          (el) => !el.closest('[popover]') && !el.disabled && isRendered(el)
+        )
 
       const makeCurrent = (current) => {
         items().forEach((el) => el.setAttribute('tabindex', el === current ? '0' : '-1'))
@@ -343,7 +369,7 @@ export function tiptap(
 
     destroy() {
       _loadable.destroy.call(this)
-      this.stopFollowingLockState()
+      this.stopFollowingField()
       editor?.destroy()
       editor = null
     }

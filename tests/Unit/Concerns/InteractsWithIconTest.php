@@ -5,508 +5,624 @@ namespace TALLKit\Tests\Unit\Concerns;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Defer\DeferredCallbackCollection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use TALLKit\Facades\TALLKit;
 use TALLKit\TALLKit as TALLKitClass;
-use TALLKit\Tests\TestCase;
 
-class InteractsWithIconTest extends TestCase
+beforeEach(function () {
+    $this->storage = sys_get_temp_dir().'/tallkit-icon-test-'.bin2hex(random_bytes(6));
+    File::ensureDirectoryExists($this->storage);
+    $this->app->useStoragePath($this->storage);
+
+    config(['cache.default' => 'array', 'tallkit.icon.collections' => ['mdi', 'ph']]);
+
+    resetStatics();
+
+    Http::preventStrayRequests();
+});
+
+afterEach(function () {
+    resetStatics();
+    File::deleteDirectory($this->storage);
+});
+
+function resetStatics(): void
 {
-    private string $storage;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        $this->storage = sys_get_temp_dir().'/tallkit-icon-test-'.bin2hex(random_bytes(6));
-        File::ensureDirectoryExists($this->storage);
-        $this->app->useStoragePath($this->storage);
-
-        config(['cache.default' => 'array', 'tallkit.icon.collections' => ['mdi', 'ph']]);
-
-        $this->resetStatics();
-
-        Http::preventStrayRequests();
-    }
-
-    protected function tearDown(): void
-    {
-        $this->resetStatics();
-        File::deleteDirectory($this->storage);
-
-        parent::tearDown();
-    }
-
-    private function resetStatics(): void
-    {
-        (new \ReflectionProperty(TALLKitClass::class, 'iconManifest'))->setValue(null, null);
-        (new \ReflectionProperty(TALLKitClass::class, 'iconBundled'))->setValue(null, null);
-    }
-
-    private function iconsPath(string $path = ''): string
-    {
-        return $this->storage.'/app/tallkit/icons'.($path === '' ? '' : '/'.$path);
-    }
-
-    private function storeIcon(string $path, string $svg): void
-    {
-        File::ensureDirectoryExists(dirname($this->iconsPath($path)));
-        File::put($this->iconsPath($path), $svg);
-    }
-
-    private function writeManifest(array $icons): void
-    {
-        File::ensureDirectoryExists($this->iconsPath());
-        File::put($this->iconsPath('manifest.php'), '<?php return '.var_export($icons, true).';');
-    }
-
-    private function manifestOnDisk(): array
-    {
-        return include $this->iconsPath('manifest.php');
-    }
-
-    private function sanitize(string $svg): ?string
-    {
-        return (new \ReflectionMethod(TALLKitClass::class, 'iconSanitize'))->invoke(app('tallkit'), $svg);
-    }
-
-    private function svg(string $body, string $viewBox = '0 0 24 24'): string
-    {
-        return '<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="'.$viewBox.'">'.$body.'</svg>';
-    }
-
-    public function test_icon_name_is_valid(): void
-    {
-        $this->assertTrue(TALLKit::iconNameIsValid('home'));
-        $this->assertTrue(TALLKit::iconNameIsValid('MDI:Home-Outline'));
-        $this->assertTrue(TALLKit::iconNameIsValid('material-symbols:home_rounded'));
-        $this->assertTrue(TALLKit::iconNameIsValid('icon-2'));
-        $this->assertFalse(TALLKit::iconNameIsValid(''));
-        $this->assertFalse(TALLKit::iconNameIsValid('../etc/passwd'));
-        $this->assertFalse(TALLKit::iconNameIsValid('a:b:c'));
-        $this->assertFalse(TALLKit::iconNameIsValid('home-'));
-        $this->assertFalse(TALLKit::iconNameIsValid('-home'));
-        $this->assertFalse(TALLKit::iconNameIsValid('mdi_x:home'));
-        $this->assertFalse(TALLKit::iconNameIsValid('home icon'));
-    }
-
-    public function test_icon_svg_rejects_empty_and_invalid_names(): void
-    {
-        $this->assertNull(TALLKit::iconSvg(null));
-        $this->assertNull(TALLKit::iconSvg(''));
-        $this->assertNull(TALLKit::iconSvg('bad/name'));
-        $this->assertCount(0, app('tallkit.icons'));
-    }
-
-    public function test_icon_svg_returns_bundled_icon_without_network(): void
-    {
-        $bundled = include TALLKit::iconBundledPath();
-
-        $this->assertSame($bundled['alert-outline'], TALLKit::iconSvg('alert-outline'));
-        $this->assertSame($bundled['alert-outline'], TALLKit::iconSvg('Alert-Outline'));
-        $this->assertSame($bundled['alert-outline'], app('tallkit.icons')['alert-outline']);
-        $this->assertFileDoesNotExist(TALLKit::iconManifestPath());
-    }
-
-    public function test_icon_svg_memoizes_per_request_and_retry_bypasses_it(): void
-    {
-        app('tallkit.icons')['alert-outline'] = '<svg>seen</svg>';
-
-        $this->assertSame('<svg>seen</svg>', TALLKit::iconSvg('alert-outline'));
-        $this->assertStringContainsString('viewBox', TALLKit::iconSvg('alert-outline', retry: true));
-        $this->assertStringContainsString('viewBox', app('tallkit.icons')['alert-outline']);
-    }
-
-    public function test_icon_bundled_path_points_to_resources(): void
-    {
-        $this->assertSame(realpath(__DIR__.'/../../../resources/icons/icons.php'), realpath(TALLKit::iconBundledPath()));
-    }
-
-    public function test_bundled_icons_are_empty_when_file_is_missing(): void
-    {
-        Http::fake(['*' => Http::response('404')]);
-
-        $kit = new class extends TALLKitClass
-        {
-            public function iconBundledPath(): string
-            {
-                return '/nonexistent/icons.php';
-            }
-        };
-
-        $this->assertSame(['status' => 'missing', 'svg' => null], $kit->iconLookup(['alert-outline'])['alert-outline']);
-    }
-
-    public function test_lookup_marks_invalid_names_as_missing(): void
-    {
-        $this->assertSame(
-            ['bad name' => ['status' => 'missing', 'svg' => null]],
-            TALLKit::iconLookup(['bad name', 'bad name']),
-        );
-    }
-
-    public function test_lookup_reads_manifest_case_insensitively(): void
-    {
-        $this->writeManifest(['mdi:home' => '<svg>m</svg>']);
-
-        $this->assertSame(['MDI:Home' => ['status' => 'found', 'svg' => '<svg>m</svg>']], TALLKit::iconLookup(['MDI:Home']));
-    }
-
-    public function test_icon_manifest_path_and_contents(): void
-    {
-        $this->assertSame($this->iconsPath('manifest.php'), TALLKit::iconManifestPath());
-        $this->assertSame([], TALLKit::iconManifest());
-
-        $this->writeManifest(['a:b' => '<svg/>']);
-
-        $this->assertSame([], TALLKit::iconManifest());
-        $this->assertSame(['a:b' => '<svg/>'], TALLKit::iconManifest(fresh: true));
-        $this->assertSame(['a:b' => '<svg/>'], TALLKit::iconManifest());
-    }
-
-    public function test_lookup_reads_stored_svg_and_remembers_it(): void
-    {
-        $this->writeManifest(['mdi:other' => '<svg>o</svg>']);
-        $this->storeIcon('ph/home.svg', $this->svg('<path d="M0 0"/>'));
-
-        $result = TALLKit::iconLookup(['Home']);
-
-        $this->assertSame('found', $result['Home']['status']);
-        $this->assertSame($this->svg('<path d="M0 0"/>'), $result['Home']['svg']);
-        $this->assertSame(['home' => $result['Home']['svg'], 'mdi:other' => '<svg>o</svg>'], $this->manifestOnDisk());
-        $this->assertSame($this->manifestOnDisk(), TALLKit::iconManifest());
-        $this->assertFileExists($this->iconsPath('manifest.php.lock'));
-        $this->assertSame([], glob($this->iconsPath('*.tmp')));
-    }
-
-    public function test_lookup_skips_names_cached_as_missing(): void
-    {
-        Cache::put('tallkit.icon.missing:home', true);
-
-        $this->assertSame(['status' => 'missing', 'svg' => null], TALLKit::iconLookup(['HOME'])['HOME']);
-        Http::assertNothingSent();
-    }
-
-    public function test_lookup_fails_fast_while_api_is_unavailable(): void
-    {
-        Cache::put('tallkit.icon.unavailable', true);
-
-        $this->assertSame(
-            ['mdi:a' => ['status' => 'failed', 'svg' => null], 'mdi:b' => ['status' => 'failed', 'svg' => null]],
-            TALLKit::iconLookup(['mdi:a', 'mdi:b']),
-        );
-        Http::assertNothingSent();
-    }
-
-    public function test_lookup_fetches_from_iconify_and_stores_the_svg(): void
-    {
-        Http::fake([
-            'https://api.iconify.design/mdi.json*' => Http::response('404'),
-            'https://api.iconify.design/ph.json*' => Http::response([
-                'width' => 32,
-                'icons' => [
-                    'home' => ['body' => '<path d="M1 1"/>', 'left' => 1, 'top' => 2, 'height' => 20],
-                ],
-            ]),
-        ]);
-
-        $result = TALLKit::iconLookup(['home']);
-        $svg = $this->svg('<path d="M1 1"/>', '1 2 32 20');
-
-        $this->assertSame(['home' => ['status' => 'found', 'svg' => $svg, 'collection' => 'ph']], $result);
-        $this->assertSame($svg, File::get($this->iconsPath('ph/home.svg')));
-        $this->assertSame(['home' => $svg], $this->manifestOnDisk());
-        $this->assertFalse(Cache::has('tallkit.icon.unavailable'));
-
-        Http::assertSent(fn (Request $request) => $request->url() === 'https://api.iconify.design/ph.json?icons=home');
-        Http::assertSentCount(2);
-    }
-
-    public function test_fetch_groups_icons_by_collection(): void
-    {
-        Http::fake(['*' => Http::response(['icons' => [
-            'a' => ['body' => '<g/>'],
-            'b' => ['body' => '<g/>'],
-        ]])]);
-
-        $result = TALLKit::iconLookup(['mdi:a', 'mdi:b']);
-
-        $this->assertSame($this->svg('<g/>', '0 0 16 16'), $result['mdi:a']['svg']);
-        $this->assertSame('found', $result['mdi:b']['status']);
-        Http::assertSentCount(1);
-        Http::assertSent(fn (Request $request) => $request['icons'] === 'a,b');
-    }
-
-    public function test_icon_not_in_any_collection_is_cached_as_missing(): void
-    {
-        config(['tallkit.icon.missing_ttl' => 10]);
-        Http::fake(['*' => Http::response(['icons' => ['x' => 'not-an-array', 'y' => ['nobody' => true]]])]);
-
-        $this->assertSame(['status' => 'missing', 'svg' => null], TALLKit::iconLookup(['mdi:x'])['mdi:x']);
-        $this->assertSame(['status' => 'missing', 'svg' => null], TALLKit::iconLookup(['mdi:y'])['mdi:y']);
-        $this->assertSame(['status' => 'missing', 'svg' => null], TALLKit::iconLookup(['mdi:z'])['mdi:z']);
-        $this->assertTrue(Cache::has('tallkit.icon.missing:mdi:x'));
-        $this->assertFileDoesNotExist(TALLKit::iconManifestPath());
-
-        $this->travel(11)->seconds();
-
-        $this->assertFalse(Cache::has('tallkit.icon.missing:mdi:x'));
-    }
-
-    public function test_retry_and_refresh_bypass_caches(): void
-    {
-        Http::fake(['*' => Http::response(['icons' => ['home' => ['body' => '<g/>']]])]);
-        Cache::put('tallkit.icon.missing:mdi:home', true);
-        Cache::put('tallkit.icon.unavailable', true);
-
-        $this->assertSame('found', TALLKit::iconLookup(['mdi:home'], retry: true)['mdi:home']['status']);
-
-        $this->writeManifest(['mdi:home' => '<svg>old</svg>']);
-        File::put($this->iconsPath('mdi/home.svg'), '<svg>old</svg>');
-        TALLKit::iconManifest(fresh: true);
-
-        $refreshed = TALLKit::iconLookup(['mdi:home'], refresh: true)['mdi:home'];
-
-        $this->assertSame($this->svg('<g/>', '0 0 16 16'), $refreshed['svg']);
-        $this->assertSame($refreshed['svg'], $this->manifestOnDisk()['mdi:home']);
-        Http::assertSentCount(2);
-    }
-
-    public function test_unsuccessful_response_fails_and_marks_api_unavailable(): void
-    {
-        Http::fake(['*' => Http::response('error', 500)]);
-
-        $this->assertSame(['status' => 'failed', 'svg' => null], TALLKit::iconLookup(['mdi:home'])['mdi:home']);
-        $this->assertTrue(Cache::has('tallkit.icon.unavailable'));
-
-        $this->travel(61)->seconds();
-
-        $this->assertFalse(Cache::has('tallkit.icon.unavailable'));
-    }
-
-    public function test_non_json_response_fails(): void
-    {
-        Http::fake(['*' => Http::response('not json')]);
-
-        $this->assertSame(['status' => 'failed', 'svg' => null], TALLKit::iconLookup(['mdi:home'])['mdi:home']);
-        $this->assertTrue(Cache::has('tallkit.icon.unavailable'));
-    }
-
-    public function test_connection_failure_fails(): void
-    {
-        Http::fake(['*' => Http::failedConnection()]);
-
-        $this->assertSame(['status' => 'failed', 'svg' => null], TALLKit::iconLookup(['mdi:home'])['mdi:home']);
-        $this->assertTrue(Cache::has('tallkit.icon.unavailable'));
-    }
-
-    public function test_pool_exception_is_reported_and_fails(): void
-    {
-        $exception = new \RuntimeException('pool exploded');
-        $reported = [];
-        $this->app->make(ExceptionHandler::class)
-            ->reportable(function (\RuntimeException $e) use (&$reported) {
-                $reported[] = $e;
-
-                return false;
-            });
-
-        Http::shouldReceive('pool')->once()->andThrow($exception);
-
-        $this->assertSame(['status' => 'failed', 'svg' => null], TALLKit::iconLookup(['mdi:home'])['mdi:home']);
-        $this->assertSame([$exception], $reported);
-    }
-
-    public function test_failed_collection_stops_the_candidate_search(): void
-    {
-        Http::fake([
-            'https://api.iconify.design/mdi.json*' => Http::response('', 503),
-            'https://api.iconify.design/ph.json*' => Http::response(['icons' => ['home' => ['body' => '<g/>']]]),
-        ]);
-
-        $this->assertSame(['status' => 'failed', 'svg' => null], TALLKit::iconLookup(['home'])['home']);
-        $this->assertFalse(Cache::has('tallkit.icon.missing:home'));
-    }
-
-    public function test_aliases_resolve_to_the_parent_icon(): void
-    {
-        Http::fake(['*' => Http::response([
-            'icons' => ['home' => ['body' => '<g/>']],
-            'aliases' => ['house' => ['parent' => 'cabin'], 'cabin' => ['parent' => 'home']],
-        ])]);
-
-        $this->assertSame($this->svg('<g/>', '0 0 16 16'), TALLKit::iconLookup(['mdi:house'])['mdi:house']['svg']);
-    }
-
-    public function test_alias_loop_gives_up(): void
-    {
-        Http::fake(['*' => Http::response([
-            'icons' => [],
-            'aliases' => ['a' => ['parent' => 'b'], 'b' => ['parent' => 'a']],
-        ])]);
-
-        $this->assertSame(['status' => 'missing', 'svg' => null], TALLKit::iconLookup(['mdi:a'])['mdi:a']);
-    }
-
-    public function test_transformed_alias_and_icon_are_fetched_as_svg(): void
-    {
-        Http::fake([
-            'https://api.iconify.design/mdi.json*' => Http::response([
-                'icons' => [
-                    'home' => ['body' => '<g/>'],
-                    'turned' => ['body' => '<g/>', 'rotate' => 1],
-                ],
-                'aliases' => ['flipped' => ['parent' => 'home', 'hFlip' => true]],
-            ]),
-            'https://api.iconify.design/mdi:flipped.svg' => Http::response($this->svg('<g id="flipped"/>')),
-            'https://api.iconify.design/mdi:turned.svg' => Http::response($this->svg('<g id="turned"/>')),
-        ]);
-
-        $result = TALLKit::iconLookup(['mdi:flipped', 'mdi:turned']);
-
-        $this->assertSame($this->svg('<g id="flipped"/>'), $result['mdi:flipped']['svg']);
-        $this->assertSame($this->svg('<g id="turned"/>'), $result['mdi:turned']['svg']);
-        $this->assertSame($this->svg('<g id="flipped"/>'), File::get($this->iconsPath('mdi/flipped.svg')));
-    }
-
-    public function test_svg_api_failures_fail_the_icon(): void
-    {
-        Http::fake([
-            'https://api.iconify.design/mdi.json*' => Http::response(['icons' => [
-                'a' => ['body' => '<g/>', 'vFlip' => true],
-                'b' => ['body' => '<g/>', 'vFlip' => true],
-            ]]),
-            'https://api.iconify.design/mdi:a.svg' => Http::response('<SVG>', 404),
-            'https://api.iconify.design/mdi:b.svg' => Http::response('nothing'),
-        ]);
-
-        $this->assertSame(
-            ['mdi:a' => ['status' => 'failed', 'svg' => null], 'mdi:b' => ['status' => 'failed', 'svg' => null]],
-            TALLKit::iconLookup(['mdi:a', 'mdi:b']),
-        );
-    }
-
-    public function test_svg_api_connection_failure_is_reported(): void
-    {
-        $reported = [];
-        $this->app->make(ExceptionHandler::class)
-            ->reportable(function (\Throwable $e) use (&$reported) {
-                $reported[] = $e;
-
-                return false;
-            });
-
-        Http::fake([
-            'https://api.iconify.design/mdi.json*' => Http::response(['icons' => ['a' => ['body' => '<g/>', 'hFlip' => true]]]),
-            'https://api.iconify.design/mdi:a.svg' => Http::failedConnection(),
-        ]);
-
-        $this->assertSame(['status' => 'failed', 'svg' => null], TALLKit::iconLookup(['mdi:a'])['mdi:a']);
-        $this->assertCount(1, $reported);
-        $this->assertInstanceOf(ConnectionException::class, $reported[0]);
-    }
-
-    public function test_unsafe_svg_body_fails(): void
-    {
-        Http::fake(['*' => Http::response(['icons' => ['a' => ['body' => '<g>']]])]);
-
-        $this->assertSame(['status' => 'failed', 'svg' => null], TALLKit::iconLookup(['mdi:a'])['mdi:a']);
-        $this->assertFileDoesNotExist($this->iconsPath('mdi/a.svg'));
-    }
-
-    public function test_rebuild_manifest_from_stored_files(): void
-    {
-        $this->assertSame(0, TALLKit::iconRebuildManifest());
-        $this->assertSame([], $this->manifestOnDisk());
-
-        $this->writeManifest(['stale:icon' => '<svg/>']);
-        $this->storeIcon('mdi/home.svg', $this->svg('<g/>'));
-        $this->storeIcon('ph/sub/deep.svg', $this->svg('<g/>'));
-        $this->storeIcon('mdi/broken.svg', '<svg>');
-        $this->storeIcon('mdi/notes.txt', $this->svg('<g/>'));
-
-        $this->assertSame(2, TALLKit::iconRebuildManifest());
-        $this->assertSame(['mdi:home' => $this->svg('<g/>'), 'ph:sub:deep' => $this->svg('<g/>')], $this->manifestOnDisk());
-        $this->assertSame($this->manifestOnDisk(), TALLKit::iconManifest());
-    }
-
-    public function test_sanitize_rejects_invalid_documents(): void
-    {
-        $this->assertNull($this->sanitize('not xml'));
-        $this->assertNull($this->sanitize('<svg>'));
-        $this->assertNull($this->sanitize('<html><body/></html>'));
-        $this->assertNull($this->sanitize('<!DOCTYPE svg [<!ENTITY x "y">]><svg>&x;</svg>'));
-        $this->assertNull($this->sanitize('<!DOCTYPE svg><svg/>'));
-    }
-
-    public function test_sanitize_removes_dangerous_nodes(): void
-    {
-        $svg = '<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg">'
-            .'<?php echo 1; ?><!-- comment -->'
-            .'<script>alert(1)</script><SCRIPT>alert(2)</SCRIPT>'
-            .'<foreignObject><div>x</div></foreignObject>'
-            .'<title>T<b>bold</b></title><desc>D<span>s</span></desc>'
-            .'<iframe/><handler/><img/>'
-            .'<g><path d="M0 0"/></g>'
-            .'</svg>';
-
-        $this->assertSame(
-            '<svg xmlns="http://www.w3.org/2000/svg"><title>T</title><desc>D</desc><g><path d="M0 0"/></g></svg>',
-            $this->sanitize($svg),
-        );
-    }
-
-    public function test_sanitize_removes_external_styles(): void
-    {
-        $svg = '<svg xmlns="http://www.w3.org/2000/svg">'
-            .'<style>@import "x.css";</style>'
-            .'<style>.a{fill:url( "https://evil")}</style>'
-            .'<STYLE>.b{fill:url(&#104;ttp://evil)}</STYLE>'
-            .'<style>.c{fill:url(#grad)}</style>'
-            .'<style>.d{fill:red}</style>'
-            .'</svg>';
-
-        $this->assertSame(
-            '<svg xmlns="http://www.w3.org/2000/svg"><style>.c{fill:url(#grad)}</style><style>.d{fill:red}</style></svg>',
-            $this->sanitize($svg),
-        );
-    }
-
-    public function test_sanitize_removes_dangerous_attributes(): void
-    {
-        $svg = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" onload="x()">'
-            .'<a href="java&#x09;script:alert(1)" ONCLICK="y()"/>'
-            .'<a xlink:href=" JavaScript:alert(1)"/>'
-            .'<set attributeName="href" values="0;javascript:alert(1)"/>'
-            .'<a href="data:text/html;base64,xx"/>'
-            .'<a href="vbscript:x"/>'
-            .'<a href="#ok" fill="red"/>'
-            .'</svg>';
-
-        $this->assertSame(
-            '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">'
-            .'<a/><a/><set attributeName="href"/><a/><a/><a href="#ok" fill="red"/></svg>',
-            $this->sanitize($svg),
-        );
-    }
-
-    public function test_sanitize_keeps_cdata_as_text(): void
-    {
-        $this->assertSame(
-            '<svg xmlns="http://www.w3.org/2000/svg"><style>.a{fill:red}</style></svg>',
-            $this->sanitize('<svg xmlns="http://www.w3.org/2000/svg"><style><![CDATA[.a{fill:red}]]></style></svg>'),
-        );
-    }
-
-    public function test_sanitize_restores_libxml_error_mode(): void
-    {
-        $previous = libxml_use_internal_errors(false);
-
-        $this->sanitize('<svg>');
-
-        $this->assertFalse(libxml_use_internal_errors($previous));
-        $this->assertFalse(libxml_get_last_error());
-    }
+    (new \ReflectionProperty(TALLKitClass::class, 'iconManifest'))->setValue(null, null);
+    (new \ReflectionProperty(TALLKitClass::class, 'iconBundled'))->setValue(null, null);
 }
+
+function iconsPath(string $path = ''): string
+{
+    return test()->storage.'/app/tallkit/icons'.($path === '' ? '' : '/'.$path);
+}
+
+function storeIcon(string $path, string $svg): void
+{
+    File::ensureDirectoryExists(dirname(iconsPath($path)));
+    File::put(iconsPath($path), $svg);
+}
+
+function writeManifest(array $icons): void
+{
+    File::ensureDirectoryExists(iconsPath());
+    File::put(iconsPath('manifest.php'), '<?php return '.var_export($icons, true).';');
+}
+
+function manifestOnDisk(): array
+{
+    return include iconsPath('manifest.php');
+}
+
+function sanitize(string $svg): ?string
+{
+    return (new \ReflectionMethod(TALLKitClass::class, 'sanitizeIconSvg'))->invoke(app('tallkit'), $svg);
+}
+
+function missingKey(string $name): string
+{
+    return (fn () => $this->iconMissingKey($name))->call(app('tallkit'));
+}
+
+function svg(string $body, string $viewBox = '0 0 24 24'): string
+{
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="'.$viewBox.'">'.$body.'</svg>';
+}
+
+test('icon name is valid', function () {
+    $this->assertTrue(TALLKit::isValidIconName('home'));
+    $this->assertTrue(TALLKit::isValidIconName('MDI:Home-Outline'));
+    $this->assertTrue(TALLKit::isValidIconName('material-symbols:home_rounded'));
+    $this->assertTrue(TALLKit::isValidIconName('icon-2'));
+    $this->assertFalse(TALLKit::isValidIconName(''));
+    $this->assertFalse(TALLKit::isValidIconName('../etc/passwd'));
+    $this->assertFalse(TALLKit::isValidIconName('a:b:c'));
+    $this->assertFalse(TALLKit::isValidIconName('home-'));
+    $this->assertFalse(TALLKit::isValidIconName('-home'));
+    $this->assertFalse(TALLKit::isValidIconName('mdi_x:home'));
+    $this->assertFalse(TALLKit::isValidIconName('home icon'));
+});
+
+test('icon svg rejects empty and invalid names', function () {
+    $this->assertNull(TALLKit::iconSvg(null));
+    $this->assertNull(TALLKit::iconSvg(''));
+    $this->assertNull(TALLKit::iconSvg('bad/name'));
+    $this->assertSame(['bad/name' => null], app('tallkit')->state('icons')->getArrayCopy());
+});
+
+test('icon svg returns bundled icon without network', function () {
+    $bundled = include TALLKit::iconBundledPath();
+
+    $this->assertSame($bundled['mdi:alert-outline'], TALLKit::iconSvg('alert-outline'));
+    $this->assertSame($bundled['mdi:alert-outline'], TALLKit::iconSvg('Alert-Outline'));
+    $this->assertSame($bundled['mdi:alert-outline'], app('tallkit')->state('icons')['alert-outline']);
+    $this->assertFileDoesNotExist(TALLKit::iconManifestPath());
+});
+
+test('a name without a collection is not taken from the bundle of another collection', function () {
+    config(['tallkit.icon.collections' => ['ph']]);
+
+    $this->assertSame(['status' => 'wanted', 'svg' => null], TALLKit::iconLookup(['check'], fetch: false)['check']);
+});
+
+test('a name with a collection is taken from the bundle whatever the collections', function () {
+    config(['tallkit.icon.collections' => ['ph']]);
+    $bundled = include TALLKit::iconBundledPath();
+
+    $this->assertSame(['status' => 'found', 'svg' => $bundled['mdi:check']], TALLKit::iconLookup(['mdi:check'], fetch: false)['mdi:check']);
+    Http::assertNothingSent();
+});
+
+test('a name without a collection follows the collections order', function () {
+    config(['tallkit.icon.collections' => ['ph', 'mdi']]);
+    writeManifest(['mdi:home' => '<svg>m</svg>']);
+    storeIcon('mdi/rocket.svg', svg('<g/>'));
+
+    $this->assertSame('wanted', TALLKit::iconLookup(['home'], fetch: false)['home']['status']);
+    $this->assertSame('wanted', TALLKit::iconLookup(['rocket'], fetch: false)['rocket']['status']);
+    $this->assertSame('wanted', TALLKit::iconLookup(['check'], fetch: false)['check']['status']);
+
+    Cache::put(missingKey('ph:home'), true);
+    Cache::put(missingKey('ph:rocket'), true);
+    Cache::put(missingKey('ph:check'), true);
+    $bundled = include TALLKit::iconBundledPath();
+
+    $this->assertSame(['status' => 'found', 'svg' => '<svg>m</svg>'], TALLKit::iconLookup(['home'], fetch: false)['home']);
+    $this->assertSame(['status' => 'found', 'svg' => svg('<g/>')], TALLKit::iconLookup(['rocket'], fetch: false)['rocket']);
+    $this->assertSame(['status' => 'found', 'svg' => $bundled['mdi:check']], TALLKit::iconLookup(['check'], fetch: false)['check']);
+    $this->assertSame(['mdi:home' => '<svg>m</svg>', 'mdi:rocket' => svg('<g/>')], manifestOnDisk());
+    Http::assertNothingSent();
+});
+
+test('a collection lacking the icon is remembered so the next one is used without network', function () {
+    config(['tallkit.icon.collections' => ['ph', 'mdi']]);
+    Http::fake([
+        'https://api.iconify.design/ph.json*' => Http::response(['icons' => []]),
+        'https://api.iconify.design/mdi.json*' => Http::response(['icons' => ['home' => ['body' => '<g/>']]]),
+    ]);
+
+    $this->assertSame('mdi', TALLKit::iconLookup(['home'])['home']['collection']);
+    $this->assertTrue(Cache::has(missingKey('ph:home')));
+    $this->assertSame(['mdi:home' => svg('<g/>', '0 0 16 16')], manifestOnDisk());
+
+    $this->assertSame(['status' => 'found', 'svg' => svg('<g/>', '0 0 16 16')], TALLKit::iconLookup(['home'])['home']);
+    Http::assertSentCount(2);
+});
+
+test('icon svg memoizes per request', function () {
+    app('tallkit')->state('icons')['alert-outline'] = '<svg>seen</svg>';
+
+    $this->assertSame('<svg>seen</svg>', TALLKit::iconSvg('alert-outline'));
+});
+
+test('icon svg fetches a missing icon after the response', function () {
+    Http::fake(['*' => Http::response(['icons' => ['rocket' => ['body' => '<g/>'], 'heart' => ['body' => '<g/>']]])]);
+
+    $this->assertNull(TALLKit::iconSvg('mdi:rocket'));
+    $this->assertNull(TALLKit::iconSvg('mdi:heart'));
+    Http::assertNothingSent();
+    $this->assertCount(1, app(DeferredCallbackCollection::class));
+
+    app(DeferredCallbackCollection::class)->invoke();
+
+    Http::assertSentCount(1);
+    $this->assertSame(['mdi:heart', 'mdi:rocket'], array_keys(TALLKit::iconManifest()));
+});
+
+test('icon svg schedules one fetch per icon while pending', function () {
+    $this->assertNull(TALLKit::iconSvg('mdi:rocket'));
+    app('tallkit')->state('icons')->exchangeArray([]);
+    app('tallkit')->state('icon-lookups')->exchangeArray([]);
+
+    $this->assertNull(TALLKit::iconSvg('mdi:rocket'));
+    $this->assertCount(0, app('tallkit')->state('icon-lookups'));
+});
+
+test('icon svg does not fetch when disabled', function () {
+    config(['tallkit.icon.fetch' => false]);
+
+    $this->assertNull(TALLKit::iconSvg('mdi:rocket'));
+    $this->assertCount(0, app(DeferredCallbackCollection::class));
+    Http::assertNothingSent();
+});
+
+test('icon bundled path points to resources', function () {
+    $this->assertSame(realpath(__DIR__.'/../../../resources/icons/icons.php'), realpath(TALLKit::iconBundledPath()));
+});
+
+test('bundled icons are empty when file is missing', function () {
+    Http::fake(['*' => Http::response('404')]);
+
+    $kit = new class extends TALLKitClass
+    {
+        public function iconBundledPath(): string
+        {
+            return '/nonexistent/icons.php';
+        }
+    };
+
+    $this->assertSame(['status' => 'missing', 'svg' => null], $kit->iconLookup(['alert-outline'])['alert-outline']);
+});
+
+test('lookup marks invalid names as missing', function () {
+    $this->assertSame(
+        ['bad name' => ['status' => 'missing', 'svg' => null]],
+        TALLKit::iconLookup(['bad name', 'bad name']),
+    );
+});
+
+test('lookup reads manifest case insensitively', function () {
+    writeManifest(['mdi:home' => '<svg>m</svg>']);
+
+    $this->assertSame(['MDI:Home' => ['status' => 'found', 'svg' => '<svg>m</svg>']], TALLKit::iconLookup(['MDI:Home']));
+});
+
+test('icon manifest path and contents', function () {
+    $this->assertSame(iconsPath('manifest.php'), TALLKit::iconManifestPath());
+    $this->assertSame([], TALLKit::iconManifest());
+
+    writeManifest(['a:b' => '<svg/>']);
+
+    $this->assertSame([], TALLKit::iconManifest());
+    $this->assertSame(['a:b' => '<svg/>'], TALLKit::iconManifest(fresh: true));
+    $this->assertSame(['a:b' => '<svg/>'], TALLKit::iconManifest());
+});
+
+test('lookup reads stored svg and remembers it', function () {
+    writeManifest(['mdi:other' => '<svg>o</svg>']);
+    storeIcon('ph/home.svg', svg('<path d="M0 0"/>'));
+    Cache::put(missingKey('mdi:home'), true);
+
+    $result = TALLKit::iconLookup(['Home']);
+
+    $this->assertSame('found', $result['Home']['status']);
+    $this->assertSame(svg('<path d="M0 0"/>'), $result['Home']['svg']);
+    $this->assertSame(['mdi:other' => '<svg>o</svg>', 'ph:home' => $result['Home']['svg']], manifestOnDisk());
+    $this->assertSame(manifestOnDisk(), TALLKit::iconManifest());
+    $this->assertFileExists(iconsPath('manifest.php.lock'));
+    $this->assertSame([], glob(iconsPath('*.tmp')));
+});
+
+test('lookup skips names cached as missing', function () {
+    Cache::put(missingKey('home'), true);
+
+    $this->assertSame(['status' => 'missing', 'svg' => null], TALLKit::iconLookup(['HOME'])['HOME']);
+    Http::assertNothingSent();
+});
+
+test('lookup of a missing name does not read the disk', function () {
+    Cache::put(missingKey('home'), true);
+    storeIcon('ph/home.svg', svg('<path d="M0 0"/>'));
+
+    $this->assertSame(['status' => 'missing', 'svg' => null], TALLKit::iconLookup(['home'])['home']);
+});
+
+test('changing the collections looks a missing name up again', function () {
+    Http::fake(['*' => Http::response(['icons' => ['home' => ['body' => '<g/>']]])]);
+    Cache::put(missingKey('home'), true);
+
+    config(['tallkit.icon.collections' => ['tabler']]);
+
+    $this->assertSame('found', TALLKit::iconLookup(['home'])['home']['status']);
+});
+
+test('lookup without writable storage still returns the icon', function () {
+    Http::fake(['*' => Http::response(['icons' => ['home' => ['body' => '<g/>']]])]);
+    $reported = [];
+    $this->app->make(ExceptionHandler::class)->reportable(function (\Throwable $e) use (&$reported) {
+        $reported[] = $e;
+
+        return false;
+    });
+
+    chmod($this->storage, 0555);
+
+    try {
+        $result = TALLKit::iconLookup(['mdi:home'])['mdi:home'];
+    } finally {
+        chmod($this->storage, 0755);
+    }
+
+    $this->assertSame('found', $result['status']);
+    $this->assertStringContainsString('viewBox', $result['svg']);
+    $this->assertNotEmpty($reported);
+    $this->assertFileDoesNotExist(iconsPath('manifest.php'));
+});
+
+test('lookup fails fast while api is unavailable', function () {
+    Cache::put('tallkit.icon.unavailable', true);
+
+    $this->assertSame(
+        ['mdi:a' => ['status' => 'failed', 'svg' => null], 'mdi:b' => ['status' => 'failed', 'svg' => null]],
+        TALLKit::iconLookup(['mdi:a', 'mdi:b']),
+    );
+    Http::assertNothingSent();
+});
+
+test('lookup fetches from iconify and stores the svg', function () {
+    Http::fake([
+        'https://api.iconify.design/mdi.json*' => Http::response('404'),
+        'https://api.iconify.design/ph.json*' => Http::response([
+            'width' => 32,
+            'icons' => [
+                'home' => ['body' => '<path d="M1 1"/>', 'left' => 1, 'top' => 2, 'height' => 20],
+            ],
+        ]),
+    ]);
+
+    $result = TALLKit::iconLookup(['home']);
+    $svg = svg('<path d="M1 1"/>', '1 2 32 20');
+
+    $this->assertSame(['home' => ['status' => 'found', 'svg' => $svg, 'collection' => 'ph']], $result);
+    $this->assertSame($svg, File::get(iconsPath('ph/home.svg')));
+    $this->assertSame(['ph:home' => $svg], manifestOnDisk());
+    $this->assertTrue(Cache::has(missingKey('mdi:home')));
+    $this->assertFalse(Cache::has('tallkit.icon.unavailable'));
+
+    Http::assertSent(fn (Request $request) => $request->url() === 'https://api.iconify.design/ph.json?icons=home');
+    Http::assertSentCount(2);
+});
+
+test('fetch groups icons by collection', function () {
+    Http::fake(['*' => Http::response(['icons' => [
+        'a' => ['body' => '<g/>'],
+        'b' => ['body' => '<g/>'],
+    ]])]);
+
+    $result = TALLKit::iconLookup(['mdi:a', 'mdi:b']);
+
+    $this->assertSame(svg('<g/>', '0 0 16 16'), $result['mdi:a']['svg']);
+    $this->assertSame('found', $result['mdi:b']['status']);
+    Http::assertSentCount(1);
+    Http::assertSent(fn (Request $request) => $request['icons'] === 'a,b');
+});
+
+test('icon not in any collection is cached as missing', function () {
+    config(['tallkit.icon.missing_ttl' => 10]);
+    Http::fake(['*' => Http::response(['icons' => ['x' => 'not-an-array', 'y' => ['nobody' => true]]])]);
+
+    $this->assertSame(['status' => 'missing', 'svg' => null], TALLKit::iconLookup(['mdi:x'])['mdi:x']);
+    $this->assertSame(['status' => 'missing', 'svg' => null], TALLKit::iconLookup(['mdi:y'])['mdi:y']);
+    $this->assertSame(['status' => 'missing', 'svg' => null], TALLKit::iconLookup(['mdi:z'])['mdi:z']);
+    $this->assertTrue(Cache::has('tallkit.icon.missing:mdi:x'));
+    $this->assertFileDoesNotExist(TALLKit::iconManifestPath());
+
+    $this->travel(11)->seconds();
+
+    $this->assertFalse(Cache::has('tallkit.icon.missing:mdi:x'));
+});
+
+test('retry and refresh bypass caches', function () {
+    Http::fake(['*' => Http::response(['icons' => ['home' => ['body' => '<g/>']]])]);
+    Cache::put('tallkit.icon.missing:mdi:home', true);
+    Cache::put('tallkit.icon.unavailable', true);
+
+    $this->assertSame('found', TALLKit::iconLookup(['mdi:home'], retry: true)['mdi:home']['status']);
+
+    writeManifest(['mdi:home' => '<svg>old</svg>']);
+    File::put(iconsPath('mdi/home.svg'), '<svg>old</svg>');
+    TALLKit::iconManifest(fresh: true);
+
+    $refreshed = TALLKit::iconLookup(['mdi:home'], refresh: true)['mdi:home'];
+
+    $this->assertSame(svg('<g/>', '0 0 16 16'), $refreshed['svg']);
+    $this->assertSame($refreshed['svg'], manifestOnDisk()['mdi:home']);
+    Http::assertSentCount(2);
+});
+
+test('unsuccessful response fails and marks api unavailable', function () {
+    Http::fake(['*' => Http::response('error', 500)]);
+
+    $this->assertSame(['status' => 'failed', 'svg' => null], TALLKit::iconLookup(['mdi:home'])['mdi:home']);
+    $this->assertTrue(Cache::has('tallkit.icon.unavailable'));
+
+    $this->travel(61)->seconds();
+
+    $this->assertFalse(Cache::has('tallkit.icon.unavailable'));
+});
+
+test('non json response fails', function () {
+    Http::fake(['*' => Http::response('not json')]);
+
+    $this->assertSame(['status' => 'failed', 'svg' => null], TALLKit::iconLookup(['mdi:home'])['mdi:home']);
+    $this->assertTrue(Cache::has('tallkit.icon.unavailable'));
+});
+
+test('connection failure fails', function () {
+    Http::fake(['*' => Http::failedConnection()]);
+
+    $this->assertSame(['status' => 'failed', 'svg' => null], TALLKit::iconLookup(['mdi:home'])['mdi:home']);
+    $this->assertTrue(Cache::has('tallkit.icon.unavailable'));
+});
+
+test('pool exception is reported and fails', function () {
+    $exception = new \RuntimeException('pool exploded');
+    $reported = [];
+    $this->app->make(ExceptionHandler::class)
+        ->reportable(function (\RuntimeException $e) use (&$reported) {
+            $reported[] = $e;
+
+            return false;
+        });
+
+    Http::shouldReceive('pool')->once()->andThrow($exception);
+
+    $this->assertSame(['status' => 'failed', 'svg' => null], TALLKit::iconLookup(['mdi:home'])['mdi:home']);
+    $this->assertSame([$exception], $reported);
+});
+
+test('failed collection stops the candidate search', function () {
+    Http::fake([
+        'https://api.iconify.design/mdi.json*' => Http::response('', 503),
+        'https://api.iconify.design/ph.json*' => Http::response(['icons' => ['home' => ['body' => '<g/>']]]),
+    ]);
+
+    $this->assertSame(['status' => 'failed', 'svg' => null], TALLKit::iconLookup(['home'])['home']);
+    $this->assertFalse(Cache::has(missingKey('home')));
+});
+
+test('aliases resolve to the parent icon', function () {
+    Http::fake(['*' => Http::response([
+        'icons' => ['home' => ['body' => '<g/>']],
+        'aliases' => ['house' => ['parent' => 'cabin'], 'cabin' => ['parent' => 'home']],
+    ])]);
+
+    $this->assertSame(svg('<g/>', '0 0 16 16'), TALLKit::iconLookup(['mdi:house'])['mdi:house']['svg']);
+});
+
+test('alias loop gives up', function () {
+    Http::fake(['*' => Http::response([
+        'icons' => [],
+        'aliases' => ['a' => ['parent' => 'b'], 'b' => ['parent' => 'a']],
+    ])]);
+
+    $this->assertSame(['status' => 'missing', 'svg' => null], TALLKit::iconLookup(['mdi:a'])['mdi:a']);
+});
+
+test('transformed alias and icon are fetched as svg', function () {
+    Http::fake([
+        'https://api.iconify.design/mdi.json*' => Http::response([
+            'icons' => [
+                'home' => ['body' => '<g/>'],
+                'turned' => ['body' => '<g/>', 'rotate' => 1],
+            ],
+            'aliases' => ['flipped' => ['parent' => 'home', 'hFlip' => true]],
+        ]),
+        'https://api.iconify.design/mdi:flipped.svg' => Http::response(svg('<g id="flipped"/>')),
+        'https://api.iconify.design/mdi:turned.svg' => Http::response(svg('<g id="turned"/>')),
+    ]);
+
+    $result = TALLKit::iconLookup(['mdi:flipped', 'mdi:turned']);
+
+    $this->assertSame(svg('<g id="flipped"/>'), $result['mdi:flipped']['svg']);
+    $this->assertSame(svg('<g id="turned"/>'), $result['mdi:turned']['svg']);
+    $this->assertSame(svg('<g id="flipped"/>'), File::get(iconsPath('mdi/flipped.svg')));
+});
+
+test('svg api failures fail the icon', function () {
+    Http::fake([
+        'https://api.iconify.design/mdi.json*' => Http::response(['icons' => [
+            'a' => ['body' => '<g/>', 'vFlip' => true],
+            'b' => ['body' => '<g/>', 'vFlip' => true],
+        ]]),
+        'https://api.iconify.design/mdi:a.svg' => Http::response('<SVG>', 404),
+        'https://api.iconify.design/mdi:b.svg' => Http::response('nothing'),
+    ]);
+
+    $this->assertSame(
+        ['mdi:a' => ['status' => 'failed', 'svg' => null], 'mdi:b' => ['status' => 'failed', 'svg' => null]],
+        TALLKit::iconLookup(['mdi:a', 'mdi:b']),
+    );
+});
+
+test('svg api failure marks api unavailable', function () {
+    Http::fake([
+        'https://api.iconify.design/mdi.json*' => Http::response(['icons' => ['a' => ['body' => '<g/>', 'vFlip' => true]]]),
+        'https://api.iconify.design/mdi:a.svg' => Http::failedConnection(),
+    ]);
+
+    TALLKit::iconLookup(['mdi:a']);
+    TALLKit::iconLookup(['mdi:a']);
+
+    $this->assertTrue(Cache::has('tallkit.icon.unavailable'));
+    Http::assertSentCount(2);
+});
+
+test('svg api connection failure is reported', function () {
+    $reported = [];
+    $this->app->make(ExceptionHandler::class)
+        ->reportable(function (\Throwable $e) use (&$reported) {
+            $reported[] = $e;
+
+            return false;
+        });
+
+    Http::fake([
+        'https://api.iconify.design/mdi.json*' => Http::response(['icons' => ['a' => ['body' => '<g/>', 'hFlip' => true]]]),
+        'https://api.iconify.design/mdi:a.svg' => Http::failedConnection(),
+    ]);
+
+    $this->assertSame(['status' => 'failed', 'svg' => null], TALLKit::iconLookup(['mdi:a'])['mdi:a']);
+    $this->assertCount(1, $reported);
+    $this->assertInstanceOf(ConnectionException::class, $reported[0]);
+});
+
+test('unsafe svg body fails', function () {
+    Http::fake(['*' => Http::response(['icons' => ['a' => ['body' => '<g>']]])]);
+
+    $this->assertSame(['status' => 'failed', 'svg' => null], TALLKit::iconLookup(['mdi:a'])['mdi:a']);
+    $this->assertFileDoesNotExist(iconsPath('mdi/a.svg'));
+});
+
+test('rebuild manifest from stored files', function () {
+    $this->assertSame(0, TALLKit::iconRebuildManifest());
+    $this->assertSame([], manifestOnDisk());
+
+    writeManifest(['stale:icon' => '<svg/>']);
+    storeIcon('mdi/home.svg', svg('<g/>'));
+    storeIcon('ph/sub/deep.svg', svg('<g/>'));
+    storeIcon('mdi/broken.svg', '<svg>');
+    storeIcon('mdi/notes.txt', svg('<g/>'));
+
+    $this->assertSame(2, TALLKit::iconRebuildManifest());
+    $this->assertSame(['mdi:home' => svg('<g/>'), 'ph:sub:deep' => svg('<g/>')], manifestOnDisk());
+    $this->assertSame(manifestOnDisk(), TALLKit::iconManifest());
+});
+
+test('sanitize rejects invalid documents', function () {
+    $this->assertNull(sanitize('not xml'));
+    $this->assertNull(sanitize('<svg>'));
+    $this->assertNull(sanitize('<html><body/></html>'));
+    $this->assertNull(sanitize('<!DOCTYPE svg [<!ENTITY x "y">]><svg>&x;</svg>'));
+    $this->assertNull(sanitize('<!DOCTYPE svg><svg/>'));
+});
+
+test('sanitize removes dangerous nodes', function () {
+    $svg = '<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg">'
+        .'<?php echo 1; ?><!-- comment -->'
+        .'<script>alert(1)</script><SCRIPT>alert(2)</SCRIPT>'
+        .'<foreignObject><div>x</div></foreignObject>'
+        .'<title>T<b>bold</b></title><desc>D<span>s</span></desc>'
+        .'<iframe/><handler/><img/>'
+        .'<g><path d="M0 0"/></g>'
+        .'</svg>';
+
+    $this->assertSame(
+        '<svg xmlns="http://www.w3.org/2000/svg"><title>T</title><desc>D</desc><g><path d="M0 0"/></g></svg>',
+        sanitize($svg),
+    );
+});
+
+test('sanitize removes every style', function () {
+    $svg = '<svg xmlns="http://www.w3.org/2000/svg">'
+        .'<style>@import "x.css";</style>'
+        .'<style>.a{fill:url( "https://evil")}</style>'
+        .'<STYLE>.b{fill:url(&#104;ttp://evil)}</STYLE>'
+        .'<style>.c{fill:url(#grad)}</style>'
+        .'<style>.d{fill:red}</style>'
+        .'</svg>';
+
+    $this->assertSame('<svg xmlns="http://www.w3.org/2000/svg"/>', sanitize($svg));
+});
+
+test('sanitize removes hidden external styles', function () {
+    $svg = '<svg xmlns="http://www.w3.org/2000/svg">'
+        .'<style>.a{fill:u\\72l(https://evil)}</style>'
+        .'<style>.b{background:image-set("https://evil/x")}</style>'
+        .'<style>.c{fill:url(data:image/png;base64,xx)}</style>'
+        .'</svg>';
+
+    $this->assertSame('<svg xmlns="http://www.w3.org/2000/svg"/>', sanitize($svg));
+});
+
+test('sanitize removes external references in attributes', function () {
+    $svg = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">'
+        .'<g style="fill:url(https://evil/x)" fill="url( \'https://evil\')"/>'
+        .'<image href="https://evil/p.png" src="//evil/p.png"/>'
+        .'<use xlink:href="https://evil/s.svg#a"/>'
+        .'<use xlink:href="#a" fill="url(#g)" style="fill:red"/>'
+        .'<image href="data:image/png;base64,xx"/>'
+        .'</svg>';
+
+    $this->assertSame(
+        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">'
+        .'<g/><image/><use/><use xlink:href="#a" fill="url(#g)" style="fill:red"/><image href="data:image/png;base64,xx"/></svg>',
+        sanitize($svg),
+    );
+});
+
+test('sanitize removes dangerous attributes', function () {
+    $svg = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" onload="x()">'
+        .'<a href="java&#x09;script:alert(1)" ONCLICK="y()"/>'
+        .'<a xlink:href=" JavaScript:alert(1)"/>'
+        .'<set attributeName="href" values="0;javascript:alert(1)"/>'
+        .'<a href="data:text/html;base64,xx"/>'
+        .'<a href="vbscript:x"/>'
+        .'<a href="#ok" fill="red"/>'
+        .'</svg>';
+
+    $this->assertSame(
+        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">'
+        .'<a/><a/><set attributeName="href"/><a/><a/><a href="#ok" fill="red"/></svg>',
+        sanitize($svg),
+    );
+});
+
+test('sanitize keeps cdata as text', function () {
+    $this->assertSame(
+        '<svg xmlns="http://www.w3.org/2000/svg"><text>a&lt;b</text></svg>',
+        sanitize('<svg xmlns="http://www.w3.org/2000/svg"><text><![CDATA[a<b]]></text></svg>'),
+    );
+});
+
+test('sanitize restores libxml error mode', function () {
+    $previous = libxml_use_internal_errors(false);
+
+    sanitize('<svg>');
+
+    $this->assertFalse(libxml_use_internal_errors($previous));
+    $this->assertFalse(libxml_get_last_error());
+});

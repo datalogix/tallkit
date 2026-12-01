@@ -10,7 +10,11 @@ tk:switch.all
 ## Usage
 
 ```blade
-<tk:switch wire:model.live="notify" label="Email notifications" description="A summary every Monday." />
+<tk:switch
+    wire:model.live="notify"
+    label="Email notifications"
+    description="A summary every Monday."
+/>
 ```
 
 ```php
@@ -22,7 +26,13 @@ A pill-shaped track with a round knob, followed by the label and the description
 ### State labels
 
 ```blade
-<tk:switch wire:model="dark" label-on="On" label-off="Off" :label="false" aria-label="Dark mode" />
+<tk:switch
+    wire:model="dark"
+    label-on="On"
+    label-off="Off"
+    :label="false"
+    aria-label="Dark mode"
+/>
 ```
 
 "On" or "Off" next to the switch, following its state, with "Dark mode" as its accessible name.
@@ -30,7 +40,11 @@ A pill-shaped track with a round knob, followed by the label and the description
 ### An action on change
 
 ```blade
-<tk:switch :checked="$user->is_admin" wire:change="toggleAdmin({{ $user->id }})" label="Admin" />
+<tk:switch
+    :checked="$user->is_admin"
+    wire:change="toggleAdmin({{ $user->id }})"
+    label="Admin"
+/>
 ```
 
 Each change calls `toggleAdmin`; the switch is blocked with a spinner until it answers.
@@ -40,12 +54,18 @@ Each change calls `toggleAdmin`; the switch is blocked with a spinner until it a
 ```blade
 <form>
     <tk:switch.all />
-    <tk:switch name="email" label="Email" />
-    <tk:switch name="sms" label="SMS" />
+    <tk:switch
+        name="email"
+        label="Email"
+    />
+    <tk:switch
+        name="sms"
+        label="SMS"
+    />
 </form>
 ```
 
-A "Mark All" switch on top: turning it on turns on every enabled switch in the same form, and it shows on when all of them are on. `group` limits it to switches with the same `group`, anywhere on the page.
+A "Mark all" switch on top: turning it on turns on every enabled switch in the same form, and it shows on when all of them are on. `group` limits it to switches with the same `group`, anywhere on the page.
 
 ## Props
 
@@ -70,8 +90,10 @@ Also accepts the [field props](shared-props.md#field-props) (`label`, `descripti
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `label` | string \| slot | `Mark All` | The label, translated. |
+| `label` | string \| slot | `Mark all` | The label, translated. |
 | `group` | string | `null` | Controls the switches with this `group`. Without it, those with no `group` in the same form, or else in the same Livewire component, or else on the page. |
+
+Also accepts the [field props](shared-props.md#field-props) and the `iconOn`, `iconOff`, `labelOn`, `labelOff`, `loadingDelay` and `loadingMinDuration` props of `tk:switch`.
 
 ## Slots
 
@@ -81,21 +103,31 @@ Also accepts the [field props](shared-props.md#field-props) (`label`, `descripti
 
 ## Customization
 
-Classes and attributes on the tag go to the `<input>`. The parts take the prefixes of the [field props](shared-props.md#field-props), and:
+Classes and attributes on the tag go to the `<input>`. The parts around the field take the prefixes of the [field props](shared-props.md#field-props); the switch itself takes:
 
 | Prefix | Tag | Goes to |
 |--------|-----|---------|
 | `icon-on:`, `icon-off:` | `tk:switch` | The icons in the knob. |
 | `label-checked:`, `label-unchecked:` | `tk:switch` | The `labelOn` and `labelOff` texts. |
-| `state:`, `state-group:` | `tk:switch` | The knob, and the element holding the track and the state texts. |
+| `control:` | `tk:switch` | The track. |
+| `icon:` | `tk:switch` | The knob. |
+| `loading:` | `tk:switch` | The spinner shown while its request runs. |
+| `state:` | `tk:switch` | The `labelOn` and `labelOff` texts beside the track. |
+| `state-group:` | `tk:switch` | The element holding the track and the state texts, present with `labelOn` or `labelOff`. |
 
 ```blade
-<tk:switch name="beta" label="Beta features" color="green" align="justify-right" label-checked:class="text-green-600" />
+<tk:switch
+    name="beta"
+    label="Beta features"
+    color="green"
+    align="justify-right"
+    label-checked:class="text-green-600"
+/>
 ```
 
 ## Accessibility
 
-A native checkbox with `role="switch"`, so screen readers announce "on" and "off". Without a label or state labels it is named "Switch" (translated); give it a `label` or an `aria-label`. While blocked by a request it has `aria-busy` and `aria-disabled`.
+A native checkbox with `role="switch"`, so screen readers announce "on" and "off". Without a label it is named "Switch" (translated); give it a `label` or an `aria-label`. The state labels are hidden from screen readers, so the name does not change with the state. While blocked by a request it has `aria-busy` and `aria-disabled`.
 
 | Key | Action |
 |-----|--------|
@@ -104,9 +136,9 @@ A native checkbox with `role="switch"`, so screen readers announce "on" and "off
 ## Behavior notes
 
 - Old input from a failed submit restores the state.
-- `tk:switch.all` skips disabled switches and dispatches `change` on each switch it flips, so `wire:model` on them updates.
+- `tk:switch.all` skips disabled switches and dispatches `change` on each switch it flips, so `wire:model` on them updates. It shows on when all of them are on and follows them after a Livewire update, a form reset or an `x-model` value set from code.
 
 ## Related
 
 - [Checkbox](checkbox.md): for choices that are confirmed later, with a form.
-- `tk:toggle`: a segmented control for a few options.
+- [Toggle](toggle.md): a button that stays pressed, such as bold in a toolbar.

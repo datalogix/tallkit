@@ -21,7 +21,10 @@ A box with the label "Remember", taken from the name. Clicking the box or the la
 ### Bound to Livewire
 
 ```blade
-<tk:checkbox wire:model="terms" label="I accept the terms" />
+<tk:checkbox
+    wire:model="terms"
+    label="I accept the terms"
+/>
 ```
 
 ```php
@@ -34,7 +37,12 @@ Checking the box sets `$terms` to `true`; unchecking it sets it back to `false`.
 
 ```blade
 @foreach ($roles as $role)
-    <tk:checkbox wire:model="selectedRoles" :value="$role->slug" :label="$role->name" wire:key="role-{{ $role->id }}" />
+    <tk:checkbox
+        wire:model="selectedRoles"
+        :value="$role->slug"
+        :label="$role->name"
+        wire:key="role-{{ $role->id }}"
+    />
 @endforeach
 ```
 
@@ -47,7 +55,12 @@ Checkboxes bound to the same array property each add or remove their own `value`
 ### A group from options
 
 ```blade
-<tk:checkbox.group wire:model="tags" label="Tags" description="Pick any that apply" :options="['news' => 'News', 'sports' => 'Sports', 'tech' => 'Tech']" />
+<tk:checkbox.group
+    wire:model="tags"
+    label="Tags"
+    description="Pick any that apply"
+    :options="['news' => 'News', 'sports' => 'Sports', 'tech' => 'Tech']"
+/>
 ```
 
 ```php
@@ -62,13 +75,22 @@ A fieldset with the legend "Tags", the description under it and one checkbox per
 <form>
     <tk:checkbox.all />
 
-    <tk:checkbox name="notify_email" label="Email" />
-    <tk:checkbox name="notify_sms" label="SMS" />
-    <tk:checkbox name="notify_push" label="Push" />
+    <tk:checkbox
+        name="notify_email"
+        label="Email"
+    />
+    <tk:checkbox
+        name="notify_sms"
+        label="SMS"
+    />
+    <tk:checkbox
+        name="notify_push"
+        label="Push"
+    />
 </form>
 ```
 
-A "Mark All" box above the three. Clicking it checks every enabled box in the same form, and clicking it again unchecks them. When only some are checked it shows a minus, as partially checked. To control a specific set anywhere on the page, give the same `group` to `tk:checkbox.all` and to the boxes (or to a `tk:checkbox.group`).
+A "Mark all" box above the three. Clicking it checks every enabled box in the same form, and clicking it again unchecks them. When only some are checked it shows a minus, as partially checked. To control a specific set anywhere on the page, give the same `group` to `tk:checkbox.all` and to the boxes (or to a `tk:checkbox.group`).
 
 ## Props
 
@@ -79,9 +101,9 @@ A "Mark All" box above the three. Clicking it checks every enabled box in the sa
 | `checked` | bool \| array | `false` | Checks the box on the first render. An array checks it when it contains the box's `value`. |
 | `indeterminate` | bool | `false` | Starts in the partially checked state, showing a minus. |
 | `align` | string | `left` | Where the box sits next to the label: `left` (before it), `right` (right after it), `justify-left` (box at the start, label at the end of the row) or `justify-right` (label at the start, box at the end of the row). |
-| `iconOn` | string | `check` | The icon shown when checked. |
+| `iconOn` | string | `mdi:check` | The icon shown when checked. |
 | `iconOff` | string | `null` | An icon shown when unchecked. None by default. |
-| `iconIndeterminate` | string | `minus` | The icon shown in the partially checked state. Only used with `indeterminate`. |
+| `iconIndeterminate` | string | `mdi:minus` | The icon shown in the partially checked state. Only used with `indeterminate`. |
 | `group` | string | `null` | Puts the box in a named set controlled by the `tk:checkbox.all` with the same `group`. |
 
 Also accepts the [field props](shared-props.md#field-props) (`label`, `description`, `help`, `size`...). For a checkbox, `value` is what the form sends when the box is checked (the browser sends `on` without one), `size` sets the size of the box, and `color` fills the checked box (`accent`, or a palette color such as `blue`) instead of the focus ring. `prefix`, `suffix` and `placeholder` have no effect.
@@ -92,15 +114,17 @@ Also accepts the [field props](shared-props.md#field-props) (`label`, `descripti
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `options` | array \| Collection \| enum \| query | `null` | One checkbox per option, value as the key and label as the value. A nested array renders a heading followed by its options. `option-value` and `option-label` name the attributes to read when the options are arrays or models. |
-| `value` | array \| string | `null` | The values checked on the first render. |
+| `options` | array \| Collection \| LazyCollection \| enum class \| enum case \| model class \| model \| query | `null` | One checkbox per option: value as the key and label as the value; in a list, each item is both. Keyed nested arrays render a heading followed by their options. |
+| `value` | array \| string \| enum case | `null` | The values checked on the first render; enum cases are read by their value. |
 | `label` | string \| slot | from the name | The legend of the group. Without one it is derived from the name or the `wire:model`. |
 | `description` | string \| slot | `null` | Text under the legend. |
 | `size` | string | `md` | Passed to every checkbox, the legend and the headings. |
 | `align` | string | `left` | Passed to every checkbox. |
-| `iconOn` | string | `check` | Passed to every checkbox. |
+| `iconOn` | string | `mdi:check` | Passed to every checkbox. |
 | `iconOff` | string | `null` | Passed to every checkbox. |
 | `group` | string | `null` | Passed to every checkbox, so a `tk:checkbox.all` with the same `group` controls them. |
+
+The attributes `option-value`, `option-label`, `option-group-label`, `option-group-children`, `option-group-children-value` and `option-group-children-label` tell how to read options that are arrays or models, as on [`tk:select`](select.md#props). A keyed array of arrays without `option-value`, `option-label` or `option-group-children` is read as groups, so records indexed by id need `option-label`.
 
 `name`, `wire:model` and `x-model` are given to every checkbox; a `name` gets `[]` appended so the form sends an array. Other props for the checkboxes go through the `checkbox:` prefix (`checkbox:color="blue"`).
 
@@ -108,7 +132,7 @@ Also accepts the [field props](shared-props.md#field-props) (`label`, `descripti
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `label` | string \| slot | `Mark All` | The label, translated. |
+| `label` | string \| slot | `Mark all` | The label, translated. |
 | `group` | string | `null` | Controls the boxes with this `group` anywhere on the page. Without it, the boxes with no `group` in the same form, or else in the same Livewire component, or else on the page. |
 
 Also accepts the [field props](shared-props.md#field-props) and the icon props of `tk:checkbox` (`iconOn`, `iconOff`, `iconIndeterminate`).
@@ -140,7 +164,12 @@ Classes and attributes on `tk:checkbox` go to the `<input>`; on `tk:checkbox.gro
 The field prefixes work on `tk:checkbox` too (`field:`, `label:`, `description:`, `help:`, `error:`...).
 
 ```blade
-<tk:checkbox name="remember" class="rounded-full" control:class="size-5" icon-on:class="text-amber-300" />
+<tk:checkbox
+    name="remember"
+    class="rounded-full"
+    control:class="size-5"
+    icon-on:class="text-amber-300"
+/>
 ```
 
 ## Accessibility
@@ -158,12 +187,12 @@ A native `<input type="checkbox">` with a `<label for>`, so clicking the label t
 - Inside a Livewire component, a `name` that matches a public property binds to it with no `wire:model` (see `wireModel` in the [field props](shared-props.md#field-props)).
 - After a failed submit outside Livewire, the old input decides whether the box is checked, over `checked`.
 - Attributes go to the input, so native events are heard on the tag: `x-on:change` on `tk:checkbox` runs when the user toggles it.
-- `tk:checkbox.all` skips disabled boxes and dispatches `change` on each box it toggles, so `wire:model` on those boxes updates. It follows the boxes from the first render and as they change, also after a Livewire update, showing checked when all are checked and partially checked when only some are.
-- In `tk:checkbox.group` the validation message shows once, under the group, and not under each checkbox. A group with no options and no slot content renders nothing.
+- `tk:checkbox.all` skips disabled boxes and dispatches `change` on each box it toggles, so `wire:model` on those boxes updates. It follows the boxes from the first render and as they change, also after a Livewire update, a form reset or an `x-model` value set from code, showing checked when all are checked and partially checked when only some are.
+- In `tk:checkbox.group` the validation message shows once, under the group, and not under each checkbox; every checkbox is still marked invalid (`aria-invalid` and the error border). A group with no options and no slot content renders nothing.
 - `disabled` on `tk:checkbox.group` disables every checkbox in it, as a disabled `<fieldset>` does.
 
 ## Related
 
-- `tk:switch`: an on/off toggle for a setting that applies right away.
-- `tk:radio`: exactly one choice from a set.
-- `tk:select`: many options in a compact control, with `multiple` for several.
+- [Switch](switch.md): an on/off toggle for a setting that applies right away.
+- [Radio](radio.md): exactly one choice from a set.
+- [Select](select.md): many options in a compact control, with `multiple` for several.

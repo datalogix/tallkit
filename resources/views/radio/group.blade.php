@@ -6,17 +6,17 @@
     'value' => null,
 ])
 @php
+    [$name, $fieldName, $label, , $invalid, $wireModel, $groupId] = $attributes->fieldContext(label: $label);
+    $value = TALLKit::optionValue($value);
 
-[$name, $fieldName, $label, , , $wireModel, $groupId] = $attributes->fieldContext(label: $label);
-
-$optionId = fn ($value) => $groupId.'-'.TALLKit::idPart($value);
-$modelAttributes = $attributes->whereStartsWith(['wire:model', 'x-model'])->getAttributes() ?: array_filter(['wire:model' => $wireModel]);
-$options = TALLKit::parseOptions(attributes: $attributes);
-$required = $attributes->enabled('required') ?: null;
-$errorId = $fieldName && filled(TALLKit::errorMessage(name: $fieldName, bag: TALLKit::fieldErrorBag($groupId))) ? $groupId.'-error' : null;
-
+    $optionId = fn ($value) => $groupId.'-'.TALLKit::idPart($value);
+    // The group's binding goes on each option, whole: on the fieldset it checks nothing and loses its modifiers.
+    $modelAttributes = $attributes->whereStartsWith(['wire:model', 'x-model'])->getAttributes() ?: array_filter(['wire:model' => $wireModel]);
+    $options = TALLKit::parseOptions(attributes: $attributes);
+    $required = $attributes->isEnabled('required') ?: null;
+    $errorId = $fieldName && filled(TALLKit::errorMessage(name: $fieldName, bag: TALLKit::fieldErrorBag($groupId))) ? $groupId.'-error' : null;
 @endphp
-@if ($slot->isNotEmpty() || filled($options))
+@if ($slot->hasActualContent() || filled($options))
     <tk:fieldset
         :$label
         :$size
@@ -45,6 +45,7 @@ $errorId = $fieldName && filled(TALLKit::errorMessage(name: $fieldName, bag: TAL
                         :value="$optionItemGroupValue"
                         :checked="(string) $optionItemGroupValue === (string) $value"
                         :show-error="false"
+                        :$invalid
                         :$required
                         :id="$optionId($optionItemGroupValue)"
                         :name="$name ?? $groupId"
@@ -62,6 +63,7 @@ $errorId = $fieldName && filled(TALLKit::errorMessage(name: $fieldName, bag: TAL
                     :value="$optionItemValue"
                     :checked="(string) $optionItemValue === (string) $value"
                     :show-error="false"
+                    :$invalid
                     :$required
                     :id="$optionId($optionItemValue)"
                     :name="$name ?? $groupId"

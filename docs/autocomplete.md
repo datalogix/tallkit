@@ -12,7 +12,10 @@ The suggestions usually come from `options`; `tk:listbox.item` is only written t
 ## Usage
 
 ```blade
-<tk:autocomplete name="city" :options="['Recife', 'Rio de Janeiro', 'Rio Branco', 'Salvador']" />
+<tk:autocomplete
+    name="city"
+    :options="['Recife', 'Rio de Janeiro', 'Rio Branco', 'Salvador']"
+/>
 ```
 
 A text input labelled "City". Typing `rio` opens a list under it with Rio de Janeiro and Rio Branco; choosing one, with the mouse or with the arrow keys and Enter, writes it in the input and closes the list.
@@ -20,7 +23,11 @@ A text input labelled "City". Typing `rio` opens a list under it with Rio de Jan
 ### Bound to Livewire
 
 ```blade
-<tk:autocomplete label="City" wire:model="city" :options="$cities" />
+<tk:autocomplete
+    label="City"
+    wire:model="city"
+    :options="$cities"
+/>
 ```
 
 ```php
@@ -32,7 +39,11 @@ public string $city = '';
 ### Suggestions filtered on the server
 
 ```blade
-<tk:autocomplete label="Customer" wire:model.live.debounce.300ms="search" :options="$this->customers" />
+<tk:autocomplete
+    label="Customer"
+    wire:model.live.debounce.300ms="search"
+    :options="$this->customers"
+/>
 ```
 
 ```php
@@ -50,10 +61,23 @@ Each update re-renders the options, and the list on screen follows them without 
 ### Custom suggestions
 
 ```blade
-<tk:autocomplete name="page" label="Go to">
-    <tk:listbox.item label="Dashboard" icon="home" />
-    <tk:listbox.item label="Invoices" icon="file" badge="12" />
-    <tk:listbox.item label="Archived" disabled />
+<tk:autocomplete
+    name="page"
+    label="Go to"
+>
+    <tk:listbox.item
+        label="Dashboard"
+        icon="mdi:home"
+    />
+    <tk:listbox.item
+        label="Invoices"
+        icon="mdi:file"
+        badge="12"
+    />
+    <tk:listbox.item
+        label="Archived"
+        disabled
+    />
 </tk:autocomplete>
 ```
 
@@ -62,7 +86,13 @@ Items in the slot take the [element props](shared-props.md#element-props). A dis
 ### Acting on the choice
 
 ```blade
-<tk:autocomplete name="tag" label="Add a tag" clear-on-select :options="$tags" x-on:selected="$wire.addTag($event.detail.item.title)" />
+<tk:autocomplete
+    name="tag"
+    label="Add a tag"
+    clear-on-select
+    :options="$tags"
+    x-on:selected="$wire.addTag($event.detail.item.title)"
+/>
 ```
 
 With `clear-on-select` the input is emptied after a suggestion is chosen, ready for the next one, and the choice is read from the `selected` event.
@@ -73,11 +103,10 @@ With `clear-on-select` the input is emptied after a suggestion is chosen, ready 
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `options` | array \| Collection \| enum \| query | `null` | The suggestions. Only the labels are used: the keys of a keyed array are ignored, and grouped options are flattened into one list. `option-label` names the attribute to show when the options are arrays or models. |
+| `options` | array \| Collection \| LazyCollection \| enum \| query | `null` | The suggestions. Only the labels are used: the keys of a keyed array are ignored, and grouped options are flattened into one list. The text is read from `name`, `label`, `title` or `text`, or from the attribute named by `option-label`. A keyed array of arrays without `option-value`, `option-label` or `option-group-children` is read as groups, so records indexed by id need `option-label`. |
 | `hideEmpty` | bool | `true` | Shows nothing while the input is empty. `false` lists every suggestion as soon as the input is focused. |
 | `clearOnSelect` | bool | `false` | Empties the input after a suggestion is chosen, instead of filling it. |
 | `fuseOptions` | array | `null` | Options for the [Fuse.js](https://www.fusejs.io/api/options.html) search, merged over the defaults (`threshold` `0.1`, `ignoreLocation` and `ignoreDiacritics` on). |
-| `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sizes the input and the list. |
 
 Also accepts the [field props](shared-props.md#field-props) (`label`, `help`, `placeholder`...) and the [field control props](shared-props.md#field-control-props) (`icon`, `loading`...), and everything else a `tk:input` takes (`name`, `disabled`, `readonly`, `clearable`...).
 
@@ -102,7 +131,8 @@ Events are dispatched on the input, the element the tag's attributes go to, and 
 |-----|-------|--------|------|
 | `tk:autocomplete` | `selected` | `{ index, item, button }`; `item.title` is the text of the suggestion | A suggestion was chosen. |
 | `tk:autocomplete` | `searched` | `{ query }` | The text of the input changed, also when a choice filled it. |
-| `tk:autocomplete` | `filtered` | `{ list, items, filteredItems }` | The list was filtered. `filteredItems` are the matches, best first. |
+| `tk:autocomplete` | `filtered` | `{ list, items, filteredItems }` | The list was filtered. `filteredItems` are the matches, in the order of the list. |
+| `tk:autocomplete` | `ready` | | The list finished its first filtering after the component started. |
 | `tk:autocomplete` | `highlighted` | `{ index, item }` | A suggestion became the active one, by arrow key or pointer. |
 | `tk:autocomplete` | `opened` | | The list opened. |
 | `tk:autocomplete` | `closed` | | The list closed. |
@@ -110,13 +140,21 @@ Events are dispatched on the input, the element the tag's attributes go to, and 
 With Alpine:
 
 ```blade
-<tk:autocomplete name="city" :options="['Recife', 'Salvador']" x-on:selected="city = $event.detail.item.title" />
+<tk:autocomplete
+    name="city"
+    :options="['Recife', 'Salvador']"
+    x-on:selected="city = $event.detail.item.title"
+/>
 ```
 
 Calling a Livewire action:
 
 ```blade
-<tk:autocomplete name="city" :options="['Recife', 'Salvador']" x-on:selected="$wire.loadDistricts($event.detail.item.title)" />
+<tk:autocomplete
+    name="city"
+    :options="['Recife', 'Salvador']"
+    x-on:selected="$wire.loadDistricts($event.detail.item.title)"
+/>
 ```
 
 Write `x-on:selected`, not `@selected`: Blade takes `@selected` as its own directive. When `selected` fires the input already holds the chosen text. The native events of the input (`input`, `change`, `blur`) are listened to on the tag as well.
@@ -135,7 +173,13 @@ Classes and attributes on the tag go to the `<input>`. To reach another element,
 The prefixes of `tk:input` work too (`label:`, `field:`, `help:`, `error:`...).
 
 ```blade
-<tk:autocomplete name="city" :options="['Recife', 'Salvador']" container:class="max-w-sm" popover:class="shadow-lg" items:item:class="font-medium" />
+<tk:autocomplete
+    name="city"
+    :options="['Recife', 'Salvador']"
+    container:class="max-w-sm"
+    popover:class="shadow-lg"
+    items:item:class="font-medium"
+/>
 ```
 
 ## Accessibility
@@ -163,5 +207,5 @@ Follows the WAI-ARIA combobox pattern with list autocomplete. The input has `rol
 ## Related
 
 - [Combobox](combobox.md): a searchable list where the user must pick one of the options, and the option's value is what is stored.
-- `tk:select`: the native select, for a short fixed list.
-- `tk:listbox`: the list alone, always visible, with an optional search box.
+- [Select](select.md): the native select, for a short fixed list.
+- [Listbox](listbox.md): the list alone, always visible, with an optional search box.

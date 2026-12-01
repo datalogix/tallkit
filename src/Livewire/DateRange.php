@@ -30,9 +30,46 @@ class DateRange extends CarbonPeriod
         return $this->preset;
     }
 
+    // A preset names its dates: kept after a change, preset() would name dates the range no longer has.
+    public function setStartDate(mixed $date, ?bool $inclusive = null): static
+    {
+        $this->preset = null;
+
+        return parent::setStartDate($date, $inclusive);
+    }
+
+    public function setEndDate(mixed $date, ?bool $inclusive = null): static
+    {
+        $this->preset = null;
+
+        return parent::setEndDate($date, $inclusive);
+    }
+
+    public function withPreset(?DateRangePreset $preset): static
+    {
+        $this->preset = $preset;
+
+        return $this;
+    }
+
+    public function jsonSerialize(): array
+    {
+        return array_filter([
+            'start' => $this->start()?->format('Y-m-d'),
+            'end' => $this->end()?->format('Y-m-d'),
+            'preset' => $this->preset?->value,
+        ], fn ($value) => $value !== null);
+    }
+
+    // As the date-picker writes it: CarbonPeriod's would be "Every 1 day from …".
+    public function __toString(): string
+    {
+        return implode('/', array_filter([$this->start()?->format('Y-m-d'), $this->end()?->format('Y-m-d')]));
+    }
+
     public function hasStart(): bool
     {
-        return $this->getStartDate() !== null;
+        return $this->startDate !== null;
     }
 
     public function hasEnd(): bool
@@ -66,7 +103,7 @@ class DateRange extends CarbonPeriod
         $start->startOfDay();
         $end?->endOfDay();
 
-        return $end ? new static($start, $end) : new static($start, 1);
+        return $end ? static::create($start, $end) : static::create($start, 1);
     }
 
     public static function parseDate($value): ?Carbon
@@ -103,7 +140,7 @@ class DateRange extends CarbonPeriod
             throw new \InvalidArgumentException('Custom date range is not supported via this constructor because it requires its dates. Please use the ::custom($start, $end) constructor instead.');
         }
 
-        $instance = new static(...$preset->dates());
+        $instance = static::create(...$preset->dates());
 
         $instance->preset = $preset;
 
@@ -242,7 +279,8 @@ class DateRange extends CarbonPeriod
 
     public static function allTime($start): static
     {
-        $instance = new static((static::parseDate($start) ?? Carbon::now())->startOfDay(), Carbon::now()->endOfDay());
+        // A start in the future would make an empty range (start after end).
+        $instance = static::create((static::parseDate($start)?->min(Carbon::now()) ?? Carbon::now())->startOfDay(), Carbon::now()->endOfDay());
 
         $instance->preset = DateRangePreset::AllTime;
 

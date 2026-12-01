@@ -18,10 +18,10 @@
         :$size
     >
         <tk:section
-            :attributes="$attributes->prefixed('section:')"
+            :attributes="$attributes->prefixed('section:')->except('header:class')"
             title="Notifications"
-            :size="TALLKit::adjustSize()"
-            header:class="p-3 pb-0 items-center"
+            :size="TALLKit::adjustSize(size: $size)"
+            :header:class="TALLKit::classes('p-3 pb-0 items-center', $attributes->get('section:header:class'))"
         >
             <x-slot:actions>
                 <tk:tab.tabs
@@ -46,15 +46,13 @@
                 </tk:tab.tabs>
             </x-slot:actions>
 
-            <tk:tab.panels
-                :attributes="$attributes->prefixed('tab-panels:')"
-            >
+            <tk:tab.panels :attributes="$attributes->prefixed('tab-panels:')">
                 <tk:tab.panel
                     :attributes="$attributes->prefixed('tab-panel-unread:')"
                     name="unread"
                 >
                     @if ($actions && $unreadCount && $markAll !== false)
-                        <div class="flex justify-end px-2 pb-1 -mt-1">
+                        <div class="-mt-1 flex justify-end px-2 pb-1">
                             <tk:button
                                 :attributes="$attributes->prefixed('mark-all:')->dataKey('notification-mark-all')"
                                 label="Mark all as read"
@@ -95,13 +93,13 @@
     </tk:tab.group>
 @else
     <tk:section
-        :attributes="$attributes->prefixed('section:')"
+        :attributes="$attributes->prefixed('section:')->except('header:class')"
         :size="TALLKit::adjustSize(size: $size)"
         :title="$compact ? null : 'Notifications'"
-        header:class="p-3 pb-0 items-center"
+        :header:class="TALLKit::classes('p-3 pb-0 items-center', $attributes->get('section:header:class'))"
     >
         @if ($actions && $unreadCount && $markAll !== false)
-            <div class="flex justify-end px-2 pb-1 -mt-1">
+            <div class="-mt-1 flex justify-end px-2 pb-1">
                 <tk:button
                     :attributes="$attributes->prefixed('mark-all:')->dataKey('notification-mark-all')"
                     label="Mark all as read"

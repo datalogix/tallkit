@@ -1,4 +1,15 @@
-import { dataSelector, bind, fadeOut, collapse, getTransitionTimeout, keepDismissed, hasLivewire, focusTargetOutside, emit, eventName } from '../utils'
+import {
+  dataSelector,
+  bind,
+  fadeOut,
+  collapse,
+  getTransitionTimeout,
+  keepDismissed,
+  hasLivewire,
+  focusTargetOutside,
+  emit,
+  eventName
+} from '../utils'
 
 function closestDismissible(el) {
   for (let node = el; node; node = node.parentElement) {
@@ -32,12 +43,11 @@ export function dismissible(animation) {
         [`@${eventName('dismiss')}`]: (e) => {
           const detail = e.detail || {}
           this.dismiss(detail.reason || 'programmatic')
-        },
+        }
       })
     },
 
-    beforeDismiss() {
-    },
+    beforeDismiss() {},
 
     dismiss(reason = 'programmatic') {
       if (this.isDismissing) return
@@ -73,7 +83,7 @@ export function dismissible(animation) {
       }
 
       if (animation === 'fade') {
-        this.cancelDismiss = fadeOut(this.$root, { onDone, remove: false })
+        this.cancelDismiss = fadeOut(this.$root, { onDone })
       } else if (animation === 'collapse') {
         this.cancelDismiss = collapse(this.$root, { onDone })
       } else {
@@ -84,10 +94,13 @@ export function dismissible(animation) {
         clearTimeout(this._dismissTimeout)
       }
 
-      this._dismissTimeout = setTimeout(() => {
-        this.isDismissing = false
-        this._dismissTimeout = null
-      }, Math.max(getTransitionTimeout(this.$root) * 1.5, 500))
+      this._dismissTimeout = setTimeout(
+        () => {
+          this.isDismissing = false
+          this._dismissTimeout = null
+        },
+        Math.max(getTransitionTimeout(this.$root) * 1.5, 500)
+      )
     },
 
     destroy() {
@@ -99,6 +112,6 @@ export function dismissible(animation) {
         clearTimeout(this._dismissTimeout)
         this._dismissTimeout = null
       }
-    },
+    }
   }
 }

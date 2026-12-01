@@ -5,7 +5,10 @@ A read-only value laid out like a form field: label, the value in a box with the
 ## Usage
 
 ```blade
-<tk:display label="Total" value="R$ 100,00" />
+<tk:display
+    label="Total"
+    value="R$ 100,00"
+/>
 ```
 
 The label sits above a box with the text "R$ 100,00", styled like a `tk:input` but with nothing to type into.
@@ -13,7 +16,11 @@ The label sits above a box with the text "R$ 100,00", styled like a `tk:input` b
 ### Bound to a Livewire property
 
 ```blade
-<tk:display wire:model="total" label="Total" help="Calculated from the items." />
+<tk:display
+    wire:model="total"
+    label="Total"
+    help="Calculated from the items."
+/>
 ```
 
 ```php
@@ -43,7 +50,11 @@ The default slot is the value when there is no `value` and no bound property, an
 ```blade
 <div class="grid gap-4">
     @foreach ($lines as $line)
-        <tk:display :label="$line['label']" :value="$line['amount']" wire:key="line-{{ $line['id'] }}" />
+        <tk:display
+            :label="$line['label']"
+            :value="$line['amount']"
+            wire:key="line-{{ $line['id'] }}"
+        />
     @endforeach
 </div>
 ```
@@ -53,7 +64,12 @@ One labeled box per line of the order, such as "Subtotal: R$ 90,00" and "Shippin
 ### Icon and decorations
 
 ```blade
-<tk:display label="Website" value="example.com" icon="globe" icon-trailing="external-link" />
+<tk:display
+    label="Website"
+    value="example.com"
+    icon="mdi:globe"
+    icon-trailing="mdi:external-link"
+/>
 ```
 
 The globe icon sits at the start of the box and the second icon at the end, as on a `tk:input`. The [field control props](shared-props.md#field-control-props) (`prepend`, `append`, `kbd`, `loading`) work the same way.
@@ -82,7 +98,12 @@ Classes on the tag go to the box. Other attributes go to the `<output>` element 
 | `display:` | The `<output>` element. Only `display:class` is used. |
 
 ```blade
-<tk:display label="Total" value="R$ 100,00" class="bg-zinc-50" display:class="font-semibold tabular-nums" />
+<tk:display
+    label="Total"
+    value="R$ 100,00"
+    class="bg-zinc-50"
+    display:class="font-semibold tabular-nums"
+/>
 ```
 
 With a `class`, the box is a wrapper around the `<output>`; without one, and without icons or other decorations, the `<output>` is the box itself. `display:class` always reaches the `<output>`.
@@ -105,6 +126,6 @@ The value is an `<output>` element. The label points to it with `for`, and `aria
 
 ## Related
 
-- `tk:input`: when the user should be able to edit the value, or a `readonly` input when it must be submitted with the form.
+- [Input](input.md): when the user should be able to edit the value, or a `readonly` input when it must be submitted with the form.
 - [Copyable](copyable.md): a button that copies a value to the clipboard.
-- `tk:text`: plain text with no label or box around it.
+- [Text](text.md): plain text with no label or box around it.

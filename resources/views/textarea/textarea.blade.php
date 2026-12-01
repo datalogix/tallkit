@@ -9,23 +9,23 @@
     'counter' => null,
 ])
 @php
-
-[$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
-$value = TALLKit::fieldOldValue($fieldName, $value);
-$hasControl = has_content($prepend, $icon, $append) || $loading || $iconTrailing || $kbd || $copyable || $attributes->has('class');
-$maxlength = (int) $maxlength;
-$hasCounter = (bool) ($counter ?? $maxlength);
-$initialLength = mb_strlen((string) unless_livewire($value ?? $slot));
-$counterExpression = $maxlength ? sprintf("length + ' / %d'", $maxlength) : 'length';
-
+    [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
+    $value = TALLKit::fieldOldValue($fieldName, $value);
+    $hasControl = has_content($prepend, $icon, $append) || $loading || $iconTrailing || $kbd || $copyable || $attributes->has('class');
+    $maxlength = (int) $maxlength;
+    $hasCounter = (bool) ($counter ?? $maxlength);
+    $initialLength = mb_strlen((string) unless_livewire($value ?? $slot, $attributes, $wireModel));
+    $counterExpression = $maxlength ? sprintf("length + ' / %d'", $maxlength) : 'length';
 @endphp
 @if ($hasCounter || $maxRows)
     <div
-        x-data="textarea({{ Js::from([
-            'maxRows' => $maxRows,
-            'counter' => $hasCounter,
-            'length' => $initialLength,
-        ]) }})"
+        x-data="textarea({{
+            Js::from([
+                'maxRows' => $maxRows,
+                'counter' => $hasCounter,
+                'length' => $initialLength,
+            ])
+        }})"
         {{ $attributes->prefixed('area:') }}
     >
 @endif
@@ -39,7 +39,7 @@ $counterExpression = $maxlength ? sprintf("length + ' / %d'", $maxlength) : 'len
             ->when(
                 $hasControl,
                 fn ($attrs) => $attrs->classes(
-                    'tk-control-wrapper',
+                    'tallkit-control-wrapper',
                     TALLKit::roundedSize(size: $size, mode: 'large'),
                     TALLKit::controlFocusRingNested(color: $color),
                 ),
@@ -55,8 +55,9 @@ $counterExpression = $maxlength ? sprintf("length + ' / %d'", $maxlength) : 'len
                     ->merge([
                         'name' => $name,
                         'id' => $id,
-                        'placeholder' => $placeholder ? __((string) $placeholder) : null,
+                        'placeholder' => has_content($placeholder) ? TALLKit::translate((string) $placeholder) : null,
                         'rows' => is_numeric($rows) || $rows === null ? ($rows ?? 3) : null,
+                        // Taken as a prop for the counter: put back, or nothing stops typing past it.
                         'maxlength' => $maxlength ?: null,
                         'wire:model' => $wireModel,
                         'aria-describedby' => collect([
@@ -70,7 +71,7 @@ $counterExpression = $maxlength ? sprintf("length + ' / %d'", $maxlength) : 'len
                     ->classes(['field-sizing-content' => $rows === 'auto'])
                     ->classes(
                         '
-                            tk-field-control-base
+                            tallkit-field-control-base
                             peer
                         ',
                         TALLKit::fontSize(size: $size, mode: 'large'),
@@ -83,19 +84,18 @@ $counterExpression = $maxlength ? sprintf("length + ' / %d'", $maxlength) : 'len
                             'horizontal' => 'resize-x',
                             default => 'resize-y',
                         },
-                        $attributes->pluck('textarea:class'),
+                        $attributes->pull('textarea:class'),
                     )
                     ->when(
                         ! $hasControl,
                         fn ($attrs) => $attrs->classes(
-                            'tk-control-standalone',
+                            'tallkit-control-standalone',
                             TALLKit::roundedSize(size: $size, mode: 'large'),
                             TALLKit::controlFocusRing(color: $color),
                         ),
                     )
             }}
-        >{{ unless_livewire($value ?? $slot) }}</textarea>
-
+        >{{ unless_livewire($value ?? $slot, $attributes, $wireModel) }}</textarea>
         @if ($copyable)
             <x-slot:append>
                 {{ $append ?? '' }}
@@ -109,15 +109,17 @@ $counterExpression = $maxlength ? sprintf("length + ' / %d'", $maxlength) : 'len
         @endif
     </tk:field.control>
 </tk:field.wrapper>
-    @if ($hasCounter)
-        <tk:text
-            :attributes="$attributes->prefixed('counter:')->classes('text-end mt-1.5')"
-            :id="$id ? $id.'-counter' : null"
-            :size="TALLKit::adjustSize(size: $size)"
-            variant="subtle"
-            x-text="{{ $counterExpression }}"
-        >{{ $maxlength ? $initialLength.' / '. $maxlength : $initialLength }}</tk:text>
-    @endif
+@if ($hasCounter)
+    <tk:text
+        :attributes="$attributes->prefixed('counter:')->classes('text-end mt-1.5')"
+        :id="$id ? $id.'-counter' : null"
+        :size="TALLKit::adjustSize(size: $size)"
+        variant="subtle"
+        x-text="{{ $counterExpression }}"
+    >
+        {{ $maxlength ? $initialLength.' / '. $maxlength : $initialLength }}
+    </tk:text>
+@endif
 @if ($hasCounter || $maxRows)
     </div>
 @endif

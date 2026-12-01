@@ -2,6 +2,7 @@
 
 namespace TALLKit\Concerns;
 
+use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
@@ -9,41 +10,56 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
+use function Illuminate\Support\defer;
+
 trait InteractsWithIcon
 {
     protected static ?array $iconManifest = null;
 
     protected static ?array $iconBundled = null;
 
-    protected function iconKey(string $name)
+    protected function iconKey(string $name): string
     {
         return $this->storageKey('icon', $name);
     }
 
-    protected function iconStoragePath(string $name)
+    protected function iconStoragePath(string $name): string
     {
         return storage_path('app/tallkit/icons/'.str_replace(':', '/', Str::lower($name)).'.svg');
     }
 
-    public function iconNameIsValid(string $name): bool
+    public function isValidIconName(string $name): bool
     {
         return (bool) preg_match('/^(?:[a-z0-9]+(?:-[a-z0-9]+)*:)?[a-z0-9]+(?:[-_][a-z0-9]+)*$/i', $name);
     }
 
-    public function iconSvg(?string $name, bool $retry = false): ?string
+    public function iconSvg(?string $name): ?string
     {
-        // The name goes into a URL, a cache key and a file path, and may come from data.
-        if (! $name || ! $this->iconNameIsValid($name)) {
+        if (! $name) {
             return null;
         }
 
-        $seen = app('tallkit.icons');
+        $seen = $this->state('icons');
 
-        if (! $retry && $seen->offsetExists($name)) {
+        if ($seen->offsetExists($name)) {
             return $seen[$name];
         }
 
-        return $seen[$name] = $this->iconLookup([$name], $retry)[$name]['svg'];
+        $result = $this->iconLookup([$name], fetch: false)[$name];
+
+        // Fetching would block the response: the icon is looked up after it and shows on the next load.
+        if ($result['status'] === 'wanted' && config('tallkit.icon.fetch', true)
+            && Cache::store()->add($this->iconKey('pending:'.Str::lower($name)), true, 60)) {
+            $lookups = $this->state('icon-lookups');
+
+            if (! count($lookups)) {
+                defer(fn () => $this->iconLookup(array_keys($lookups->getArrayCopy())));
+            }
+
+            $lookups[$name] = true;
+        }
+
+        return $seen[$name] = $result['svg'];
     }
 
     protected function iconCollections(): array
@@ -54,7 +70,7 @@ trait InteractsWithIcon
         ]);
     }
 
-    public function iconLookup(array $names, bool $retry = false, bool $refresh = false): array
+    public function iconLookup(array $names, bool $retry = false, bool $refresh = false, bool $fetch = true): array
     {
         $store = Cache::store();
         $manifest = $refresh ? [] : $this->iconManifest();
@@ -64,37 +80,48 @@ trait InteractsWithIcon
         $learned = [];
 
         foreach (array_unique($names) as $name) {
-            if (! $this->iconNameIsValid($name)) {
+            // The name goes into a URL, a cache key and a file path, and may come from data.
+            if (! $this->isValidIconName($name)) {
                 $results[$name] = ['status' => 'missing', 'svg' => null];
-
-                continue;
-            }
-
-            $key = Str::lower($name);
-
-            if (isset($manifest[$key])) {
-                $results[$name] = ['status' => 'found', 'svg' => $manifest[$key]];
-
-                continue;
-            }
-
-            if (isset($bundled[$key])) {
-                $results[$name] = ['status' => 'found', 'svg' => $bundled[$key]];
 
                 continue;
             }
 
             $candidates = $this->iconCandidates($name);
-            $svg = $refresh ? null : $this->iconStored($candidates);
+            $result = null;
 
-            if ($svg !== null) {
-                $results[$name] = ['status' => 'found', 'svg' => $svg];
-                $learned[$key] = $svg;
+            // A collection not known to lack the icon stops the walk: it is fetched before a later collection is used.
+            foreach ($refresh ? [] : $candidates as $candidate) {
+                if (isset($manifest[$candidate]) || isset($bundled[$candidate])) {
+                    $result = ['status' => 'found', 'svg' => $manifest[$candidate] ?? $bundled[$candidate]];
+
+                    break;
+                }
+
+                if (($svg = $this->findStoredIcon($candidate)) !== null) {
+                    $result = ['status' => 'found', 'svg' => $svg];
+                    $learned[$candidate] = $svg;
+
+                    break;
+                }
+
+                if ($retry || ! $store->has($this->iconMissingKey($candidate))) {
+                    break;
+                }
+            }
+
+            if ($result !== null) {
+                $results[$name] = $result;
             } elseif (! $retry && ! $refresh && $store->has($this->iconMissingKey($name))) {
                 $results[$name] = ['status' => 'missing', 'svg' => null];
             } else {
                 $wanted[$name] = $candidates;
             }
+        }
+
+        if (! $fetch) {
+            $results += array_map(fn () => ['status' => 'wanted', 'svg' => null], $wanted);
+            $wanted = [];
         }
 
         if ($wanted !== [] && ! $retry && ! $refresh && $store->has($this->iconKey('unavailable'))) {
@@ -103,23 +130,26 @@ trait InteractsWithIcon
         }
 
         if ($wanted !== []) {
-            [$sets, $failed] = $this->iconFetchSets($wanted);
-
-            if ($failed !== []) {
-                $store->put($this->iconKey('unavailable'), true, 60);
-            }
+            [$sets, $failed] = $this->fetchIconSets($wanted);
+            $unavailable = $failed !== [];
 
             foreach ($wanted as $name => $candidates) {
-                $results[$name] = $this->iconPick($name, $candidates, $sets, $failed);
+                $results[$name] = $this->pickIcon($name, $candidates, $sets, $failed, $store);
+                $unavailable = $unavailable || $results[$name]['status'] === 'failed';
 
                 if ($results[$name]['svg'] !== null) {
-                    $learned[Str::lower($name)] = $results[$name]['svg'];
+                    $learned[$results[$name]['collection'].':'.Str::after(Str::lower($name), ':')] = $results[$name]['svg'];
                 }
+            }
+
+            if ($unavailable) {
+                $store->put($this->iconKey('unavailable'), true, 60);
             }
         }
 
+        // The files are only a cache: a read-only storage still renders the icon.
         if ($learned !== []) {
-            $this->iconRemember($learned);
+            rescue(fn () => $this->rememberIcons($learned));
         }
 
         return $results;
@@ -161,7 +191,7 @@ trait InteractsWithIcon
         return static::$iconManifest;
     }
 
-    protected function iconRemember(array $icons, bool $replace = false): void
+    protected function rememberIcons(array $icons, bool $replace = false): void
     {
         $path = $this->iconManifestPath();
 
@@ -196,12 +226,12 @@ trait InteractsWithIcon
         $root = dirname($this->iconManifestPath());
 
         foreach (File::isDirectory($root) ? File::allFiles($root) : [] as $file) {
-            if ($file->getExtension() === 'svg' && ($svg = $this->iconSanitize($file->getContents())) !== null) {
+            if ($file->getExtension() === 'svg' && ($svg = $this->sanitizeIconSvg($file->getContents())) !== null) {
                 $icons[str_replace([DIRECTORY_SEPARATOR, '/'], ':', Str::before($file->getRelativePathname(), '.svg'))] = $svg;
             }
         }
 
-        $this->iconRemember($icons, replace: true);
+        $this->rememberIcons($icons, replace: true);
 
         return count($icons);
     }
@@ -215,23 +245,19 @@ trait InteractsWithIcon
 
     protected function iconMissingKey(string $name): string
     {
-        return $this->iconKey('missing:'.Str::lower($name));
+        // Without a collection, missing only from the configured ones: changing them looks it up again.
+        return $this->iconKey('missing:'.Str::lower($name)
+            .(Str::contains($name, ':') ? '' : ':'.$this->shortHash(implode(',', $this->iconCollections()))));
     }
 
-    protected function iconStored(array $candidates): ?string
+    protected function findStoredIcon(string $candidate): ?string
     {
-        foreach ($candidates as $candidate) {
-            $path = $this->iconStoragePath($candidate);
+        $path = $this->iconStoragePath($candidate);
 
-            if (File::exists($path)) {
-                return $this->iconSanitize(File::get($path));
-            }
-        }
-
-        return null;
+        return File::exists($path) ? $this->sanitizeIconSvg(File::get($path)) : null;
     }
 
-    protected function iconSanitize(string $svg): ?string
+    protected function sanitizeIconSvg(string $svg): ?string
     {
         $document = new \DOMDocument;
         $errors = libxml_use_internal_errors(true);
@@ -249,21 +275,17 @@ trait InteractsWithIcon
         }
 
         $xpath = new \DOMXPath($document);
+        // A CSS escape (u\72l) hides url( from the check.
+        $external = '/@import|image-set\(|\\\\[0-9a-f]|url\(\s*[\'"]?\s*(?!#|data:image\/)/i';
         $lower = 'translate(local-name(), "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")';
         $breakout = ' b big blockquote body br center code dd div dl dt em embed font h1 h2 h3 h4 h5 h6 head hr i img li listing menu'
             .' meta nobr ol p pre ruby s small span strike strong sub sup table tt u ul var ';
 
         $nodes = $xpath->query('//processing-instruction() | //comment() | //*['.$lower.' = "title" or '.$lower.' = "desc"]/*'
-            .' | //*[contains(" script foreignobject iframe object handler listener'.$breakout.'", concat(" ", '.$lower.', " "))]');
+            .' | //*[contains(" script style foreignobject iframe object handler listener'.$breakout.'", concat(" ", '.$lower.', " "))]');
 
         foreach (iterator_to_array($nodes) as $node) {
             $node->parentNode?->removeChild($node);
-        }
-
-        foreach (iterator_to_array($xpath->query('//*[translate(local-name(), "STYLE", "style") = "style"]')) as $style) {
-            if (preg_match('/@import|url\(\s*[\'"]?\s*(?!#)/i', html_entity_decode($style->textContent))) {
-                $style->parentNode->removeChild($style);
-            }
         }
 
         foreach (iterator_to_array($xpath->query('//@*')) as $attribute) {
@@ -271,7 +293,9 @@ trait InteractsWithIcon
             $value = Str::lower(preg_replace('/[\s\x00-\x1f]+/', '', html_entity_decode($attribute->value)));
 
             // Anywhere in the value: values="0;javascript:…" applies it on a later step.
-            if (Str::startsWith($name, 'on') || Str::contains($value, ['javascript:', 'data:text/html', 'vbscript:'])) {
+            if (Str::startsWith($name, 'on') || Str::contains($value, ['javascript:', 'data:text/html', 'vbscript:'])
+                || preg_match($external, $value)
+                || (in_array($name, ['href', 'src'], true) && ! Str::startsWith($value, ['#', 'data:image/']))) {
                 $attribute->ownerElement->removeAttributeNode($attribute);
             }
         }
@@ -279,7 +303,7 @@ trait InteractsWithIcon
         return $document->saveXML($document->documentElement);
     }
 
-    protected function iconFetchSets(array $wanted): array
+    protected function fetchIconSets(array $wanted): array
     {
         $icons = [];
 
@@ -328,7 +352,7 @@ trait InteractsWithIcon
         return [$sets, $failed];
     }
 
-    protected function iconPick(string $name, array $candidates, array $sets, array $failed): array
+    protected function pickIcon(string $name, array $candidates, array $sets, array $failed, Repository $store): array
     {
         foreach ($candidates as $candidate) {
             [$collection, $icon] = explode(':', $candidate, 2);
@@ -343,21 +367,25 @@ trait InteractsWithIcon
                 return ['status' => 'failed', 'svg' => null];
             }
 
-            if ($svg !== null && ($svg = $this->iconSanitize($svg)) === null) {
+            if ($svg !== null && ($svg = $this->sanitizeIconSvg($svg)) === null) {
                 return ['status' => 'failed', 'svg' => null];
             }
 
             if ($svg !== null) {
-                $path = $this->iconStoragePath($candidate);
+                rescue(function () use ($candidate, $svg) {
+                    $path = $this->iconStoragePath($candidate);
 
-                File::ensureDirectoryExists(dirname($path));
-                File::put($path, $svg);
+                    File::ensureDirectoryExists(dirname($path));
+                    File::put($path, $svg);
+                });
 
                 return ['status' => 'found', 'svg' => $svg, 'collection' => $collection];
             }
+
+            $store->put($this->iconMissingKey($candidate), true, config('tallkit.icon.missing_ttl', 60 * 60 * 24));
         }
 
-        Cache::store()->put($this->iconMissingKey($name), true, config('tallkit.icon.missing_ttl', 60 * 60 * 24));
+        $store->put($this->iconMissingKey($name), true, config('tallkit.icon.missing_ttl', 60 * 60 * 24));
 
         return ['status' => 'missing', 'svg' => null];
     }
@@ -368,7 +396,7 @@ trait InteractsWithIcon
 
         for ($depth = 0; ! isset($set['icons'][$icon]) && isset($aliases[$icon]) && $depth < 5; $depth++) {
             if (array_diff(array_keys($aliases[$icon]), ['parent']) !== []) {
-                return $this->iconSvgFromApi($candidate);
+                return $this->fetchIconSvg($candidate);
             }
 
             $icon = $aliases[$icon]['parent'];
@@ -381,7 +409,7 @@ trait InteractsWithIcon
         }
 
         if (array_intersect(array_keys($data), ['rotate', 'hFlip', 'vFlip']) !== []) {
-            return $this->iconSvgFromApi($candidate);
+            return $this->fetchIconSvg($candidate);
         }
 
         $viewBox = implode(' ', [
@@ -394,7 +422,7 @@ trait InteractsWithIcon
         return '<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="'.$viewBox.'">'.$data['body'].'</svg>';
     }
 
-    protected function iconSvgFromApi(string $candidate): string|false
+    protected function fetchIconSvg(string $candidate): string|false
     {
         try {
             $response = Http::connectTimeout(2)->timeout(5)->get("https://api.iconify.design/{$candidate}.svg");

@@ -1,12 +1,21 @@
-import { loadScript, syncIgnoredFieldState, guardFormResubmit, guardLoadingButtons } from './utils'
+import { PREFIX, loadScript, syncIgnoredFieldState, guardFormResubmit, guardLoadingButtons } from './utils'
 import { installTooltips, tooltipDirective } from './tooltip'
 
-const ALPINE_VERSION = '3.17.4'
+const ALPINE_VERSION = '3'
 const ALPINE_URL = (name) => `https://unpkg.com/${name}@${ALPINE_VERSION}/dist/cdn.min.js`
-const ALPINE_PLUGINS = ['@alpinejs/collapse', '@alpinejs/focus', '@alpinejs/persist', '@alpinejs/resize', '@alpinejs/mask', '@alpinejs/sort']
+const ALPINE_PLUGINS = [
+  '@alpinejs/collapse',
+  '@alpinejs/focus',
+  '@alpinejs/persist',
+  '@alpinejs/resize',
+  '@alpinejs/mask',
+  '@alpinejs/sort'
+]
+
+const loadFromUnpkg = (name) => loadScript(ALPINE_URL(name))
 
 function loadAlpine() {
-  return Promise.all(ALPINE_PLUGINS.map((name) => loadScript(ALPINE_URL(name)))).then(() => loadScript(ALPINE_URL('alpinejs')))
+  return Promise.allSettled(ALPINE_PLUGINS.map(loadFromUnpkg)).then(() => loadFromUnpkg('alpinejs'))
 }
 
 const installed = new WeakSet()
@@ -17,6 +26,7 @@ export function install(Alpine, tallkit) {
   }
 
   installed.add(Alpine)
+  window.Alpine ??= Alpine
 
   registerAlpineComponents(Alpine)
 
@@ -31,8 +41,8 @@ export function install(Alpine, tallkit) {
 
   tallkit.appearance = Alpine.reactive(tallkit.appearance)
 
-  Alpine.store('tallkit', tallkit)
-  Alpine.magic('tallkit', () => tallkit)
+  Alpine.store(PREFIX, tallkit)
+  Alpine.magic(PREFIX, () => tallkit)
   Alpine.magic('tk', () => tallkit)
 }
 
@@ -47,7 +57,9 @@ export function bootAlpine(tallkit, { load = true } = {}) {
       return
     }
 
-    console.warn('[tallkit] Alpine started without `window.Alpine`: register tallkit with `Alpine.plugin(tallkit)` (dist/tallkit.esm.js).')
+    console.warn(
+      '[tallkit] Alpine started without `window.Alpine`: register tallkit with `Alpine.plugin(tallkit)` (dist/tallkit.esm.js).'
+    )
   })
 
   if (window.Alpine) {
@@ -70,12 +82,11 @@ export function bootAlpine(tallkit, { load = true } = {}) {
   })
 }
 
-export function registerAlpineComponents(Alpine = window.Alpine) {
+function registerAlpineComponents(Alpine) {
   const components = Object.fromEntries(
-    Object.values(import.meta.glob('./components/*.js', { eager: true }))
-      .flatMap(module =>
-        Object.entries(module).filter(([, v]) => typeof v === 'function')
-      )
+    Object.values(import.meta.glob('./components/*.js', { eager: true })).flatMap((module) =>
+      Object.entries(module).filter(([, v]) => typeof v === 'function')
+    )
   )
 
   for (const [name, fn] of Object.entries(components)) {
@@ -85,7 +96,9 @@ export function registerAlpineComponents(Alpine = window.Alpine) {
 
 function warnIfAlreadyStarted() {
   if (Array.from(document.querySelectorAll('[x-data]')).some((el) => el._x_dataStack)) {
-    console.warn('[tallkit] Alpine had already started when tallkit loaded: load tallkit.js before Alpine (or Livewire).')
+    console.warn(
+      '[tallkit] Alpine had already started when tallkit loaded: load tallkit.js before Alpine (or Livewire).'
+    )
   }
 }
 

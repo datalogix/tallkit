@@ -10,9 +10,20 @@
     'icon' => null,
     'title' => null,
     'description' => null,
+    'trend' => null,
+    'trendInverse' => null,
 ])
+@php
+    $trendSign = match (true) {
+        is_numeric($trend) => $trend <=> 0,
+        is_string($trend) && Str::startsWith(trim($trend), ['-', '−']) => -1,
+        is_string($trend) && Str::startsWith(trim($trend), '+') => 1,
+        default => 0,
+    };
+@endphp
 <tk:element
     kind="status"
+    as="div"
     :$href
     :attributes="$attributes->prefixed('container:')->except('kind')
         ->classes(
@@ -31,7 +42,7 @@
     "
 >
     <tk:content
-        :attributes="$attributes->withProps(get_defined_vars(), ['icon' => null, 'title' => null, 'description' => null])->whereDoesntStartWith(['container:', 'value:'])->classes('flex-col justify-center items-center')"
+        :attributes="$attributes->withProps(get_defined_vars(), ['icon' => null, 'title' => null, 'description' => null])->whereDoesntStartWith(['container:', 'value:', 'trend:'])->classes('flex-col justify-center items-center [&_[data-tallkit-heading]]:mx-auto')"
         :$size
         :$append
         :$actions
@@ -57,6 +68,21 @@
                 :$color
                 :label="$value"
             />
+
+            @if (has_content($trend))
+                <tk:text
+                    :attributes="$attributes->prefixed('trend:')->dataKey('status-trend')->classes('justify-center')"
+                    :icon="match ($trendSign) { 1 => 'mdi:trending-up', -1 => 'mdi:trending-down', default => null }"
+                    :color="$trendSign === 0 ? null : (($trendSign > 0) !== (bool) $trendInverse ? 'green' : 'red')"
+                    :label="is_string($trend) || is_numeric($trend) ? (string) $trend : null"
+                    :$size
+                    weight
+                >
+                    @unless (is_string($trend) || is_numeric($trend))
+                        {{ $trend }}
+                    @endunless
+                </tk:text>
+            @endif
         </x-slot:prepend>
 
         {{ $slot }}

@@ -17,9 +17,24 @@ The first element inside `tk:dropdown` is the trigger and the last one is the pa
     <tk:dropdown.button label="Options" />
 
     <tk:menu>
-        <tk:menu.item icon="pencil" wire:click="edit">Edit</tk:menu.item>
-        <tk:menu.item icon="copy" wire:click="duplicate">Duplicate</tk:menu.item>
-        <tk:menu.item icon="trash-can" wire:click="delete">Delete</tk:menu.item>
+        <tk:menu.item
+            icon="mdi:pencil"
+            wire:click="edit"
+        >
+            Edit
+        </tk:menu.item>
+        <tk:menu.item
+            icon="mdi:content-copy"
+            wire:click="duplicate"
+        >
+            Duplicate
+        </tk:menu.item>
+        <tk:menu.item
+            icon="mdi:trash-can"
+            wire:click="delete"
+        >
+            Delete
+        </tk:menu.item>
     </tk:menu>
 </tk:dropdown>
 ```
@@ -29,8 +44,15 @@ An "Options" button with a chevron. Clicking it opens the menu under the button,
 ### Opening on hover
 
 ```blade
-<tk:dropdown open="hover" position="bottom" align="end">
-    <tk:dropdown.button label="Account" variant="ghost" />
+<tk:dropdown
+    open="hover"
+    position="bottom"
+    align="end"
+>
+    <tk:dropdown.button
+        label="Account"
+        variant="ghost"
+    />
 
     <tk:menu>
         <tk:menu.item href="/profile">Profile</tk:menu.item>
@@ -45,11 +67,24 @@ The menu opens while the pointer is over the button or over the menu, aligned to
 
 ```blade
 <tk:dropdown align="end">
-    <tk:dropdown.button label="Filters" icon="filter" />
+    <tk:dropdown.button
+        label="Filters"
+        icon="mdi:filter"
+    />
 
-    <tk:popover keep-open class="p-4 w-64">
-        <tk:checkbox wire:model.live="onlyActive" label="Only active" />
-        <tk:select wire:model.live="sort" label="Sort by" :options="['name' => 'Name', 'date' => 'Date']" />
+    <tk:popover
+        keep-open
+        class="w-64 p-4"
+    >
+        <tk:checkbox
+            wire:model.live="onlyActive"
+            label="Only active"
+        />
+        <tk:select
+            wire:model.live="sort"
+            label="Sort by"
+            :options="['name' => 'Name', 'date' => 'Date']"
+        />
     </tk:popover>
 </tk:dropdown>
 ```
@@ -65,8 +100,14 @@ A panel with a checkbox and a select. `keep-open` keeps it open while the user w
 ### A trigger of your own
 
 ```blade
-<tk:dropdown position="top" align="start">
-    <tk:avatar name="Maria Silva" as="button" />
+<tk:dropdown
+    position="top"
+    align="start"
+>
+    <tk:avatar
+        name="Maria Silva"
+        as="button"
+    />
 
     <tk:menu>
         <tk:menu.item wire:click="logout">Sign out</tk:menu.item>
@@ -74,7 +115,7 @@ A panel with a checkbox and a select. `keep-open` keeps it open while the user w
 </tk:dropdown>
 ```
 
-The avatar opens the menu above it. The trigger gets `aria-haspopup`, `aria-expanded` and `aria-controls` from the dropdown, whatever element it is.
+The avatar opens the menu above it. The avatar renders a button, so it gets `aria-haspopup`, `aria-expanded` and `aria-controls` from the dropdown; a trigger that is not a link, button, `select` or an element with a role gets only `aria-controls`.
 
 ## Props
 
@@ -83,25 +124,24 @@ The avatar opens the menu above it. The trigger gets `aria-haspopup`, `aria-expa
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `open` | string | `click` | What opens the panel: `click`, `hover`, or `context` (a right-click or long press; see [Context](context.md)). |
-| `position` | string | `bottom` | Side of the trigger the panel opens on: `top`, `bottom`, `left` or `right`. When there is no room, it flips to the other side. |
-| `align` | string | `start` | How the panel lines up with the trigger: `start`, `center` or `end`. `start` and `end` follow the text direction. |
+| `position` | string | `bottom` | Side of the trigger the panel opens on: `top`, `bottom`, `left`, `right`, or `start` / `end` (the side that follows the text direction). When there is no room, it flips to the other side. |
+| `align` | string | `start` | How the panel lines up with the trigger: `start`, `center`, `end`, `left` or `right`. `start` and `end` follow the text direction. |
 | `animation` | string | scale | How the panel appears: `fade`, `zoom`, `slide`, `slide-up`, `slide-down`, `slide-left`, `slide-right`, the last four also with `-full` (`slide-up-full`...), or `none`. By default it grows from half its size. Passed to the `tk:menu` or `tk:popover` inside. |
 
 ### `tk:dropdown.button`
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `arrow` | string \| false | `chevron-down` | The icon after the label. `false` removes it. |
+| `arrow` | string \| false | `mdi:chevron-down` | The icon after the label. `false` removes it. |
 | `animate` | bool | `true` | Turns the arrow upside down while the panel is open. `false` keeps it still. |
 
-Also accepts the [element props](shared-props.md#element-props) (`label`, `icon`, `badge`...) and every `tk:button` attribute (`variant`, `size`...).
+Also accepts the [element props](shared-props.md#element-props) (`label`, `icon`, `badge`...) and every `tk:button` attribute (`variant`, `size`...). It takes no slot content: the text goes in `label`.
 
 ## Slots
 
 | Tag | Slot | Description |
 |-----|------|-------------|
 | `tk:dropdown` | default | The trigger first and the panel last. |
-| `tk:dropdown.button` | default | The button content, in place of `label`. |
 
 ## Events
 
@@ -115,11 +155,18 @@ Events are dispatched on the `tk:dropdown` element and do not bubble: listen on 
 With Alpine:
 
 ```blade
-<tk:dropdown x-data="{ open: false }" @opened="open = true" @closed="open = false">
-    <tk:dropdown.button label="Options" />
-    <tk:menu><tk:menu.item>Edit</tk:menu.item></tk:menu>
-</tk:dropdown>
+<div x-data="{ isOpen: false }">
+    <tk:dropdown
+        @opened="isOpen = true"
+        @closed="isOpen = false"
+    >
+        <tk:dropdown.button label="Options" />
+        <tk:menu><tk:menu.item>Edit</tk:menu.item></tk:menu>
+    </tk:dropdown>
+</div>
 ```
+
+The tag already has its own `x-data`, so the state lives on a parent element, under a name other than `open`, which is the dropdown's method.
 
 Calling a Livewire action:
 
@@ -138,7 +185,11 @@ Classes and attributes on `tk:dropdown` go to its wrapper, an inline-flex `<div>
 
 ```blade
 <tk:dropdown class="ms-auto">
-    <tk:dropdown.button label="Options" variant="ghost" arrow="chevron-up-down" />
+    <tk:dropdown.button
+        label="Options"
+        variant="ghost"
+        arrow="mdi:chevron-up-down"
+    />
     <tk:menu class="min-w-48">
         <tk:menu.item>Edit</tk:menu.item>
     </tk:menu>
@@ -147,7 +198,7 @@ Classes and attributes on `tk:dropdown` go to its wrapper, an inline-flex `<div>
 
 ## Accessibility
 
-Follows the WAI-ARIA menu button pattern when the panel is a `tk:menu`. The trigger gets `aria-haspopup`, `aria-controls` pointing to the panel and `aria-expanded`, which follows the panel's state.
+Follows the WAI-ARIA menu button pattern when the panel is a `tk:menu`. The trigger gets `aria-controls` pointing to the panel and `aria-expanded`, which follows the panel's state, plus `aria-haspopup` when the panel is a menu, listbox or dialog. A panel with a plain form gets no `aria-haspopup`, so it is not announced as a menu.
 
 | Key | Action |
 |-----|--------|
@@ -156,7 +207,7 @@ Follows the WAI-ARIA menu button pattern when the panel is a `tk:menu`. The trig
 | Escape | Closes the panel and returns focus to the trigger. |
 | Tab | Leaving the trigger and the panel closes it. |
 
-The keys inside the menu are those of [`tk:menu`](#related).
+The keys inside the menu are those of [`tk:menu`](menu.md#accessibility).
 
 ## Behavior notes
 
@@ -164,10 +215,12 @@ The keys inside the menu are those of [`tk:menu`](#related).
 - Any click inside the panel closes it, which is what a menu wants. For a panel the user works in, set `keep-open` on the `tk:popover` (or on `tk:menu`), or `data-keep-open` on one element inside it to keep the panel open only for clicks there.
 - The panel is a browser popover in the top layer, so `overflow: hidden` on a parent does not clip it, and it follows the trigger on scroll and resize.
 - The wrapper has `wire:ignore.self`: a Livewire update keeps the panel open and the trigger's ARIA attributes as they are.
+- A panel inside a `tk:modal` closes when the modal closes, also when the modal is closed by code.
+- When the trigger is a text field, a click opens the panel and leaves the focus in the field, so the user can keep typing; Arrow Down moves it into the panel.
 
 ## Related
 
 - [Context](context.md): the same panel opened by a right-click or long press, placed at the pointer.
 - [Button](button.md): `tk:button.menu` is a ready-made "more options" button with a menu.
-- `tk:menu`: the list of actions placed inside the dropdown.
-- `tk:popover`: the panel for content that is not a menu.
+- [Menu](menu.md): the list of actions placed inside the dropdown.
+- [Popover](popover.md): the panel for content that is not a menu.

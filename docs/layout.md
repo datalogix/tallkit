@@ -9,7 +9,7 @@ tk:layout.auth
 tk:layout.error
 ```
 
-`tk:layout.sidebar` and `tk:layout.header` are made of [`tk:header`](header.md), `tk:sidebar`, `tk:nav`, [`tk:brand`](brand.md), the [appearance menu](appearance.md) and `tk:main`; `tk:layout.auth` and `tk:layout.error` are centered single-column pages. Put them inside [`tk:html`](html.md).
+`tk:layout.sidebar` and `tk:layout.header` are made of [`tk:header`](header.md), [`tk:sidebar`](sidebar.md), [`tk:nav`](nav.md), [`tk:brand`](brand.md), the [appearance menu](appearance.md) and [`tk:main`](main.md); `tk:layout.auth` and `tk:layout.error` are centered single-column pages. Put them inside [`tk:html`](html.md).
 
 ## Usage
 
@@ -17,8 +17,8 @@ tk:layout.error
 <tk:html>
     <tk:layout.sidebar
         :menu="[
-            ['label' => 'Dashboard', 'href' => '/dashboard', 'icon' => 'view-dashboard'],
-            ['label' => 'Orders', 'href' => '/orders', 'icon' => 'cart'],
+            ['label' => 'Dashboard', 'href' => '/dashboard', 'icon' => 'mdi:view-dashboard'],
+            ['label' => 'Orders', 'href' => '/orders', 'icon' => 'mdi:cart'],
         ]"
         :user-menu="[
             ['label' => 'Profile', 'href' => '/profile'],
@@ -35,19 +35,26 @@ A sidebar on the left with the brand at the top and the menu as a vertical list,
 ### Top navigation
 
 ```blade
-<tk:layout.header :menu="$menu" :user-menu="$userMenu" align="center">
+<tk:layout.header
+    :menu="$menu"
+    :user-menu="$userMenu"
+    align="center"
+>
     {{ $slot }}
 </tk:layout.header>
 ```
 
-The brand, the menu as horizontal links and the account menu in one header bar; `align="center"` centers the links between them. On small screens the links move to a drawer, opened by a menu button.
+The brand, the menu as horizontal links and the account menu in one header bar; `align="center"` centers the links between them. On small screens the brand and the links move to a drawer, opened by a menu button.
 
 ### Header and sidebar slots
 
 ```blade
 <tk:layout.sidebar :menu="$menu">
     <x-slot:brand>
-        <tk:brand logo="/logo.svg" name="Acme" />
+        <tk:brand
+            logo="/logo.svg"
+            name="Acme"
+        />
     </x-slot:brand>
 
     <x-slot:search>
@@ -55,7 +62,11 @@ The brand, the menu as horizontal links and the account menu in one header bar; 
     </x-slot:search>
 
     <x-slot:sidebar>
-        <tk:nav :items="$secondary" list class="mt-auto" />
+        <tk:nav
+            :items="$secondary"
+            list
+            class="mt-auto"
+        />
     </x-slot:sidebar>
 
     {{ $slot }}
@@ -75,14 +86,20 @@ The brand, the menu as horizontal links and the account menu in one header bar; 
 </tk:layout.auth>
 ```
 
-The brand over the form, centered on a soft gradient, with a light and dark mode toggle in the corner. When images are found in `public/imgs/hero/` (or `public/images/hero/`, or a single `hero.webp`...), the page splits in two on large screens and one of them, kept for the session, fills the other half.
+The brand over the form, centered on a soft gradient, with a light and dark mode toggle in the corner. When images are found in `public/imgs/` or `public/images/`, under `hero/` or `heros/` or as a single `hero` file (`webp`, `avif`, `png`, `jpg` or `jpeg`), the page splits in two on large screens and one of them, kept for the session, fills the other half.
 
 ### Error pages
 
 ```blade
 <tk:layout.error>
-    <tk:heading level="1" label="Page not found" />
-    <tk:button href="/" label="Back home" />
+    <tk:heading
+        level="1"
+        label="Page not found"
+    />
+    <tk:button
+        href="/"
+        label="Back home"
+    />
 </tk:layout.error>
 ```
 
@@ -121,13 +138,13 @@ The brand and the content centered on the screen.
 | all | default | The page content. |
 | `tk:layout.sidebar`, `tk:layout.header` | `brand` | Content of the brand, in place of the app logo and name. |
 | `tk:layout.sidebar`, `tk:layout.header` | `nav` | Menu items written as tags, added to `menu`. |
-| `tk:layout.sidebar`, `tk:layout.header` | `header` | Content at the top of the sidebar (and, in `tk:layout.header`, in place of the menu in the header). |
+| `tk:layout.sidebar`, `tk:layout.header` | `header` | Content in the sidebar between the brand and the menu (and, in `tk:layout.header`, in place of the menu in the header row; the menu then moves to a second row under it). |
 | `tk:layout.sidebar`, `tk:layout.header` | `sidebar` | Content at the bottom of the sidebar. |
 | `tk:layout.sidebar`, `tk:layout.header` | `prepend`, `append` | Content at the start of the header, and before the account menu. |
 | `tk:layout.sidebar`, `tk:layout.header` | `search`, `notification` | Content before the account menu, after `append`. |
 | `tk:layout.sidebar`, `tk:layout.header` | `avatarMenu` | Items added to the account menu. |
 | `tk:layout.sidebar` | `aside` | A sticky side column on the right of the content. |
-| `tk:layout.auth` | `hero` | Content over the image half. |
+| `tk:layout.auth` | `hero` | Content over the image half. On its own, without images, it still splits the page in two. |
 | `tk:layout.auth`, `tk:layout.error` | `brand` | Content in place of the brand. |
 
 ## Customization
@@ -140,7 +157,8 @@ Classes and attributes on the tag go to the outer element. Each piece takes attr
 | `sidebar:` | `tk:layout.sidebar`, `tk:layout.header` | The sidebar. |
 | `sidebar-brand:`, `sidebar-menu:` | `tk:layout.sidebar`, `tk:layout.header` | The brand and the menu inside the sidebar. |
 | `sidebar-open:`, `sidebar-close:` | `tk:layout.sidebar`, `tk:layout.header` | The buttons that open and close the drawer. |
-| `brand:`, `menu:` | `tk:layout.header` | The brand and the menu in the header. |
+| `brand:` | `tk:layout.header`, `tk:layout.auth`, `tk:layout.error` | The brand in the header, or above the content on the auth and error pages. |
+| `menu:` | `tk:layout.header` | The menu in the header. |
 | `area:` | `tk:layout.header`, `tk:layout.auth` | The row inside the header; the form half of the auth page. |
 | `spacer:` | `tk:layout.sidebar`, `tk:layout.header` | The flexible space in the header. |
 | `appearance:` | all but `tk:layout.error` | The account menu, or the theme toggle on the auth page. |
@@ -150,22 +168,28 @@ Classes and attributes on the tag go to the outer element. Each piece takes attr
 | `card:`, `hero:` | `tk:layout.auth` | The card around the content (without an image), the image half. |
 
 ```blade
-<tk:layout.sidebar :menu="$menu" sidebar:class="w-72" header:variant="subtle" main:class="pb-16">
+<tk:layout.sidebar
+    :menu="$menu"
+    sidebar:class="w-72"
+    header:variant="subtle"
+    main:class="pb-16"
+>
     {{ $slot }}
 </tk:layout.sidebar>
 ```
 
 ## Accessibility
 
-The pieces are native landmarks: `<header>`, the sidebar's `<nav>` regions labelled "Main menu", and `<main>`. The drawer buttons and the account menu have accessible names, and the drawer follows the sidebar's own keyboard handling.
+The pieces are native landmarks: `<header>`, the menu's `<nav>`, labelled "Main menu" (in the sidebar, and in the header row of `tk:layout.header`), and `<main>`. The drawer buttons and the account menu have accessible names, and the drawer follows the sidebar's own keyboard handling.
 
 ## Behavior notes
 
 - The list of hero images for `tk:layout.auth` is looked up once a day and cached; clear the cache after adding images.
 - In `tk:layout.header`, the sidebar exists only for small screens: on large ones it is hidden and the menu is in the header.
+- `tk:layout.sidebar` persists its sidebar (`tk:sidebar persist`): with `wire:navigate` links the menu keeps its scroll and its indicator slides to the new page's link. Pass `:sidebar:persist="false"` to turn it off, and `sidebar:name` to tell apart two of these layouts in one page.
 
 ## Related
 
 - [Html](html.md): the page shell to put the layout in.
 - [Header](header.md), [Aside](aside.md), [Footer](footer.md): the pieces, for a layout of your own.
-- `tk:sidebar`, `tk:nav`, `tk:main`: the sidebar, the menu and the content area.
+- [Sidebar](sidebar.md), [Nav](nav.md), [Main](main.md): the sidebar, the menu and the content area.

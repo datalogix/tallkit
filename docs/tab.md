@@ -15,9 +15,19 @@ tk:tab.group
 ```blade
 <tk:tab.group>
     <tk:tab.tabs>
-        <tk:tab name="profile" label="Profile" />
-        <tk:tab name="billing" label="Billing" badge="2" />
-        <tk:tab name="team" label="Team" />
+        <tk:tab
+            name="profile"
+            label="Profile"
+        />
+        <tk:tab
+            name="billing"
+            label="Billing"
+            badge="2"
+        />
+        <tk:tab
+            name="team"
+            label="Team"
+        />
     </tk:tab.tabs>
 
     <tk:tab.panels>
@@ -40,14 +50,19 @@ Three tabs over a panel. Profile starts selected and its panel is shown; clickin
 public string $section = 'billing';
 ```
 
-The group opens on the tab named by `$section`, and selecting another tab sets it, e.g. to `'team'`. Without a bound value, `selected` on a tab picks the initial one; without either, the first tab.
+The group opens on the tab named by `$section`, and selecting another tab sets it, e.g. to `'team'`. Without a bound value (`null` or `''`), `selected` on a tab picks the initial one; without either, the first tab, and its name is written back to `$section`.
 
 ### Styles and orientation
 
 ```blade
 <tk:tab.group variant="segmented">...</tk:tab.group>
 <tk:tab.group variant="line">...</tk:tab.group>
-<tk:tab.group orientation="vertical" variant="pills">...</tk:tab.group>
+<tk:tab.group
+    orientation="vertical"
+    variant="pills"
+>
+    ...
+</tk:tab.group>
 ```
 
 `segmented` puts the tabs in a gray pill with the selected one raised in white; `line` underlines the selected tab; `pills` makes rounded tabs, filled when selected. `vertical` stacks the tabs in a column beside the panels, moved with the up and down arrows.
@@ -81,9 +96,9 @@ Also accepts the [element props](shared-props.md#element-props) (`icon`, `suffix
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `name` | string | `null` | The tab it belongs to. |
-| `selected` | bool | `false` | Shows the panel before the script starts, to avoid a flash of the wrong one. |
+| `selected` | bool | `false` | Shows the panel before the script starts, to avoid a flash of the wrong one, and selects its tab when no tab has `selected` and there is no bound value. |
 
-`tk:tab.tabs` and `tk:tab.panels` take `size`, `variant` and `orientation` from the group and only wrap their children.
+`tk:tab.tabs` takes `size`, `variant` and `orientation` from the group; `tk:tab.panels` only wraps its children.
 
 ## Slots
 
@@ -114,7 +129,12 @@ Classes and attributes on each tag go to its element. `tk:tab.tabs` is inside a 
 | `scrollable:` | `tk:tab.tabs` | The scrollable wrapper around the tab list. |
 
 ```blade
-<tk:tab.tabs class="gap-4" scrollable:class="-mx-4 px-4">...</tk:tab.tabs>
+<tk:tab.tabs
+    class="gap-4"
+    scrollable:class="-mx-4 px-4"
+>
+    ...
+</tk:tab.tabs>
 ```
 
 ## Accessibility

@@ -1,7 +1,8 @@
 @php($slotHas = fn (string $tag) => Str::contains($slot, '<'.$tag, true))
-<tfoot {{ $attributes
-    ->whereDoesntStartWith(['row:', 'cell:'])
-    ->classes('*:font-semibold', TALLKit::textNeutral(variant: 'strong', prefix: '*:'))
+<tfoot {{
+    $attributes
+        ->whereDoesntStartWith(['row:', 'cell:'])
+        ->classes('*:font-semibold', TALLKit::textNeutral(variant: 'strong', prefix: '*:'))
 }}>
     @if ($slotHas('tr'))
         {{ $slot }}
@@ -13,9 +14,7 @@
             @if ($slotHas('td'))
                 {{ $slot }}
             @else
-                <tk:table.cell :attributes="$attributes->prefixed('cell:')">
-                    {{ $slot }}
-                </tk:table.cell>
+                <tk:table.cell :attributes="$attributes->prefixed('cell:')"> {{ $slot }} </tk:table.cell>
             @endif
         </tk:table.row>
     @endif

@@ -7,18 +7,20 @@
     'current' => null,
 ])
 @php
-
-$elementAttributes = $attributes->withElementProps(get_defined_vars())
-    ->whereDoesntStartWith(['container:', 'separator:']);
-
+    $elementAttributes = $attributes->withElementProps(get_defined_vars())
+        ->whereDoesntStartWith(['container:', 'separator:']);
 @endphp
-<li {{ $attributes->prefixed('container:')->classes(
-    '
-        flex items-center min-w-0 group/breadcrumb
-        [&>:is(a,button)]:opacity-75 [&>:is(a,button)]:transition-opacity [&>:is(a,button):hover]:opacity-100
-        [&>[aria-current=page]]:font-medium
-    '
-) }}>
+<li
+    {{
+        $attributes->prefixed('container:')->classes(
+            '
+                flex items-center min-w-0 group/breadcrumb
+                [&>:is(a,button)]:opacity-75 [&>:is(a,button)]:transition-opacity [&>:is(a,button):hover]:opacity-100
+                [&>[aria-current=page]]:font-medium
+            '
+        )
+    }}
+>
     @if (has_content($slot) && $current === null && $elementAttributes->isEmpty())
         {{ $slot }}
     @else
@@ -27,9 +29,11 @@ $elementAttributes = $attributes->withElementProps(get_defined_vars())
             :attributes="$elementAttributes->classes('min-w-0')"
             :$current
             exact
-            content:class="truncate"
+            content:class="block truncate"
             :icon:size="TALLKit::adjustSize(size: $size)"
-        >{{ $slot }}</tk:element>
+        >
+            {{ $slot }}
+        </tk:element>
     @endif
 
     <tk:breadcrumb.separator

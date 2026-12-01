@@ -2,7 +2,11 @@ import { formatNumber } from './number'
 
 export function formatBytes(bytes, decimals = 1) {
   const units = ['B', 'KB', 'MB', 'GB', 'TB']
-  const exponent = bytes > 0 ? Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1) : 0
+  let exponent = bytes > 0 ? Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1) : 0
+
+  if (exponent < units.length - 1 && Number((bytes / 1024 ** exponent).toFixed(exponent ? decimals : 0)) >= 1024)
+    exponent++
+
   const value = bytes > 0 ? bytes / Math.pow(1024, exponent) : 0
 
   return `${formatNumber(value, { maximumFractionDigits: exponent === 0 ? 0 : decimals })} ${units[exponent]}`

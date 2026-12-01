@@ -5,7 +5,10 @@ A currency input: the amount is typed and shown in the currency's format (`1.234
 ## Usage
 
 ```blade
-<tk:money wire:model="price" label="Price" />
+<tk:money
+    wire:model="price"
+    label="Price"
+/>
 ```
 
 ```php
@@ -17,16 +20,27 @@ With the app in Brazilian Portuguese, a field with "R$" at the start showing `1.
 ### A specific currency
 
 ```blade
-<tk:money name="amount" currency="USD" />
-<tk:money name="total" currency="EUR" position="append" />
+<tk:money
+    name="amount"
+    currency="USD"
+/>
+<tk:money
+    name="total"
+    currency="EUR"
+    position="append"
+/>
 ```
 
-`$` before a `1,234.50` format; `€` after a `1.234,50` format. Without `currency`, the currency follows the app's locale: BRL for Portuguese, USD for English (GBP for `en_GB`), JPY for Japanese, EUR otherwise.
+`$` before a `1,234.50` format; `€` after a `1.234,50` format. Without `currency`, the currency follows the app's locale: BRL for Portuguese (EUR for `pt_PT` or `pt-PT`), USD for English (GBP for `en_GB`), JPY for Japanese, EUR otherwise.
 
 ### Amounts in cents
 
 ```blade
-<tk:money wire:model="cents" currency="USD" as="cents" />
+<tk:money
+    wire:model="cents"
+    currency="USD"
+    as="cents"
+/>
 ```
 
 ```php
@@ -41,24 +55,28 @@ The field shows `19.99`, and `$cents` receives whole cents: typing `25.50` sets 
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `currency` | string | from the locale | `BRL`, `USD`, `EUR`, `GBP` or `JPY`. Sets all the format props below; any of them given on the tag takes precedence. |
+| `currency` | string | from the locale | `BRL`, `USD`, `EUR`, `GBP` or `JPY`. Sets all the format props below; any of them given on the tag takes precedence. Another code sets nothing: give `symbol`, `delimiter` and `thousands` yourself. |
 | `symbol` | string | from the currency | The currency symbol shown beside the amount. |
 | `delimiter` | string | from the currency | The decimal separator. |
 | `thousands` | string | from the currency | The thousands separator. |
 | `precision` | int | `2` (`0` for JPY) | The number of decimal places. |
 | `position` | string | `prepend` | Where the symbol goes: `prepend` (before) or `append` (after). |
 | `placeholder` | string | from the currency | The placeholder, such as `0,00`. |
-| `as` | string | `decimal` | The value sent to Livewire and the form: `decimal` (`'1234.5'`) or `cents` (`123450`). |
+| `as` | string | `decimal` | The value sent to Livewire and the form: `decimal` (`'1234.50'`) or `cents` (`123450`). |
 | `prepend`, `append` | string \| slot | the symbol | Replace the content before or after the amount. |
 
-Also accepts the props of [`tk:input`](input.md) (`label`, `help`, `size`, `clearable`...) and the [field props](shared-props.md#field-props). `wire:model` binds the number; its modifiers (`.live`, `.blur`, `.change`) work as on any input.
+Also accepts the props of [`tk:input`](input.md) (`label`, `help`, `size`, `clearable`...) and the [field props](shared-props.md#field-props). `wire:model` binds the number; its modifiers work as on any input in Livewire 4: `.blur` and `.change` only choose when the value syncs, `.live` (with `.debounce.500ms`, `.blur`...) and `.lazy` send it to the server.
 
 ## Customization
 
 As [`tk:input`](input.md#customization): classes go to the box, other attributes to the `<input>`, and the parts take the input's prefixes.
 
 ```blade
-<tk:money wire:model="price" class="max-w-40" input:class="text-end tabular-nums" />
+<tk:money
+    wire:model="price"
+    class="max-w-40"
+    input:class="text-end tabular-nums"
+/>
 ```
 
 ## Accessibility
@@ -75,4 +93,4 @@ A text input with `inputmode="decimal"` (`numeric` with no decimals), so phones 
 ## Related
 
 - [Input](input.md): the input it is built on, with masks for other formats.
-- `tk:slider`: picking a number in a range.
+- [Slider](slider.md): picking a number in a range.

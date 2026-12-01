@@ -1,11 +1,15 @@
 # Section
 
-A titled block of a page: a title with an optional icon and badge, a subtitle, a description, actions at the end of the title row, a line, and the content under it. Forms, modals, settings pages and the auth screens use it for their layout.
+A titled block of a page: a title with an optional icon and badge, a subtitle, a description, actions at the end of the title row, a line, and the content under it. Forms, modals and settings pages use it for their layout.
 
 ## Usage
 
 ```blade
-<tk:section title="Profile" subtitle="This information is public." title:level="2">
+<tk:section
+    title="Profile"
+    subtitle="This information is public."
+    title:level="2"
+>
     <tk:input name="name" />
     <tk:input name="bio" />
 </tk:section>
@@ -16,9 +20,19 @@ A `<section>` with "Profile" in the heading style, "This information is public."
 ### Actions, icon and badge
 
 ```blade
-<tk:section title="API keys" icon="key" badge="Beta" subtitle="Keys give full access to your account." title:level="2">
+<tk:section
+    title="API keys"
+    icon="mdi:key"
+    badge="Beta"
+    subtitle="Keys give full access to your account."
+    title:level="2"
+>
     <x-slot:actions>
-        <tk:button icon="plus" label="New key" wire:click="create" />
+        <tk:button
+            icon="mdi:plus"
+            label="New key"
+            wire:click="create"
+        />
     </x-slot:actions>
 
     <tk:table :rows="$keys" />
@@ -30,7 +44,11 @@ The icon before the title, a "Beta" badge after it, and the "New key" button at 
 ### Content without a line
 
 ```blade
-<tk:section title="Danger zone" :separator="false" description="These actions cannot be undone.">
+<tk:section
+    title="Danger zone"
+    :separator="false"
+    description="These actions cannot be undone."
+>
     <tk:danger-zone />
 </tk:section>
 ```
@@ -44,7 +62,7 @@ A description paragraph under the subtitle, and no line between the header and t
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `title` | string \| slot | `null` | The title, translated. |
-| `subtitle` | string \| slot | `null` | Muted text under the title. |
+| `subtitle` | string \| array \| slot | `null` | Muted text under the title, translated. An array renders as a bulleted list. |
 | `description` | string \| slot | `null` | A paragraph under the subtitle. |
 | `actions` | slot | `null` | Controls at the end of the title row. |
 | `prepend` | slot | `null` | Content before the title. |
@@ -77,7 +95,15 @@ Classes and attributes on the tag go to the `<section>`. To reach the parts, pre
 | `content:` | `tk:section` | The content area. |
 
 ```blade
-<tk:section title="Billing" title:level="2" title:size="lg" class="rounded-lg border p-6" content:class="grid grid-cols-2 gap-4">...</tk:section>
+<tk:section
+    title="Billing"
+    title:level="2"
+    title:size="lg"
+    class="rounded-lg border p-6"
+    content:class="grid grid-cols-2 gap-4"
+>
+    ...
+</tk:section>
 ```
 
 ## Accessibility
@@ -86,7 +112,7 @@ A native `<section>`. The title is styled as a heading but rendered as a paragra
 
 ## Behavior notes
 
-- Without a title, details or actions, no header and no line are rendered: only the content.
+- Without a title, details or actions, no header and no line are rendered: only the content. A `prepend` alone does not render the header.
 - A string `content` is translated.
 
 ## Related

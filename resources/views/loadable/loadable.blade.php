@@ -4,7 +4,7 @@
 <div
     wire:ignore
     x-cloak
-    x-data="{{ $attributes->pluck('x-data', 'loadable') }}"
+    x-data="{{ $attributes->pull('x-data', 'loadable') }}"
     {{
         $attributes
             ->whereDoesntStartWith(['loading:', 'error:', 'empty:'])
@@ -13,19 +13,18 @@
     }}
 >
     <template x-if="isEmpty()">
-        @isset ($empty)
+        @isset($empty)
             {{ $empty }}
         @else
-            <tk:text
+            <tk:empty
                 :attributes="$attributes->prefixed('empty:')"
-                label="Nothing to show"
-                variant="subtle"
+                title="Nothing to show"
             />
         @endisset
     </template>
 
     <template x-if="isCompleted()">
-        @isset ($completed)
+        @isset($completed)
             {{ $completed }}
         @else
             {{ $slot }}
@@ -33,7 +32,7 @@
     </template>
 
     <template x-if="isLoading()">
-        @isset ($loading)
+        @isset($loading)
             {{ $loading }}
         @else
             <tk:loading :attributes="$attributes->prefixed('loading:')" />
@@ -41,7 +40,7 @@
     </template>
 
     <template x-if="isError()">
-        @isset ($error)
+        @isset($error)
             {{ $error }}
         @else
             <tk:error :attributes="$attributes->prefixed('error:')">

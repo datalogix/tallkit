@@ -15,12 +15,18 @@ export function getTransitionTimeout(element) {
   }, 0)
 }
 
-export function runTransition(el, options = {}) {
+function runTransition(el, options = {}) {
+  let frameId = null
   let fallbackId = null
   let onTransitionEnd = null
   let finished = false
 
   const cleanup = () => {
+    if (frameId !== null) {
+      cancelAnimationFrame(frameId)
+      frameId = null
+    }
+
     if (fallbackId !== null) {
       clearTimeout(fallbackId)
       fallbackId = null
@@ -38,10 +44,6 @@ export function runTransition(el, options = {}) {
 
     cleanup()
 
-    if (options.remove && el.isConnected) {
-      el.remove()
-    }
-
     options.onDone?.()
   }
 
@@ -50,7 +52,9 @@ export function runTransition(el, options = {}) {
     if (add.length) el.classList.add(...add)
   }
 
-  if (prefersReducedMotion()) {
+  const timeout = getTransitionTimeout(el)
+
+  if (prefersReducedMotion() || timeout === 0) {
     applyClasses(options.from, options.to)
     options.start?.()
     options.finish?.()
@@ -61,7 +65,8 @@ export function runTransition(el, options = {}) {
   applyClasses(options.to, options.from)
   options.start?.()
 
-  requestAnimationFrame(() => {
+  frameId = requestAnimationFrame(() => {
+    frameId = null
     void el.offsetHeight
 
     applyClasses(options.from, options.to)
@@ -76,14 +81,7 @@ export function runTransition(el, options = {}) {
 
   el.addEventListener('transitionend', onTransitionEnd)
 
-  const timeout = getTransitionTimeout(el)
-
-  if (timeout === 0) {
-    finish()
-  } else {
-    const fallbackDelay = Math.max(timeout * 0.1, 50)
-    fallbackId = window.setTimeout(finish, timeout + fallbackDelay)
-  }
+  fallbackId = window.setTimeout(finish, timeout + Math.max(timeout * 0.1, 50))
 
   return cleanup
 }
@@ -92,7 +90,6 @@ export function fadeOut(el, options = {}) {
   return runTransition(el, {
     from: ['opacity-100'],
     to: ['opacity-0'],
-    remove: true,
     ...options
   })
 }
@@ -148,60 +145,6 @@ export function collapse(el, options = {}) {
       el.style.removeProperty('will-change')
 
       options.onDone?.()
-    },
-  })
-}
-
-export function expand(el, options = {}) {
-  const style = window.getComputedStyle(el)
-
-  const targetHeight = el.scrollHeight
-
-  const marginTop = style.marginTop
-  const marginBottom = style.marginBottom
-  const paddingTop = style.paddingTop
-  const paddingBottom = style.paddingBottom
-
-  el.style.height = '0px'
-  el.style.overflow = 'hidden'
-  el.style.marginTop = '0px'
-  el.style.marginBottom = '0px'
-  el.style.paddingTop = '0px'
-  el.style.paddingBottom = '0px'
-  el.style.opacity = '0'
-
-  void el.offsetHeight
-
-  return runTransition(el, {
-    ...options,
-
-    start() {
-      el.style.willChange = 'height, margin, padding, opacity'
-      options.start?.()
-    },
-
-    finish() {
-      el.style.height = `${targetHeight}px`
-      el.style.marginTop = marginTop
-      el.style.marginBottom = marginBottom
-      el.style.paddingTop = paddingTop
-      el.style.paddingBottom = paddingBottom
-      el.style.opacity = '1'
-
-      options.finish?.()
-    },
-
-    onDone() {
-      el.style.removeProperty('height')
-      el.style.removeProperty('overflow')
-      el.style.removeProperty('margin-top')
-      el.style.removeProperty('margin-bottom')
-      el.style.removeProperty('padding-top')
-      el.style.removeProperty('padding-bottom')
-      el.style.removeProperty('opacity')
-      el.style.removeProperty('will-change')
-
-      options.onDone?.()
-    },
+    }
   })
 }

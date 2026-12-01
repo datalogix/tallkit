@@ -30,6 +30,6 @@
     :viewable="false"
     :maxlength="$first ? $total : 1"
     :autocomplete="$first ? 'one-time-code' : 'off'"
-    data-charset="{{ $charset ?? 'alphanumeric' }}"
+    data-charset="{{ $charset ?? 'numeric' }}"
     inputmode="{{ $charset === null || $charset === 'numeric' ? 'numeric' : 'text' }}"
 />

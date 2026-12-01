@@ -12,7 +12,10 @@
     role="group"
     x-show="canNavigate()"
 >
-    <template x-for="(slide, index) in slides()" :key="index">
+    <template
+        x-for="(slide, index) in slides()"
+        :key="index"
+    >
         <button
             {{
                 $attributes->prefixed('thumbnail:')
@@ -22,10 +25,10 @@
                             flex items-center justify-center tabular-nums text-sm
                             bg-zinc-800/5 dark:bg-white/10
                             opacity-60 hover:opacity-100 transition-opacity
-                            focus-visible:tk-focus-outline
+                            focus-visible:tallkit-focus-outline
                             [&[data-active]]:opacity-100 [&[data-active]]:ring-2
                         ',
-                        'tk-color-'.$color.' [&[data-active]]:ring-(--tk-fill)' => TALLKit::isColor($color),
+                        'tallkit-color-'.$color.' [&[data-active]]:ring-(--tallkit-fill)' => TALLKit::isColor($color),
                         '[&[data-active]]:ring-[var(--color-accent)]' => ! TALLKit::isColor($color),
                     ])
             }}
@@ -36,10 +39,15 @@
             :data-active="isIndexVisible(index) ? '' : null"
         >
             <template x-if="thumbnailOf(slide)">
-                <img :src="thumbnailOf(slide)" alt="" class="size-full object-cover" loading="lazy" />
+                <img
+                    :src="thumbnailOf(slide)"
+                    alt=""
+                    class="size-full object-cover"
+                    loading="lazy"
+                />
             </template>
 
-            <template x-if="!thumbnailOf(slide)">
+            <template x-if="! thumbnailOf(slide)">
                 <span x-text="index + 1"></span>
             </template>
         </button>

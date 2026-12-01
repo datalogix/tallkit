@@ -3,10 +3,8 @@
     ...TALLKit::fieldControlProps(),
 ])
 @php
-
-[$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
-$hasControl = $prepend || $icon || $append || $loading || $iconTrailing || $kbd || $attributes->has('class');
-
+    [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
+    $hasControl = has_content($prepend, $icon, $append, $loading, $iconTrailing, $kbd) || $attributes->has('class');
 @endphp
 <tk:field.wrapper
     :$name
@@ -18,7 +16,7 @@ $hasControl = $prepend || $icon || $append || $loading || $iconTrailing || $kbd 
             ->when(
                 $hasControl,
                 fn ($attrs) => $attrs->classes(
-                    'tk-control-wrapper-no-disabled',
+                    'tallkit-control-wrapper-no-disabled',
                     TALLKit::roundedSize(size: $size, mode: 'large'),
                 ),
             )
@@ -60,16 +58,16 @@ $hasControl = $prepend || $icon || $append || $loading || $iconTrailing || $kbd 
                         TALLKit::paddingStart(size: $size, mode: 'large'),
                         TALLKit::paddingEnd(size: $size, mode: 'large'),
                         TALLKit::generateClassBySize(size: $size, name: 'min-h', values: ['8', '9', '10', '12', '14', '16', '18']),
-                        $attributes->pluck('display:class'),
+                        $attributes->pull('display:class'),
                     )
                     ->when(
                         ! $hasControl,
                         fn ($attrs) => $attrs->classes(
-                            'tk-control-standalone-no-disabled',
+                            'tallkit-control-standalone-no-disabled',
                             TALLKit::roundedSize(size: $size, mode: 'large'),
                         ),
                     )
             }}
-        >{{ $value ?? (($model = $attributes->whereStartsWith('wire:model')->first() ?: $wireModel) ? data_get(TALLKit::livewireComponent(), $model) : null) ?? $slot }}</output>
+            >{{ $value ?? (($model = $attributes->whereStartsWith('wire:model')->first() ?: $wireModel) ? data_get(TALLKit::livewireComponent(), $model) : null) ?? $slot }}</output>
     </tk:field.control>
 </tk:field.wrapper>

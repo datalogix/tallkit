@@ -1,11 +1,7 @@
 import { storageKey } from './naming'
 import { browserStorage } from './storage'
 
-export function createCache(name, {
-  ttl = 1000 * 60 * 60, // 1h
-  persist = true,
-  storage = 'local',
-} = {}) {
+export function createCache(name, { ttl = 1000 * 60 * 60, persist = true, storage = 'local' } = {}) {
   const memory = new Map()
   const store = persist ? browserStorage(storage) : null
 
@@ -63,6 +59,6 @@ export function createCache(name, {
       for (const key of store.keys(`${storageKey('cache', name)}.`)) {
         if (!isFresh(store.get(key))) store.remove(key)
       }
-    },
+    }
   }
 }

@@ -9,12 +9,10 @@
     'badge' => null,
 ])
 @php
+    $name ??= TALLKit::stableId('tab');
 
-$name ??= TALLKit::stableId('tab');
-
-$tabId = TALLKit::stableId('tab', $name);
-$panelId = $tabId.'-panel';
-
+    $tabId = TALLKit::stableId('tab', $name);
+    $panelId = $tabId.'-panel';
 @endphp
 <tk:button
     :attributes="$attributes->withElementProps(get_defined_vars())
@@ -32,6 +30,7 @@ $panelId = $tabId.'-panel';
                     bg-zinc-800/10 dark:bg-white/5
                     [&[data-selected]]:bg-zinc-800 dark:[&[data-selected]]:bg-white
                     [&[data-selected]]:text-white dark:[&[data-selected]]:text-zinc-800
+                    [&[data-selected]_[data-tallkit-badge]]:text-current [&[data-selected]_[data-tallkit-badge]]:bg-current/20
                 ',
                 'segmented' => '
                     rounded-md
@@ -41,6 +40,7 @@ $panelId = $tabId.'-panel';
                     border-zinc-800/10 dark:border-white/20
                     [&[data-selected]]:bg-zinc-800 dark:[&[data-selected]]:bg-white
                     [&[data-selected]]:text-white dark:[&[data-selected]]:text-zinc-800
+                    [&[data-selected]_[data-tallkit-badge]]:text-current [&[data-selected]_[data-tallkit-badge]]:bg-current/20
                 ',
             },
         )
@@ -70,7 +70,7 @@ $panelId = $tabId.'-panel';
     :id="$tabId"
     :aria-controls="$panelId"
     role="tab"
-    ::tabindex="(isSelected({{ Js::from($name) }}) || (selected === null && tabs()[0] === $el)) ? 0 : -1"
+    ::tabindex="(isSelected({{ Js::from($name) }}) || (! tabs().some((tab) => isSelected(tab.dataset.name)) && tabs()[0] === $el)) ? 0 : -1"
     ::aria-selected="isSelected({{ Js::from($name) }})"
     ::data-selected="isSelected({{ Js::from($name) }})"
     x-on:click="select({{ Js::from($name) }})"

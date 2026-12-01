@@ -4,7 +4,6 @@ namespace TALLKit\Concerns;
 
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Session;
-use TALLKit\TALLKit;
 
 trait InteractsWithToast
 {
@@ -31,26 +30,16 @@ trait InteractsWithToast
 
         $component = $this->livewireComponent();
 
-        if (! $component) {
-            $this->flashToast(array_filter(
-                compact('message', 'title', 'type', 'duration', 'position', 'progress', 'size', 'invert', 'actions', 'id', 'html'),
-                fn ($value) => $value !== null,
-            ));
-
-            return null;
+        if ($actions !== null && $component) {
+            $actions = array_map(fn (array $action) => isset($action['method']) ? [...$action, 'component' => $action['component'] ?? $component->getId()] : $action, $actions);
         }
 
-        if ($actions !== null) {
-            $actions = array_map(
-                fn (array $action) => isset($action['method']) ? [...$action, 'component' => $action['component'] ?? $component?->getId()] : $action,
-                $actions,
-            );
-        }
-
-        $component->js('$tallkit.toast', array_filter(
+        $toast = array_filter(
             compact('message', 'title', 'type', 'duration', 'position', 'progress', 'size', 'invert', 'actions', 'id', 'html'),
             fn ($value) => $value !== null,
-        ));
+        );
+
+        $component ? $component->js('$tallkit.toast', $toast) : $this->flashToast($toast);
 
         return null;
     }
@@ -71,16 +60,26 @@ trait InteractsWithToast
 
     public function flashToast(array $toast): void
     {
-        if (! $this->sessionStarted()) {
+        if (! $this->isSessionStarted()) {
             return;
         }
 
-        Session::flash($this->toastSessionKey(), [...Session::get($this->toastSessionKey(), []), $toast]);
+        // Flashed, the toast shows on a page without its component: a method action would do nothing.
+        if (isset($toast['actions'])) {
+            $toast['actions'] = array_values(array_filter((array) $toast['actions'], fn ($action) => ! isset($action['method'])));
+
+            if ($toast['actions'] === []) {
+                unset($toast['actions']);
+            }
+        }
+
+        // Earlier unshown toasts stay: the request that flashed them may have returned JSON, which doesn't pull them.
+        Session::flash($this->toastSessionKey(), array_slice([...(array) Session::get($this->toastSessionKey(), []), $toast], -10));
     }
 
-    public function toastPullFlashed(): array
+    public function pullFlashedToasts(): array
     {
-        if (! $this->sessionStarted()) {
+        if (! $this->isSessionStarted()) {
             return [];
         }
 
@@ -90,43 +89,5 @@ trait InteractsWithToast
     protected function toastClose(string $id)
     {
         return $this->livewireComponent()?->js('$tallkit.toast().close', $id);
-    }
-
-    protected function withTypeProxy(string $target)
-    {
-        $names = collect((new \ReflectionMethod($this, $target))->getParameters())
-            ->map(fn (\ReflectionParameter $parameter) => $parameter->getName())
-            ->reject(fn (string $name) => $name === 'type')
-            ->sortBy(fn (string $name) => match ($name) {
-                'message' => 0,
-                'title' => 1,
-                default => 2,
-            })
-            ->values()
-            ->all();
-
-        return new class($this, $target, $names)
-        {
-            public function __construct(
-                protected TALLKit $tallkit,
-                protected string $target,
-                protected array $names,
-            ) {}
-
-            public function __call(string $method, array $arguments)
-            {
-                if ($this->target === 'toast' && $method === 'close') {
-                    return (fn () => $this->toastClose(...$arguments))->call($this->tallkit);
-                }
-
-                $named = ['type' => $method];
-
-                foreach ($arguments as $key => $value) {
-                    $named[is_int($key) ? ($this->names[$key] ?? $key) : $key] = $value;
-                }
-
-                return $this->tallkit->{$this->target}(...$named);
-            }
-        };
     }
 }

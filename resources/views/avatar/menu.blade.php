@@ -6,9 +6,7 @@
     'animation' => null,
 ])
 @php
-
-$attrs = $attributes->whereDoesntStartWith(['dropdown:', 'menu:', 'avatar:', 'profile:', 'menu-separator:', 'trigger:']);
-
+    $attrs = $attributes->whereDoesntStartWith(['dropdown:', 'menu:', 'avatar:', 'profile:', 'menu-separator:', 'trigger:']);
 @endphp
 <tk:dropdown :attributes="$attributes->prefixed('dropdown:')">
     <button
@@ -19,7 +17,7 @@ $attrs = $attributes->whereDoesntStartWith(['dropdown:', 'menu:', 'avatar:', 'pr
                 ->classes(
                     '
                         cursor-pointer hover:opacity-75 text-start
-                        outline-none focus-visible:tk-focus-outline
+                        outline-none focus-visible:tallkit-focus-outline
                     ',
                     $profile ? 'rounded-lg' : 'rounded-full',
                 )

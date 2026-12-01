@@ -1,3 +1,1 @@
-<div {{ $attributes }}>
-    {{ $slot }}
-</div>
+<div {{ $attributes }}>{{ $slot }}</div>

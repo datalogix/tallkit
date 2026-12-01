@@ -8,16 +8,14 @@
 <div
     wire:ignore.self
     x-data="submenu"
-    {{
-        $attributes->prefixed('container:')
-    }}
+    {{ $attributes->prefixed('container:') }}
 >
     <tk:menu.item
-        :attributes="$attributes->withElementProps(get_defined_vars())->except('iconTrailing')->whereDoesntStartWith(['container:', 'menu:'])"
+        :attributes="$attributes->withElementProps(get_defined_vars())->except(['iconTrailing', 'icon-trailing:class'])->whereDoesntStartWith(['container:', 'menu:'])"
         :$size
         keepOpen
-        iconTrailing="chevron-right"
-        icon-trailing:class="rtl:rotate-180"
+        iconTrailing="mdi:chevron-right"
+        :icon-trailing:class="TALLKit::classes('rtl:rotate-180', $attributes->get('icon-trailing:class'))"
     />
 
     <tk:menu
@@ -25,7 +23,5 @@
         :$size
         :$keepOpen
         :$animation
-    >
-        {{ $slot }}
-    </tk:menu>
+    > {{ $slot }} </tk:menu>
 </div>

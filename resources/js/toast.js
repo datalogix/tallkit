@@ -1,4 +1,4 @@
-import { emit, eventName } from './utils'
+import { emit, eventName, generateId } from './utils'
 
 export function toast(...args) {
   if (args.length === 0) {
@@ -7,16 +7,30 @@ export function toast(...args) {
       error: (...props) => toast({ ...parseArgs(...props), type: 'error' }),
       info: (...props) => toast({ ...parseArgs(...props), type: 'info' }),
       warning: (...props) => toast({ ...parseArgs(...props), type: 'warning' }),
-      loading: (...props) => toast({ duration: false, progress: false, swipe: false, ...parseArgs(...props), type: 'loading' }),
-      promise: (promise, messages = {}) => container()?.promise(promise, messages) ?? promise,
-      close: (id) => sendToastEvent(eventName('toast-close'), { id }),
+      loading: (...props) =>
+        toast({ duration: false, progress: false, swipe: false, ...parseArgs(...props), type: 'loading' }),
+      promise: (promise, messages = {}) => {
+        const target = findContainer()
+
+        if (target) return target.promise(promise, messages)
+
+        ;(window.__tallkitToastQueue ??= []).push({ promise, messages })
+
+        return promise
+      },
+      close: (id) => sendToastEvent(eventName('toast-close'), { id })
     }
   }
 
-  sendToastEvent(eventName('toast'), parseArgs(...args))
+  const detail = { ...parseArgs(...args) }
+  detail.id ??= generateId('toast')
+
+  sendToastEvent(eventName('toast'), detail)
+
+  return detail.id
 }
 
-const container = () => {
+const findContainer = () => {
   const el = window.__tallkitToastReady ? window.__tallkitToastContainer : null
 
   return el?.isConnected && window.Alpine ? window.Alpine.$data(el) : null
@@ -26,7 +40,7 @@ export function sendToastEvent(event, detail) {
   if (window.__tallkitToastReady) {
     emit(document, event, detail)
   } else {
-    (window.__tallkitToastQueue ??= []).push({ event, detail })
+    ;(window.__tallkitToastQueue ??= []).push({ event, detail })
   }
 }
 

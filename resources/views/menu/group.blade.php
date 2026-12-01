@@ -4,10 +4,8 @@
     'size' => null,
 ])
 @php
-
-$hasLabel = has_content($label);
-$headingId = $hasLabel ? TALLKit::stableId('menu-group', $label) : null;
-
+    $hasLabel = has_content($label);
+    $headingId = $hasLabel ? TALLKit::stableId('menu-group', $label) : null;
 @endphp
 <div
     {{
@@ -24,7 +22,7 @@ $headingId = $hasLabel ? TALLKit::stableId('menu-group', $label) : null;
             )
             ->merge([
                 'role' => 'group',
-                'aria-labelledby' => $headingId ?: false
+                'aria-labelledby' => $headingId ?: false,
             ])
     }}
 >

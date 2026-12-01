@@ -12,7 +12,7 @@ An empty element that takes space in a flex row or column: without a size it gro
 </tk:header>
 ```
 
-The brand at the start of the header and the account menu pushed to the end: the spacer grows (`flex-1`) to fill the space between them.
+The brand at the start of the header and the light/dark toggle pushed to the end: the spacer grows (`flex-1`) to fill the space between them.
 
 ### A fixed gap
 
@@ -20,11 +20,14 @@ The brand at the start of the header and the account menu pushed to the end: the
 <div class="flex items-center">
     <tk:button label="Save" />
     <tk:spacer size="lg" />
-    <tk:button variant="ghost" label="Cancel" />
+    <tk:button
+        variant="ghost"
+        label="Cancel"
+    />
 </div>
 ```
 
-A square gap, 2.5rem on each side at `lg`, between the two buttons, in a row that has no `gap` of its own.
+A square gap, 1.5rem on each side at `lg`, between the two buttons, in a row that has no `gap` of its own.
 
 ## Props
 

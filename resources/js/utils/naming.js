@@ -7,9 +7,7 @@ export function eventName(name) {
 }
 
 export function storageKey(...parts) {
-  return parts.every((part) => part !== null && part !== undefined && part !== '')
-    ? [PREFIX, ...parts].join('.')
-    : null
+  return parts.every((part) => part !== null && part !== undefined && part !== '') ? [PREFIX, ...parts].join('.') : null
 }
 
 export function dataKey(name) {
@@ -17,7 +15,7 @@ export function dataKey(name) {
 }
 
 export function dataSelector(name, value) {
-  return value
+  return value !== null && value !== undefined && value !== ''
     ? `[${dataKey(name)}="${CSS.escape(String(value))}"]`
     : `[${dataKey(name)}]`
 }
@@ -31,10 +29,5 @@ export function queryAllData(root, name, value) {
 }
 
 export function generateId(prefix, name, suffix) {
-  return slug([
-    PREFIX,
-    prefix,
-    name ?? Math.random().toString(36).slice(2, 9),
-    suffix,
-  ].filter(Boolean).join('-')) ?? ''
+  return slug([PREFIX, prefix, name ?? Math.random().toString(36).slice(2, 9), suffix].filter(Boolean).join('-')) ?? ''
 }

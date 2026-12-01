@@ -13,60 +13,60 @@
     'perPageName' => 'perPage',
 ])
 @php
-
-$scrollIntoViewJsSnippet = ($scrollTo !== false) ? '($el.closest('.Js::from($scrollTo).') || document.querySelector('.Js::from($scrollTo).'))?.scrollIntoView()' : false;
-$isPaginator = $paginator instanceof \Illuminate\Contracts\Pagination\Paginator || $paginator instanceof \Illuminate\Contracts\Pagination\CursorPaginator;
-$isArrayable = Arr::arrayable($paginator);
-$textColors = TALLKit::classes(TALLKit::textNeutral());
-
+    // The pressed button is disabled while loading, which drops its focus: the nav keeps it for keyboard users.
+    $scrollIntoViewJsSnippet = '$el.closest(\'nav\')?.focus({ preventScroll: true })'.(($scrollTo !== false) ? '; ($el.closest('.Js::from($scrollTo).') || document.querySelector('.Js::from($scrollTo).'))?.scrollIntoView()' : '');
+    $isPaginator = $paginator instanceof \Illuminate\Contracts\Pagination\Paginator || $paginator instanceof \Illuminate\Contracts\Pagination\CursorPaginator;
+    $isArrayable = Arr::arrayable($paginator);
+    $textColors = TALLKit::classes(TALLKit::textNeutral());
 @endphp
 @if ($total !== false || ($isPaginator && $paginator->hasPages()) || $isArrayable)
-    <div {{ $attributes
-        ->whereDoesntStartWith([
-            'separator:', 'container:', 'nav:', 'summary:', 'results:', 'total:', 'per-page:',
-            'pages:', 'page:', 'first-page:', 'prev-page:', 'next-page:', 'last-page:', 'dots:',
-        ])
-        ->classes($textColors)
+    <div {{
+        $attributes
+            ->whereDoesntStartWith([
+                'separator:', 'container:', 'nav:', 'summary:', 'results:', 'total:', 'per-page:',
+                'pages:', 'page:', 'first-page:', 'prev-page:', 'next-page:', 'last-page:', 'dots:',
+            ])
+            ->classes('w-full', $textColors)
     }}>
         @if ($separator !== false)
             <tk:separator :attributes="$attributes->prefixed('separator:')" />
         @endif
 
-        <div {{ $attributes->prefixed('container:')->classes([
-            'py-4 px-6' => ! $dense,
-            'p-2.5' => $dense,
-        ]) }}>
+        <div {{
+            $attributes->prefixed('container:')->classes([
+                '@container py-4 px-6' => ! $dense,
+                '@container p-2.5' => $dense,
+            ])
+        }}>
             @if (isset($results))
                 {{ $results($paginator) }}
             @elseif ($paginator instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator && $paginator->hasPages())
-                <nav
-                    {{ $attributes->prefixed('nav:')->classes('flex gap-1 items-center justify-between')->merge(['aria-label' => __('Pagination Navigation')]) }}
-                    role="navigation"
-                >
-                    @if (isset($results))
-                        {{ $results($paginator) }}
-                    @elseif ($total !== false || $perPage)
+                <nav {{ $attributes->prefixed('nav:')->classes('flex gap-1 items-center justify-between')->merge(['aria-label' => __('Pagination navigation'), 'tabindex' => '-1']) }}>
+                    @if ($total !== false || $perPage)
                         <div {{ $attributes->prefixed('summary:')->classes('flex items-center gap-3') }}>
                             @if ($total !== false)
                                 <tk:text
-                                    :attributes="$attributes->prefixed('results:')->classes('hidden sm:block', $textColors)"
+                                    :attributes="$attributes->prefixed('results:')->classes('hidden @xl:block', $textColors)"
                                     :$size
                                 >
-                                    {!! __('Showing :first to :last of :total :results', [
-                                        'first' => '<span class="font-medium">'.e($paginator->firstItem()).'</span>',
-                                        'last' => '<span class="font-medium">'.e($paginator->lastItem()).'</span>',
-                                        'total' => '<span class="font-medium">'.e($paginator->total()).'</span>',
-                                        'results' => e(trans_choice('result|results', $paginator->total())),
-                                    ]) !!}
+                                    {{-- One sentence to translate: word by word, a language can't reorder them. --}}
+                                    {!!
+                                        __('Showing :first to :last of :total :results', [
+                                            'first' => '<span class="font-medium">'.e($paginator->firstItem()).'</span>',
+                                            'last' => '<span class="font-medium">'.e($paginator->lastItem()).'</span>',
+                                            'total' => '<span class="font-medium">'.e($paginator->total()).'</span>',
+                                            'results' => e(trans_choice('result|results', $paginator->total())),
+                                        ])
+                                    !!}
                                 </tk:text>
 
                                 <tk:text
-                                    :attributes="$attributes->prefixed('total:')->classes('sm:hidden', $textColors)"
+                                    :attributes="$attributes->prefixed('total:')->classes('@xl:hidden [overflow-wrap:normal]', $textColors)"
                                     :$size
                                 >
-                                    <span>{!! __('Total:') !!}</span>
+                                    <span>{{ __('Total:') }}</span>
                                     <span class="font-medium">{{ $paginator->total() }}</span>
-                                    <span>{!! trans_choice('result|results', $paginator->total()) !!}</span>
+                                    <span>{{ trans_choice('result|results', $paginator->total()) }}</span>
                                 </tk:text>
                             @endif
 
@@ -81,13 +81,17 @@ $textColors = TALLKit::classes(TALLKit::textNeutral());
                         </div>
                     @endif
 
-                    <div {{ $attributes->prefixed('pages:')->classes('
+                    <div
+                        {{
+                            $attributes->prefixed('pages:')->classes('
                             flex-1 flex flex-wrap rtl:flex-row-reverse
                             items-center justify-end gap-1
-                    ') }}>
+                            ', ['@max-4xl:flex-nowrap' => ! isset($links)])
+                        }}
+                    >
                         @if ($firstPage !== false)
                             <tk:pagination.first-page
-                                :attributes="$attributes->prefixed('first-page:')->classes('hidden sm:inline-flex')"
+                                :attributes="$attributes->prefixed('first-page:')->classes('hidden @xl:inline-flex')"
                                 :x-on:click="$scrollIntoViewJsSnippet"
                                 :$size
                             />
@@ -99,25 +103,23 @@ $textColors = TALLKit::classes(TALLKit::textNeutral());
                             :$size
                         />
                         @php
-
-                        $paginator->onEachSide($eachSide ?? 3);
-                        $window = \Illuminate\Pagination\UrlWindow::make($paginator);
-                        $elements = array_filter([
-                            $window['first'],
-                            is_array($window['slider']) ? '...' : null,
-                            $window['slider'],
-                            is_array($window['last']) ? '...' : null,
-                            $window['last'],
-                        ]);
-
+                            $paginator->onEachSide($eachSide ?? $paginator->onEachSide);
+                            $window = \Illuminate\Pagination\UrlWindow::make($paginator);
+                            $elements = array_filter([
+                                $window['first'],
+                                is_array($window['slider']) ? '...' : null,
+                                $window['slider'],
+                                is_array($window['last']) ? '...' : null,
+                                $window['last'],
+                            ]);
                         @endphp
-                        @isset ($links)
+                        @isset($links)
                             {{ $links($paginator, $elements) }}
                         @else
                             @foreach ($elements as $element)
                                 @if (is_string($element))
                                     <tk:text
-                                        :attributes="$attributes->prefixed('dots:')->classes('px-px hidden lg:inline-flex')"
+                                        :attributes="$attributes->prefixed('dots:')->classes('px-px hidden @4xl:inline-flex')"
                                         :label="$element"
                                         :$size
                                         aria-hidden="true"
@@ -127,7 +129,8 @@ $textColors = TALLKit::classes(TALLKit::textNeutral());
                                 @if (is_array($element))
                                     @foreach ($element as $page => $href)
                                         <tk:pagination.page
-                                            :attributes="$attributes->prefixed('page:')->classes('px-3.5 hidden lg:inline-flex')"
+                                            :attributes="$attributes->prefixed('page:')->classes('px-3.5 hidden @4xl:inline-flex')"
+                                            :x-on:click="$scrollIntoViewJsSnippet"
                                             :$page
                                             :$size
                                         />
@@ -144,7 +147,7 @@ $textColors = TALLKit::classes(TALLKit::textNeutral());
 
                         @if ($lastPage !== false)
                             <tk:pagination.last-page
-                                :attributes="$attributes->prefixed('last-page:')->classes('hidden sm:inline-flex')"
+                                :attributes="$attributes->prefixed('last-page:')->classes('hidden @xl:inline-flex')"
                                 :x-on:click="$scrollIntoViewJsSnippet"
                                 :$size
                             />
@@ -152,10 +155,7 @@ $textColors = TALLKit::classes(TALLKit::textNeutral());
                     </div>
                 </nav>
             @elseif ($isPaginator && $paginator->hasPages())
-                <nav
-                    {{ $attributes->prefixed('nav:')->classes('flex gap-1 items-center justify-end')->merge(['aria-label' => __('Pagination Navigation')]) }}
-                    role="navigation"
-                >
+                <nav {{ $attributes->prefixed('nav:')->classes('flex gap-1 items-center justify-end')->merge(['aria-label' => __('Pagination navigation'), 'tabindex' => '-1']) }}>
                     <tk:pagination.prev-page
                         :attributes="$attributes->prefixed('prev-page:')"
                         :x-on:click="$scrollIntoViewJsSnippet"
@@ -173,18 +173,18 @@ $textColors = TALLKit::classes(TALLKit::textNeutral());
                     :attributes="$attributes->prefixed('total:')->classes($textColors)"
                     :$size
                 >
-                    <span>{!! __('Total:') !!}</span>
+                    <span>{{ __('Total:') }}</span>
                     <span class="font-medium">{{ ($paginator instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator ? $paginator->total() : $paginator->count()) }}</span>
-                    <span>{!! trans_choice('result|results', ($paginator instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator ? $paginator->total() : $paginator->count())) !!}</span>
+                    <span>{{ trans_choice('result|results', ($paginator instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator ? $paginator->total() : $paginator->count())) }}</span>
                 </tk:text>
             @elseif ($isArrayable)
                 <tk:text
                     :attributes="$attributes->prefixed('total:')->classes($textColors)"
                     :$size
                 >
-                    <span>{!! __('Total:') !!}</span>
+                    <span>{{ __('Total:') }}</span>
                     <span class="font-medium">{{ collect($paginator)->count() }}</span>
-                    <span>{!! trans_choice('result|results', collect($paginator)->count()) !!}</span>
+                    <span>{{ trans_choice('result|results', collect($paginator)->count()) }}</span>
                 </tk:text>
             @endif
         </div>

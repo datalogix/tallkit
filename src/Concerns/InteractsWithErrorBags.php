@@ -18,7 +18,9 @@ trait InteractsWithErrorBags
 
     protected function errorBagName(?string $bag = null): ?string
     {
-        return $bag ?: (app('view')->getConsumableComponentData('errorBag') ?: null);
+        // A component compiled by Blaze passes its data on Blaze's stack, not Blade's.
+        return $bag ?: ((app()->bound('blaze.runtime') ? app('blaze.runtime')->getConsumableData('errorBag') : null)
+            ?: app('view')->getConsumableComponentData('errorBag') ?: null);
     }
 
     protected function errorKey(string $name): string
@@ -45,7 +47,7 @@ trait InteractsWithErrorBags
         $key = $name ? $this->errorKey($name) : null;
         $message = $key ? $errorBag->first($key) : $slot;
 
-        if ($key && (is_null($message) || $message === '')) {
+        if ($key && $message === '') {
             $message = $errorBag->first($key.'.*');
         }
 

@@ -12,7 +12,11 @@ tk:element.wrapper
 ## Usage
 
 ```blade
-<tk:element icon="calendar" label="Due tomorrow" suffix="2 tasks" />
+<tk:element
+    icon="mdi:calendar"
+    label="Due tomorrow"
+    suffix="2 tasks"
+/>
 ```
 
 A `<span>` with a calendar icon, the text "Due tomorrow" and a small muted "2 tasks" after it, side by side and vertically centered.
@@ -20,9 +24,19 @@ A `<span>` with a calendar icon, the text "Due tomorrow" and a small muted "2 ta
 ### As a link or a button
 
 ```blade
-<tk:element href="/inbox" icon="inbox" label="Inbox" badge="12" />
+<tk:element
+    href="/inbox"
+    icon="mdi:inbox"
+    label="Inbox"
+    badge="12"
+/>
 
-<tk:element action="archive" icon="archive" label="Archive" kbd="E" />
+<tk:element
+    action="archive"
+    icon="mdi:archive"
+    label="Archive"
+    kbd="E"
+/>
 ```
 
 With `href` (or `route`) the element is an `<a>` that navigates with `wire:navigate`, and gets `aria-current="page"` and `data-current` while its URL is the current page. With `action` (or `type`) it is a `<button type="button">` that calls the Livewire method on click. The first shows a badge with 12 after the label; the second, an `E` key hint.
@@ -30,7 +44,10 @@ With `href` (or `route`) the element is an `<a>` that navigates with `wire:navig
 ### Rendering only when there is something to show
 
 ```blade
-<tk:element.wrapper :label="$user->nickname" class="text-sm" />
+<tk:element.wrapper
+    :label="$user->nickname"
+    class="text-sm"
+/>
 ```
 
 When `$user->nickname` is empty nothing is rendered, not even an empty `<span>`; otherwise the same `<span>` as `tk:element`. Any other part with content, such as an `icon`, makes it render too.
@@ -90,10 +107,15 @@ Classes and attributes on the tag go to the element itself. Each part takes attr
 | `info:` | `tk:element` | The help icon. |
 | `badge:` | `tk:element` | The badge. |
 | `kbd:` | `tk:element` | The keyboard hint. |
-| `tooltip:` | `tk:element` | The tooltip options: `tooltip:position`, `tooltip:align`, `tooltip:delay`, `tooltip:kbd`... |
+| `tooltip:` | `tk:element` | The tooltip options: `tooltip:position`, `tooltip:align`, `tooltip:delay`, `tooltip:kbd`, `tooltip:open` (`click` to open it on a click instead of on hover, `manual`)... A `tooltip:kbd` written as a shortcut (`mod.k`) shows the keys of the user's platform, as [Kbd](kbd.md) does. |
 
 ```blade
-<tk:element icon="star" label="Featured" icon:class="text-yellow-500" content:class="truncate max-w-40" />
+<tk:element
+    icon="mdi:star"
+    label="Featured"
+    icon:class="text-yellow-500"
+    content:class="truncate max-w-40"
+/>
 ```
 
 ## Accessibility
@@ -111,4 +133,4 @@ A link is a real `<a>` and an action a real `<button>`, so neither needs a role.
 
 - [Button](button.md): a styled button or link with variants, sizes and a loading spinner.
 - [Badge](badge.md): a small colored label, which can also be a link or be closable.
-- `tk:link`, `tk:text`, `tk:heading`: styled text built on this tag.
+- [Link](link.md), [Text](text.md), [Heading](heading.md): styled text built on this tag.

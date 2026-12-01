@@ -26,7 +26,11 @@ The slot is shown once the response arrives, with `data` holding the parsed JSON
 ### A chart from an endpoint
 
 ```blade
-<tk:fetchable url="/reports/sales" chart="chartjs" chart:label="Sales per month" />
+<tk:fetchable
+    url="/reports/sales"
+    chart="chartjs"
+    chart:label="Sales per month"
+/>
 ```
 
 The response is the chart's options in the library's own format, drawn by [`tk:chart`](chart.md) with that `library`: `apexcharts`, `chartjs`, `echarts` or `frappe-charts`. Attributes prefixed with `chart:` go to the chart.
@@ -34,9 +38,17 @@ The response is the chart's options in the library's own format, drawn by [`tk:c
 ### Loading on demand
 
 ```blade
-<tk:fetchable id="report" url="/reports/heavy" :auto="false" />
+<tk:fetchable
+    id="report"
+    url="/reports/heavy"
+    :auto="false"
+/>
 
-<tk:button x-data x-on:click="Alpine.$data(document.getElementById('report')).fetch()" label="Load report" />
+<tk:button
+    x-data
+    x-on:click="Alpine.$data(document.getElementById('report')).fetch()"
+    label="Load report"
+/>
 ```
 
 With `:auto="false"` nothing is requested, and "Nothing to show" is displayed, until `fetch()` is called. Inside the tag, `fetch()`, `reload()` and `update()` can be called directly from Alpine expressions, as in the next example.
@@ -48,13 +60,19 @@ With `:auto="false"` nothing is requested, and "Nothing to show" is displayed, u
     <div>
         <pre x-text="JSON.stringify(data)"></pre>
 
-        <tk:button x-on:click="update()" label="Refresh" />
-        <tk:button x-on:click="fetch('/api/status?verbose=1')" label="Verbose" />
+        <tk:button
+            x-on:click="update()"
+            label="Refresh"
+        />
+        <tk:button
+            x-on:click="fetch('/api/status?verbose=1')"
+            label="Verbose"
+        />
     </div>
 </tk:fetchable>
 ```
 
-`update()` requests the URL again and swaps the content when the answer arrives, keeping the current one on screen meanwhile. `reload()` does the same but shows the spinner while waiting. `fetch(url, options)` requests another URL, which becomes the one the next calls use.
+`update()` requests the URL again and swaps the content when the answer arrives, keeping the current one on screen meanwhile. `reload()` does the same but shows the spinner while waiting. `fetch(url, options)` requests another URL, which becomes the one the next calls use. The three return a promise that settles when the answer is read (`await reload()`); a request that fails, an invalid URL included, shows the error state.
 
 ## Props
 
@@ -67,6 +85,7 @@ With `:auto="false"` nothing is requested, and "Nothing to show" is displayed, u
 | `options` | array | `[]` | Options for `fetch()`: `method`, `headers`, `body`... plus `responseType`, the method used to read the response (`json` by default, `text`, `blob`...; empty for the raw `Response`). |
 | `data` | mixed | `null` | Data to show without a request, when there is no `url`. |
 | `chart` | string | `null` | Draws the response as a chart with this library: `apexcharts`, `chartjs`, `echarts` or `frappe-charts`. |
+| `silent` | bool | `false` | Loads without the spinner and without the `started` event. Until the first answer arrives, "Nothing to show" stays on screen. |
 
 ## Slots
 
@@ -80,20 +99,27 @@ Events are dispatched on the `tk:fetchable` element and do not bubble: listen on
 
 | Tag | Event | Detail | When |
 |-----|-------|--------|------|
-| `tk:fetchable` | `started` | | A request started, except with `update()`. The automatic first request starts before listeners on the tag are attached, so it is not heard there. |
+| `tk:fetchable` | `started` | | A request started, except with `update()` or `silent`. |
 | `tk:fetchable` | `completed` | | The response arrived and was read. |
 | `tk:fetchable` | `failed` | | The request failed, or answered with an error status. |
 
 With Alpine:
 
 ```blade
-<tk:fetchable url="/api/status" x-on:completed="lastCheck = new Date()" x-on:failed="offline = true" />
+<tk:fetchable
+    url="/api/status"
+    x-on:completed="lastCheck = new Date()"
+    x-on:failed="offline = true"
+/>
 ```
 
 Calling a Livewire action:
 
 ```blade
-<tk:fetchable url="/api/status" x-on:failed="$wire.reportOutage()" />
+<tk:fetchable
+    url="/api/status"
+    x-on:failed="$wire.reportOutage()"
+/>
 ```
 
 ## Customization
@@ -104,11 +130,17 @@ Classes and attributes on the tag go to its wrapper `<div>`. To reach the parts 
 |--------|-----|---------|
 | `loading:` | `tk:fetchable` | The spinner. |
 | `error:` | `tk:fetchable` | The error message. |
+| `empty:` | `tk:fetchable` | The "Nothing to show" [`tk:empty`](empty.md), with `:auto="false"`. |
 | `json:` | `tk:fetchable` | The formatted JSON. |
 | `chart:` | `tk:fetchable` | The chart, with `chart`. |
 
 ```blade
-<tk:fetchable url="/api/status" class="rounded-lg border p-4" json:class="text-xs" loading:class="size-8" />
+<tk:fetchable
+    url="/api/status"
+    class="rounded-lg border p-4"
+    json:class="text-xs"
+    loading:class="size-8"
+/>
 ```
 
 ## Accessibility
@@ -125,5 +157,5 @@ The spinner and the error message are `role="status"` live regions, so the start
 ## Related
 
 - [Chart](chart.md): draws options already known on the server, without a request.
-- `tk:pretty-print-json`: formats JSON that is already on the page.
-- `tk:loadable`: the loading, error and empty states this tag is built on, for content loaded in other ways.
+- [Pretty Print JSON](pretty-print-json.md): formats JSON that is already on the page.
+- [Loadable](loadable.md): the loading, error and empty states this tag is built on, for content loaded in other ways.

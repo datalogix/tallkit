@@ -8,24 +8,54 @@ A keyboard key or shortcut, shown in a small gray box, as in "Press ⌘K to sear
 Press <tk:kbd label="Ctrl K" /> to search.
 ```
 
-A `<kbd>` with "Ctrl K" in medium weight, on a light gray rounded background (translucent white in dark mode), inline with the text.
+A `<kbd>` with "Ctrl K" in semibold, on a light gray rounded background (translucent white in dark mode), inline with the text.
 
 ### Without the box
 
 ```blade
-<tk:kbd variant="text" size="sm">⌘K</tk:kbd>
+<tk:kbd
+    variant="text"
+    size="sm"
+>
+    ⌘K
+</tk:kbd>
 ```
 
 `text` drops the background and padding, leaving only the text in the key style, for tight places such as a menu item.
 
+### A shortcut for the user's platform
+
+```blade
+Press <tk:kbd shortcut="mod.k" /> to search.
+<tk:kbd shortcut="mod.shift.p" />
+<tk:kbd shortcut="slash" />
+```
+
+The shortcut is written as Alpine key modifiers, the same format as the `shortcut` prop of [`tk:modal`](modal.md) and [`tk:command.modal`](command.md), with `mod` for the platform's main modifier. On macOS and iOS the first shows "⌘K" and the second "⇧⌘P"; on Windows, Linux and Android, "Ctrl K" and "Ctrl Shift P". `slash` is "/" everywhere.
+
 ### Inside other components
 
 ```blade
-<tk:button icon="magnify" label="Search" kbd="⌘K" />
-<tk:input name="q" kbd="/" />
+<tk:button
+    icon="mdi:magnify"
+    label="Search"
+    kbd="⌘K"
+/>
+<tk:input
+    name="q"
+    kbd="/"
+/>
 ```
 
-The button shows the hint after its label; the input, at the end of the box. Both use this tag.
+The button shows the hint after its label; the input, at the end of the box. Both use this tag, so their `kbd` takes a shortcut too, when it has a modifier: `kbd="mod.k"` shows "⌘K" or "Ctrl K", while `kbd="/"` or `kbd="Ctrl K"` is shown as written.
+
+```blade
+<tk:button
+    icon="mdi:magnify"
+    label="Search"
+    kbd="mod.k"
+/>
+```
 
 ## Props
 
@@ -36,6 +66,7 @@ The button shows the hint after its label; the input, at the end of the box. Bot
 | `label` | string \| slot | `null` | The key text, translated. The default slot takes its place. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets the font size and padding. |
 | `variant` | string | box | `text` renders the text only, without background or padding. |
+| `shortcut` | string | `null` | A shortcut in Alpine's key modifier syntax (`mod.k`, `ctrl.shift.p`, `alt.enter`, `slash`), shown with the keys of the user's platform. `mod` is ⌘ on Apple platforms and Ctrl elsewhere. Takes the place of `label` and the slot. A `label` written this way with at least one modifier (`mod`, `ctrl`, `cmd`, `meta`, `alt`, `shift`) is read as a shortcut too. |
 
 Also accepts the [element props](shared-props.md#element-props) (`icon`, `prefix`, `suffix`...).
 
@@ -50,18 +81,26 @@ Also accepts the [element props](shared-props.md#element-props) (`icon`, `prefix
 Classes and attributes go to the `<kbd>` element.
 
 ```blade
-<tk:kbd label="Esc" class="font-mono uppercase" />
+<tk:kbd
+    label="Esc"
+    class="font-mono uppercase"
+/>
 ```
 
 ## Accessibility
 
 A native `<kbd>`, which marks the text as keyboard input. It has `pointer-events-none`, so it never takes clicks from the button or item around it.
 
+With `shortcut`, the keys of the other platform are hidden with `display: none`, so assistive technology reads only the ones shown: "⌘K" is read by VoiceOver as "command K".
+
 ## Behavior notes
 
-- With no label and no slot content, nothing is rendered.
+- With no label, no slot content and no `shortcut`, nothing is rendered.
+- The server cannot know the user's platform, so a `shortcut` renders the keys of both and shows the ones its guess picks: Apple when the request's `Sec-CH-UA-Platform` header or user agent names macOS or iOS, the others otherwise. The script then marks the real platform on `<html>` (`data-tallkit-platform="apple"` or `"other"`), and CSS shows the matching keys. When the guess is right, which is the usual case, nothing moves; it only changes on a page cached for another platform or a browser that hides its own.
+- Keys are named as each platform writes them: Apple joins ⌃ ⌥ ⇧ ⌘ and the key with no space ("⌥⇧N", "⌘↩"), the others write Ctrl, Alt, Shift, Meta and the key with spaces ("Alt Shift N", "Ctrl Enter"). `slash`, `comma`, `period`, `minus`, `equal`, the arrows, `escape` (Esc) and `space` have their own names; a single letter is upper-cased.
 
 ## Related
 
 - [Button](button.md), [Input](input.md): show a key hint with their `kbd` prop.
+- [Modal](modal.md), [Command](command.md): open from a keyboard `shortcut` written in the same format.
 - [Badge](badge.md): a small colored label for counts and statuses.

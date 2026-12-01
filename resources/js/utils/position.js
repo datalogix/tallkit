@@ -1,7 +1,25 @@
 import { clamp } from './number'
 
 export function placeNextTo(panel, rect, { position = 'bottom', align = 'end', margin = 4, rtl = false } = {}) {
-  if (!panel.offsetWidth && !panel.offsetHeight) return false
+  const resolveAlign = (align, pos) => {
+    const flip = rtl && pos !== 'left' && pos !== 'right'
+
+    if (align === 'start') return flip ? 'right' : 'left'
+    if (align === 'end') return flip ? 'left' : 'right'
+    return align
+  }
+
+  const logical = { start: rtl ? 'right' : 'left', end: rtl ? 'left' : 'right' }
+
+  if (!panel.offsetWidth && !panel.offsetHeight) {
+    // A panel still hidden by its transition can't be measured: the requested side sets its transform origin before it shows.
+    const side = logical[position] ?? (position || 'bottom')
+
+    panel.dataset.position = side
+    panel.dataset.align = align === 'center' ? 'center' : resolveAlign(align || 'end', side)
+
+    return false
+  }
 
   panel.style.position = 'absolute'
   panel.style.inset = 'auto'
@@ -16,30 +34,21 @@ export function placeNextTo(panel, rect, { position = 'bottom', align = 'end', m
   const panelHeight = panel.offsetHeight
   const panelWidth = panel.offsetWidth
 
-  const resolveAlign = (align) => {
-    if (align === 'start') return rtl ? 'right' : 'left'
-    if (align === 'end') return rtl ? 'left' : 'right'
-    return align
-  }
-
   const getCenterOffset = (pos, align) => {
-    align = resolveAlign(align)
+    align = resolveAlign(align, pos)
 
     if (align === 'left') return 0
     if (align === 'right') {
-      return pos === 'left' || pos === 'right'
-        ? rect.height - panelHeight
-        : rect.width - panelWidth
+      return pos === 'left' || pos === 'right' ? rect.height - panelHeight : rect.width - panelWidth
     }
 
-    return pos === 'left' || pos === 'right'
-      ? (rect.height - panelHeight) / 2
-      : (rect.width - panelWidth) / 2
+    return pos === 'left' || pos === 'right' ? (rect.height - panelHeight) / 2 : (rect.width - panelWidth) / 2
   }
 
   const getCoords = (pos, align) => {
     const center = getCenterOffset(pos, align)
-    let top = 0, left = 0
+    let top = 0,
+      left = 0
 
     switch (pos) {
       case 'right':
@@ -63,16 +72,14 @@ export function placeNextTo(panel, rect, { position = 'bottom', align = 'end', m
     return { top, left }
   }
 
-  const isVisible = ({ top, left }) => (
+  const isVisible = ({ top, left }) =>
     top >= scrollTop &&
     left >= scrollLeft &&
     top + panelHeight <= scrollTop + viewportHeight &&
     left + panelWidth <= scrollLeft + viewportWidth
-  )
 
   const opposites = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' }
   const aligns = ['start', 'left', 'end', 'right', 'center']
-  const logical = { start: rtl ? 'right' : 'left', end: rtl ? 'left' : 'right' }
   let computedPosition = logical[position] ?? (position || 'bottom')
   let computedAlign = align || 'end'
   let coords = getCoords(computedPosition, computedAlign)
@@ -82,11 +89,11 @@ export function placeNextTo(panel, rect, { position = 'bottom', align = 'end', m
   if (!isVisible(coords)) {
     const fallbacks = [
       opposites[computedPosition],
-      ...['top', 'bottom', 'left', 'right'].filter(p => p !== computedPosition && p !== opposites[computedPosition]),
+      ...['top', 'bottom', 'left', 'right'].filter((p) => p !== computedPosition && p !== opposites[computedPosition])
     ]
 
     for (const pos of [computedPosition, ...fallbacks]) {
-      for (const al of [computedAlign, ...aligns.filter(a => a !== computedAlign)]) {
+      for (const al of [computedAlign, ...aligns.filter((a) => a !== computedAlign)]) {
         const testCoords = getCoords(pos, al)
 
         if (isVisible(testCoords)) {
@@ -104,13 +111,12 @@ export function placeNextTo(panel, rect, { position = 'bottom', align = 'end', m
 
   if (!found && !isVisible(coords)) {
     const gap = 8
-    const fit = (value, size, start, room) => size + gap * 2 > room
-      ? start + gap
-      : clamp(value, start + gap, start + room - size - gap)
+    const fit = (value, size, start, room) =>
+      size + gap * 2 > room ? start + gap : clamp(value, start + gap, start + room - size - gap)
 
     coords = {
       top: fit(coords.top, panelHeight, scrollTop, viewportHeight),
-      left: fit(coords.left, panelWidth, scrollLeft, viewportWidth),
+      left: fit(coords.left, panelWidth, scrollLeft, viewportWidth)
     }
   }
 
@@ -124,9 +130,9 @@ export function placeNextTo(panel, rect, { position = 'bottom', align = 'end', m
 
   panel.style.top = `${coords.top}px`
   panel.style.left = `${coords.left}px`
-  panel.style.setProperty('--tk-arrow-offset', `${arrowOffset}px`)
+  panel.style.setProperty('--tallkit-arrow-offset', `${arrowOffset}px`)
   panel.dataset.position = computedPosition
-  panel.dataset.align = computedAlign === 'center' ? 'center' : resolveAlign(computedAlign)
+  panel.dataset.align = computedAlign === 'center' ? 'center' : resolveAlign(computedAlign, computedPosition)
 
   return true
 }

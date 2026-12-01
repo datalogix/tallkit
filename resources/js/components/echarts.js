@@ -1,4 +1,4 @@
-import { loadRemoteAssets, debounce, isDarkMode, onColorSchemeChange, emit } from '../utils'
+import { loadRemoteAssets, debounce, isDarkMode, onColorSchemeChange, emit, mergeOptions } from '../utils'
 import { dataOptions } from '../mixins/data-options'
 import { serverOptions } from '../mixins/server-options'
 import { loadable } from './loadable'
@@ -22,40 +22,43 @@ export function echarts() {
     },
 
     init() {
-      this.load(() => loadRemoteAssets(() => !!window.echarts, 'https://cdn.jsdelivr.net/npm/echarts@6'))
+      this.load(() =>
+        loadRemoteAssets(() => typeof window.echarts?.init === 'function', 'https://cdn.jsdelivr.net/npm/echarts@6')
+      )
 
       this.followServerOptions((next) => {
         if (this.isCompleted() && this.$refs.target) this.render(next)
       })
 
-      this._stopColorScheme = onColorSchemeChange(() => {
-        if (!chart || !source) return
+      this._stopColorScheme = onColorSchemeChange((dark) => {
+        if (!chart) return
 
-        this._resizeObserver?.disconnect()
-        this._resizeObserver = null
-        chart.dispose()
-        chart = null
-        this.render(source)
+        chart.setTheme(dark ? 'dark' : null)
+
+        if (source) chart.setOption(source, { notMerge: true })
       })
     },
 
     render(options = {}) {
       try {
-        source = { ...source, ...options }
-
         if (!chart) {
           chart = window.echarts.init(this.$refs.target, isDarkMode() ? 'dark' : null)
-
-          if (isDarkMode()) chart.setOption({ backgroundColor: 'transparent' })
 
           const resize = debounce(() => chart?.resize(), 100)
           this._resizeObserver = new ResizeObserver(resize)
           this._resizeObserver.observe(this.$refs.target)
         }
 
-        const option = { ...options, ...this.getDataOptions(this.$refs.target) }
+        const option = {
+          backgroundColor: 'transparent',
+          ...mergeOptions(options, this.getDataOptions(this.$refs.target))
+        }
+        const replaceMerge = Object.keys(source ?? {}).filter((key) => !(key in option))
 
-        chart.setOption(option, 'series' in option ? { replaceMerge: ['series'] } : {})
+        if ('series' in option) replaceMerge.push('series')
+
+        chart.setOption(option, { replaceMerge })
+        source = option
         emit(this.$refs.target, 'rendered', { chart }, { later: true })
       } catch (e) {
         this.fail(e)

@@ -5,17 +5,34 @@ A title in the type scale of the other components: bolder and two steps larger t
 ## Usage
 
 ```blade
-<tk:heading level="2" label="Billing" />
+<tk:heading
+    level="2"
+    label="Billing"
+/>
 ```
 
-An `<h2>` with "Billing" in semibold, large text, in the strong neutral color (white in dark mode). The label is translated.
+An `<h2>` with "Billing" in large, extra-bold text, in the strong neutral color (white in dark mode). The label is translated.
 
 ### Sizes and colors
 
 ```blade
-<tk:heading level="1" size="2xl" label="Dashboard" />
-<tk:heading level="3" size="sm" variant="subtle" label="Last 30 days" />
-<tk:heading level="3" color="blue" icon="information" label="Tips" />
+<tk:heading
+    level="1"
+    size="2xl"
+    label="Dashboard"
+/>
+<tk:heading
+    level="3"
+    size="sm"
+    variant="subtle"
+    label="Last 30 days"
+/>
+<tk:heading
+    level="3"
+    color="blue"
+    icon="mdi:information"
+    label="Tips"
+/>
 ```
 
 `size` moves the heading along the same scale as the other components; `variant` and `color` change its color. The last one has an info icon before the text, both in blue.
@@ -23,7 +40,10 @@ An `<h2>` with "Billing" in semibold, large text, in the strong neutral color (w
 ### A heading with more than text
 
 ```blade
-<tk:heading level="2" badge="3">
+<tk:heading
+    level="2"
+    badge="3"
+>
     Open invoices
 </tk:heading>
 ```
@@ -33,11 +53,32 @@ The slot takes the place of `label`, and the badge sits after it, vertically cen
 ### Title and text together
 
 ```blade
-<tk:heading level="2" label="Notifications" />
+<tk:heading
+    level="2"
+    label="Notifications"
+/>
 <tk:text label="Choose what we email you about." />
 ```
 
 A heading followed by a `tk:text` gets a small gap under it, without margins of your own.
+
+### A heading you can link to
+
+```blade
+<tk:heading
+    level="2"
+    label="Billing details"
+    anchor
+/>
+<tk:heading
+    level="2"
+    anchor="faq"
+>
+    Frequently asked questions
+</tk:heading>
+```
+
+The first heading gets `id="billing-details"`, the second `id="faq"`. Hovering a heading, or reaching its link with Tab, shows a `#` after the text that links to `#billing-details`; copying it gives a URL that scrolls straight to the section, which stops 6rem below the top of the window so a sticky header does not cover it.
 
 ## Props
 
@@ -49,10 +90,11 @@ A heading followed by a `tk:text` gets a small gap under it, without margins of 
 | `label` | string \| slot | `null` | The text, translated. The default slot takes its place when it has content. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. |
 | `scale` | string | `largest` | How far above body text of the same `size` it is: `smallest`, `small`, `default`, `large` or `largest`. |
-| `variant` | string | strong | The neutral color: `strong` (darker), `subtle` (muted), `accent` (the accent color), or `none` for no color class. |
+| `variant` | string | dark neutral | The neutral color: by default a dark gray, `strong` a darker one, `subtle` muted, `accent` the accent color, or `none` for no color class. |
 | `color` | string | `null` | A color name (`blue`, `red`...). Takes precedence over `variant`. |
+| `anchor` | bool \| string | `false` | Gives the heading an `id` and a `#` link to it. `true` makes the id from the text (`Str::slug` of the translated label or of the slot's text); a string is the id. An `id` written on the tag wins over both. |
 
-Also accepts the [element props](shared-props.md#element-props) (`icon`, `badge`, `suffix`, `kbd`...). `as` on the tag sets any other element (`as="legend"`).
+Also accepts the [element props](shared-props.md#element-props) (`icon`, `badge`, `suffix`, `kbd`...) and `info` (a help icon at the end with this text as its tooltip). `as` on the tag sets any other element (`as="legend"`).
 
 ## Slots
 
@@ -65,20 +107,44 @@ Also accepts the [element props](shared-props.md#element-props) (`icon`, `badge`
 Classes and attributes on the tag go to the heading element; the parts from the element props take their prefixes (`icon:`, `badge:`...).
 
 ```blade
-<tk:heading level="2" label="Billing" class="tracking-tight" icon="credit-card" icon:class="text-zinc-400" />
+<tk:heading
+    level="2"
+    label="Billing"
+    class="tracking-tight"
+    icon="mdi:credit-card"
+    icon:class="text-zinc-400"
+/>
+```
+
+With `anchor`, the link takes the `anchor:` prefix, and a `scroll-mt-*` class on the tag replaces the default scroll margin (`scroll-mt-24`), for a taller or shorter sticky header.
+
+```blade
+<tk:heading
+    level="2"
+    label="Billing"
+    anchor
+    class="scroll-mt-32"
+    anchor:class="text-blue-500"
+/>
 ```
 
 ## Accessibility
 
 Only `level` makes it a heading for assistive technology: without it, the text is read as a paragraph, however large it looks. Choose the level by the document outline, and the look with `size` and `scale`.
 
+The `anchor` link is a real link, reached with Tab and shown while it has keyboard focus. Its accessible name is "Link to this section: " followed by the heading's text (translated), so it is not announced as a bare "#".
+
 ## Behavior notes
 
 - With no label, no slot content and no other part (icon, badge...), nothing is rendered.
 - The heading is as wide as its text (`w-fit`), so a background or border on it hugs the text.
+- `anchor` needs some text: a heading without label or slot content gets no id and no link. Only `anchor` headings get the scroll margin.
+- The scroll margin adds to a `scroll-padding-top` the page may set on `<html>` for its own sticky header; in that case drop it with `class="scroll-mt-0"`.
+- The link goes after the heading's other parts (badge, `append`...). It is invisible until hovered or focused, but still takes its space, so the heading does not move when it shows.
+- Ids made from the text must be unique on the page: two headings with the same text get the same id; give one of them `anchor="..."`.
 
 ## Related
 
-- `tk:text`: body text in the same scale, for the paragraph under a heading.
-- `tk:legend`: the heading of a `<fieldset>`.
+- [Text](text.md): body text in the same scale, for the paragraph under a heading.
+- [Legend](legend.md): the heading of a `<fieldset>`.
 - [Element](element.md): the building block it is made of.

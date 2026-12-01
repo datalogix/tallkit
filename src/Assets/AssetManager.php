@@ -3,63 +3,22 @@
 namespace TALLKit\Assets;
 
 use Illuminate\Support\Facades\Blade;
-use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\Vite;
-use TALLKit\Http\Controllers\AssetController;
 
 class AssetManager
 {
-    public $hasRenderedScripts = false;
-
-    public $hasRenderedComponents = false;
-
     protected static ?string $versionHash = null;
 
-    public static function boot()
+    public static function register()
     {
-        $instance = new static;
-        $instance->registerAssetDirective();
-        $instance->registerAssetRoutes();
+        Blade::directive('tallkitScripts', fn ($expression) => "{!! app('tallkit')->scripts({$expression}) !!}");
 
-        app()->instance(static::class, $instance);
-
-        $instance->listenForComponents();
-
-        AssetInjector::boot();
-    }
-
-    public function listenForComponents()
-    {
-        $views = hash('xxh128', 'tallkit').'::*';
-        $event = 'composing: '.$views;
-
-        app('events')->forget($event);
-
-        View::composer($views, function () use ($event) {
-            $this->hasRenderedComponents = true;
-
-            app('events')->forget($event);
-        });
-    }
-
-    public function registerAssetDirective()
-    {
-        Blade::directive('tallkitScripts', function ($expression) {
-            return <<<PHP
-            {!! app('tallkit')->scripts($expression) !!}
-            PHP;
-        });
-    }
-
-    public function registerAssetRoutes()
-    {
-        Route::get('/tallkit/tallkit.js', [AssetController::class, 'script'])->name('tallkit.script');
+        AssetInjector::register();
     }
 
     public static function scripts(?array $options = null)
     {
-        app(static::class)->hasRenderedScripts = true;
+        app('tallkit')->state('assets')['scripts'] = true;
 
         $nonce = $options['nonce'] ?? Vite::cspNonce();
         $nonce = $nonce ? ' nonce="'.e($nonce).'"' : '';
@@ -68,18 +27,23 @@ class AssetManager
 
         $tooltip = array_filter((array) config('tallkit.tooltip', []), fn ($value) => $value !== null && $value !== '');
         $tooltip = $tooltip ? " data-tooltip='".e(json_encode($tooltip))."'" : '';
+        $timezone = ' data-timezone="'.e(config('app.timezone', 'UTC')).'"';
 
-        return '<script src="'.route('tallkit.script', ['id' => static::versionHash()]).'" data-navigate-once'.$loadAlpine.$tooltip.$nonce.'></script>';
+        // Relative (no stale host behind a proxy or a page cache); route() without the host also drops the base path.
+        $src = rtrim(request()->getBaseUrl(), '/').route('tallkit.script', ['id' => self::versionHash()], false);
+
+        return '<script src="'.e($src).'" data-navigate-once'.$loadAlpine.$tooltip.$timezone.$nonce.'></script>';
     }
 
     protected static function versionHash(): string
     {
-        if (static::$versionHash !== null) {
-            return static::$versionHash;
+        if (self::$versionHash !== null) {
+            return self::$versionHash;
         }
 
         $manifest = json_decode((string) @file_get_contents(__DIR__.'/../../dist/manifest.json'), true);
 
-        return static::$versionHash = (string) ($manifest['/tallkit.js'] ?? @filemtime(__DIR__.'/../../dist/tallkit.js') ?: '');
+        // No manifest: the id is the build's mtime, as the script is cached as immutable and a blank id never changes.
+        return self::$versionHash = (string) ($manifest['/tallkit.js'] ?? @filemtime(__DIR__.'/../../dist/tallkit.js') ?: '');
     }
 }

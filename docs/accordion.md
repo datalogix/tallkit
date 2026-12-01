@@ -15,13 +15,14 @@ An item with a `label` renders its own heading and content, so the two inner tag
 
 ```blade
 <tk:accordion>
-    <tk:accordion.item label="Billing" expanded>
+    <tk:accordion.item
+        label="Billing"
+        expanded
+    >
         Your invoices are issued on the first day of each month.
     </tk:accordion.item>
 
-    <tk:accordion.item label="Shipping">
-        Orders leave the warehouse within two business days.
-    </tk:accordion.item>
+    <tk:accordion.item label="Shipping">Orders leave the warehouse within two business days.</tk:accordion.item>
 </tk:accordion>
 ```
 
@@ -30,9 +31,22 @@ Billing starts open and Shipping closed. Each header toggles its own panel, and 
 ### One open at a time, bound to Livewire
 
 ```blade
-<tk:accordion exclusive wire:model="section">
-    <tk:accordion.item name="billing" label="Billing">...</tk:accordion.item>
-    <tk:accordion.item name="shipping" label="Shipping">...</tk:accordion.item>
+<tk:accordion
+    exclusive
+    wire:model="section"
+>
+    <tk:accordion.item
+        name="billing"
+        label="Billing"
+    >
+        ...
+    </tk:accordion.item>
+    <tk:accordion.item
+        name="shipping"
+        label="Shipping"
+    >
+        ...
+    </tk:accordion.item>
 </tk:accordion>
 ```
 
@@ -47,7 +61,10 @@ Opening Shipping closes Billing and sets `$section` to `'shipping'`; closing it 
 ```blade
 <tk:accordion>
     @foreach ($faqs as $faq)
-        <tk:accordion.item :label="$faq->question" wire:key="faq-{{ $faq->id }}">
+        <tk:accordion.item
+            :label="$faq->question"
+            wire:key="faq-{{ $faq->id }}"
+        >
             {{ $faq->answer }}
         </tk:accordion.item>
     @endforeach
@@ -57,15 +74,14 @@ Opening Shipping closes Billing and sets `$section` to `'shipping'`; closing it 
 ### Custom header
 
 ```blade
-<tk:accordion border size="lg">
+<tk:accordion
+    border
+    size="lg"
+>
     <tk:accordion.item>
-        <tk:accordion.heading>
-            Billing <tk:badge>3</tk:badge>
-        </tk:accordion.heading>
+        <tk:accordion.heading>Billing <tk:badge>3</tk:badge></tk:accordion.heading>
 
-        <tk:accordion.content>
-            Your invoices are issued on the first day of each month.
-        </tk:accordion.content>
+        <tk:accordion.content>Your invoices are issued on the first day of each month.</tk:accordion.content>
     </tk:accordion.item>
 </tk:accordion>
 ```
@@ -81,7 +97,7 @@ Without `label`, the item renders its slot as is: the heading takes any markup, 
 | `exclusive` | bool | `false` | Only one item stays open; opening another closes it. |
 | `collapse` | bool \| string | `true` | Animates opening and closing. `false` turns the animation off; a string is passed as `x-collapse` modifiers (e.g. `duration.500ms`). |
 | `reversed` | bool | `false` | Puts the chevron before the label instead of after it. |
-| `size` | string | `null` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets padding, font size and corner radius. |
+| `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets padding, font size and corner radius. |
 | `border` | bool \| string | `null` | Draws a border around the accordion and pads the items. `true`, `solid`, `dashed` or `dotted`. |
 | `disabled` | bool | `false` | Disables every header. |
 | `level` | int \| false | `2` | Heading level announced for each header (`aria-level`). `false` drops the heading wrapper. |
@@ -135,7 +151,12 @@ Calling a Livewire action:
 
 ```blade
 <tk:accordion>
-    <tk:accordion.item label="Billing" @opened="$wire.loadInvoices()">...</tk:accordion.item>
+    <tk:accordion.item
+        label="Billing"
+        @opened="$wire.loadInvoices()"
+    >
+        ...
+    </tk:accordion.item>
 </tk:accordion>
 ```
 
@@ -150,7 +171,11 @@ Classes and attributes on a tag go to its root element. To reach an inner elemen
 
 ```blade
 <tk:accordion class="max-w-xl">
-    <tk:accordion.item label="Billing" trigger:class="font-semibold" content:class="text-zinc-500">
+    <tk:accordion.item
+        label="Billing"
+        trigger:class="font-semibold"
+        content:class="text-zinc-500"
+    >
         Your invoices are issued on the first day of each month.
     </tk:accordion.item>
 </tk:accordion>
@@ -179,4 +204,4 @@ Disabled headers are skipped by the arrow keys, Home and End.
 
 ## Related
 
-- `tk:tab`: use tabs when the sections are peers and only one should be visible, laid out side by side.
+- [Tab](tab.md): use tabs when the sections are peers and only one should be visible, laid out side by side.

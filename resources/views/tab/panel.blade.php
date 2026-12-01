@@ -3,10 +3,8 @@
     'selected' => null,
 ])
 @php
-
-$panelId = TALLKit::stableId('tab', $name, 'panel');
-$tabId = Str::beforeLast($panelId, '-panel');
-
+    $panelId = TALLKit::stableId('tab', $name, 'panel');
+    $tabId = Str::beforeLast($panelId, '-panel');
 @endphp
 <div
     {{

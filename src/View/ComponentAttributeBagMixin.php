@@ -6,14 +6,17 @@ use Illuminate\Support\Str;
 use Illuminate\View\ComponentAttributeBag;
 use TALLKit\Facades\TALLKit;
 
+/**
+ * @mixin ComponentAttributeBag
+ */
 class ComponentAttributeBagMixin
 {
-    public function pluck()
+    public function pull()
     {
         return function (string $key, $default = null) {
             $result = $this->get($key);
 
-            unset($this->attributes[$key]);
+            $this->offsetUnset($key);
 
             return $result ?? ($default instanceof \Closure ? $default() : $default);
         };
@@ -22,13 +25,14 @@ class ComponentAttributeBagMixin
     public function classes()
     {
         return function (...$classes) {
-            $this->offsetSet('class', ClassCache::merge((string) new ClassBuilder($classes), (string) $this->get('class', '')));
+            $attributes = clone $this;
+            $attributes->offsetSet('class', ClassCache::merge((string) new ClassBuilder($classes), (string) $this->get('class', '')));
 
-            return $this;
+            return $attributes;
         };
     }
 
-    public function enabled()
+    public function isEnabled()
     {
         return fn (string $key): bool => TALLKit::isAttributeEnabled($this->get($key));
     }
@@ -46,7 +50,8 @@ class ComponentAttributeBagMixin
                     }
 
                     $key = Str::kebab($name);
-                    $value = $scope[$name] ?? $this->get($key);
+                    // A bag holds HTML like Blade's attributes: view variables are escaped, PropsCompiler decodes them.
+                    $value = \is_string($scope[$name] ?? null) ? e($scope[$name]) : $scope[$name] ?? $this->get($key);
 
                     if ($value !== null) {
                         $props[$name] = $value;
@@ -93,7 +98,7 @@ class ComponentAttributeBagMixin
 
     public function wireKey()
     {
-        return fn (mixed $key) => TALLKit::livewireRendering() && $key !== null ? $this->merge(['wire:key' => $key]) : $this;
+        return fn (mixed $key) => TALLKit::isRenderingLivewire() && $key !== null ? $this->merge(['wire:key' => $key]) : $this;
     }
 
     public function prefixed()

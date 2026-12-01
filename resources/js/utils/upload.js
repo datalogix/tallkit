@@ -2,7 +2,7 @@ import { formatBytes } from './file'
 import { toast } from '../toast'
 import { emit } from './event'
 
-export function readAsDataURL(file) {
+function readAsDataURL(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(reader.result)
@@ -16,20 +16,31 @@ export function getCsrfToken() {
   return match ? decodeURIComponent(match[1]) : null
 }
 
+export function csrfHeaders(url) {
+  if (new URL(url, window.location.href).origin !== window.location.origin) return {}
+
+  const token = getCsrfToken()
+  if (token) return { 'X-XSRF-TOKEN': token }
+
+  const meta = document.querySelector('meta[name="csrf-token"]')?.content
+
+  return meta ? { 'X-CSRF-TOKEN': meta } : {}
+}
+
 function text(messages, key, replace = {}) {
   const fallback = {
     tooLarge: 'The file may not be larger than :size.',
     invalidType: 'This file type is not allowed.',
-    failed: 'The file could not be uploaded.',
+    failed: 'The file could not be uploaded.'
   }
 
   return Object.entries(replace).reduce(
     (result, [name, value]) => result.replaceAll(`:${name}`, value),
-    messages?.[key] ?? fallback[key],
+    messages?.[key] ?? fallback[key]
   )
 }
 
-export async function uploadEditorFile(file, type, upload, messages = {}) {
+export async function uploadEditorFile(file, type, upload, messages = {}, signal = null) {
   if (!upload?.url) {
     return readAsDataURL(file)
   }
@@ -51,13 +62,11 @@ export async function uploadEditorFile(file, type, upload, messages = {}) {
   const response = await fetch(upload.url, {
     method: 'POST',
     credentials: 'same-origin',
-    headers: {
-      Accept: 'application/json',
-      'X-XSRF-TOKEN': getCsrfToken() ?? '',
-    },
+    headers: { Accept: 'application/json', ...csrfHeaders(upload.url) },
     body,
-  }).catch(() => {
-    throw new Error(text(messages, 'failed'))
+    signal
+  }).catch((e) => {
+    throw new Error(text(messages, 'failed'), { cause: e })
   })
 
   const result = await response.json().catch(() => ({}))

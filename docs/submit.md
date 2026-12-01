@@ -8,7 +8,10 @@ A form's submit button: a [`tk:button`](button.md) with `type="submit"` and a "S
 <form wire:submit="save">
     <tk:input wire:model="name" />
 
-    <tk:submit label="Save" variant="primary" />
+    <tk:submit
+        label="Save"
+        variant="primary"
+    />
 </form>
 ```
 
@@ -43,7 +46,11 @@ Also accepts every prop of [`tk:button`](button.md#props) (`variant`, `size`, `i
 As [`tk:button`](button.md#customization): classes and attributes go to the `<button>`.
 
 ```blade
-<tk:submit label="Create account" class="w-full" icon-trailing="arrow-right" />
+<tk:submit
+    label="Create account"
+    class="w-full"
+    icon-trailing="mdi:arrow-right"
+/>
 ```
 
 ## Accessibility
@@ -52,7 +59,7 @@ A native `<button type="submit">`. The spinner is hidden from screen readers.
 
 ## Behavior notes
 
-- Outside Livewire, a submitted form disables its submit buttons until the page changes, so a double click does not send it twice; they come back after 10 seconds, or when the user returns to the page with the browser's back button.
+- Outside Livewire, a submitted form disables its submit buttons until the page changes, so a double click does not send it twice; they come back after 10 seconds, or when the user returns to the page with the browser's back button. `data-tallkit-allow-resubmit` on the form, or on the clicked button, turns this off, and a form with a `target` other than `_self` is left alone.
 - A button disabled when the page renders (`disabled`, `:disabled`, `x-bind:disabled`) shows no spinner.
 - `:loading="false"` turns the spinner off.
 

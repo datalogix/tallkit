@@ -5,7 +5,11 @@ A row that lines up an icon, a title with a description under it, and actions at
 ## Usage
 
 ```blade
-<tk:content icon="folder" title="Documents" description="12 files, updated today." />
+<tk:content
+    icon="mdi:folder"
+    title="Documents"
+    description="12 files, updated today."
+/>
 ```
 
 The icon sits at the start of the row. The title, in bold, and the muted description under it fill the rest of the width. With two lines of text the icon aligns with the top of the title instead of the middle of the block.
@@ -13,9 +17,17 @@ The icon sits at the start of the row. The title, in bold, and the muted descrip
 ### Actions
 
 ```blade
-<tk:content title="Two-factor authentication" description="Ask for a code from your phone when signing in.">
+<tk:content
+    title="Two-factor authentication"
+    description="Ask for a code from your phone when signing in."
+>
     <x-slot:actions>
-        <tk:button size="sm" wire:click="enableTwoFactor">Enable</tk:button>
+        <tk:button
+            size="sm"
+            wire:click="enableTwoFactor"
+        >
+            Enable
+        </tk:button>
     </x-slot:actions>
 </tk:content>
 ```
@@ -25,7 +37,10 @@ The `actions` slot is placed at the end of the row and keeps its width while the
 ### Body text and lists
 
 ```blade
-<tk:content title="Choose a password" :description="['At least 8 characters', 'One number', 'One symbol']">
+<tk:content
+    title="Choose a password"
+    :description="['At least 8 characters', 'One number', 'One symbol']"
+>
     It is used to sign in on every device.
 </tk:content>
 ```
@@ -35,7 +50,10 @@ The default slot renders as a paragraph under the title. An array `description` 
 ### Custom icon
 
 ```blade
-<tk:content title="Ana Souza" description="ana@example.com">
+<tk:content
+    title="Ana Souza"
+    description="ana@example.com"
+>
     <x-slot:icon>
         <tk:avatar name="Ana Souza" />
     </x-slot:icon>
@@ -49,7 +67,13 @@ The `icon` slot takes any content in place of an icon name, here the avatar with
 ```blade
 <div class="divide-y divide-zinc-100">
     @foreach ($members as $member)
-        <tk:content icon="user" :title="$member->name" :description="$member->email" class="py-3" wire:key="member-{{ $member->id }}">
+        <tk:content
+            icon="mdi:user"
+            :title="$member->name"
+            :description="$member->email"
+            class="py-3"
+            wire:key="member-{{ $member->id }}"
+        >
             <x-slot:actions>
                 <tk:badge>{{ $member->role }}</tk:badge>
             </x-slot:actions>
@@ -96,7 +120,13 @@ Classes and attributes go to the row's `<div>`. To reach an inner element, prefi
 | `actions:` | The element wrapping the actions. |
 
 ```blade
-<tk:content title="Billing" title:level="2" description="Plan and invoices." description:class="text-xs" actions:class="gap-1">
+<tk:content
+    title="Billing"
+    title:level="2"
+    description="Plan and invoices."
+    description:class="text-xs"
+    actions:class="gap-1"
+>
     <x-slot:actions>
         <tk:button size="sm">Change plan</tk:button>
     </x-slot:actions>
@@ -121,5 +151,5 @@ The row is a plain `<div>` with no role and no keyboard interaction. The title i
 - [Card](card.md): a bordered, padded box with the same title, description and actions in its header.
 - [Alert](alert.md): a colored message box built on this row, with a close button and a timer.
 - [Avatar](avatar.md): `tk:avatar.profile` puts the person's avatar, name and email in this row.
-- `tk:section`: a header row like this one, with the content of the section under it.
-- `tk:heading`, `tk:text`: the title or the description alone, without the row.
+- [Section](section.md): a header row like this one, with the content of the section under it.
+- [Heading](heading.md), [Text](text.md): the title or the description alone, without the row.

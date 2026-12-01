@@ -19,3 +19,6 @@ Format: `- YYYY-MM-DD — <what was proposed, described by behavior> — <the us
 
 ## layout
 - 2026-10-14 — a visually hidden "Skip to content" link (href #main-content, shown fixed on focus) as the first element of layout.header and layout.sidebar — user declined
+
+## form
+- 2026-11-27 — document `inline` as tk:form only and stop tk:form.card / tk:form.section from forwarding it (there it lays out the card, not the fields) — user declined

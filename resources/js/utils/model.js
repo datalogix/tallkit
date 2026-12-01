@@ -7,7 +7,7 @@ export function getWireModelInfo(element) {
 
       return {
         name: attr.value,
-        modifier: modifier
+        modifier
       }
     }
   }
@@ -16,7 +16,10 @@ export function getWireModelInfo(element) {
 }
 
 export function hasBlurModel(field) {
-  return !!field && [...field.attributes].some((attr) => /^(wire:model|x-model)\b/.test(attr.name) && /\.blur\b/.test(attr.name))
+  return (
+    !!field &&
+    [...field.attributes].some((attr) => /^(wire:model|x-model)\b/.test(attr.name) && /\.blur\b/.test(attr.name))
+  )
 }
 
 export function blurOnFocusLeave(root, field, onBlur = () => field.dispatchEvent(new Event('blur'))) {

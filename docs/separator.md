@@ -18,15 +18,21 @@ A 1px gray line across the full width, announced to screen readers as a separato
 <tk:button label="Sign in with email" />
 ```
 
-Two lines with "or" between them, centered, in muted medium-weight text. The label is translated; the slot can be used instead for any markup.
+Two lines with "or" between them, centered, in muted semibold text. The label is translated; the slot can be used instead for any markup.
 
 ### Vertical
 
 ```blade
-<div class="flex items-center gap-4 h-6">
-    <tk:link href="/docs" label="Docs" />
+<div class="flex h-6 items-center gap-4">
+    <tk:link
+        href="/docs"
+        label="Docs"
+    />
     <tk:separator vertical />
-    <tk:link href="/blog" label="Blog" />
+    <tk:link
+        href="/blog"
+        label="Blog"
+    />
 </div>
 ```
 
@@ -49,19 +55,23 @@ A 1px line as tall as the row, between the two links, with `aria-orientation="ve
 
 ## Customization
 
-Classes and attributes go to the line (to both halves when there is a label). The label takes a prefix:
+Classes and attributes go to the line. With a label, classes go to both halves and the other attributes (`id`, `wire:key`, `aria-*`...) to the separator around them. The label takes a prefix:
 
 | Prefix | Tag | Goes to |
 |--------|-----|---------|
 | `content:` | `tk:separator` | The label in the middle (`content:class="mx-2 text-xs uppercase"`). |
 
 ```blade
-<tk:separator label="or" class="bg-zinc-300" content:class="mx-3 text-xs uppercase" />
+<tk:separator
+    label="or"
+    class="bg-zinc-300"
+    content:class="mx-3 text-xs uppercase"
+/>
 ```
 
 ## Accessibility
 
-`role="separator"`, with `aria-orientation="vertical"` when vertical. The label is read as text.
+`role="separator"`, with `aria-orientation="vertical"` when vertical. The label is text inside the separator: Chrome exposes it, but ARIA treats a separator's children as presentational, so some screen readers announce only "separator". Don't put information only in the label.
 
 ## Related
 

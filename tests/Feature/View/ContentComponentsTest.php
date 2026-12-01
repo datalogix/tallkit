@@ -1,0 +1,198 @@
+<?php
+
+namespace TALLKit\Tests\Feature\View;
+
+use Illuminate\Support\Facades\Blade;
+
+// What a false @if leaves in a slot inside Livewire.
+const MARKERS = '<!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->';
+
+test('time shows the relative time with a markers only slot', function () {
+    $html = Blade::render('<tk:time value="2020-01-01">'.MARKERS.'</tk:time>');
+
+    $this->assertMatchesRegularExpression('/<time[^>]*>[^<]*ago<\/time>/', preg_replace('/\sclass="[^"]*"/', '', $html));
+    $this->assertStringContainsString('>0<', Blade::render('<tk:time fallback="0" />'));
+});
+
+test('copyable keeps its name with a markers only slot', function () {
+    $html = Blade::render('<tk:copyable value="x">'.MARKERS.'</tk:copyable>');
+
+    $this->assertStringContainsString('x-bind:aria-label', $html);
+    $this->assertStringContainsString('aria-label="Copy"', $html);
+});
+
+test('fetchable falls back to the json view with a markers only slot', function () {
+    $this->assertStringContainsString('<pre', Blade::render('<tk:fetchable url="/x">'.MARKERS.'</tk:fetchable>'));
+});
+
+test('list renders nothing with a markers only slot', function () {
+    $this->assertStringNotContainsString('<ul', Blade::render('<tk:list>'.MARKERS.'</tk:list>'));
+});
+
+test('danger zone shows the default delete with a markers only slot', function () {
+    $this->assertStringContainsString('Delete', Blade::render('<tk:danger-zone title="Remove">'.MARKERS.'</tk:danger-zone>'));
+});
+
+test('controls fall back to the label with a markers only slot', function () {
+    foreach (['checkbox', 'radio', 'switch'] as $control) {
+        $this->assertStringContainsString('Accept', Blade::render("<tk:{$control} label=\"Accept\">".MARKERS."</tk:{$control}>"), $control);
+    }
+
+    $this->assertStringContainsString('No records found', Blade::render('<tk:table.row.no-records>'.MARKERS.'</tk:table.row.no-records>'));
+});
+
+test('google tags escape the id into scripts', function () {
+    foreach (['gtag', 'gtm'] as $tag) {
+        $html = Blade::render("<tk:google.{$tag} :id=\"\$id\" />", ['id' => "x'</script><b>"]);
+
+        $this->assertStringNotContainsString("x'</script>", $html, $tag);
+        $this->assertStringNotContainsString('<b>', $html, $tag);
+    }
+});
+
+test('consent renders once with its nonce', function () {
+    $html = Blade::render('<tk:google.consent nonce="abc" /><tk:google.consent nonce="abc" />');
+
+    $this->assertSame(1, substr_count($html, '<script'));
+    $this->assertStringContainsString('nonce="abc"', $html);
+});
+
+test('appearance puts the nonce on its style and script', function () {
+    $html = Blade::render('<tk:appearance nonce="abc" />');
+
+    $this->assertMatchesRegularExpression('/<style[^>]*nonce="abc"/', $html);
+    $this->assertMatchesRegularExpression('/<script[^>]*nonce="abc"/', $html);
+});
+
+test('page error content prefix reaches the content', function () {
+    $html = Blade::render('<tk:page.error code="404" title="Lost" content:class="content-x" />');
+
+    $this->assertStringContainsString('content-x', $html);
+    $this->assertStringNotContainsString('content:class', $html);
+});
+
+test('list size reaches the item texts', function () {
+    $html = Blade::render('<tk:list size="sm" :items="[\'a\']" />');
+
+    $this->assertStringNotContainsString(' size="sm"', $html);
+    $this->assertStringContainsString('text-xs', $html);
+    $this->assertStringNotContainsString(' size="sm"', Blade::render('<tk:content size="sm" title="T" :description="[\'a\']" />'));
+});
+
+test('status is a div without href and a link with it', function () {
+    $this->assertMatchesRegularExpression('/^\s*<div[^>]*data-tallkit-status/', Blade::render('<tk:status title="T" />'));
+    $this->assertMatchesRegularExpression('/^\s*<a[^>]*href="\/orders"/', Blade::render('<tk:status title="T" href="/orders" />'));
+});
+
+test('highlightjs code gets the theme class', function () {
+    $html = Blade::render('<tk:highlightjs class="rounded" code="x" />');
+
+    $this->assertMatchesRegularExpression('/<code[^>]*class="[^"]*\\bhljs\\b[^"]*"/', $html);
+    $this->assertMatchesRegularExpression('/<code[^>]*class="[^"]*\\brounded\\b/', $html);
+});
+
+test('empty shows the default title and icon, without a border', function () {
+    $html = Blade::render('<tk:empty />');
+
+    $this->assertMatchesRegularExpression('/^\s*<div[^>]*data-tallkit-empty/', $html);
+    $this->assertStringNotContainsString('border-dashed', $html);
+    $this->assertMatchesRegularExpression('/data-tallkit-heading[^>]*>\s*No records found/', $html);
+    $this->assertMatchesRegularExpression('/<p[^>]*class="[^"]*text-base[^"]*"[^>]*data-tallkit-heading/', $html);
+    $this->assertMatchesRegularExpression('/data-tallkit-empty[^>]*class="[^"]*border-dashed/', Blade::render('<tk:empty border="dashed" />'));
+    $this->assertStringContainsString('No records found', $html);
+    $this->assertMatchesRegularExpression('/<svg[^>]*aria-hidden="true"/', $html);
+});
+
+test('empty takes its texts, actions and no border or icon', function () {
+    $html = Blade::render('<tk:empty :icon="false" title="None" description="Try again"><x-slot:actions><tk:button>New</tk:button></x-slot:actions></tk:empty>');
+
+    $this->assertStringNotContainsString('border-dashed', $html);
+    $this->assertStringNotContainsString('<svg', $html);
+    $this->assertStringNotContainsString('No records found', $html);
+    $this->assertMatchesRegularExpression('/data-tallkit-heading[^>]*>\s*None\s*</', $html);
+    $this->assertMatchesRegularExpression('/data-tallkit-text[^>]*>\s*Try again\s*</', $html);
+    $this->assertMatchesRegularExpression('/data-tallkit-button="data-tallkit-button"[^>]*>\s*New\s*</', $html);
+});
+
+test('empty puts no size attribute on an icon given as a slot', function () {
+    $html = Blade::render('<tk:empty><x-slot:icon><span>I</span></x-slot:icon></tk:empty>');
+
+    $this->assertMatchesRegularExpression('/<div aria-hidden="true"[^>]*>\s*<span>I<\/span>/', $html);
+    $this->assertStringNotContainsString(' size="', $html);
+});
+
+test('data list renders label and value pairs from items', function () {
+    $html = Blade::render('<tk:data-list columns="2" :items="[\'Name\' => \'Ana <b>\', \'Age\' => 0, \'Phone\' => null, \'Tax id\' => [\'value\' => \'123\', \'icon\' => \'mdi:check\'], \'Tags\' => [\'a\', \'b\']]" />');
+
+    $this->assertMatchesRegularExpression('/^\s*<dl[^>]*data-tallkit-data-list[^>]*class="[^"]*sm:grid-cols-2/', $html);
+    $this->assertMatchesRegularExpression('/<dt[^>]*>\s*Name\s*<\/dt>\s*<dd[^>]*>\s*Ana &lt;b&gt;\s*<\/dd>/', $html);
+    $this->assertMatchesRegularExpression('/<dd[^>]*>\s*0\s*<\/dd>/', $html);
+    $this->assertMatchesRegularExpression('/<span aria-hidden="true">—<\/span>\s*<span class="sr-only">Not provided<\/span>/', $html);
+    $this->assertMatchesRegularExpression('/<dt[^>]*data-tallkit-text-has-icon[^>]*>\s*<svg/', $html);
+    $this->assertMatchesRegularExpression('/<dd[^>]*>\s*a, b\s*<\/dd>/', $html);
+});
+
+test('data list hides empty values with placeholder false and takes hand written items', function () {
+    $html = Blade::render('<tk:data-list inline :placeholder="false" :items="[\'Hidden\' => null]"><tk:data-list.item label="Status">Active</tk:data-list.item></tk:data-list>');
+
+    $this->assertStringNotContainsString('Hidden', $html);
+    $this->assertMatchesRegularExpression('/<dt[^>]*>\s*Status\s*<\/dt>\s*<dd[^>]*class="[^"]*text-end[^"]*"[^>]*>\s*Active\s*<\/dd>/', $html);
+});
+
+test('data list without items shows the empty state', function () {
+    $this->assertStringContainsString('No records found', Blade::render('<tk:data-list :items="[]" />'));
+    $this->assertStringContainsString('No data', Blade::render('<tk:data-list :items="[]" empty="No data" />'));
+    $this->assertSame('', trim(Blade::render('<tk:data-list :items="[]" :empty="false" />')));
+    $this->assertStringContainsString('<p>custom</p>', Blade::render('<tk:data-list><x-slot:empty><p>custom</p></x-slot:empty></tk:data-list>'));
+});
+
+test('timeline renders items from data and by hand', function () {
+    $html = Blade::render('<tk:timeline :items="[[\'title\' => \'Created <b>\', \'time\' => \'2020-01-01\', \'icon\' => \'mdi:check\', \'color\' => \'green\'], \'Plain\']"><tk:timeline.item title="Manual" description="Details">Body</tk:timeline.item></tk:timeline>');
+
+    $this->assertMatchesRegularExpression('/^\s*<ol[^>]*data-tallkit-timeline/', $html);
+    $this->assertSame(3, substr_count($html, '<li '));
+    $this->assertStringContainsString('Created &lt;b&gt;', $html);
+    $this->assertMatchesRegularExpression('/<time datetime="2020-01-01/', $html);
+    $this->assertStringContainsString('tallkit-color-green', $html);
+    $this->assertStringContainsString('Body', $html);
+    $this->assertSame('', trim(Blade::render('<tk:timeline :items="[]" />')));
+});
+
+test('timeline item shows an icon given as a slot', function () {
+    $html = Blade::render("<tk:timeline.item title=\"T\">\n<x-slot:icon><span>X</span></x-slot:icon>\n</tk:timeline.item>");
+
+    $this->assertMatchesRegularExpression('/rounded-full[^>]*>\s*<span>X<\/span>/', $html);
+});
+
+test('flag shows a country flag icon, or an image', function () {
+    $this->assertSame('', trim(Blade::render('<tk:flag country="xyz" />')));
+    $this->assertMatchesRegularExpression('/<img[^>]*src="\/x.png"[^>]*alt="X"/', Blade::render('<tk:flag src="/x.png" alt="X" />'));
+});
+
+test('items render as rows, grouped on one surface', function () {
+    $html = Blade::render('<tk:item.group><tk:item title="Email" description="a@b.c"><x-slot:actions><tk:button>Edit</tk:button></x-slot:actions></tk:item><tk:item title="Password" /></tk:item.group>');
+
+    $this->assertMatchesRegularExpression('/^\s*<div[^>]*data-tallkit-item-group[^>]*class="[^"]*divide-y/', $html);
+    $this->assertSame(2, substr_count($html, 'data-tallkit-item="data-tallkit-item"'));
+    $this->assertStringContainsString('Edit', $html);
+});
+
+test('kanban columns sort their cards in one group and name them', function () {
+    $html = Blade::render('<tk:kanban><tk:kanban.column key="todo" heading="To do" :count="2"><tk:kanban.card key="1">A</tk:kanban.card><tk:kanban.card key="2" as="button">B</tk:kanban.card></tk:kanban.column></tk:kanban>');
+
+    $this->assertStringContainsString('x-data="kanban(', $html);
+    $this->assertStringContainsString('x-sort="moved($item, $position, ', $html);
+    $this->assertStringContainsString('x-sort:config="{ group }"', $html);
+    $this->assertStringNotContainsString('x-sort:group', $html);
+    $this->assertStringContainsString("x-sort:item=\"'1'\"", $html);
+    $this->assertMatchesRegularExpression('/<button[^>]*type="button"[^>]*data-tallkit-kanban-card|<button[^>]*data-tallkit-kanban-card[^>]*type="button"/', $html);
+    $this->assertMatchesRegularExpression('/<h3[^>]*>\s*To do\s*<\/h3>/', $html);
+});
+
+test('a collapsible sidebar passes the option to its script, and the collapse button targets it', function () {
+    $html = Blade::render('<tk:sidebar collapsible><tk:sidebar.collapse /></tk:sidebar>');
+
+    $this->assertStringContainsString('\u0022collapsible\u0022:true', $html);
+    $this->assertStringContainsString('aria-controls="tallkit-sidebar-main"', $html);
+    $this->assertStringContainsString('data-tallkit-sidebar-collapse', $html);
+});

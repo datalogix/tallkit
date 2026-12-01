@@ -1,50 +1,70 @@
-*:has(>[data-tallkit-main]) {
+@layer components {
+  *:has(> [data-tallkit-main]) {
     display: grid;
     grid-template-rows: auto 1fr auto;
     grid-template-columns: min-content minmax(0, 1fr) min-content;
     grid-template-areas:
-        "header  header  header"
-        "sidebar main    aside"
-        "sidebar footer  aside";
+      'header  header  header'
+      'sidebar main    aside'
+      'sidebar footer  aside';
 
     @variant max-lg {
-        grid-template-rows: auto 1fr auto auto;
-        grid-template-columns: min-content minmax(0, 1fr);
-        grid-template-areas:
-            "header  header"
-            "sidebar main"
-            "sidebar aside"
-            "sidebar footer";
+      grid-template-rows: auto 1fr auto auto;
+      grid-template-columns: min-content minmax(0, 1fr);
+      grid-template-areas:
+        'header  header'
+        'sidebar main'
+        'sidebar aside'
+        'sidebar footer';
     }
-}
+  }
 
-*:has(>[data-tallkit-sidebar]+[data-tallkit-header]) {
+  /* A persisted sidebar (tk:sidebar persist) sits in its x-persist wrapper, with its backdrop. */
+  [data-tallkit-sidebar-persist] {
+    display: contents;
+  }
+
+  *:has(> [data-tallkit-sidebar] + [data-tallkit-header], > [data-tallkit-sidebar-persist] + [data-tallkit-header]) {
     grid-template-areas:
-        "sidebar header  header"
-        "sidebar main    aside"
-        "sidebar footer  aside";
+      'sidebar header  header'
+      'sidebar main    aside'
+      'sidebar footer  aside';
 
     @variant max-lg {
-        grid-template-areas:
-            "sidebar header"
-            "sidebar main"
-            "sidebar aside"
-            "sidebar footer";
+      grid-template-areas:
+        'sidebar header'
+        'sidebar main'
+        'sidebar aside'
+        'sidebar footer';
     }
+  }
 }
 
 html:has(dialog[open]:modal) {
   overflow: hidden;
 }
 
-/* Only when the page scrolls: on a page without a scrollbar the reserved gutter would shift the content. */
 html[data-tallkit-modal-gutter]:has(dialog[open]:modal) {
   scrollbar-gutter: stable;
 }
 
-/* TALLKit::containerWidth(): built in PHP, not in the views for Tailwind to find. */
-@source inline('[:where(&)]:max-w-{xl,2xl,4xl,5xl,6xl,7xl,[96rem],none}');
+/* A collapsed sidebar (tk:sidebar collapsible) keeps only the icons of its nav items and brand. */
+[data-tallkit-sidebar][data-collapsed] {
+  /* Only the icon is left: no side padding, so it sits in the middle of the narrow column. */
+  & [data-tallkit-nav-item] {
+    @apply justify-center px-0;
 
-/* TALLKit::frameClasses(): built in PHP, not in the views for Tailwind to find. */
-@source inline('bg-[var(--color-accent)] text-[var(--color-accent-foreground)] bg-zinc-800 dark:bg-zinc-100 bg-zinc-200 dark:bg-zinc-950 bg-white dark:bg-zinc-900 bg-transparent bg-zinc-50 dark:bg-zinc-800');
-@source inline('[:where(&)]:text-{white/85,zinc-900,zinc-700/70,white/70,zinc-800/85,white} dark:[:where(&)]:text-{zinc-900,white,white/70,white/85}');
+    & > :not(svg, [data-tallkit-icon]) {
+      @apply hidden;
+    }
+  }
+
+  /* Visually hidden, not gone: with a decorative logo the name is all the brand link says. */
+  & [data-tallkit-brand] > :not(:first-child) {
+    @apply sr-only;
+  }
+
+  & [data-tallkit-nav] > [data-tallkit-heading] {
+    @apply hidden;
+  }
+}

@@ -8,12 +8,10 @@
     'upload' => null,
 ])
 @php
+    $upload = TALLKit::editorUploadOptions($upload);
 
-$upload = TALLKit::editorUpload($upload);
-
-[$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
-$value = TALLKit::fieldOldValue($fieldName, $value);
-
+    [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
+    $value = TALLKit::fieldOldValue($fieldName, $value);
 @endphp
 <tk:field.wrapper
     :$name
@@ -33,7 +31,7 @@ $value = TALLKit::fieldOldValue($fieldName, $value);
                         'scripts' => $scripts ?? [],
                         'styles' => $styles ?? [],
                         'upload' => $upload,
-                        'title' => $label ? __($label) : null,
+                        'title' => has_content($label) ? trim(strip_tags(is_string($label) ? TALLKit::translate($label) : (string) $label)) : null,
                         'messages' => TALLKit::editorUploadMessages(),
                         'locale' => TALLKit::resolveLocale(),
                     ])
@@ -41,6 +39,8 @@ $value = TALLKit::fieldOldValue($fieldName, $value);
             )"
             {{
                 $attributes->prefixed('editor:')
+                    ->dataKey('tinymce')
+                    ->merge(['wire:key' => $attributes->get('wire:key')])
                     ->classes('w-full block')
             }}
         >
@@ -56,8 +56,9 @@ $value = TALLKit::fieldOldValue($fieldName, $value);
                             ...TALLKit::fieldInvalid($invalid),
                         ])
                         ->withoutFieldPrefixes(['editor:'])
+                        ->except(['class', 'wire:key'])
                 }}
-            >{{ unless_livewire($value ?? $slot) }}</textarea>
+            >{{ unless_livewire($value ?? $slot, $attributes, $wireModel) }}</textarea>
         </div>
     </tk:field.control>
 </tk:field.wrapper>

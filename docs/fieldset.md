@@ -5,9 +5,18 @@ A `<fieldset>` that groups related fields under a title, such as the address or 
 ## Usage
 
 ```blade
-<tk:fieldset label="Address" description="Where we ship your order">
-    <tk:input wire:model="street" label="Street" />
-    <tk:input wire:model="city" label="City" />
+<tk:fieldset
+    label="Address"
+    description="Where we ship your order"
+>
+    <tk:input
+        wire:model="street"
+        label="Street"
+    />
+    <tk:input
+        wire:model="city"
+        label="City"
+    />
 </tk:fieldset>
 ```
 
@@ -16,9 +25,18 @@ A `<fieldset>` that groups related fields under a title, such as the address or 
 ### Disabling a whole section
 
 ```blade
-<tk:fieldset label="Shipping" :disabled="$sameAsBilling">
-    <tk:input wire:model="shipping.street" label="Street" />
-    <tk:input wire:model="shipping.city" label="City" />
+<tk:fieldset
+    label="Shipping"
+    :disabled="$sameAsBilling"
+>
+    <tk:input
+        wire:model="shipping.street"
+        label="Street"
+    />
+    <tk:input
+        wire:model="shipping.city"
+        label="City"
+    />
 </tk:fieldset>
 ```
 
@@ -27,12 +45,19 @@ While `$sameAsBilling` is true every control inside is disabled by the browser, 
 ### A title with more than text
 
 ```blade
-<tk:fieldset label="Billing" label:badge="Optional" label:icon="credit-card">
-    <tk:input name="tax_id" label="Tax ID" />
+<tk:fieldset
+    label="Billing"
+    label:badge="Optional"
+    label:icon="mdi:credit-card"
+>
+    <tk:input
+        name="tax_id"
+        label="Tax ID"
+    />
 </tk:fieldset>
 ```
 
-The title takes the [element props](shared-props.md#element-props) through the `label:` prefix: here an icon before it and an "Optional" badge after it.
+The title takes the [element props](shared-props.md#element-props) through the `label:` prefix: here an icon before it and an "Optional" badge after it. `badge` and `info` also reach the title without the prefix.
 
 ## Props
 
@@ -63,8 +88,16 @@ Classes and attributes on the tag go to the `<fieldset>`. To reach the parts, pr
 | `description:` | `tk:fieldset` | The description. |
 
 ```blade
-<tk:fieldset label="Address" class="rounded-lg border p-4" label:class="text-lg" description:class="italic">
-    <tk:input name="street" label="Street" />
+<tk:fieldset
+    label="Address"
+    class="rounded-lg border p-4"
+    label:class="text-lg"
+    description:class="italic"
+>
+    <tk:input
+        name="street"
+        label="Street"
+    />
 </tk:fieldset>
 ```
 
@@ -80,5 +113,5 @@ A native `<fieldset>` with a `<legend>`, which gives the group its name. The des
 ## Related
 
 - [Field](field.md): `tk:field.group` joins controls in one row, where a fieldset groups whole fields.
-- `tk:legend`: the title alone, for a `<fieldset>` written by hand.
-- `tk:form.section`: a titled section of a form with a side description, for longer forms.
+- [Legend](legend.md): the title alone, for a `<fieldset>` written by hand.
+- [Form](form.md): `tk:form.section`, a titled section of a form with a side description, for longer forms.

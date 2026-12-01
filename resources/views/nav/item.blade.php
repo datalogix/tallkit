@@ -7,17 +7,15 @@
     'label' => null,
 ])
 @php
-
-$list = (bool) $list;
-$square ??= $slot->isEmpty() && ! $label;
-
+    $list = (bool) $list;
+    $square ??= ! has_content($slot, $label);
 @endphp
 <tk:element
     kind="nav-item"
     :$label
     :icon:size="TALLKit::adjustSize(size: $size)"
     :icon:class="$square ? '' : 'me-1.5'"
-    :icon-dot:class="'me-1'"
+    icon-dot:class="me-1"
     :icon-trailing:size="TALLKit::adjustSize(size: $size)"
     :icon-trailing:class="$square ? '' : 'ms-1.5'"
     :badge:size="TALLKit::adjustSize(size: $size)"
@@ -37,6 +35,11 @@ $square ??= $slot->isEmpty() && ! $label;
             ',
             TALLKit::textNeutral(variant: 'strong', prefix: '[&:is(a,button)]:hover:'),
             TALLKit::backgroundNeutral(prefix: '[&:is(a,button)]:hover:') => $indicator && $indicator !== 'bg',
+            // Fainter than the current item's background, which is also a background in these modes.
+            '
+                [&:is(a,button):not([data-current])]:hover:bg-zinc-800/5
+                dark:[&:is(a,button):not([data-current])]:hover:bg-white/5
+            ' => ! $indicator || $indicator === 'bg',
             match ($list) {
                 true => 'w-full justify-start',
                 default => '',

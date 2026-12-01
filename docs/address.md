@@ -22,7 +22,11 @@ Seven inputs in two rows: zipcode, address, number and complement, then neighbor
 ### Bound to Livewire
 
 ```blade
-<tk:address.form name="billing" title="Billing address" required />
+<tk:address.form
+    name="billing"
+    title="Billing address"
+    required
+/>
 ```
 
 ```php
@@ -58,7 +62,11 @@ Attributes prefixed with a field name go to that input, so each one can be bound
 ### Your own lookup endpoint
 
 ```blade
-<tk:address.form card title="Shipping address" lookup="/api/zipcodes/{zipcode}" />
+<tk:address.form
+    card
+    title="Shipping address"
+    lookup="/api/zipcodes/{zipcode}"
+/>
 ```
 
 With `card` the fields sit inside a `tk:card`. The lookup calls your URL, with `{zipcode}` replaced by the 8 digits, and expects JSON with `address`, `neighborhood`, `city` and `state`; a `404` means the zipcode does not exist. `:lookup="false"` turns the lookup off and leaves plain inputs.
@@ -68,7 +76,15 @@ With `card` the fields sit inside a `tk:card`. The lookup calls your URL, with `
 ```blade
 <tk:address :data="$order->shipping" />
 
-<tk:address zipcode="01001000" address="Praça da Sé" number="100" neighborhood="Sé" city="São Paulo" state="SP" inline />
+<tk:address
+    zipcode="01001000"
+    address="Praça da Sé"
+    number="100"
+    neighborhood="Sé"
+    city="São Paulo"
+    state="SP"
+    inline
+/>
 ```
 
 The first renders two lines after a map marker icon: `Praça da Sé, 100, Sé` and `São Paulo - SP, 01001-000`. `data` is an array or an object with the same keys as the props. With `inline` the two parts go on one line, separated by a comma.
@@ -89,7 +105,7 @@ The first renders two lines after a map marker icon: `Praça da Sé, 100, Sé` a
 | `state` | string | from `data` | The state. |
 | `inline` | bool | `false` | Puts everything on one line. |
 
-Also accepts the [element props](shared-props.md#element-props); `icon` defaults to `map-marker`, and `:icon="false"` removes it. Other attributes go to the `tk:text` it renders (`size`, `variant`, `color`...).
+Also accepts the [element props](shared-props.md#element-props); `icon` defaults to `mdi:map-marker`, and `:icon="false"` removes it. Other attributes go to the `tk:text` it renders (`size`, `variant`, `color`...).
 
 ### `tk:address.form`
 
@@ -128,6 +144,7 @@ Keys of `lookup` as an array:
 |-----|------|-------------|
 | `tk:address` | default | Content after the address, on the same line. |
 | `tk:address.form` | default | Content after the fields, such as more inputs or a submit button. |
+| `tk:address.form` | `title`, `subtitle`, `description`, `prepend`, `append`, `actions` | Passed to the section or card, like `tk:section`; `actions` sit in its header. |
 
 ## Events
 
@@ -144,7 +161,10 @@ Events are dispatched on the element of `tk:address.form` and do not bubble: lis
 With Alpine:
 
 ```blade
-<tk:address.form @loaded="city = $event.detail.data.localidade" x-on:error="city = null" />
+<tk:address.form
+    @loaded="city = $event.detail.data.localidade"
+    x-on:error="city = null"
+/>
 ```
 
 Calling a Livewire action:
@@ -194,7 +214,7 @@ After filling, the focus moves to the number, or to the address when the zipcode
 ## Behavior notes
 
 - The lookup starts 300 ms after the last keystroke, and a new keystroke cancels the one in progress.
-- With `lookup` `true` the zipcode is sent from the browser to viacep.com.br and, if that fails, to brasilapi.com.br. Set `tallkit.address.lookup` in the config to change the default for every form.
+- With `lookup` `true` the zipcode is sent from the browser to viacep.com.br and, if that fails or finds nothing, to brasilapi.com.br. Your own URL is tried once more after a network failure or timeout. Editing the zipcode cancels a lookup on the way. Set `tallkit.address.lookup` in the config to change the default for every form.
 - Results are cached in `sessionStorage` for an hour, so typing the same zipcode again fills at once, with no request.
 - A new lookup overwrites address, neighborhood, city and state with what it finds, including text the user typed there. A field the new zipcode has no value for, or any of the four when it is not found, is cleared only if it still holds what the previous lookup filled: text the user typed stays.
 - When the lookup fails for another reason (network, timeout, server error), the fields it had filled are cleared, the failure is announced and the focus goes to the address, to be typed by hand. No message shows on the page: listen to `error` for that.

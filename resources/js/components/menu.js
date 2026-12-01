@@ -1,4 +1,4 @@
-import { dataSelector, queryAllData, bind } from '../utils'
+import { dataSelector, queryAllData, bind, isTypingIn } from '../utils'
 
 export function menu() {
   return {
@@ -9,6 +9,7 @@ export function menu() {
 
     init() {
       const menu = this.$el
+      const owned = !!this.popoverElement && this.popoverElement === menu.closest('[popover]')
 
       const itemOf = (event) => {
         const item = event.target instanceof Element ? event.target.closest(dataSelector('menu-item')) : null
@@ -58,45 +59,48 @@ export function menu() {
           if (item && item.closest(dataSelector('menu')) === menu) item.removeAttribute('data-active')
 
           const to = event.relatedTarget
-          if (to instanceof Element && !menu.contains(to) && typeof this.close === 'function' && this.isOpened?.()) {
+          if (owned && to instanceof Element && !menu.contains(to) && this.isOpened()) {
             this.close()
           }
         },
 
-        ['@keydown.arrow-down.prevent'](event) {
+        ['@keydown.arrow-down'](event) {
           if (event.target.closest(dataSelector('menu')) !== menu) return
+          event.preventDefault()
           this.focusItem(this.menuItems(), 1)
         },
 
-        ['@keydown.arrow-up.prevent'](event) {
+        ['@keydown.arrow-up'](event) {
           if (event.target.closest(dataSelector('menu')) !== menu) return
+          event.preventDefault()
           this.focusItem(this.menuItems(), -1)
         },
 
-        ['@keydown.home.prevent'](event) {
-          if (event.target.closest(dataSelector('menu')) !== menu) return
+        ['@keydown.home'](event) {
+          if (event.target.closest(dataSelector('menu')) !== menu || isTypingIn(event.target)) return
+          event.preventDefault()
           this.focusItem(this.menuItems(), 'first')
         },
 
-        ['@keydown.end.prevent'](event) {
-          if (event.target.closest(dataSelector('menu')) !== menu) return
+        ['@keydown.end'](event) {
+          if (event.target.closest(dataSelector('menu')) !== menu || isTypingIn(event.target)) return
+          event.preventDefault()
           this.focusItem(this.menuItems(), 'last')
         },
 
         ['@keydown'](event) {
           if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey || event.key === ' ') return
-          if (event.target.closest?.('input, textarea, select, [contenteditable]')) return
+          if (isTypingIn(event.target)) return
           if (event.target.closest(dataSelector('menu')) !== menu) return
 
           this.typeAhead(event.key)
-        },
+        }
       })
 
-      if (typeof this.isOpened !== 'function') {
-        menu.closest('[popover]')?.removeAttribute('popover')
-      }
+      if (!owned) menu.closest('[popover]')?.removeAttribute('popover')
 
       this.syncTabindex()
+
       this.observer = new MutationObserver(() => this.syncTabindex())
       this.observer.observe(menu, { childList: true, subtree: true, attributes: true, attributeFilter: ['tabindex'] })
     },
@@ -109,10 +113,11 @@ export function menu() {
     syncTabindex(active = null) {
       const items = this.menuItems()
       const usable = (item) => item && items.includes(item) && !item.disabled
-      const current = active
-        ?? (usable(this._current) ? this._current : null)
-        ?? items.find((item) => item.getAttribute('tabindex') === '0' && !item.disabled)
-        ?? items.find((item) => !item.disabled)
+      const current =
+        active ??
+        (usable(this._current) ? this._current : null) ??
+        items.find((item) => item.getAttribute('tabindex') === '0' && !item.disabled) ??
+        items.find((item) => !item.disabled)
 
       this._current = current
 
@@ -126,7 +131,9 @@ export function menu() {
     typeAhead(key) {
       clearTimeout(this.typedTimeout)
       this.typed += key.toLowerCase()
-      this.typedTimeout = setTimeout(() => { this.typed = '' }, 500)
+      this.typedTimeout = setTimeout(() => {
+        this.typed = ''
+      }, 500)
 
       const enabled = this.menuItems().filter((item) => !item.disabled)
       const start = enabled.indexOf(document.activeElement)
@@ -138,8 +145,7 @@ export function menu() {
     },
 
     menuItems() {
-      return queryAllData(this.$root, 'menu-item')
-        .filter((item) => item.closest(dataSelector('menu')) === this.$root)
+      return queryAllData(this.$root, 'menu-item').filter((item) => item.closest(dataSelector('menu')) === this.$root)
     },
 
     focusItem(items, direction) {

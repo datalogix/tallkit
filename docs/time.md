@@ -13,7 +13,10 @@ A date shown as relative time ("5 minutes ago", "in 2 days") in the app's langua
 ### A fallback for empty dates
 
 ```blade
-<tk:time :value="$user->last_login_at" fallback="Never" />
+<tk:time
+    :value="$user->last_login_at"
+    fallback="Never"
+/>
 ```
 
 With no date, "Never" (translated) in a `<span>`; without `fallback`, nothing is rendered.
@@ -21,7 +24,10 @@ With no date, "Never" (translated) in a `<span>`; without `fallback`, nothing is
 ### Your own text
 
 ```blade
-<tk:time :value="$order->shipped_at" format="LL">
+<tk:time
+    :value="$order->shipped_at"
+    format="LL"
+>
     {{ $order->shipped_at->isoFormat('LL') }}
 </tk:time>
 ```
@@ -49,7 +55,10 @@ The slot replaces the relative text, here the date alone, while the element keep
 Classes and attributes go to the `<time>` (or to the fallback `<span>`).
 
 ```blade
-<tk:time :value="$post->published_at" class="text-sm text-zinc-500" />
+<tk:time
+    :value="$post->published_at"
+    class="text-sm text-zinc-500"
+/>
 ```
 
 ## Accessibility

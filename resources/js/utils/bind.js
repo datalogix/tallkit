@@ -1,21 +1,20 @@
-export function bind(
-  el,
-  bindings
-) {
+import { hasSystemModifier, resolveShortcut } from './shortcut'
+
+export function bind(el, bindings) {
   const elements = el instanceof Element ? [el] : el
 
   Array.from(elements ?? [])
-    .filter(element => element instanceof Element)
+    .filter((element) => element instanceof Element)
     .forEach((element, index) => {
-      window.Alpine.bind(element, (typeof bindings === 'function' ? bindings(element, index) : bindings))
+      window.Alpine.bind(element, typeof bindings === 'function' ? bindings(element, index) : bindings)
     })
 }
 
 export function bindShortcut(el, shortcut, callback) {
-  const typable = !String(shortcut).split('.').some((key) => ['ctrl', 'cmd', 'meta', 'alt'].includes(key))
+  const typable = !hasSystemModifier(shortcut)
 
   bind(el, {
-    [`@keydown.${shortcut}.document`](event) {
+    [`@keydown.${resolveShortcut(shortcut)}.document`](event) {
       if (typable && isTypingIn(event.target)) return
 
       if (callback(event) === false) return

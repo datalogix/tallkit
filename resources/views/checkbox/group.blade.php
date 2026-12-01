@@ -9,19 +9,18 @@
     'value' => null,
 ])
 @php
+    [$name, $fieldName, $label, , $invalid, , $groupId] = $attributes->fieldContext(label: $label);
 
-[$name, $fieldName, $label, , , , $groupId] = $attributes->fieldContext(label: $label);
-
-$optionId = fn ($value) => $groupId.'-'.TALLKit::idPart($value);
-$modelAttributes = $attributes->whereStartsWith(['wire:model', 'x-model'])->getAttributes();
-$options = TALLKit::parseOptions(attributes: $attributes);
-$optionName = $name && ! str_ends_with($name, '[]') ? $name.'[]' : $name;
-$checkedValues = $value === null ? null : array_map('strval', Arr::wrap($value));
-$isChecked = fn ($optionValue) => $checkedValues === null ? null : in_array((string) $optionValue, $checkedValues, true);
-$errorId = $fieldName && filled(TALLKit::errorMessage(name: $fieldName, bag: TALLKit::fieldErrorBag($groupId))) ? $groupId.'-error' : null;
-
+    $optionId = fn ($value) => $groupId.'-'.TALLKit::idPart($value);
+    // The group's binding goes on each option, whole: on the fieldset it checks nothing and loses its modifiers.
+    $modelAttributes = $attributes->whereStartsWith(['wire:model', 'x-model'])->getAttributes();
+    $options = TALLKit::parseOptions(attributes: $attributes);
+    $optionName = $name && ! str_ends_with($name, '[]') ? $name.'[]' : $name;
+    $checkedValues = $value === null ? null : array_map('strval', Arr::wrap(TALLKit::optionValue($value)));
+    $isChecked = fn ($optionValue) => $checkedValues === null ? null : in_array((string) $optionValue, $checkedValues, true);
+    $errorId = $fieldName && filled(TALLKit::errorMessage(name: $fieldName, bag: TALLKit::fieldErrorBag($groupId))) ? $groupId.'-error' : null;
 @endphp
-@if ($slot->isNotEmpty() || filled($options))
+@if ($slot->hasActualContent() || filled($options))
     <tk:fieldset
         :$label
         :$size
@@ -50,6 +49,7 @@ $errorId = $fieldName && filled(TALLKit::errorMessage(name: $fieldName, bag: TAL
                         :value="$optionItemGroupValue"
                         :checked="$isChecked($optionItemGroupValue)"
                         :show-error="false"
+                        :$invalid
                         :id="$optionId($optionItemGroupValue)"
                         :name="$optionName"
                         :$size
@@ -69,6 +69,7 @@ $errorId = $fieldName && filled(TALLKit::errorMessage(name: $fieldName, bag: TAL
                     :value="$optionItemValue"
                     :checked="$isChecked($optionItemValue)"
                     :show-error="false"
+                    :$invalid
                     :id="$optionId($optionItemValue)"
                     :name="$optionName"
                     :$size

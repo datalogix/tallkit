@@ -8,26 +8,25 @@
     'actions' => null,
 ])
 @php
-
-$hasContent = $slot->hasActualContent();
-$hasIcon = has_content($icon);
-$hasPrepend = has_content($prepend);
-$hasTitle = has_content($title);
-$hasDescription = has_content($description);
-$hasAppend = has_content($append);
-$hasActions = has_content($actions);
-$descriptionIsString = is_string($description) && filled($description);
-
+    $hasContent = $slot->hasActualContent();
+    $hasIcon = has_content($icon);
+    $hasPrepend = has_content($prepend);
+    $hasTitle = has_content($title);
+    $hasDescription = has_content($description);
+    $hasAppend = has_content($append);
+    $hasActions = has_content($actions);
+    $descriptionIsString = is_string($description) && filled($description);
 @endphp
 @if ($hasIcon || $hasPrepend || $hasTitle || $hasDescription || $hasAppend || $hasActions || $hasContent)
-    <div {{ $attributes
-        ->whereDoesntStartWith(['container:', 'icon:', 'title:', 'description:', 'list:', 'actions:'])
-        ->classes(
-            'flex-1 flex',
-            collect([$hasPrepend, $hasTitle, $hasDescription, $hasAppend, $hasContent])->filter()->count() > 1 ? 'items-start' : 'items-center',
-            TALLKit::fontSize(size: $size),
-            TALLKit::gap(size: $size),
-        )
+    <div {{
+        $attributes
+            ->whereDoesntStartWith(['container:', 'icon:', 'title:', 'description:', 'list:', 'actions:'])
+            ->classes(
+                'flex-1 flex',
+                collect([$hasPrepend, $hasTitle, $hasDescription, $hasAppend, $hasContent])->filter()->count() > 1 ? 'items-start' : 'items-center',
+                TALLKit::fontSize(size: $size),
+                TALLKit::gap(size: $size),
+            )
     }}>
         @if ($hasIcon && TALLKit::isSlot(slot: $icon))
             @php($iconAttrs = $attributes->prefixed('icon:'))
@@ -47,15 +46,13 @@ $descriptionIsString = is_string($description) && filled($description);
             />
         @endif
 
-        <div
-            {{
-                $attributes->prefixed('container:')
-                    ->classes(
-                        'flex-1',
-                        TALLKit::spaceBlock(size: $size)
-                    )
-            }}
-        >
+        <div {{
+            $attributes->prefixed('container:')
+                ->classes(
+                    'flex-1',
+                    TALLKit::spaceBlock(size: $size)
+                )
+        }}>
             {{ $prepend }}
 
             <tk:heading
@@ -64,7 +61,7 @@ $descriptionIsString = is_string($description) && filled($description);
                 :$size
             />
 
-            @php($descriptionIsContent = $description !== null && ! is_string($description) && ! is_array($description) && filled((string) $description))
+            @php($descriptionIsContent = $description !== null && ! is_string($description) && ! is_array($description) && has_content($description))
             @if ($descriptionIsString || $descriptionIsContent)
                 <tk:text
                     :attributes="$attributes->prefixed('description:')"
@@ -98,10 +95,12 @@ $descriptionIsString = is_string($description) && filled($description);
         </div>
 
         @if ($hasActions)
-            <div {{ $attributes->prefixed('actions:')->classes(
-                'shrink-0 flex items-center',
-                TALLKit::gap(size: $size)
-            ) }}>
+            <div {{
+                $attributes->prefixed('actions:')->classes(
+                    'shrink-0 flex items-center',
+                    TALLKit::gap(size: $size)
+                )
+            }}>
                 {{ $actions }}
             </div>
         @endif

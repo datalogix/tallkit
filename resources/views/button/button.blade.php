@@ -12,34 +12,33 @@
     'color' => null,
 ])
 @php
+    $variant = $variant ?: 'outline';
+    $isColored = $color
+        && TALLKit::isColor($color)
+        && ! in_array($color, ['slate', 'gray', 'zinc', 'stone'], true)
+        && in_array($variant, ['filled', 'outline', 'ghost', 'subtle'], true);
+    $solidColor = match (true) {
+        $variant === 'primary' && TALLKit::isColor($color) => $color,
+        in_array($variant, ['info', 'success', 'danger', 'warning'], true) => ['info' => 'blue', 'success' => 'green', 'danger' => 'red', 'warning' => 'yellow'][$variant],
+        default => null,
+    };
+    $hasContent = has_content($slot, $label);
+    $square ??= ! ($hasContent || has_content($badge));
+    $isTypeSubmitAndNotDisabledOnRender = $type === 'submit' && ! $attributes->hasAny(['disabled', ':disabled', 'x-bind:disabled']);
+    $click = $attributes->whereStartsWith('wire:click')->first() ?? ($href ? null : $attributes->get('action'));
+    $isJsMethod = Str::startsWith((string) $click, '$js.');
+    $loading ??= $isTypeSubmitAndNotDisabledOnRender || $click && ! $isJsMethod;
 
-$variant = $variant ?: 'outline';
-$isColored = $color
-    && TALLKit::isColor($color)
-    && ! in_array($color, ['slate', 'gray', 'zinc', 'stone'], true)
-    && in_array($variant, ['filled', 'outline', 'ghost', 'subtle'], true);
-$solidColor = match (true) {
-    $variant === 'primary' && TALLKit::isColor($color) => $color,
-    in_array($variant, ['info', 'success', 'danger', 'warning'], true) => ['info' => 'blue', 'success' => 'green', 'danger' => 'red', 'warning' => 'yellow'][$variant],
-    default => null,
-};
-$hasContent = has_content($slot, $label);
-$square ??= ! ($hasContent || $badge !== null);
-$isTypeSubmitAndNotDisabledOnRender = $type === 'submit' && ! $attributes->hasAny(['disabled', ':disabled', 'x-bind:disabled']);
-$click = $attributes->whereStartsWith('wire:click')->first() ?? ($href ? null : $attributes->get('action'));
-$isJsMethod = Str::startsWith((string) $click, '$js.');
-$loading ??= $isTypeSubmitAndNotDisabledOnRender || $click && ! $isJsMethod;
+    if ($loading && $type !== 'submit' && ! $isJsMethod) {
+        $attributes = $attributes->merge(['wire:loading.attr' => TALLKit::dataKey(name: 'button-loading')]);
 
-if ($loading && $type !== 'submit' && ! $isJsMethod) {
-    $attributes = $attributes->merge(['wire:loading.attr' => TALLKit::dataKey(name: 'button-loading')]);
-
-    if ($click && ! $attributes->has('wire:target') && $attributes->get('wire:loading.attr') === TALLKit::dataKey(name: 'button-loading')) {
-        $attributes = $attributes->merge(['wire:target' => $click], escape: false);
+        if ($click && ! $attributes->has('wire:target') && $attributes->get('wire:loading.attr') === TALLKit::dataKey(name: 'button-loading')) {
+            // Not escaped again: the bag holds wire:click (or action) escaped once, and wire:target must match it.
+            $attributes = $attributes->merge(['wire:target' => $click], escape: false);
+        }
+    } else {
+        $attributes = $attributes->merge([TALLKit::dataKey(name: 'button-loading') => $loading]);
     }
-} else {
-    $attributes = $attributes->merge([TALLKit::dataKey(name: 'button-loading') => $loading]);
-}
-
 @endphp
 <tk:element
     kind="button"
@@ -47,7 +46,7 @@ if ($loading && $type !== 'submit' && ! $isJsMethod) {
     :icon:size="TALLKit::adjustSize(size: $size)"
     :icon-trailing:size="TALLKit::adjustSize(size: $size)"
     :badge:size="TALLKit::adjustSize(size: $size)"
-    :content:class="$loading && $hasContent ? 'flex-1' : ($badge !== null || $iconTrailing !== null ? 'flex-1' : null)"
+    :content:class="($loading && $hasContent) || has_content($badge, $iconTrailing) ? 'flex-1' : null"
     :attributes="$attributes->withElementProps(get_defined_vars(), ['href' => null, 'tooltip' => null])
         ->whereDoesntStartWith(['loading-indicator:', 'loading:'])
         ->classes([
@@ -71,13 +70,13 @@ if ($loading && $type !== 'submit' && ! $isJsMethod) {
                         : TALLKit::paddingInline(size: $size, mode: 'largest'),
                 ],
             },
-            $isColored ? 'tk-color-'.$color : null,
-            ! $isColored && in_array($variant, ['ghost', 'subtle', 'none'], true) ? 'tk-plain' : null,
+            $isColored ? 'tallkit-color-'.$color : null,
+            ! $isColored && in_array($variant, ['ghost', 'subtle', 'none'], true) ? 'tallkit-plain' : null,
             match (true) {
-                $isColored && in_array($variant, ['filled', 'outline']) => '[:where(&)]:text-(--tk-on-soft)',
+                $isColored && in_array($variant, ['filled', 'outline']) => '[:where(&)]:text-(--tallkit-on-soft)',
                 $isColored && in_array($variant, ['ghost', 'subtle']) => '
-                    [:where(&)]:text-(--tk-text)
-                    [:where(&:not(:disabled,[aria-disabled=true]))]:hover:text-(--tk-on-soft) [:where(&)]:[&[data-active]]:text-(--tk-on-soft)
+                    [:where(&)]:text-(--tallkit-text)
+                    [:where(&:not(:disabled,[aria-disabled=true]))]:hover:text-(--tallkit-on-soft) [:where(&)]:[&[data-active]]:text-(--tallkit-on-soft)
                 ',
                 $solidColor !== null => null,
                 $variant === 'primary' => '[:where(&)]:text-[var(--color-accent-foreground)]',
@@ -98,7 +97,7 @@ if ($loading && $type !== 'submit' && ! $isJsMethod) {
                 },
             },
             match (true) {
-                $isColored && $variant === 'outline' => '[:where(&)]:border [:where(&)]:border-(--tk-border)',
+                $isColored && $variant === 'outline' => '[:where(&)]:border [:where(&)]:border-(--tallkit-border)',
                 default => match ($variant) {
                     'outline' => '
                         [:where(&)]:border
@@ -120,15 +119,15 @@ if ($loading && $type !== 'submit' && ! $isJsMethod) {
                 $isColored && $variant === 'filled' => TALLKit::mutedBackground(color: $color, as: $href ? 'a' : 'button'),
                 $isColored && $variant === 'outline' => '
                     [:where(&)]:bg-white dark:[:where(&)]:bg-zinc-700
-                    [:where(&:not(:disabled,[aria-disabled=true]))]:hover:bg-(--tk-soft) [:where(&)]:[&[data-active]]:bg-(--tk-soft)
+                    [:where(&:not(:disabled,[aria-disabled=true]))]:hover:bg-(--tallkit-soft) [:where(&)]:[&[data-active]]:bg-(--tallkit-soft)
                 ',
                 $isColored && $variant === 'ghost' => '
                     [:where(&)]:bg-transparent
-                    [:where(&:not(:disabled,[aria-disabled=true]))]:hover:bg-(--tk-soft) [:where(&)]:[&[data-active]]:bg-(--tk-soft)
+                    [:where(&:not(:disabled,[aria-disabled=true]))]:hover:bg-(--tallkit-soft) [:where(&)]:[&[data-active]]:bg-(--tallkit-soft)
                 ',
                 $isColored && $variant === 'subtle' => '
                     [:where(&)]:bg-transparent
-                    [:where(&:not(:disabled,[aria-disabled=true]))]:hover:bg-(--tk-faint) [:where(&)]:[&[data-active]]:bg-(--tk-faint)
+                    [:where(&:not(:disabled,[aria-disabled=true]))]:hover:bg-(--tallkit-faint) [:where(&)]:[&[data-active]]:bg-(--tallkit-faint)
                 ',
                 $solidColor !== null => TALLKit::interactiveBackground(color: $solidColor),
                 $variant === 'primary' => '
@@ -215,30 +214,28 @@ if ($loading && $type !== 'submit' && ! $isJsMethod) {
             },
         ])
         ->when($loading, fn ($attrs) => $attrs->classes(
-           '*:transition-opacity',
-           $type === 'submit' ? '[&[disabled]>:not([data-tallkit-button-loading-indicator])]:opacity-0' : '[&[data-tallkit-button-loading]>:not([data-tallkit-button-loading-indicator])]:opacity-0',
-           $type === 'submit' ? '[&[disabled]>[data-tallkit-button-loading-indicator]]:opacity-100' : '[&[data-tallkit-button-loading]>[data-tallkit-button-loading-indicator]]:opacity-100',
-           $type === 'submit' ? '[&[disabled]]:pointer-events-none' : 'data-tallkit-button-loading:pointer-events-none',
-       ))
-        ->merge([TALLKit::dataKey(name: 'group-target') => !in_array($variant, ['subtle', 'ghost'])])
+            '*:transition-opacity',
+            $type === 'submit' ? '[&[disabled]>:not([data-tallkit-button-loading-indicator])]:opacity-0' : '[&[data-tallkit-button-loading]>:not([data-tallkit-button-loading-indicator])]:opacity-0',
+            $type === 'submit' ? '[&[disabled]>[data-tallkit-button-loading-indicator]]:opacity-100' : '[&[data-tallkit-button-loading]>[data-tallkit-button-loading-indicator]]:opacity-100',
+            $type === 'submit' ? '[&[disabled]]:pointer-events-none' : 'data-tallkit-button-loading:pointer-events-none',
+        ))
+        ->merge([TALLKit::dataKey(name: 'group-target') => ! in_array($variant, ['subtle', 'ghost'])])
     "
 >
     @if ($loading)
         <x-slot:prepend>
-            <div
-                {{
-                    $attributes->prefixed('loading-indicator:')
-                        ->dataKey('button-loading-indicator')
-                        ->classes('absolute inset-0 flex items-center justify-center opacity-0')
-                        ->merge(['aria-hidden' => 'true'])
-                }}
-            >
+            <span {{
+                $attributes->prefixed('loading-indicator:')
+                    ->dataKey('button-loading-indicator')
+                    ->classes('absolute inset-0 flex items-center justify-center opacity-0')
+                    ->merge(['aria-hidden' => 'true'])
+            }}>
                 <tk:loading
                     :attributes="$attributes->prefixed('loading:')"
                     :variant="is_string($loading) ? $loading : null"
                     :size="TALLKit::adjustSize(size: $size)"
                 />
-            </div>
+            </span>
 
             {{ $prepend }}
         </x-slot:prepend>

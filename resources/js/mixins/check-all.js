@@ -1,4 +1,4 @@
-import { dataSelector, queryData, allChecked, onLivewireCommit } from '../utils'
+import { dataSelector, queryData, allChecked, onFormReset, onLivewireCommit } from '../utils'
 
 export function checkAll(type, group) {
   return {
@@ -12,13 +12,11 @@ export function checkAll(type, group) {
         ? dataSelector(`${type}-group`, group)
         : `${dataSelector(type)}:not(${dataSelector(`${type}-group`)})`
 
-      const scope = group
-        ? document
-        : (this.all?.closest('form') ?? this.all?.closest('[wire\\:id]') ?? document)
+      const scope = group ? document : (this.all?.closest('form') ?? this.all?.closest('[wire\\:id]') ?? document)
 
-      return Array.from(scope.querySelectorAll(selector))
-        .filter((item) => item !== this.all && !item.disabled
-          && !item.closest('[x-data^="checkboxAll"], [x-data^="switchAll"]'))
+      return Array.from(scope.querySelectorAll(selector)).filter(
+        (item) => item !== this.all && !item.disabled && !item.closest(dataSelector('check-all'))
+      )
     },
 
     init() {
@@ -40,13 +38,20 @@ export function checkAll(type, group) {
         succeed(() => this.$nextTick(() => this.updateState()))
       })
 
-      // After the inner checkbox's x-init, which forces indeterminate on.
-      this.$nextTick(() => this.updateState())
+      onFormReset(this.$root, this.all.form, () => this.updateState())
+
+      this.$nextTick(() => {
+        this._modelEffect = window.Alpine.effect(() => {
+          this.items().forEach((item) => item._x_model?.get())
+          this.$nextTick(() => this.updateState())
+        })
+      })
     },
 
     destroy() {
       document.removeEventListener('change', this._onChange)
       this._stopCommits?.()
+      if (this._modelEffect) window.Alpine.release(this._modelEffect)
     },
 
     toggleAllItems() {

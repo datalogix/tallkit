@@ -9,7 +9,7 @@
     :$size
     :$label
     content:class="block truncate"
-    icon="check"
+    icon="mdi:check"
     icon:data-tallkit-checkmark
     icon:class="invisible shrink-0"
 >

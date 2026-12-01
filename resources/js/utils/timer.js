@@ -5,7 +5,7 @@ export function toMilliseconds(value, fallback = 0) {
 
   if (parsed === null) return fallback
 
-  return Math.max(/\ds$/.test(String(value).trim()) ? parsed * 1000 : parsed, 0)
+  return Math.max(/\d\s*s$/.test(String(value).trim()) ? parsed * 1000 : parsed, 0)
 }
 
 export function startTimeout(callback, milliseconds, defaultMilliseconds = 500) {
@@ -17,7 +17,7 @@ export function startInterval(callback, milliseconds, defaultMilliseconds = 500)
 }
 
 export function debounce(callback, delay = 300) {
-  let timeout = undefined
+  let timeout
 
   const debounced = (...args) => {
     clearTimeout(timeout)
@@ -36,9 +36,7 @@ export function readingDuration(title = '', message = '') {
   const max = 9000
   const base = 1000
 
-  const weightedLength =
-    (title?.length ?? 0) * 1.2 +
-    (message?.length ?? 0) * 1.6
+  const weightedLength = (title?.length ?? 0) * 1.2 + (message?.length ?? 0) * 1.6
 
   const readingSpeed = 16
 

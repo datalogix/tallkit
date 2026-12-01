@@ -16,9 +16,18 @@ tk:listbox
 
 ```blade
 <tk:listbox label="Fruits">
-    <tk:listbox.item label="Apple" wire:click="pick('apple')" />
-    <tk:listbox.item label="Banana" wire:click="pick('banana')" />
-    <tk:listbox.item label="Cherry" wire:click="pick('cherry')" />
+    <tk:listbox.item
+        label="Apple"
+        wire:click="pick('apple')"
+    />
+    <tk:listbox.item
+        label="Banana"
+        wire:click="pick('banana')"
+    />
+    <tk:listbox.item
+        label="Cherry"
+        wire:click="pick('cherry')"
+    />
 </tk:listbox>
 ```
 
@@ -29,7 +38,7 @@ A search input with a magnifier and a clear button, over the three options. Typi
 ```blade
 <tk:listbox
     label="Countries"
-    :items="$countries->map(fn ($country) => ['label' => $country->name, 'icon' => 'flag', 'wire:click' => 'pick('.$country->id.')'])"
+    :items="$countries->map(fn ($country) => ['label' => $country->name, 'icon' => 'mdi:flag', 'wire:click' => 'pick('.$country->id.')'])"
     hide-empty
 />
 ```
@@ -39,9 +48,20 @@ Each entry is a string (the label) or an array of `tk:listbox.item` props and at
 ### Without search
 
 ```blade
-<tk:listbox :searchable="false" label="Sort by">
-    <tk:listbox.item icon="sort-alphabetical-ascending" label="Name" x-on:click="sort = 'name'" />
-    <tk:listbox.item icon="calendar" label="Date" x-on:click="sort = 'date'" />
+<tk:listbox
+    :searchable="false"
+    label="Sort by"
+>
+    <tk:listbox.item
+        icon="mdi:sort-alphabetical-ascending"
+        label="Name"
+        x-on:click="sort = 'name'"
+    />
+    <tk:listbox.item
+        icon="mdi:calendar"
+        label="Date"
+        x-on:click="sort = 'date'"
+    />
 </tk:listbox>
 ```
 
@@ -56,7 +76,7 @@ Only the list. It takes the focus itself: Arrow keys move through the options an
 | `items` | array \| Collection | `null` | The options, rendered after the slot. Each is a label or an array of `tk:listbox.item` props and attributes. |
 | `label` | string | `null` | The accessible name of the list, translated. |
 | `searchable` | bool | `true` | Shows the search box. |
-| `hideEmpty` | bool | `false` | Shows no options until something is typed. |
+| `hideEmpty` | bool | `false` | Shows no options until something is typed, and never shows the "No records found" message. |
 | `noRecords` | string \| false | `No records found` | The message when nothing matches. `false` removes it. |
 | `clearOnSelect` | bool | `false` | Empties the search box after an option is picked. |
 | `fuseOptions` | array | `null` | Options for the fuzzy search ([Fuse.js](https://www.fusejs.io/api/options.html)), such as `threshold`. |
@@ -123,17 +143,22 @@ Classes and attributes on `tk:listbox` go to its wrapper. To reach the parts, pr
 |--------|-----|---------|
 | `search:` | `tk:listbox` | The search input (`search:placeholder="Find a fruit"`). |
 | `items:` | `tk:listbox` | The `<ul role="listbox">`. |
-| `item:` | `tk:listbox` | Each option from `items`. |
+| `item:` | `tk:listbox` | Each option from `items`. A value set in the item itself wins; classes are added. |
 | `no-records:` | `tk:listbox` | The "no records" message. |
 | `container:` | `tk:listbox.item` | The `<li role="option">` around the option. |
 
 ```blade
-<tk:listbox :items="$fruits" class="w-72 rounded-lg border p-2" search:placeholder="Find a fruit" items:class="max-h-40" />
+<tk:listbox
+    :items="$fruits"
+    class="w-72 rounded-lg border p-2"
+    search:placeholder="Find a fruit"
+    items:class="max-h-40"
+/>
 ```
 
 ## Accessibility
 
-Follows the WAI-ARIA listbox pattern, with the search box as a combobox (`role="combobox"`, `aria-autocomplete="list"`, `aria-controls` pointing to the list). The highlighted option is announced through `aria-activedescendant`, so the focus stays in the search box. The "no records" message is a polite live region.
+Follows the WAI-ARIA listbox pattern, with the search box as a combobox (`role="combobox"`, `aria-autocomplete="list"`, `aria-controls` pointing to the list). The highlighted option is announced through `aria-activedescendant`, so the focus stays in the search box. After typing, the number of results is announced ("2 results available", "No records found").
 
 | Key | Action |
 |-----|--------|
@@ -141,13 +166,14 @@ Follows the WAI-ARIA listbox pattern, with the search box as a combobox (`role="
 | Home / End | Highlights the first / last option (when the list itself has focus). |
 | Enter | Picks the highlighted option. |
 | Space | Picks the highlighted option (when the list itself has focus). |
-| Tab | Picks the highlighted option and moves on. |
-| Escape | Clears the highlight. |
+| Tab (in the search box) | Picks the highlighted option and moves on. |
+| Escape | Clears the highlight (when there is one; otherwise it is left to the page). |
 
 ## Behavior notes
 
 - The search matches the option text, ignoring accents and case ("sao" finds "São Paulo"), with fuzzy matching tuned by `fuseOptions`.
-- Typing highlights the first match, so Enter picks it right away.
+- The matches keep the order of the options, under their group headings. Typing highlights the first match that is not disabled, so Enter picks it right away.
+- While an input method (Japanese, Chinese) is composing text, Enter and the arrows belong to it.
 - Options added or removed by a Livewire update are picked up, and the current search is applied to them.
 
 ## Related

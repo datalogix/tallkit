@@ -20,18 +20,63 @@ A neutral gray pill with the text, as a `<span>`.
 ### Color and shape
 
 ```blade
-<tk:badge color="green" icon="check">Paid</tk:badge>
-<tk:badge color="red" solid>Overdue</tk:badge>
-<tk:badge color="blue" border rounded size="lg">Beta</tk:badge>
+<tk:badge
+    color="green"
+    icon="mdi:check"
+>
+    Paid
+</tk:badge>
+<tk:badge
+    color="red"
+    solid
+>
+    Overdue
+</tk:badge>
+<tk:badge
+    color="blue"
+    border
+    rounded
+    size="lg"
+>
+    Beta
+</tk:badge>
 ```
 
 By default a color gives a soft background with darker text. `solid` fills the badge with the full color, `border` outlines it and `rounded` makes it a full pill.
 
+### Status dot
+
+```blade
+<tk:badge
+    dot
+    color="green"
+    label="Up to date"
+/>
+<tk:badge
+    dot
+    pulse
+    color="red"
+    label="Live"
+/>
+```
+
+Only a colored dot, with no background or text: the label is its tooltip and the name screen readers read. `pulse` adds a ring that keeps growing and fading, for something live; it stays still for users who prefer reduced motion.
+
 ### Link or action
 
 ```blade
-<tk:badge href="/orders?status=paid" color="green">Paid</tk:badge>
-<tk:badge wire:click="filter('paid')" color="green">Paid</tk:badge>
+<tk:badge
+    href="/orders?status=paid"
+    color="green"
+>
+    Paid
+</tk:badge>
+<tk:badge
+    wire:click="filter('paid')"
+    color="green"
+>
+    Paid
+</tk:badge>
 <tk:badge x-on:click="open = true">3 filters</tk:badge>
 ```
 
@@ -40,7 +85,12 @@ With `href` or `route` the badge is an `<a>`. With a click handler (`wire:click`
 ### Closable
 
 ```blade
-<tk:badge closable x-on:dismissed="$wire.dismissTip('shipping')">Free shipping this week</tk:badge>
+<tk:badge
+    closable
+    x-on:dismissed="$wire.dismissTip('shipping')"
+>
+    Free shipping this week
+</tk:badge>
 ```
 
 A close button sits at the end of the badge. Clicking it fades the badge out and fires `dismissed`.
@@ -49,7 +99,12 @@ A close button sits at the end of the badge. Clicking it fades the badge out and
 
 ```blade
 @foreach ($tags as $tag)
-    <tk:badge wire:key="tag-{{ $tag->id }}" href="/tags/{{ $tag->slug }}" closable close:wire:click="removeTag({{ $tag->id }})">
+    <tk:badge
+        wire:key="tag-{{ $tag->id }}"
+        href="/tags/{{ $tag->slug }}"
+        closable
+        close:wire:click="removeTag({{ $tag->id }})"
+    >
         {{ $tag->name }}
     </tk:badge>
 @endforeach
@@ -77,6 +132,8 @@ Each tag links to its page and has its own close button; `close:` attributes go 
 | `rounded` | bool | `false` | Makes the corners fully round. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets font size, padding and icon size. |
 | `closable` | bool \| string | `false` | Adds a close button. A string is the icon name for it. |
+| `dot` | bool | `false` | Shows only a dot in the color, sized by `size`, with `label` as its tooltip and accessible name. `tooltip` replaces the tooltip text. Without `label` the dot is hidden from screen readers, for a dot beside a text that already says the state. |
+| `pulse` | bool | `false` | With `dot`, a ring that grows and fades around it. |
 
 Also accepts the [element props](shared-props.md#element-props) (`icon`, `iconTrailing`, `suffix`, `kbd`...), and what makes an element a link or a button: `href`, `route`, `external`, `tooltip`, `disabled`...
 
@@ -84,7 +141,7 @@ Also accepts the [element props](shared-props.md#element-props) (`icon`, `iconTr
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `icon` | string | `close` | The button icon. |
+| `icon` | string | `mdi:close` | The button icon. |
 | `size` | string | `md` | Sets the icon size. |
 
 Also accepts the [element props](shared-props.md#element-props).
@@ -111,13 +168,23 @@ Only a closable badge has events. They are dispatched on the badge's own element
 With Alpine:
 
 ```blade
-<tk:badge closable x-on:before-dismiss="if (! confirm('Remove?')) $event.preventDefault()">Draft</tk:badge>
+<tk:badge
+    closable
+    x-on:before-dismiss="if (! confirm('Remove?')) $event.preventDefault()"
+>
+    Draft
+</tk:badge>
 ```
 
 Calling a Livewire action:
 
 ```blade
-<tk:badge closable x-on:dismissed="$wire.hideNotice()">Notice</tk:badge>
+<tk:badge
+    closable
+    x-on:dismissed="$wire.hideNotice()"
+>
+    Notice
+</tk:badge>
 ```
 
 ## Customization
@@ -133,7 +200,16 @@ Classes and attributes on the tag go to the badge element. To reach an inner ele
 The other prefixes of the element props work too (`icon-trailing:`, `suffix:`, `kbd:`...).
 
 ```blade
-<tk:badge color="blue" class="uppercase" icon="star" icon:class="text-yellow-500" closable close:tooltip="Unpin">Pinned</tk:badge>
+<tk:badge
+    color="blue"
+    class="uppercase"
+    icon="mdi:star"
+    icon:class="text-yellow-500"
+    closable
+    close:tooltip="Unpin"
+>
+    Pinned
+</tk:badge>
 ```
 
 ## Accessibility
@@ -160,5 +236,5 @@ The close button is a `<button>` named after the badge, "Remove: Paid" (translat
 
 ## Related
 
-- `tk:button`: for an action that is not a label; a badge with a click handler is for filters and tags.
+- [Button](button.md): for an action that is not a label; a badge with a click handler is for filters and tags.
 - [Alert](alert.md): a dismissible message with title, text and actions, in the page flow.

@@ -5,13 +5,15 @@ A chart drawn by [Chart.js](https://www.chartjs.org) on a `<canvas>`, configured
 ## Usage
 
 ```blade
-<tk:chartjs :options="[
-    'type' => 'bar',
-    'data' => [
-        'labels' => ['Jan', 'Feb', 'Mar'],
-        'datasets' => [['label' => 'Sales', 'data' => [30, 40, 45]]],
-    ],
-]" />
+<tk:chartjs
+    :options="[
+        'type' => 'bar',
+        'data' => [
+            'labels' => ['Jan', 'Feb', 'Mar'],
+            'datasets' => [['label' => 'Sales', 'data' => [30, 40, 45]]],
+        ],
+    ]"
+/>
 ```
 
 A spinner shows while the library loads, then a bar chart with three bars takes its place. `options` is the configuration Chart.js takes in `new Chart(canvas, config)`, as a PHP array: `type`, `data` and `options`.
@@ -19,7 +21,10 @@ A spinner shows while the library loads, then a bar chart with three bars takes 
 ### Updated by Livewire
 
 ```blade
-<tk:chartjs label="Sales per month" :options="$chart" />
+<tk:chartjs
+    label="Sales per month"
+    :options="$chart"
+/>
 ```
 
 ```php
@@ -76,7 +81,10 @@ One line chart per region, side by side, each with its own accessible name. Char
 ### Options from an endpoint
 
 ```blade
-<tk:fetchable url="/reports/sales" chart="chartjs" />
+<tk:fetchable
+    url="/reports/sales"
+    chart="chartjs"
+/>
 ```
 
 `tk:fetchable` requests the URL and draws the JSON it answers, which is the Chart.js configuration. Attributes prefixed with `chart:` go to the chart.
@@ -89,18 +97,20 @@ One line chart per region, side by side, each with its own accessible name. Char
 |------|------|---------|-------------|
 | `options` | array | `null` | The Chart.js configuration: `type`, `data`, `options`, `plugins`. |
 | `label` | string | `Chart` | The accessible name of the chart, translated. |
+| `description` | string \| slot | `null` | A text alternative read by screen readers, linked with `aria-describedby`: what the chart shows ("Sales grew 20% in March"). |
 
 `data-options` is an attribute, not a prop: a JavaScript expression that returns an object of options.
 
-`tk:chartjs` is [`tk:chart`](chart.md) with `library="chartjs"`: `label` and every other attribute are passed to it.
+`tk:chartjs` is [`tk:chart`](chart.md) with `library="chartjs"`: `label`, `description` and every other attribute are passed to it.
 
 ## Events
 
-`rendered` is dispatched on the `<canvas>`, the element the tag's attributes go to, and does not bubble: listen on the tag itself. The others are dispatched on the wrapper around it and do not bubble either, so they are listened to with the `loadable:` prefix.
+`rendered` is dispatched on the `<canvas>`, the element the tag's attributes go to, and does not bubble: listen on the tag itself. `started`, `completed` and `failed` are dispatched on the wrapper around it and do not bubble either, so they are listened to with the `loadable:` prefix.
 
 | Tag | Event | Detail | When |
 |-----|-------|--------|------|
 | `tk:chartjs` | `rendered` | `{ chart }`, the Chart.js instance | The chart was drawn: the first time, on each update of the options and when the color scheme changes. |
+| `tk:chartjs` | `started` | | The library started loading. Not fired with `loadable:silent`. |
 | `tk:chartjs` | `completed` | | The library is loaded; the chart is drawn right after. |
 | `tk:chartjs` | `failed` | | The library could not be loaded, or Chart.js threw while drawing. |
 
@@ -146,12 +156,13 @@ Chart.js sizes the canvas to the width of its container and takes the height fro
 
 ## Accessibility
 
-The `<canvas>` has `role="figure"` and an `aria-label`: the `label` prop, or "Chart" translated. Give each chart a `label` that says what it shows. The spinner and the error message are `role="status"` regions. Keyboard interaction inside the chart is the library's own.
+The `<canvas>` has `role="figure"` and an `aria-label`: the `label` prop, or "Chart" translated. Give each chart a `label` that says what it shows and a `description` with its main takeaway. The spinner and the error message are `role="status"` regions. Keyboard interaction inside the chart is the library's own.
 
 ## Behavior notes
 
 - The library is loaded from `https://cdn.jsdelivr.net/npm/chart.js@4` by the first chart on the page, once for all of them. When `window.Chart` already exists, as when the app bundles the library, nothing is requested.
-- `data-options` is merged over `options` at the top level: a key present in both is taken whole from `data-options`. `data-options="{ options: { animation: false } }"` discards every key the PHP `options.options` had.
+- `data-options` is merged deeply over `options`: nested objects are combined key by key (`{ options: { plugins: { legend: { display: false } } } }` keeps the PHP `options.scales`), while arrays and other values are taken whole from `data-options`.
+- Numbers in ticks and tooltips are formatted in the page's language (the `lang` of `<html>`, else the browser's), unless the options set `options.locale`.
 - A Livewire update that changes `options` replaces `type`, `data` and `options` of the same Chart.js instance and calls `update()`. When the new options carry `plugins`, the instance is destroyed and a new one is created instead.
 - The color scheme follows the `dark` class of `<html>`. When the class changes, the global text and grid colors (`Chart.defaults.color`, `Chart.defaults.scale.grid.color`) switch to light or dark, and the chart is destroyed and created again with them. They switch only while they still hold Chart.js's own defaults, so a color the app set on `Chart.defaults` is kept.
 - A color scheme change and an update with `plugins` create a new instance. Take it from the latest `rendered` event, or call `getChart()`, which Alpine expressions written on the tag can use.
@@ -164,5 +175,5 @@ The `<canvas>` has `role="figure"` and an `aria-label`: the `label` prop, or "Ch
 
 - [Chart](chart.md): the same chart with the library chosen by the `library` prop, when it is decided at runtime.
 - [ApexCharts](apexcharts.md): the same tag drawn by ApexCharts, with its own options format.
-- `tk:echarts`, `tk:frappe-charts`: the same tag for ECharts and Frappe Charts.
-- `tk:fetchable`: loads data from a URL and, with `chart="chartjs"`, draws it.
+- [ECharts](echarts.md), [Frappe Charts](frappe-charts.md): the same tag for ECharts and Frappe Charts.
+- [Fetchable](fetchable.md): loads data from a URL and, with `chart="chartjs"`, draws it.

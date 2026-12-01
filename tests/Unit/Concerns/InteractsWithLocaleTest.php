@@ -3,38 +3,47 @@
 namespace TALLKit\Tests\Unit\Concerns;
 
 use TALLKit\Facades\TALLKit;
-use TALLKit\Tests\TestCase;
 
-class InteractsWithLocaleTest extends TestCase
-{
-    public function test_locale_follows_the_app_locale(): void
-    {
-        app()->setLocale('pt_BR');
+test('locale follows the app locale', function () {
+    app()->setLocale('pt_BR');
 
-        $this->assertSame('pt_BR', TALLKit::locale());
-    }
+    $this->assertSame('pt_BR', TALLKit::locale());
+});
 
-    public function test_resolve_locale_uses_dashes(): void
-    {
-        app()->setLocale('pt_BR');
+test('resolve locale uses dashes', function () {
+    app()->setLocale('pt_BR');
 
-        $this->assertSame('pt-BR', TALLKit::resolveLocale());
-        $this->assertSame('en-US', TALLKit::resolveLocale('en_US'));
-        $this->assertSame('pt-BR', TALLKit::resolveLocale(''));
-    }
+    $this->assertSame('pt-BR', TALLKit::resolveLocale());
+    $this->assertSame('en-US', TALLKit::resolveLocale('en_US'));
+    $this->assertSame('pt-BR', TALLKit::resolveLocale(''));
+});
 
-    public function test_locale_first_day(): void
-    {
-        app()->setLocale('en_US');
+test('locale first day', function () {
+    app()->setLocale('en_US');
 
-        $this->assertSame(0, TALLKit::localeFirstDay());
-        $this->assertSame(1, TALLKit::localeFirstDay('pt_PT'));
-        $this->assertSame(1, TALLKit::localeFirstDay('de'));
-        $this->assertSame(6, TALLKit::localeFirstDay('ar_EG'));
-    }
+    $this->assertSame(0, TALLKit::localeFirstDay());
+    $this->assertSame(1, TALLKit::localeFirstDay('pt_PT'));
+    $this->assertSame(1, TALLKit::localeFirstDay('de'));
+    $this->assertSame(6, TALLKit::localeFirstDay('ar_EG'));
+});
 
-    public function test_locale_first_day_defaults_to_monday_when_unknown(): void
-    {
-        $this->assertSame(1, TALLKit::localeFirstDay('zz_unknown'));
-    }
-}
+test('locale first day defaults to monday when unknown', function () {
+    $this->assertSame(1, TALLKit::localeFirstDay('zz_unknown'));
+    $this->assertSame(1, TALLKit::localeFirstDay('gsw'));
+});
+
+test('locale first day is sunday for languages carbon leaves without one', function () {
+    $this->assertSame(0, TALLKit::localeFirstDay('ja'));
+    $this->assertSame(0, TALLKit::localeFirstDay('ko-KR'));
+    $this->assertSame(0, TALLKit::localeFirstDay('he_IL'));
+});
+
+test('translate keeps a text that names a translation file', function () {
+    app('translator')->addLines(['*.Save' => 'Salvar'], 'en');
+
+    $this->assertSame('Salvar', TALLKit::translate('Save'));
+    $this->assertSame('Pagination', TALLKit::translate('Pagination'));
+    $this->assertSame('validation', TALLKit::translate('validation'));
+    $this->assertNull(TALLKit::translate(null));
+    $this->assertSame('', TALLKit::translate(''));
+});

@@ -3,6 +3,7 @@
     'color' => null,
 ])
 <div
+    x-bind:{{ TALLKit::dataKey('upload-item') }}="file.id"
     {{
         $attributes->whereDoesntStartWith([
             'icon:', 'file-name:', 'error-message:', 'progress:',
@@ -26,7 +27,7 @@
     }"
     :draggable="sortable"
     @dragstart="dragStart(index, $event)"
-    @dragover.prevent="dragOverTile(index)"
+    @dragover.prevent="dragOverTile(index, $event)"
     @dragleave.prevent="dragLeaveTile(index, $event)"
     @drop.prevent.stop="dropOnTile(index, $event)"
     @dragend="dragEnd"
@@ -64,8 +65,13 @@
                     )
             }}
             role="alert"
-            x-text="file.error"
-        ></span>
+        >
+            <span
+                class="sr-only"
+                x-text="file.name + ': '"
+            ></span>
+            <span x-text="file.error"></span>
+        </span>
     </template>
 
     <template x-if="file.status === 'uploading'">
@@ -74,7 +80,7 @@
                 :attributes="$attributes->prefixed('progress:')"
                 :size="TALLKit::adjustSize(size: $size, move: -2)"
                 position="none"
-                color="blue"
+                :color="$color ?: 'blue'"
                 variable="file.progress"
             />
         </div>
@@ -83,44 +89,48 @@
     <tk:button
         :attributes="$attributes->prefixed('view:')"
         tooltip="View"
+        ::aria-label="{{ Js::from(__('View :name')) }}.replace(':name', file.name)"
         :size="TALLKit::adjustSize(size: $size, move: -1)"
         x-show="file.url"
         variant="none"
         circle
-        icon="eye"
+        icon="mdi:eye"
         @click="viewFile(file.id)"
     />
 
     <tk:button
         :attributes="$attributes->prefixed('retry:')"
         tooltip="Retry"
+        ::aria-label="{{ Js::from(__('Retry upload of :name')) }}.replace(':name', file.name)"
         :size="TALLKit::adjustSize(size: $size, move: -1)"
         x-show="canRetry(file)"
         variant="none"
         circle
-        icon="refresh"
+        icon="mdi:refresh"
         @click="retryUpload(file.id)"
     />
 
     <tk:button
         :attributes="$attributes->prefixed('cancel:')"
         tooltip="Cancel"
+        ::aria-label="{{ Js::from(__('Cancel upload of :name')) }}.replace(':name', file.name)"
         :size="TALLKit::adjustSize(size: $size, move: -1)"
         x-show="file.status === 'uploading'"
         variant="none"
         circle
-        icon="close"
+        icon="mdi:close"
         @click="cancelUpload(file.id)"
     />
 
     <tk:button
         :attributes="$attributes->prefixed('remove:')"
         tooltip="Remove"
+        ::aria-label="{{ Js::from(__('Remove :name')) }}.replace(':name', file.name)"
         :size="TALLKit::adjustSize(size: $size, move: -1)"
         x-show="file.status !== 'uploading'"
         variant="none"
         circle
-        icon="trash"
+        icon="mdi:trash"
         ::aria-describedby="sortable ? sortHintId : null"
         @click="removeFile(file.id)"
     />

@@ -3,39 +3,44 @@
     'label' => null,
 ])
 @php
+    $vertical = (bool) $vertical;
 
-$vertical = (bool) $vertical;
-
-$contentClasses = TALLKit::classes(
-    TALLKit::backgroundNeutral(variant: 'strong'),
-    'border-0 [print-color-adjust:exact]',
-    $vertical ? 'self-stretch self-center w-px h-full' : 'h-px w-full',
-);
-
+    $lineClasses = TALLKit::classes(
+        TALLKit::backgroundNeutral(variant: 'strong'),
+        'border-0 [print-color-adjust:exact]',
+    );
 @endphp
 @if ($slot->hasActualContent() || has_content($label))
     <div
         role="separator"
         @if ($vertical) aria-orientation="vertical" @endif
-        {{ TALLKit::dataKey('separator') }}
-        class="flex items-center w-full"
+        {{
+            $attributes->dataKey('separator')
+                ->whereDoesntStartWith(['content:', 'class'])
+                ->classes('flex items-center', $vertical ? 'flex-col self-stretch' : 'w-full')
+        }}
     >
-        <div {{ $attributes->whereDoesntStartWith(['content:'])->classes($contentClasses->add('grow')) }}></div>
+        <div {{ $attributes->only('class')->classes($lineClasses, $vertical ? 'w-px' : 'h-px', 'grow') }}></div>
 
-        <span {{ $attributes->prefixed('content:')->classes(
-            'shrink mx-6 whitespace-nowrap',
-            TALLKit::textNeutral(variant: 'subtle'),
-            TALLKit::fontSize(weight: true),
-        ) }}>
-            {{ $slot->isEmpty() ? __($label) : $slot }}
-        </span>
+        <tk:element
+            as="span"
+            :$label
+            :attributes="$attributes->prefixed('content:')->classes(
+                'shrink whitespace-nowrap',
+                $vertical ? 'my-2' : 'mx-6',
+                TALLKit::textNeutral(variant: 'subtle'),
+                TALLKit::fontSize(weight: true),
+            )"
+        >
+            {{ $slot }}
+        </tk:element>
 
-        <div {{ $attributes->whereDoesntStartWith(['content:'])->classes($contentClasses->add('grow')) }}></div>
+        <div {{ $attributes->only('class')->classes($lineClasses, $vertical ? 'w-px' : 'h-px', 'grow') }}></div>
     </div>
 @else
     <div
         role="separator"
         @if ($vertical) aria-orientation="vertical" @endif
-        {{ $attributes->dataKey('separator')->whereDoesntStartWith(['content:'])->classes($contentClasses->add('shrink-0')) }}
+        {{ $attributes->dataKey('separator')->whereDoesntStartWith(['content:'])->classes($lineClasses, $vertical ? 'self-center w-px h-full' : 'h-px w-full', 'shrink-0') }}
     ></div>
 @endif

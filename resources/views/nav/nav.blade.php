@@ -6,12 +6,11 @@
     'items' => null,
     'indicator' => null,
     'label' => null,
+    'persist' => null,
 ])
 @php
-
-$list = (bool) $list;
-$persistKey = 'nav-indicator-'.($attributes->get('id') ?? TALLKit::stableId('nav'));
-
+    $list = (bool) $list;
+    $persistKey = 'nav-indicator-'.($attributes->get('id') ?? TALLKit::stableId('nav'));
 @endphp
 @if ($slot->hasActualContent() || collect($items)->isNotEmpty())
     @if (Str::of($slot)->trim()->startsWith('<'.'nav'))
@@ -22,10 +21,10 @@ $persistKey = 'nav-indicator-'.($attributes->get('id') ?? TALLKit::stableId('nav
                 $attributes
                     ->dataKey('nav')
                     ->whereDoesntStartWith(['item:', 'indicator:'])
-                    ->merge(['aria-label' => $label ? __($label) : null])
+                    ->merge(['aria-label' => has_content($label) ? TALLKit::translate($label) : null])
                     ->classes(
                         '
-                            relative flex flex-1 overflow-auto
+                            relative flex flex-1
                             border-zinc-800/10 dark:border-white/10
                         ',
                         TALLKit::textNeutral(),
@@ -43,21 +42,19 @@ $persistKey = 'nav-indicator-'.($attributes->get('id') ?? TALLKit::stableId('nav
                         ],
                         default => [
                             'flex-row items-center',
-                            'overflow-x-auto overflow-y-hidden' => $scrollable,
+                            $scrollable ? 'overflow-x-auto overflow-y-hidden' : 'overflow-auto',
                             match ($indicator) {
                                 'line-top' => 'pt-3',
                                 'line-bottom' => 'pb-3',
                                 default => '',
-                            }
+                            },
                         ],
                     })
             }}
         >
             @foreach (collect($items) as $item)
                 <tk:nav.item
-                    :attributes="$attributes->prefixed('item:')
-                        ->merge(TALLKit::attributesFromItem($item), false)
-                    "
+                    :attributes="TALLKit::attributesMerge($attributes->prefixed('item:'), TALLKit::attributesFromItem($item))"
                     :$size
                 />
             @endforeach
@@ -65,16 +62,26 @@ $persistKey = 'nav-indicator-'.($attributes->get('id') ?? TALLKit::stableId('nav
             {{ $slot }}
         </nav>
 
-        @if ($indicator !== false)
+        @php
+            $indicatorMode = match ($list) {
+                true => in_array($indicator, ['line-left', 'line-right']) ? $indicator : 'bg',
+                default => in_array($indicator, ['line-top', 'line-bottom']) ? $indicator : 'bg',
+            };
+        @endphp
+        {{-- persist is a Livewire directive: without Livewire it is printed as text. --}}
+        {{-- Not inside an @persist of the app's own: Livewire loses a persisted element nested in another. --}}
+        @if ($indicator !== false && $persist !== false && TALLKit::isLivewireInstalled())
             @persist($persistKey)
                 <tk:nav.indicator
                     :attributes="$attributes->prefixed('indicator:')->except('mode')"
-                    :mode="match ($list) {
-                        true => in_array($indicator, ['line-left', 'line-right']) ? $indicator : 'bg',
-                        default => in_array($indicator, ['line-top', 'line-bottom']) ? $indicator : 'bg',
-                    }"
+                    :mode="$indicatorMode"
                 />
             @endpersist
+        @elseif ($indicator !== false)
+            <tk:nav.indicator
+                :attributes="$attributes->prefixed('indicator:')->except('mode')"
+                :mode="$indicatorMode"
+            />
         @endif
     @endif
 @endif

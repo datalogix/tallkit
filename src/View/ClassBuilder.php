@@ -36,7 +36,7 @@ class ClassBuilder implements Stringable
                 }
             } elseif (is_array($value)) {
                 array_push($names, ...$this->flatten($value));
-            } elseif ($value !== null && $value !== false) {
+            } elseif ($value !== null && ! is_bool($value)) {
                 $names[] = (string) $value;
             }
         }
@@ -44,7 +44,7 @@ class ClassBuilder implements Stringable
         return $names;
     }
 
-    public function __toString()
+    public function __toString(): string
     {
         return implode(' ', array_unique(preg_split('/\s+/', implode(' ', $this->classes), -1, PREG_SPLIT_NO_EMPTY)));
     }

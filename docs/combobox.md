@@ -12,7 +12,10 @@ The options usually come from `options`; `tk:combobox.option` is written when th
 ## Usage
 
 ```blade
-<tk:combobox name="fruit" :options="['a' => 'Apple', 'b' => 'Banana', 'c' => 'Cherry']" />
+<tk:combobox
+    name="fruit"
+    :options="['a' => 'Apple', 'b' => 'Banana', 'c' => 'Cherry']"
+/>
 ```
 
 A field labelled "Fruit" showing `---`. Clicking it opens a list with a search box on top; typing `che` leaves only Cherry, and Enter or a click picks it: the field shows "Cherry", the list closes and the form sends `c`.
@@ -20,7 +23,11 @@ A field labelled "Fruit" showing `---`. Clicking it opens a list with a search b
 ### Bound to Livewire
 
 ```blade
-<tk:combobox label="Fruit" wire:model="fruit" :options="['a' => 'Apple', 'b' => 'Banana', 'c' => 'Cherry']" />
+<tk:combobox
+    label="Fruit"
+    wire:model="fruit"
+    :options="['a' => 'Apple', 'b' => 'Banana', 'c' => 'Cherry']"
+/>
 ```
 
 ```php
@@ -32,7 +39,12 @@ The field starts on Banana. Picking Cherry sets `$fruit` to `'c'`; a value set o
 ### Picking several
 
 ```blade
-<tk:combobox label="Fruits" wire:model="fruits" multiple :options="['a' => 'Apple', 'b' => 'Banana', 'c' => 'Cherry']" />
+<tk:combobox
+    label="Fruits"
+    wire:model="fruits"
+    multiple
+    :options="['a' => 'Apple', 'b' => 'Banana', 'c' => 'Cherry']"
+/>
 ```
 
 ```php
@@ -44,17 +56,45 @@ The chosen options show as badges inside the field, each with a remove button. T
 ### Typing in the field
 
 ```blade
-<tk:combobox label="Fruit" wire:model="fruit" trigger="input" :options="['a' => 'Apple', 'b' => 'Banana', 'c' => 'Cherry']" />
+<tk:combobox
+    label="Fruit"
+    wire:model="fruit"
+    trigger="input"
+    :options="['a' => 'Apple', 'b' => 'Banana', 'c' => 'Cherry']"
+/>
 ```
 
 With `trigger="input"` the field itself is the search box and there is none inside the list. Focusing it opens the list, typing filters it, and picking an option writes its label in the input. Text that matches nothing is not kept: the input shows the chosen label again when it loses focus.
 
+### Creating options
+
+```blade
+<tk:combobox
+    wire:model.live="tags"
+    :options="$allTags"
+    multiple
+    trigger="input"
+    creatable
+    label="Tags"
+    x-on:created="$wire.addTag($event.detail.value)"
+/>
+```
+
+The picked tags show as removable badges inside the field, next to the text being typed. Typing "Rust", which no option has, shows "Create “Rust”" under the list: Enter or a click adds `'Rust'` to `$tags` and calls `addTag('Rust')`, where the component can save it and add it to `$allTags`. A tag with no option shows its value as its label.
+
 ### Rendering from data
 
 ```blade
-<tk:combobox label="Country" wire:model="country">
+<tk:combobox
+    label="Country"
+    wire:model="country"
+>
     @foreach ($countries as $country)
-        <tk:combobox.option :value="$country->code" :label="$country->name" wire:key="country-{{ $country->code }}" />
+        <tk:combobox.option
+            :value="$country->code"
+            :label="$country->name"
+            wire:key="country-{{ $country->code }}"
+        />
     @endforeach
 </tk:combobox>
 ```
@@ -67,12 +107,13 @@ Each `tk:combobox.option` is one option; its `value` is what is stored and its l
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `options` | array \| Collection \| enum \| query | `null` | The options, value as the key and label as the value. A list of plain values uses each value as its own key. A nested array renders a heading followed by its options. `option-value` and `option-label` name the attributes to read when the options are arrays or models. Labels are translated. |
+| `options` | array \| Collection \| LazyCollection \| enum class \| enum case \| model class \| model \| query | `null` | The options, value as the key and label as the value. A list of plain values uses each value as its own key. Keyed nested arrays render a heading followed by their options. Labels are translated. |
 | `multiple` | bool | `false` | Lets the user pick several options. The value is then an array. |
+| `creatable` | bool | `false` | When no option has exactly the text typed, shows "Create “text”" under the list, as its last option: clicking it, Enter on it (the arrow keys reach it after the last option), or Enter with no option highlighted picks that text as a new value and fires `created`. |
 | `trigger` | string | `null` | `input` turns the field into a text input that filters the list as the user types. Any other value renders a button-like field with a search box inside the list. |
 | `searchable` | bool | `true` | `false` removes the search box from the list. Ignored with `trigger="input"`. |
 
-Also accepts the [field props](shared-props.md#field-props) (`label`, `help`, `placeholder`, `size`...) and the [field control props](shared-props.md#field-control-props) (`icon`, `loading`...), and `disabled` and `readonly`. Without a `placeholder` the empty field shows `---`.
+Also accepts the [field props](shared-props.md#field-props) (`label`, `help`, `placeholder`, `size`...) and the [field control props](shared-props.md#field-control-props) (`icon`, `loading`...), and `disabled` and `readonly`. Without a `placeholder` the empty field shows `---`. The attributes `option-value`, `option-label`, `option-group-label`, `option-group-children`, `option-group-children-value` and `option-group-children-label` tell how to read options that are arrays or models. Without them, the value is read from `id` or `value` and the text from `name`, `label`, `title` or `text`. A keyed array of arrays without `option-value`, `option-label` or `option-group-children` is read as groups, so records indexed by id need `option-label`.
 
 `wire:model` and `x-model` bind the value of the picked option, or `null` when none; with `multiple`, an array of values. A comma-separated string is also accepted as the initial value of a `multiple` combobox.
 
@@ -82,7 +123,7 @@ Also accepts the [field props](shared-props.md#field-props) (`label`, `help`, `p
 |------|------|---------|-------------|
 | `label` | string \| slot | `null` | The option text, translated. It is what the search matches and what the field shows once picked. |
 
-`value` is the value stored when the option is picked; without it, the option's text is used. `disabled` keeps the option in the list but stops it from being picked. `size` is inherited from the combobox. Also accepts the [element props](shared-props.md#element-props) (`badge`, `iconTrailing`, `suffix`...); `icon` replaces the check mark of the chosen options (`check` by default), shown only while the option is chosen.
+`value` is the value stored when the option is picked; without it, the option's text is used. `disabled` keeps the option in the list but stops it from being picked. `size` is inherited from the combobox. Also accepts the [element props](shared-props.md#element-props) (`badge`, `iconTrailing`, `suffix`...); `icon` replaces the check mark of the chosen options (`mdi:check` by default), shown only while the option is chosen.
 
 ## Slots
 
@@ -94,11 +135,12 @@ Also accepts the [field props](shared-props.md#field-props) (`label`, `help`, `p
 
 ## Events
 
-`picked` is dispatched on the hidden input that holds the value, the element the tag's attributes go to, and does not bubble: listen on the tag itself.
+`picked` and `created` are dispatched on the hidden input that holds the value, the element the tag's attributes go to, and does not bubble: listen on the tag itself.
 
 | Event | Detail | When |
 |-------|--------|------|
-| `picked` | `{ value }`, the new value: the picked option's value, or with `multiple` the whole array | The user picked an option or, with `multiple`, removed one. Not fired when a single value is cleared, nor when the value changes through `wire:model` or `x-model`. |
+| `created` | `{ value }`, the text | The user created a value with `creatable`, right before it is picked. Save the new option there (`x-on:created="$wire.addTag($event.detail.value)"`). |
+| `picked` | `{ value }`, the new value: the picked option's value, or with `multiple` the whole array | The user picked an option or, with `multiple`, removed one. Also fired with `null` when a single value is cleared with the clear button, Backspace or Delete. Not fired when the value changes through `wire:model` or `x-model`. |
 
 The `change` event of the hidden input also reaches the tag whenever the value changes. The events of the list inside (`opened`, `selected`, `filtered`...) are dispatched on an inner element and cannot be heard from the tag.
 
@@ -106,7 +148,11 @@ With Alpine:
 
 ```blade
 <div x-data="{ fruit: null }">
-    <tk:combobox name="fruit" :options="['a' => 'Apple', 'b' => 'Banana']" x-on:picked="fruit = $event.detail.value" />
+    <tk:combobox
+        name="fruit"
+        :options="['a' => 'Apple', 'b' => 'Banana']"
+        x-on:picked="fruit = $event.detail.value"
+    />
 
     <span x-text="fruit"></span>
 </div>
@@ -115,7 +161,11 @@ With Alpine:
 Calling a Livewire action:
 
 ```blade
-<tk:combobox name="fruit" :options="['a' => 'Apple', 'b' => 'Banana']" x-on:picked="$wire.loadVarieties($event.detail.value)" />
+<tk:combobox
+    name="fruit"
+    :options="['a' => 'Apple', 'b' => 'Banana']"
+    x-on:picked="$wire.loadVarieties($event.detail.value)"
+/>
 ```
 
 ## Customization
@@ -124,13 +174,14 @@ Calling a Livewire action:
 
 | Prefix | Tag | Goes to |
 |--------|-----|---------|
-| `trigger:` | `tk:combobox` | The field (`role="combobox"`). `class` is not passed this way: use `combobox:class`. |
+| `trigger:` | `tk:combobox` | The field (`role="combobox"`), or with `trigger="input"` the box around the badges and the text input. `class` is not passed this way: use `combobox:class`. |
 | `search:` | `tk:combobox` | The text input, with `trigger="input"`. |
 | `selected:` | `tk:combobox` | The element around the chosen label or badges. Not with `trigger="input"`. |
 | `selected-label:` | `tk:combobox` | The chosen label, or with `multiple` the placeholder. Not with `trigger="input"`. |
 | `selected-option:` | `tk:combobox` | Each badge, with `multiple`. |
 | `selected-clear:` | `tk:combobox` | The clear button, without `multiple`. |
 | `toggle:` | `tk:combobox` | The arrow button at the end, with `trigger="input"`. |
+| `create:` | `tk:combobox` | The "Create" button, with `creatable`. |
 | `popover:` | `tk:combobox` | The panel that floats under the field. |
 | `listbox:` | `tk:combobox` | The `tk:listbox` inside the panel; its own prefixes follow (`listbox:search:`, `listbox:items:`, `listbox:no-records:`). |
 | `option:` | `tk:combobox` | Each option coming from `options`. |
@@ -152,29 +203,28 @@ The [field props](shared-props.md#field-props) prefixes (`label:`, `help:`...) a
 
 ## Accessibility
 
-Follows the WAI-ARIA combobox pattern with a listbox popup. The field has `role="combobox"`, `aria-haspopup="listbox"`, `aria-expanded` and `aria-controls` pointing to the list, and is labelled by the field label. The list is a `role="listbox"`, with `aria-multiselectable` when `multiple`, of `role="option"` items carrying `aria-selected`. While the list is open, focus is in the search box (or stays in the input with `trigger="input"`), and the active option is exposed through `aria-activedescendant`. A search that finds nothing shows "No records found" in a live region. Each badge's remove button is named "Remove: " followed by the option label.
+Follows the WAI-ARIA combobox pattern with a listbox popup. The field has `role="combobox"`, `aria-haspopup="listbox"`, `aria-expanded` and `aria-controls` pointing to the list, and is labelled by the field label. The list is a `role="listbox"`, with `aria-multiselectable` when `multiple`, of `role="option"` items carrying `aria-selected`. While the list is open, focus is in the search box (or stays in the input with `trigger="input"`), and the active option is exposed through `aria-activedescendant`. After typing, the number of results is announced ("2 results available", "No records found"); with `searchable="false"` the active option is exposed on the field itself. Each badge's remove button is named "Remove: " followed by the option label.
 
 | Key | Action |
 |-----|--------|
 | Enter, Space, Arrow Down, Arrow Up | On the closed field, opens the list and moves focus to the search box. |
 | Arrow Down / Arrow Up | With the list open, moves to the next / previous option, wrapping around. |
 | Enter | Picks the active option. Without `multiple` the list closes and focus returns to the field. |
-| Tab | Without `multiple`, picks the active option and moves on. |
-| Escape | Closes the list and returns focus to the field. |
+| Tab, Shift+Tab | With the list open, closes it and moves to the next / previous field; without `multiple` it first picks the active option. |
+| Escape | Closes the list and returns focus to the field. On a closed field it is left alone, so it can close a sidebar or modal around it. |
 | Backspace, Delete | On the closed field, clears the value; with `multiple`, removes the last option. |
 
-With `trigger="input"`, focusing the input opens the list and Backspace in an empty input removes the last option of a `multiple` combobox. With `searchable="false"` focus stays on the field, and the arrows, Enter and Space act on the list from there.
+With `trigger="input"`, focusing the input, typing in it or pressing an arrow key opens the list, and Backspace in an empty input removes the last option of a `multiple` combobox. With `searchable="false"` focus stays on the field, and the arrows, Enter and Space act on the list from there.
 
 ## Behavior notes
 
-- The search ignores case and accents and matches anywhere in the label: `SAO` finds "São Paulo". The first match becomes the active option.
+- The search ignores case and accents and matches anywhere in the label: `SAO` finds "São Paulo". The matches keep the order of the options, and the first one that is not disabled becomes the active option.
 - The search text is kept when the list closes, so reopening shows the same filtered list. Without `multiple`, picking an option empties it.
-- With `trigger="input"` the input holds the chosen label, so focusing it again filters the list by that label; erase the text to see every option. After a pick or Escape, the list opens again only when the input is focused anew or the arrow button is clicked: typing alone does not reopen it.
-- Clearing a single value with the clear button, Backspace or Delete sets a bound Livewire property to `''`.
+- With `trigger="input"` the input holds the chosen label and follows the value when it changes on the server or with a form reset; focusing it again lists every option until the text is changed. After a pick or Escape, typing in the input or pressing Arrow Down / Arrow Up opens the list again, as do focusing it anew and the arrow button.
+- Clearing a single value with the clear button, Backspace or Delete sets a bound Livewire property to `''` and dispatches `picked` with `null`.
 - A `disabled` field is out of the tab order and never opens. A `readonly` field does not open and cannot be cleared; with `trigger="input"` it still opens its list on focus, and a `multiple` one still takes a picked option.
-- A disabled option cannot be picked, but the arrow keys and the pointer still highlight it.
-- The options are rendered once: a Livewire update that changes `options` or the slot does not reach a combobox already on the page. The value still follows `wire:model` both ways.
-- Group headings from a nested `options` array are all shown above the options, not each above its group.
+- A disabled option cannot be picked, and the arrow keys and the pointer skip it.
+- The options are rendered once (the combobox has `wire:ignore`, like the other pickers that keep their value in a hidden field): a Livewire update that changes `options` or the slot does not reach a combobox already on the page. The value still follows `wire:model` both ways. To change the options, give the combobox a `wire:key` that changes with them, so it is rendered again.
 - Inside a Livewire component, bind the combobox with `wire:model`. Unbound (`:wire-model="false"`), the field shows `value` but the hidden input starts empty until the user picks something.
 - Outside Livewire, a `multiple` combobox sends one `name[]` input per chosen value. A form reset brings back the value the combobox started with.
 - Each option's value is compared as a string: `1` and `'1'` are the same option.
@@ -182,5 +232,5 @@ With `trigger="input"`, focusing the input opens the list and Backspace in an em
 ## Related
 
 - [Autocomplete](autocomplete.md): a text input with suggestions, where the typed text is the value.
-- `tk:select`: the native select, for a short fixed list.
-- `tk:listbox`: the list alone, always visible, with an optional search box.
+- [Select](select.md): the native select, for a short fixed list.
+- [Listbox](listbox.md): the list alone, always visible, with an optional search box.

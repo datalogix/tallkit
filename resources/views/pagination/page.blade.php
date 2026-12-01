@@ -1,9 +1,7 @@
 @aware(['paginator'])
 @props(['paginator', 'page' => 1])
 @php
-
-$isCurrent = $paginator->currentPage() === $page;
-
+    $isCurrent = $paginator->currentPage() === $page;
 @endphp
 <tk:button
     :$attributes

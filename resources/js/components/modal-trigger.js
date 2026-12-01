@@ -6,7 +6,7 @@ export function modalTrigger({ name = null, shortcut = null } = {}) {
       bind(this.$el, {
         ['@click']() {
           this.show()
-        },
+        }
       })
 
       if (shortcut) {
@@ -15,7 +15,7 @@ export function modalTrigger({ name = null, shortcut = null } = {}) {
     },
 
     show() {
-      if (this.$root.querySelector('button[disabled]')) {
+      if (this.$root.querySelector('button:disabled, [aria-disabled="true"]')) {
         return false
       }
 

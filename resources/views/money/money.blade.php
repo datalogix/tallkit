@@ -9,96 +9,98 @@
     'append' => null,
     'precision' => null,
     'as' => null,
+    'value' => null,
 ])
 @php
+    $currencies = [
+        'BRL' => [
+            'symbol' => 'R$',
+            'delimiter' => ',',
+            'thousands' => '.',
+            'position' => 'prepend',
+            'placeholder' => '0,00',
+            'precision' => 2,
+        ],
 
-$currencies = [
-    'BRL' => [
-        'symbol' => 'R$',
-        'delimiter' => ',',
-        'thousands' => '.',
-        'position' => 'prepend',
-        'placeholder' => '0,00',
-        'precision' => 2,
-    ],
+        'USD' => [
+            'symbol' => '$',
+            'delimiter' => '.',
+            'thousands' => ',',
+            'position' => 'prepend',
+            'placeholder' => '0.00',
+            'precision' => 2,
+        ],
 
-    'USD' => [
-        'symbol' => '$',
-        'delimiter' => '.',
-        'thousands' => ',',
-        'position' => 'prepend',
-        'placeholder' => '0.00',
-        'precision' => 2,
-    ],
+        'GBP' => [
+            'symbol' => '£',
+            'delimiter' => '.',
+            'thousands' => ',',
+            'position' => 'prepend',
+            'placeholder' => '0.00',
+            'precision' => 2,
+        ],
 
-    'GBP' => [
-        'symbol' => '£',
-        'delimiter' => '.',
-        'thousands' => ',',
-        'position' => 'prepend',
-        'placeholder' => '0.00',
-        'precision' => 2,
-    ],
+        'JPY' => [
+            'symbol' => '¥',
+            'delimiter' => '',
+            'thousands' => ',',
+            'position' => 'prepend',
+            'placeholder' => '0',
+            'precision' => 0,
+        ],
 
-    'JPY' => [
-        'symbol' => '¥',
-        'delimiter' => '',
-        'thousands' => ',',
-        'position' => 'prepend',
-        'placeholder' => '0',
-        'precision' => 0,
-    ],
+        'EUR' => [
+            'symbol' => '€',
+            'delimiter' => ',',
+            'thousands' => '.',
+            'position' => 'prepend',
+            'placeholder' => '0,00',
+            'precision' => 2,
+        ],
+    ];
 
-    'EUR' => [
-        'symbol' => '€',
-        'delimiter' => ',',
-        'thousands' => '.',
-        'position' => 'prepend',
-        'placeholder' => '0,00',
-        'precision' => 2,
-    ],
-];
+    $currency ??= match (TALLKit::resolveLocale()) {
+        'pt-BR' => 'BRL',
+        'pt-PT' => 'EUR',
+        'en-US', 'en' => 'USD',
+        'en-GB' => 'GBP',
+        'ja-JP' => 'JPY',
+        default => match (Str::before(TALLKit::resolveLocale(), '-')) {
+            'pt' => 'BRL',
+            'en' => 'USD',
+            'ja' => 'JPY',
+            default => 'EUR',
+        },
+    };
 
-$currency ??= match (TALLKit::locale()) {
-    'pt_BR' => 'BRL',
-    'pt_PT' => 'EUR',
-    'en_US', 'en' => 'USD',
-    'en_GB' => 'GBP',
-    'ja_JP' => 'JPY',
-    default => match (Str::before(TALLKit::locale(), '_')) {
-        'pt' => 'BRL',
-        'en' => 'USD',
-        'ja' => 'JPY',
-        default => 'EUR',
-    },
-};
+    if ($config = data_get($currencies, Str::upper($currency))) {
+        $symbol ??= $config['symbol'];
+        $delimiter ??= $config['delimiter'];
+        $thousands ??= $config['thousands'];
+        $position ??= $config['position'];
+        $placeholder ??= $config['placeholder'];
+        $precision ??= $config['precision'];
+    }
 
-if ($config = data_get($currencies, Str::upper($currency))) {
-    $symbol ??= $config['symbol'];
-    $delimiter ??= $config['delimiter'];
-    $thousands ??= $config['thousands'];
-    $position ??= $config['position'];
-    $placeholder ??= $config['placeholder'];
-    $precision ??= $config['precision'];
-}
+    $precision = (int) ($precision ?? ($delimiter === '' ? 0 : 2));
+    // The mask needs a decimal separator even with no decimals: one that isn't the thousands'.
+    $delimiter = (string) $delimiter !== '' ? $delimiter : ($thousands === '.' ? ',' : '.');
+    $as = $as === 'cents' ? 'cents' : 'decimal';
 
-$precision = (int) ($precision ?? ($delimiter === '' ? 0 : 2));
-$delimiter = (string) $delimiter !== '' ? $delimiter : ($thousands === '.' ? ',' : '.');
-$as = $as === 'cents' ? 'cents' : 'decimal';
+    // No wire:model on the field (it would send the formatted text): the script sets the property with the amount.
+    $wireModel = $attributes->whereStartsWith('wire:model');
+    $wireModelKey = array_key_first($wireModel->getAttributes());
+    // A clone, so the tk:input below still gets the attributes fieldContext() consumes.
+    [$name, $fieldName, , , , $autoWireModel] = (clone $attributes)->fieldContext(label: false, id: 'money');
+    $model = $wireModel->first() ?: ($autoWireModel ?: null);
+    $modifiers = $wireModelKey ? Str::after($wireModelKey, 'wire:model') : '';
 
-$wireModel = $attributes->whereStartsWith('wire:model');
-$wireModelKey = array_key_first($wireModel->getAttributes());
-[$name, $fieldName, , , , $autoWireModel] = (clone $attributes)->fieldContext(label: false, id: 'money');
-$model = $wireModel->first() ?: ($autoWireModel ?: null);
-$modifiers = $wireModelKey ? Str::after($wireModelKey, 'wire:model') : '';
+    $value = unless_livewire(TALLKit::fieldOldValue($fieldName, $value), $attributes, $model);
 
-$value = unless_livewire(TALLKit::fieldOldValue($fieldName, $attributes->get('value')));
-
-if (is_numeric($value)) {
-    $amount = $as === 'cents' ? $value / (10 ** $precision) : $value;
-    $value = number_format((float) $amount, $precision, $delimiter, $thousands ?? '');
-}
-
+    if (is_numeric($value)) {
+        $amount = $as === 'cents' ? $value / (10 ** $precision) : $value;
+        $value = number_format((float) $amount, $precision, $delimiter, $thousands ?? '');
+    }
 @endphp
 <tk:input
     :attributes="$attributes->whereDoesntStartWith(['wire:model', 'value'])->withFieldProps(get_defined_vars(), TALLKit::fieldControlProps())->except('wireModel')"

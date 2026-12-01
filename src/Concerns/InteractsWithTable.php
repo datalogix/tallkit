@@ -30,11 +30,11 @@ trait InteractsWithTable
             return $this->attributesMerge();
         }
 
-        $attributes = ['data-column-key' => e($name)];
+        $attributes = [$this->dataKey('column-key') => e($name)];
 
         if ($hidden) {
             $attributes['hidden'] = true;
-            $attributes['data-column-hidden'] = true;
+            $attributes[$this->dataKey('column-hidden')] = true;
         }
 
         if ($toggleable) {
@@ -42,12 +42,12 @@ trait InteractsWithTable
         }
 
         if ($sticky === 'left') {
-            $attributes['data-column-sticky'] = 'left';
-            $attributes['data-column-pinned'] = true;
+            $attributes[$this->dataKey('column-sticky')] = 'left';
+            $attributes[$this->dataKey('column-pinned')] = true;
         }
 
         if ($pinnable) {
-            $attributes['x-bind:data-column-pinned'] = 'isColumnPinned('.Js::from($name).')';
+            $attributes['x-bind:'.$this->dataKey('column-pinned')] = 'isColumnPinned('.Js::from($name).')';
         }
 
         if ($sticky === 'left' || $pinnable) {
@@ -59,7 +59,7 @@ trait InteractsWithTable
 
     public function tableSortState(): array
     {
-        $query = $this->livewireOriginalQuery();
+        $query = $this->currentQuery();
         $by = $query['sortBy'] ?? null;
 
         return [is_string($by) && $by !== '' ? $by : null, ($query['sortDirection'] ?? null) === 'desc' ? 'desc' : 'asc'];
@@ -67,14 +67,14 @@ trait InteractsWithTable
 
     public function tableSortHref(string $column, string $direction): string
     {
-        $query = array_merge($this->livewireOriginalQuery(), ['sortBy' => $column, 'sortDirection' => $direction]);
+        $query = array_merge($this->currentQuery(), ['sortBy' => $column, 'sortDirection' => $direction]);
 
         unset($query['page']);
 
-        return url($this->livewireOriginalPath()).'?'.Arr::query($query);
+        return url($this->currentPath()).'?'.Arr::query($query);
     }
 
-    public function tableSortQuery($query, $cols): mixed
+    public function applyTableSort($query, $cols, bool $sortable = true): mixed
     {
         [$by, $direction] = $this->tableSortState();
 
@@ -82,22 +82,56 @@ trait InteractsWithTable
             return $query;
         }
 
-        $cols = collect($cols)->filter();
+        $cols = $this->tableColumns($cols, sortable: $sortable, mapRelationsColumn: false);
 
-        // Only the default columns: any column would let ?sortBy=password (or a $hidden one) order the rows by it.
-        $allowed = $cols->isEmpty()
-            ? in_array($by, $this->tableDefaultColumns($query->getModel()), true)
-            : $cols->contains(function ($value, $key) use ($by) {
-                $labelled = ! is_array($value) && ! is_numeric($key);
-                $name = data_get($value, 'name', is_array($value) || $labelled ? $key : $value);
-
-                return is_string($name)
-                    && $name === $by
-                    && ! Str::contains($name, '.')
-                    && data_get($value, 'sortable', true) !== false;
-            });
+        // Without columns, only the defaults: any column would let ?sortBy=password (or a $hidden one)
+        // order the rows by it.
+        $allowed = $cols === []
+            ? $sortable && in_array($by, $this->tableDefaultColumns($query->getModel()), true)
+            : collect($cols)->contains(fn ($col) => $col['_name'] === $by && $col['sortable'] !== false);
 
         return $allowed ? $query->orderBy($by, $direction) : $query;
+    }
+
+    public function tableColumns(mixed $cols, bool $sortable = false, bool $idColumn = true, bool $mapRelationsColumn = true): array
+    {
+        // Drops the columns turned off with null or false; an empty label ('actions' => '') still names a column.
+        $cols = collect($cols)->filter(fn ($value, $key) => $value || ($value === '' && ! is_numeric($key)))->mapWithKeys(function ($value, $key) use ($sortable) {
+            $labelled = ! is_array($value) && ! is_numeric($key);
+            $name = data_get($value, 'name', is_array($value) || $labelled ? $key : $value);
+
+            return [
+                Str::snake(is_numeric($key) ? $name : $key) => [
+                    '_key' => $key,
+                    '_name' => $name,
+                    // A related column (customer.name) can't be ordered by the query, even with sortable true.
+                    'sortable' => Str::contains((string) $name, '.') ? false : data_get($value, 'sortable', $name !== 'actions' && $sortable),
+                    'name' => Str::before((string) $name, '.'),
+                ] + (is_array($value) ? $value : ($labelled ? ['label' => $value] : [])),
+            ];
+        });
+
+        if (! $idColumn) {
+            $cols = $cols->filter(fn ($col, $key) => mb_strtolower($key) !== 'id');
+        }
+
+        if ($mapRelationsColumn) {
+            $taken = [];
+
+            $cols = $cols->mapWithKeys(function ($col, $key) use (&$taken) {
+                $key = Str::endsWith($key, '_id') ? Str::replaceLast('_id', '', $key) : $key;
+
+                if (isset($taken[$key])) {
+                    return [];
+                }
+
+                $taken[$key] = true;
+
+                return [$key => $col];
+            });
+        }
+
+        return $cols->all();
     }
 
     public function tableDefaultColumns(mixed $row): array
@@ -113,7 +147,8 @@ trait InteractsWithTable
             $row instanceof Model => array_diff(
                 $row->getAttributes()
                     ? array_keys($row->getAttributes())
-                    : Schema::connection($row->getConnectionName())->getColumnListing($row->getTable()),
+                    : ($this->state('table-columns')[$row->getConnectionName().'|'.$row->getTable()]
+                        ??= Schema::connection($row->getConnectionName())->getColumnListing($row->getTable())),
                 $row->getHidden(),
             ),
             default => collect($row)->keys()->all(),
@@ -121,7 +156,12 @@ trait InteractsWithTable
 
         return collect($columns)
             ->filter(fn ($column) => is_string($column) && $column !== '')
-            ->reject(fn ($column) => preg_match('/password|token|secret|api_?key|private_?key|remember|two_factor|recovery_codes?|otp/i', $column))
+            // By word, in snake_case and camelCase: a substring would also hide "footprint" (otp) or "hotpot".
+            ->reject(fn ($column) => collect([strtolower($column), Str::snake($column)])->contains(
+                fn ($name) => preg_match('/(^|_)(passwords?|tokens?|secrets?|api_?keys?|private_?keys?|remember(_token)?|two_factor\w*|recovery_codes?|otps?)(_|$)/', $name),
+            )
+                // Glued words (accesstoken, secretkey, passwordhash): a sensitive word at the end, or password first.
+                || preg_match('/(tokens?|secrets?|passwords?|(api|secret|private)keys?)$|^passwords?/', strtolower($column)))
             ->unique()
             ->values()
             ->all();
@@ -129,7 +169,8 @@ trait InteractsWithTable
 
     protected function tableColumnVar(string $side, string $name): string
     {
-        return "--tk-column-{$side}-".preg_replace_callback(
+        // Same name as columnVar() in table.js, which replaces each UTF-16 unit: an astral character gives two dashes.
+        return "--tallkit-column-{$side}-".preg_replace_callback(
             '/[^A-Za-z0-9_-]/u',
             fn ($match) => mb_ord($match[0]) > 0xFFFF ? '--' : '-',
             $name,
@@ -162,7 +203,7 @@ trait InteractsWithTable
                 // Before Arrayable: an Eloquent collection's toArray() turns its models into arrays.
                 $value instanceof Enumerable => $html($value->all(), $inList),
                 $value instanceof DateTimeInterface => e(Carbon::instance($value)->isoFormat(match (true) {
-                    $value->format('Y-m-d') === '1970-01-01' => 'LT',
+                    $value->format('Y-m-d') === '1970-01-01' && $value->format('H:i:s') !== '00:00:00' => 'LT',
                     $value->format('H:i:s') === '00:00:00' => 'L',
                     default => 'L LT',
                 })),

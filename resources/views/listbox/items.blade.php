@@ -6,9 +6,7 @@
     'id' => null,
 ])
 @php
-
-$id ??= TALLKit::stableId('listbox');
-
+    $id ??= TALLKit::stableId('listbox');
 @endphp
 <ul
     {{
@@ -26,7 +24,7 @@ $id ??= TALLKit::stableId('listbox');
                     focus-visible:outline-offset-0
                     focus-visible:ring-2
                 ',
-                TALLKit::controlFocusRing(color: $color) ?? 'tk-control-focus-ring',
+                TALLKit::controlFocusRing(color: $color) ?? 'tallkit-control-focus-ring',
                 TALLKit::roundedSize(size: $size),
                 TALLKit::spaceBlock(size: $size, mode: 'smallest')
             )
@@ -39,8 +37,7 @@ $id ??= TALLKit::stableId('listbox');
 
     @foreach (collect($items) as $index => $item)
         <tk:listbox.item
-            :attributes="$attributes->prefixed('item:')
-                ->merge(TALLKit::attributesFromItem($item), false)
+            :attributes="TALLKit::attributesMerge($attributes->prefixed('item:'), TALLKit::attributesFromItem($item))
                 ->wireKey(TALLKit::generateId(prefix: 'listbox-item', name: $id.'-'.data_get($item, 'value', $index)))
             "
             :$size

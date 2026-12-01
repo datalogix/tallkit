@@ -1,10 +1,12 @@
-import { bind, setFieldValue, hasLivewire, focusOnLabelClick, emit } from '../utils'
+import { bind, setFieldValue, hasLivewire, focusOnLabelClick, emit, onFormReset } from '../utils'
 import { bindableField } from '../mixins/bindable-field'
 
-export function otp(submit) {
+export function otp(submit, digitLabel = 'Digit :n of :total') {
   const _bindableField = bindableField({
     key: 'otp-field',
-    deserialize(raw) { return raw || '' },
+    deserialize(raw) {
+      return raw || ''
+    }
   })
 
   return {
@@ -21,6 +23,8 @@ export function otp(submit) {
 
       _bindableField.init.call(this)
 
+      onFormReset(this.$root, this.field?.form, () => this.syncFromModel())
+
       this.$nextTick(() => {
         this.syncFromModel()
         this.updateModel(false)
@@ -34,8 +38,17 @@ export function otp(submit) {
       })
 
       this.inputs.forEach((input, index) => {
+        if (!input.hasAttribute('aria-label')) {
+          input.setAttribute('aria-label', digitLabel.replace(':n', index + 1).replace(':total', this.inputs.length))
+        }
+
         bind(input, this.bindings(input, index, this.inputs))
       })
+
+      if (this.inputs.length && !this.inputs.some((input) => input.autocomplete === 'one-time-code')) {
+        this.inputs[0].autocomplete = 'one-time-code'
+        this.inputs[0].maxLength = this.inputs.length
+      }
 
       this._stopLabelFocus = focusOnLabelClick(this.$root, () => this.inputs[0]?.focus())
     },
@@ -57,7 +70,7 @@ export function otp(submit) {
         ['@keydown']: (e) => this.handleKeydown(e, input, index, inputs),
         ['@keydown.arrow-left.prevent']: () => inputs[index - 1]?.select(),
         ['@keydown.arrow-right.prevent']: () => inputs[index + 1]?.select(),
-        ['@keydown.backspace.prevent']: () => this.handleBackspace(input, index, inputs),
+        ['@keydown.backspace.prevent']: () => this.handleBackspace(input, index, inputs)
       }
     },
 
@@ -68,13 +81,17 @@ export function otp(submit) {
         return
       }
 
-      const firstEmpty = inputs.find(i => !i.value)
+      const firstEmpty = inputs.find((i) => !i.value)
       firstEmpty?.select()
 
-      this.emitOnBox('focused', {
-        input: firstEmpty || input,
-        index: inputs.indexOf(firstEmpty || input),
-      }, firstEmpty || input)
+      this.emitOnBox(
+        'focused',
+        {
+          input: firstEmpty || input,
+          index: inputs.indexOf(firstEmpty || input)
+        },
+        firstEmpty || input
+      )
     },
 
     handlePaste(e, index, inputs) {
@@ -82,7 +99,7 @@ export function otp(submit) {
 
       this._syncing = true
       try {
-        spreadValue(pasted, index, inputs)
+        spreadValue(pasted, filterValue(pasted, inputs[0]?.dataset.charset).length >= inputs.length ? 0 : index, inputs)
       } finally {
         this._syncing = false
       }
@@ -123,16 +140,18 @@ export function otp(submit) {
         this._syncing = true
         setFieldValue(input, '')
         this._syncing = false
+        this.updateModel()
       } else {
         inputs[index - 1]?.select()
       }
-
-      this.updateModel()
     },
 
     syncFromModel(val) {
       val ??= this.value
-      const chars = String(val ?? '').padEnd(this.inputs.length).split('')
+
+      const chars = String(val ?? '')
+        .padEnd(this.inputs.length)
+        .split('')
 
       this._syncing = true
       try {
@@ -184,7 +203,7 @@ export function otp(submit) {
       if (filled === 0) {
         this.emitOnBox('cleared', {})
       }
-    },
+    }
   }
 }
 
@@ -192,7 +211,7 @@ function filterValue(value, charset = 'numeric') {
   const map = {
     numeric: /[0-9]/g,
     alpha: /[A-Z]/g,
-    alphanumeric: /[A-Z0-9]/g,
+    alphanumeric: /[A-Z0-9]/g
   }
 
   return (value.toUpperCase().match(map[charset]) || []).join('')

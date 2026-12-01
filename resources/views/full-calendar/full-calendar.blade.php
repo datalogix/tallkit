@@ -6,11 +6,21 @@
 ])
 <tk:loadable
     x-data="fullCalendar({{ Js::from(['locale' => TALLKit::resolveLocale($locale), 'theme' => $theme, 'palette' => $palette, 'options' => $options]) }})"
-    :attributes="$attributes->prefixed('loadable:')"
+    :attributes="$attributes->prefixed('loadable:')->merge(['wire:key' => $attributes->get('wire:key')])"
 >
     <div
-        {{ $attributes->whereDoesntStartWith(['loadable:'])->classes('[:where(&)]:w-full [:where(&)]:h-full') }}
-        x-init="render()"
+        {{
+            $attributes->whereDoesntStartWith(['loadable:'])
+                ->except('wire:key')
+                ->classes('[:where(&)]:w-full [:where(&)]:h-full')
+                ->merge(['x-init' => 'render()'])
+        }}
     ></div>
 </tk:loadable>
-<script type="application/json" {{ TALLKit::dataKey('options') }}>{!! Illuminate\Support\Js::encode($options) !!}</script>
+{{-- Outside wire:ignore, so each Livewire update brings them. --}}
+<script
+    type="application/json"
+    {{ TALLKit::dataKey('options') }}
+>
+    {!! Illuminate\Support\Js::encode($options) !!}
+</script>

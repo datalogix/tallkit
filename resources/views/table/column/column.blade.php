@@ -9,47 +9,46 @@
     'sticky' => null,
     'draggable' => null,
     'resizable' => null,
+    'toggleable' => null,
     'pinnable' => null,
     'hidden' => null,
 ])
 @php
+    if ($sortable === true && $sortableAction === null && $sortableHref === null) {
+        $sortByColumn = (string) ($name ?? $label);
+        [$currentSortBy, $currentDirection] = TALLKit::tableSortState();
+        $isCurrentColumn = $currentSortBy !== null && $currentSortBy === $sortByColumn;
 
-if ($sortable === true && $sortableAction === null && $sortableHref === null) {
-    $sortByColumn = (string) ($name ?? $label);
-    [$currentSortBy, $currentDirection] = TALLKit::tableSortState();
-    $isCurrentColumn = $currentSortBy !== null && $currentSortBy === $sortByColumn;
+        $sortable = $isCurrentColumn ? $currentDirection : true;
+        $sortableHref = TALLKit::tableSortHref($sortByColumn, $isCurrentColumn && $currentDirection === 'asc' ? 'desc' : 'asc');
+    }
 
-    $sortable = $isCurrentColumn ? $currentDirection : true;
-    $sortableHref = TALLKit::tableSortHref($sortByColumn, $isCurrentColumn && $currentDirection === 'asc' ? 'desc' : 'asc');
-}
+    $key = $attributes->get(TALLKit::dataKey('column-key'), $name);
+    $isColumn = $key !== null && $key !== '';
+    $isPinned = $sticky === 'left';
+    $canPin = $isColumn && (bool) $pinnable;
+    $canDrag = $isColumn && (bool) $draggable && (! $isPinned || $canPin);
+    $canResize = $isColumn && (bool) $resizable;
+    $canHide = $isColumn && (bool) $toggleable;
 
-$key = $attributes->get('data-column-key', $name);
-$isColumn = $key !== null && $key !== '';
-$isPinned = $sticky === 'left';
-$canPin = $isColumn && (bool) $pinnable;
-$canDrag = $isColumn && (bool) $draggable && (! $isPinned || $canPin);
-$canResize = $isColumn && (bool) $resizable;
-$canHide = $isColumn && (bool) $toggleable;
+    $columnAttributes = TALLKit::tableColumnAttributes(
+        name: $isColumn ? (string) $key : null,
+        toggleable: (bool) $toggleable,
+        hidden: (bool) $hidden,
+        sticky: $sticky,
+        pinnable: $canPin,
+    )->merge([
+        TALLKit::dataKey('column-draggable') => $canDrag ? true : null,
+        TALLKit::dataKey('column-resizable') => $canResize ? true : null,
+        TALLKit::dataKey('column-pinnable') => $canPin ? true : null,
+        'x-sort:item' => $canDrag ? Js::from($key) : null,
+        'class' => $canResize ? 'relative' : null,
+    ], escape: false);
 
-$columnAttributes = TALLKit::tableColumnAttributes(
-    name: $isColumn ? (string) $key : null,
-    toggleable: (bool) $toggleable,
-    hidden: (bool) $hidden,
-    sticky: $sticky,
-    pinnable: $canPin,
-)->merge([
-    'data-column-draggable' => $canDrag ? true : null,
-    'data-column-resizable' => $canResize ? true : null,
-    'data-column-pinnable' => $canPin ? true : null,
-    'x-sort:item' => $canDrag ? Js::from($key) : null,
-    'class' => $canResize ? 'relative' : null,
-], escape: false);
+    $gripAttributes = TALLKit::attributesMerge(['x-show' => $canPin ? '! isColumnPinned('.Js::from($key).')' : null]);
 
-$gripAttributes = TALLKit::attributesMerge(['x-show' => $canPin ? '! isColumnPinned('.Js::from($key).')' : null]);
-
-$hasHandle = isset($handle) && $handle->hasActualContent();
-$hasControls = $canPin || $canDrag || $canResize || $canHide || $hasHandle;
-
+    $hasHandle = isset($handle) && $handle->hasActualContent();
+    $hasControls = $canPin || $canDrag || $canResize || $canHide || $hasHandle;
 @endphp
 <th
     scope="col"
@@ -58,7 +57,7 @@ $hasControls = $canPin || $canDrag || $canResize || $canHide || $hasHandle;
             ->classes([
                 'py-4 px-6' => ! $dense,
                 'p-2.5' => $dense,
-                'tk-table-sticky-column' => $sticky && ! $isPinned,
+                'tallkit-table-sticky-column' => $sticky && ! $isPinned,
                 '[:where(&)]:font-medium [:where(&)]:text-sm',
                 TALLKit::textNeutral(variant: 'strong', prefix: '[:where(&)]:'),
             ])
@@ -69,7 +68,7 @@ $hasControls = $canPin || $canDrag || $canResize || $canHide || $hasHandle;
                     'desc' => 'descending',
                     true => 'none',
                     default => false,
-                }
+                },
             ])
     }}
 >
@@ -94,9 +93,9 @@ $hasControls = $canPin || $canDrag || $canResize || $canHide || $hasHandle;
         :href="$sortable ? $sortableHref : null"
         :action="$sortable ? $sortableAction : null"
         :iconTrailing="match ($sortable) {
-            true => 'chevron-up-down',
-            'desc' => 'chevron-down',
-            'asc' => 'chevron-up',
+            true => 'mdi:chevron-up-down',
+            'desc' => 'mdi:chevron-down',
+            'asc' => 'mdi:chevron-up',
             default => false
         }"
         icon-trailing:class="opacity-60 group-hover/sortable:opacity-100"
@@ -106,64 +105,82 @@ $hasControls = $canPin || $canDrag || $canResize || $canHide || $hasHandle;
     </tk:element>
 
     @if ($hasControls)
-            @if ($canPin)
-                <button
-                    type="button"
-                    x-on:click="columnTogglePin({{ Js::from($key) }})"
-                    x-bind:aria-pressed="isColumnPinned({{ Js::from($key) }})"
-                    x-bind:aria-label="isColumnPinned({{ Js::from($key) }}) ? {{ Js::from(__('Unpin column')) }} : {{ Js::from(__('Pin column')) }}"
-                    class="cursor-pointer opacity-60 hover:opacity-100 aria-pressed:opacity-100"
-                >
-                    <span x-cloak x-show="! isColumnPinned({{ Js::from($key) }})"><tk:icon icon="pin-outline" size="xs" /></span>
-                    <span x-cloak x-show="isColumnPinned({{ Js::from($key) }})"><tk:icon icon="pin" size="xs" /></span>
-                </button>
-            @endif
-
-            @if ($canDrag)
+        @if ($canPin)
+            <button
+                type="button"
+                x-on:click="columnTogglePin({{ Js::from($key) }})"
+                x-bind:aria-pressed="isColumnPinned({{ Js::from($key) }})"
+                x-bind:aria-label="isColumnPinned({{ Js::from($key) }}) ? {{ Js::from(__('Unpin column')) }} : {{ Js::from(__('Pin column')) }}"
+                class="cursor-pointer opacity-60 hover:opacity-100 aria-pressed:opacity-100"
+            >
                 <span
-                    x-sort:handle
-                    {{ $gripAttributes->merge(['title' => __('Move column')]) }}
-                    aria-hidden="true"
-                    class="cursor-grab active:cursor-grabbing opacity-60 hover:opacity-100"
+                    x-cloak
+                    x-show="! isColumnPinned({{ Js::from($key) }})"
                 >
-                    <tk:icon icon="grip-vertical" size="xs" />
+                    <tk:icon
+                        icon="mdi:pin-outline"
+                        size="xs"
+                    />
                 </span>
-            @endif
-
-            @if ($canResize)
                 <span
-                    x-on:pointerdown="columnResizeStart({{ Js::from($key) }}, $event)"
-                    x-on:dblclick="columnResizeFit({{ Js::from($key) }})"
-                    x-on:keydown="columnResizeKey({{ Js::from($key) }}, $event)"
-                    x-bind:aria-valuenow="columnResizeValue({{ Js::from($key) }}, $el)"
-                    tabindex="0"
-                    role="separator"
-                    aria-orientation="vertical"
-                    aria-valuemin="0"
-                    aria-label="{{ __('Resize column') }}"
-                    class="
-                        absolute inset-y-0 end-0 w-1.5 cursor-col-resize touch-none select-none outline-none
-                        hover:bg-zinc-500/30 active:bg-zinc-500/50 dark:hover:bg-white/30 dark:active:bg-white/50
-                        focus-visible:bg-blue-700 dark:focus-visible:bg-blue-300
-                    "
-                ></span>
-            @endif
-
-            @if ($canHide)
-                <button
-                    type="button"
-                    x-on:click="columnHide({{ Js::from($key) }})"
-                    aria-label="{{ __('Hide column') }}"
-                    {{ TALLKit::dataKey('column-hide') }}
-                    class="cursor-pointer opacity-60 hover:opacity-100"
+                    x-cloak
+                    x-show="isColumnPinned({{ Js::from($key) }})"
                 >
-                    <tk:icon icon="eye-off" size="xs" />
-                </button>
-            @endif
+                    <tk:icon
+                        icon="mdi:pin"
+                        size="xs"
+                    />
+                </span>
+            </button>
+        @endif
 
-            @if ($hasHandle)
-                {{ $handle }}
-            @endif
+        @if ($canDrag)
+            <span
+                x-sort:handle
+                {{ $gripAttributes->merge(['title' => __('Move column')]) }}
+                aria-hidden="true"
+                class="cursor-grab opacity-60 hover:opacity-100 active:cursor-grabbing"
+            >
+                <tk:icon
+                    icon="tabler:grip-vertical"
+                    size="xs"
+                />
+            </span>
+        @endif
+
+        @if ($canResize)
+            <span
+                x-on:pointerdown="columnResizeStart({{ Js::from($key) }}, $event)"
+                x-on:dblclick="columnResizeFit({{ Js::from($key) }})"
+                x-on:keydown="columnResizeKey({{ Js::from($key) }}, $event)"
+                x-bind:aria-valuenow="columnResizeValue({{ Js::from($key) }}, $el)"
+                tabindex="0"
+                role="separator"
+                aria-orientation="vertical"
+                aria-valuemin="0"
+                aria-label="{{ __('Resize column') }}"
+                class="absolute inset-y-0 end-0 w-1.5 cursor-col-resize touch-none outline-none select-none hover:bg-zinc-500/30 focus-visible:bg-blue-700 active:bg-zinc-500/50 dark:hover:bg-white/30 dark:focus-visible:bg-blue-300 dark:active:bg-white/50"
+            ></span>
+        @endif
+
+        @if ($canHide)
+            <button
+                type="button"
+                x-on:click="columnHide({{ Js::from($key) }})"
+                aria-label="{{ __('Hide column') }}"
+                {{ TALLKit::dataKey('column-hide') }}
+                class="cursor-pointer opacity-60 hover:opacity-100"
+            >
+                <tk:icon
+                    icon="mdi:eye-off"
+                    size="xs"
+                />
+            </button>
+        @endif
+
+        @if ($hasHandle)
+            {{ $handle }}
+        @endif
         </div>
     @endif
 </th>

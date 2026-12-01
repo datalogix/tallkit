@@ -7,27 +7,25 @@
     'tooltip' => null,
 ])
 @php
+    $iconName = $name ?? $icon;
 
-$iconName = $name ?? $icon;
+    if (Str::isUrl($iconName)) {
+        $image ??= $iconName;
+    } else {
+        $svg ??= TALLKit::iconSvg(name: $iconName);
+    }
 
-if (Str::isUrl($iconName)) {
-    $image ??= $iconName;
-} else {
-    $svg ??= TALLKit::iconSvg(name: $iconName);
-}
-
-$named = $attributes->has('aria-label') || $attributes->has('aria-labelledby');
-$tip = TALLKit::tooltip($tooltip, $attributes, name: $named ? $attributes->get('aria-label') : null, isName: ! $named);
-$tipText = $tip['attributes'][TALLKit::dataKey('tooltip')] ?? null;
-$isDecorative = ! $tipText && ! $named;
-$ariaLabel = ! $named ? $tipText : null;
-$focusable = $tipText && ! $attributes->has('tabindex')
-    ? ['tabindex' => '0', 'class' => 'rounded-sm outline-offset-2 focus-visible:outline-2 focus-visible:outline-current']
-    : [];
-$own = fn ($attrs) => TALLKit::withTooltip($attrs, $tip, describe: (bool) $named)->merge($focusable);
-
+    $named = $attributes->has('aria-label') || $attributes->has('aria-labelledby');
+    $tip = TALLKit::tooltip($tooltip, $attributes, name: $named ? $attributes->get('aria-label') : null, isName: ! $named);
+    $tipText = $tip['attributes'][TALLKit::dataKey('tooltip')] ?? null;
+    $isDecorative = ! $tipText && ! $named;
+    $ariaLabel = ! $named ? $tipText : null;
+    $focusable = $tipText && ! $attributes->has('tabindex')
+        ? ['tabindex' => '0', 'class' => 'rounded-sm outline-offset-2 focus-visible:outline-2 focus-visible:outline-current']
+        : [];
+    $own = fn ($attrs) => TALLKit::withTooltip($attrs, $tip, describe: (bool) $named)->merge($focusable);
 @endphp
-@if ($image || $svg || $slot->isNotEmpty())
+@if ($image || $svg || $slot->hasActualContent())
     @if ($image)
         <img
             src="{{ $image }}"
@@ -39,11 +37,13 @@ $own = fn ($attrs) => TALLKit::withTooltip($attrs, $tip, describe: (bool) $named
                     ->when($ariaLabel, fn ($attrs, $value) => $attrs->merge(['aria-label' => $value])))
             }}
         />
-    @elseif($svg)
-        {!! Str::of($svg)->replaceFirst('<svg', '<svg '
+    @elseif ($svg)
+        {!!
+            Str::of($svg)->replaceFirst('<svg', '<svg '
             .($isDecorative ? 'aria-hidden="true" focusable="false" ' : 'role="img" ')
             .$own($attributes->dataKey('icon')->classes('text-current', TALLKit::widthHeight(size: $size))
-                ->when($ariaLabel, fn ($attrs, $value) => $attrs->merge(['aria-label' => $value])))) !!}
+                ->when($ariaLabel, fn ($attrs, $value) => $attrs->merge(['aria-label' => $value]))))
+        !!}
     @elseif ($tipText)
         <span {{ $own($attributes->dataKey('icon')->merge(['role' => 'img', 'aria-label' => $ariaLabel])->classes('inline-flex')) }}>{{ $slot }}</span>
     @else

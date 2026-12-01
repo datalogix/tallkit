@@ -11,29 +11,28 @@
     'ttl' => null,
 ])
 @php
+    [$user, $name, $email, $username] = TALLKit::userContext(attributes: $attributes);
+    $singleInitials = $attributes->pull('initials:single');
+    $colorSeed = $attributes->pull('color:seed');
+    $initials = match (true) {
+        has_content($initials) => trim((string) $initials),
+        $slot->hasActualContent() => null,
+        default => TALLKit::avatarInitials(value: $name ?? $email ?? $username, singleInitials: $singleInitials),
+    };
+    $src ??= data_get($user, 'image') ?: TALLKit::avatarUrl(value: $email ?? $username, ttl: $ttl);
 
-[$user, $name, $email, $username] = TALLKit::userContext(attributes: $attributes);
-$singleInitials = $attributes->pluck('initials:single');
-$initials = match (true) {
-    has_content($initials) => trim((string) $initials),
-    $slot->hasActualContent() => null,
-    default => TALLKit::avatarInitials(value: $name ?? $email ?? $username, singleInitials: $singleInitials),
-};
-$src ??= data_get($user, 'image') ?: TALLKit::avatarUrl(value: $email ?? $username, ttl: $ttl);
+    if ($color === 'auto') {
+        $colors = TALLKit::colors();
+        $colorSeed ??= $name ?? $icon ?? $initials;
+        $hash = crc32((string) $colorSeed);
+        $color = $colors[$hash % count($colors)];
+    }
 
-if ($color === 'auto') {
-    $colors = TALLKit::colors();
-    $colorSeed = $attributes->pluck('color:seed') ?? $name ?? $icon ?? $initials;
-    $hash = crc32((string) $colorSeed);
-    $color = $colors[$hash % count($colors)];
-}
+    if ($tooltip === true) {
+        $tooltip = $name ?? false;
+    }
 
-if ($tooltip === true) {
-    $tooltip = $name ?? false;
-}
-
-$avatarName = $alt ?? $name ?? string_value($tooltip) ?? $email ?? $username;
-
+    $avatarName = $alt ?? $name ?? string_value($tooltip) ?? $email ?? $username;
 @endphp
 <tk:element
     kind="avatar"
@@ -65,29 +64,28 @@ $avatarName = $alt ?? $name ?? string_value($tooltip) ?? $email ?? $username;
     "
 >
     @if ($src)
-        <img
-            {{
-                $attributes->prefixed('image:')
-                    ->classes('size-full object-cover', TALLKit::roundedSize(size: $square ? $size : 'full'))
-                    ->merge([
-                        'src' => $src,
-                        'loading' => 'lazy',
-                        'alt' => $avatarName ? '' : (string) $alt,
-                        'x-data' => '',
-                        'x-init' => "const fail = () => { \$el.nextElementSibling?.removeAttribute('hidden'); \$el.remove() }; \$el.complete ? \$el.decode().catch(fail) : \$el.addEventListener('error', fail, { once: true })",
-                    ])
-            }}
-        />
+        <img {{
+            $attributes->prefixed('image:')
+                ->classes('size-full object-cover', TALLKit::roundedSize(size: $square ? $size : 'full'))
+                ->merge([
+                    'src' => $src,
+                    'loading' => 'lazy',
+                    'alt' => $avatarName ? '' : (string) $alt,
+                    'x-data' => '',
+                    // Loaded before Alpine runs, its error event already fired: decode() rejects for a broken image.
+                    'x-init' => "const fail = () => { \$el.nextElementSibling?.removeAttribute('hidden'); \$el.remove() }; \$el.complete ? \$el.decode().catch(fail) : \$el.addEventListener('error', fail, { once: true })",
+                ])
+        }} />
     @endif
-    @if (($initials || $slot->hasActualContent()) && ! $icon)
+    @if ((has_content($initials) || $slot->hasActualContent()) && ! $icon)
         <span {{ $attributes->prefixed('initials:')->classes('select-none truncate m-px')->merge(['hidden' => (bool) $src]) }}>
-            {{ $initials ?: $slot }}
+            {{ has_content($initials) ? $initials : $slot }}
         </span>
     @else
         <tk:icon
             :attributes="$attributes->prefixed('icon:')->classes('shrink-0 opacity-75')"
             :hidden="(bool) $src"
-            :icon="string_value($icon, 'user')"
+            :icon="string_value($icon, 'mdi:user')"
             :$size
         />
     @endif

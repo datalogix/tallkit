@@ -1,7 +1,24 @@
 import Fuse from 'fuse.js'
-import { queryData, bind, debounce, normalizeText, setFieldValue, onLivewireCommit, generateId, emit, toNumber } from '../utils'
+import {
+  announce,
+  queryData,
+  bind,
+  debounce,
+  setFieldValue,
+  onLivewireCommit,
+  generateId,
+  emit,
+  toNumber
+} from '../utils'
 
-export function listbox({ hideEmpty = false, clearOnSelect = false, autoHighlight = true, tabSelects = true, ...fuseOptions } = {}) {
+export function listbox({
+  hideEmpty = false,
+  clearOnSelect = false,
+  autoHighlight = true,
+  tabSelects = true,
+  texts = {},
+  ...fuseOptions
+} = {}) {
   return {
     input: null,
     list: null,
@@ -16,6 +33,7 @@ export function listbox({ hideEmpty = false, clearOnSelect = false, autoHighligh
     debouncedSearch: null,
     listboxCommitCleanup: null,
     _itemsByElement: null,
+    _typed: false,
 
     init() {
       this.input = queryData(this.$root, 'input')
@@ -30,20 +48,28 @@ export function listbox({ hideEmpty = false, clearOnSelect = false, autoHighligh
 
           if (component?.el && !component.el.contains(this.$root)) return
 
-          this.refreshItems()
-          this.search()
+          const shown = new Set(this.filteredItems)
+          const stale = this.items.some((item) =>
+            shown.has(item) ? item.li.hidden || item.li.dataset.index === undefined : !item.li.hidden
+          )
+
+          if (this.refreshItems() || stale) this.search()
         })
       })
 
-      this.$watch(() => this.index, (index) => {
-        this.setActive(index)
-      })
+      this.$watch(
+        () => this.index,
+        (index) => {
+          this.setActive(index)
+        }
+      )
 
       this.debouncedSearch = debounce(() => this.search(), 150)
 
       bind(this.input, {
-        ['@input']() {
+        ['@input'](e) {
           this.lastInteraction = 'keyboard'
+          this._typed = e.isTrusted
           emit(this.$root, 'searched', { query: this.input.value })
           this.debouncedSearch()
         },
@@ -56,21 +82,31 @@ export function listbox({ hideEmpty = false, clearOnSelect = false, autoHighligh
           this.clear()
         },
 
-        ['@keydown.escape.prevent']() {
+        ['@keydown.escape'](e) {
+          if (this.index === null) return
+
+          e.preventDefault()
           this.clear()
         },
 
-        ['@keydown.arrow-up.prevent']() {
+        ['@keydown.arrow-up'](e) {
+          if (e.isComposing || e.keyCode === 229) return
+
+          e.preventDefault()
           this.lastInteraction = 'keyboard'
           this.prev()
         },
 
-        ['@keydown.arrow-down.prevent']() {
+        ['@keydown.arrow-down'](e) {
+          if (e.isComposing || e.keyCode === 229) return
+
+          e.preventDefault()
           this.lastInteraction = 'keyboard'
           this.next()
         },
 
         ['@keydown.enter'](e) {
+          if (e.isComposing || e.keyCode === 229) return
           if (this.index === null || !this.filteredItems[this.index]) return
 
           e.preventDefault()
@@ -83,10 +119,18 @@ export function listbox({ hideEmpty = false, clearOnSelect = false, autoHighligh
       })
 
       bind(this.list, {
+        ['@focus']: () => {
+          if (this.index !== null) return
+
+          const chosen = this.filteredItems.findIndex((item) => item.el.getAttribute('aria-selected') === 'true')
+          if (chosen === -1) this.first()
+          else this.index = chosen
+        },
+
         ['@mouseleave']: () => this.clear(),
 
         ['@mousedown']: (e) => {
-          const item = (e.target).closest('[role=option]')
+          const item = e.target.closest('[role=option]')
           if (!item) return
 
           const index = toNumber(item.dataset.index)
@@ -97,30 +141,29 @@ export function listbox({ hideEmpty = false, clearOnSelect = false, autoHighligh
         },
 
         ['@mousemove']: (e) => {
-          if (
-            this.lastInteraction === 'keyboard' &&
-            e.movementX === 0 &&
-            e.movementY === 0
-          ) {
+          if (this.lastInteraction === 'keyboard' && e.movementX === 0 && e.movementY === 0) {
             return
           }
 
           this.lastInteraction = 'mouse'
 
-          const item = (e.target).closest('[role=option]')
+          const item = e.target.closest('[role=option]')
           if (!item) return
 
           const index = toNumber(item.dataset.index)
 
           if (index === null) return
-          if (this.isDisabled(this.filteredItems[index])) return
+          if (this.isItemDisabled(this.filteredItems[index])) return
 
           if (this.index !== index) {
             this.index = index
           }
         },
 
-        ['@keydown.escape.prevent']() {
+        ['@keydown.escape'](e) {
+          if (this.index === null) return
+
+          e.preventDefault()
           this.clear()
         },
 
@@ -150,7 +193,7 @@ export function listbox({ hideEmpty = false, clearOnSelect = false, autoHighligh
 
         ['@keydown.space.prevent']() {
           this.select(this.index)
-        },
+        }
       })
 
       this.$nextTick(() => {
@@ -164,11 +207,7 @@ export function listbox({ hideEmpty = false, clearOnSelect = false, autoHighligh
     },
 
     refreshItems() {
-      const items = Array.from(
-        this.list.querySelectorAll('[role=option]')
-      ).map((item) => {
-        item.hidden = true
-
+      const items = Array.from(this.list.querySelectorAll('[role=option]')).map((item) => {
         if (item?.firstElementChild?.hasAttribute('disabled')) {
           item.setAttribute('aria-disabled', 'true')
         } else {
@@ -176,19 +215,27 @@ export function listbox({ hideEmpty = false, clearOnSelect = false, autoHighligh
         }
 
         return {
-          title: normalizeText(item.querySelector('[data-item-content]')?.textContent, { removeSpaces: true }),
+          title: item.querySelector('[data-item-content]')?.textContent?.replace(/\s+/g, ' ').trim(),
           el: item.firstElementChild,
-          li: item,
+          li: item
         }
       })
 
       const key = (item) => `${item.title}\u0000${item.li.hasAttribute('aria-disabled')}`
       const previous = this._itemsByElement
 
-      if (this.fuse && previous && previous.size === items.length
-        && items.every((item) => previous.get(item.li) === key(item))) {
-        return
+      if (
+        this.fuse &&
+        previous &&
+        previous.size === items.length &&
+        items.every((item) => previous.get(item.li) === key(item))
+      ) {
+        return false
       }
+
+      items.forEach((item) => {
+        item.li.hidden = true
+      })
 
       this.items = items
       this._itemsByElement = new Map(items.map((item) => [item.li, key(item)]))
@@ -203,76 +250,84 @@ export function listbox({ hideEmpty = false, clearOnSelect = false, autoHighligh
           threshold: 0.1,
           ignoreLocation: true,
           keys: ['title'],
-          ...fuseOptions,
+          ...fuseOptions
         },
         fuseIndex
       )
+
+      return true
     },
 
-    search() {
-      const query = this.input ? this.input.value.trim() : ''
+    search(query = this.input ? this.input.value.trim() : '') {
+      const typed = this._typed
+
+      this._typed = false
+      this.debouncedSearch?.cancel()
       this.clear()
 
       if (!query.length && hideEmpty) {
+        this.items.forEach((item) => {
+          item.li.hidden = true
+        })
         this.filteredItems = []
+        this.toggleNoRecords()
         return
       }
 
+      const results = query
+        ? this.fuse.search(query).sort((a, b) => a.refIndex - b.refIndex)
+        : this.items.map((item) => ({ item }))
+      const shown = new Set(results.map((result) => result.item))
+
       this.items.forEach((item) => {
-        item.li.hidden = true
+        item.li.hidden = !shown.has(item)
       })
 
-      const fragment = document.createDocumentFragment()
-      let results = []
-
-      if (query) {
-        results = this.fuse.search(query)
-      } else if (! hideEmpty) {
-        results = this.items.map((item) => ({ item }))
-      }
-
       this.filteredItems = results.map((result, index) => {
-        const li = result.item.li
-
-        li.hidden = false
-        li.dataset.index = String(index)
-
-        fragment.appendChild(li)
+        result.item.li.dataset.index = String(index)
 
         return result.item
       })
 
-      this.list.appendChild(fragment)
-
       emit(this.$root, 'filtered', {
         list: this.list,
         items: this.items,
-        filteredItems: this.filteredItems,
+        filteredItems: this.filteredItems
       })
 
       if (autoHighlight && this.filteredItems.length && query.length) {
-        this.$nextTick(() => {
-          this.index = 0
-        })
+        this.$nextTick(() => this.first())
       }
+
+      if (typed && query.length) this.announceCount()
 
       this.toggleNoRecords()
     },
 
-    isDisabled(item) {
+    announceCount() {
+      const count = this.filteredItems.length
+      const text = count === 0 ? texts.none : count === 1 ? texts.one : texts.other
+
+      announce(text?.replace(':count', count))
+    },
+
+    isItemDisabled(item) {
       return !!item?.el?.hasAttribute('disabled')
     },
 
     prev() {
       if (this.filteredItems.length === 0) return
 
-      let index = this.index === null ? this.filteredItems.length - 1 : (this.index - 1 + this.filteredItems.length) % this.filteredItems.length
+      let index =
+        this.index === null
+          ? this.filteredItems.length - 1
+          : (this.index - 1 + this.filteredItems.length) % this.filteredItems.length
 
-      for (let i = 0; i < this.filteredItems.length && this.isDisabled(this.filteredItems[index]); i++) {
+      for (let i = 0; i < this.filteredItems.length && this.isItemDisabled(this.filteredItems[index]); i++) {
         index = (index - 1 + this.filteredItems.length) % this.filteredItems.length
       }
 
-      if (this.isDisabled(this.filteredItems[index])) return
+      if (this.isItemDisabled(this.filteredItems[index])) return
 
       this.index = index
     },
@@ -282,11 +337,11 @@ export function listbox({ hideEmpty = false, clearOnSelect = false, autoHighligh
 
       let index = this.index === null ? 0 : (this.index + 1) % this.filteredItems.length
 
-      for (let i = 0; i < this.filteredItems.length && this.isDisabled(this.filteredItems[index]); i++) {
+      for (let i = 0; i < this.filteredItems.length && this.isItemDisabled(this.filteredItems[index]); i++) {
         index = (index + 1) % this.filteredItems.length
       }
 
-      if (this.isDisabled(this.filteredItems[index])) return
+      if (this.isItemDisabled(this.filteredItems[index])) return
 
       this.index = index
     },
@@ -296,7 +351,7 @@ export function listbox({ hideEmpty = false, clearOnSelect = false, autoHighligh
 
       let index = 0
 
-      while (index < this.filteredItems.length && this.isDisabled(this.filteredItems[index])) {
+      while (index < this.filteredItems.length && this.isItemDisabled(this.filteredItems[index])) {
         index++
       }
 
@@ -310,7 +365,7 @@ export function listbox({ hideEmpty = false, clearOnSelect = false, autoHighligh
 
       let index = this.filteredItems.length - 1
 
-      while (index >= 0 && this.isDisabled(this.filteredItems[index])) {
+      while (index >= 0 && this.isItemDisabled(this.filteredItems[index])) {
         index--
       }
 
@@ -350,10 +405,10 @@ export function listbox({ hideEmpty = false, clearOnSelect = false, autoHighligh
       if (!item.li.id) item.li.id = generateId('listbox-option')
 
       this.list.setAttribute('aria-activedescendant', item.li.id)
-      this.input?.setAttribute('aria-activedescendant', item.li.id)
+      ;(this.input ?? this.combobox)?.setAttribute('aria-activedescendant', item.li.id)
 
       item.li.scrollIntoView({
-        block: 'nearest',
+        block: 'nearest'
       })
 
       emit(this.$root, 'highlighted', { index, item })
@@ -365,11 +420,10 @@ export function listbox({ hideEmpty = false, clearOnSelect = false, autoHighligh
       })
 
       this.list.removeAttribute('aria-activedescendant')
-      this.input?.removeAttribute('aria-activedescendant')
+      ;(this.input ?? this.combobox)?.removeAttribute('aria-activedescendant')
     },
 
     clear() {
-      this.debouncedSearch?.cancel()
       this.clearActive()
       this.index = null
     },
@@ -377,13 +431,13 @@ export function listbox({ hideEmpty = false, clearOnSelect = false, autoHighligh
     toggleNoRecords() {
       if (!this.noRecords) return
 
-      if (this.filteredItems.length === 0 && (this.input?.value && !hideEmpty)) {
+      if (this.filteredItems.length === 0 && this.input?.value && !hideEmpty) {
         this.noRecords.removeAttribute('hidden')
         this.list.setAttribute('hidden', '')
       } else {
         this.noRecords.setAttribute('hidden', '')
         this.list.removeAttribute('hidden')
       }
-    },
+    }
   }
 }

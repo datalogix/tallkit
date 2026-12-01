@@ -4,7 +4,7 @@
     'size' => null,
 ])
 <tk:button
-    :icon="$slot->isEmpty() ? $icon ?? 'close' : null"
+    :icon="$slot->hasActualContent() ? null : $icon ?? 'mdi:close'"
     :attributes="$attributes->withElementProps(get_defined_vars())->except('icon')
         ->dataKey('dismissible')
         ->dataKey('badge-close')

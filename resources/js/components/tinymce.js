@@ -1,53 +1,60 @@
-import { loadRemoteAssets, loadScript, uploadEditorFile, reportUploadFailed, emit } from '../utils'
+import {
+  loadRemoteAssets,
+  loadScript,
+  uploadEditorFile,
+  reportUploadFailed,
+  emit,
+  isDarkMode,
+  onColorSchemeChange,
+  mergeOptions
+} from '../utils'
 import { dataOptions } from '../mixins/data-options'
 import { EDITOR_GROUP_ORDER, editorField, parseToolbar } from '../mixins/editor'
 import { loadable } from './loadable'
 
 const GROUPS = {
   text: {
-    toolbar: 'bold italic underline strikethrough | removeformat',
+    toolbar: 'bold italic underline strikethrough | removeformat'
   },
   heading: {
-    toolbar: 'blocks',
+    toolbar: 'blocks'
   },
   color: {
-    toolbar: 'forecolor backcolor',
+    toolbar: 'forecolor backcolor'
   },
   size: {
-    toolbar: 'fontsize',
+    toolbar: 'fontsize'
   },
   script: {
-    toolbar: 'subscript superscript',
+    toolbar: 'subscript superscript'
   },
   align: {
-    toolbar: 'alignleft aligncenter alignright alignjustify',
+    toolbar: 'alignleft aligncenter alignright alignjustify'
   },
   link: {
     plugins: 'link autolink',
-    toolbar: 'link',
+    toolbar: 'link'
   },
   list: {
     plugins: 'lists',
-    toolbar: 'numlist bullist',
+    toolbar: 'numlist bullist'
   },
   media: {
     plugins: 'image media',
-    toolbar: 'image media',
+    toolbar: 'image media'
   },
   table: {
     plugins: 'table',
-    toolbar: 'table',
+    toolbar: 'table'
   },
   quote: {
-    toolbar: 'blockquote',
+    toolbar: 'blockquote'
   },
   code: {
     plugins: 'code codesample',
-    toolbar: 'code codesample',
-  },
+    toolbar: 'code codesample'
+  }
 }
-
-const isDark = () => document.documentElement.classList.contains('dark')
 
 function resolveConfig(toolbar) {
   const groups = parseToolbar(toolbar, EDITOR_GROUP_ORDER) ?? EDITOR_GROUP_ORDER
@@ -57,39 +64,55 @@ function resolveConfig(toolbar) {
   }
 
   return {
-    plugins: groups.map((group) => GROUPS[group]?.plugins).filter(Boolean).join(' '),
-    toolbar: ['undo redo', ...groups.map((group) => GROUPS[group]?.toolbar).filter(Boolean)].join(' | '),
+    plugins: groups
+      .map((group) => GROUPS[group]?.plugins)
+      .filter(Boolean)
+      .join(' '),
+    toolbar: ['undo redo', ...groups.map((group) => GROUPS[group]?.toolbar).filter(Boolean)].join(' | ')
   }
 }
 
 const LANGUAGES = 'https://cdn.jsdelivr.net/npm/tinymce-i18n@26/langs8'
+const CDN = 'https://cdn.jsdelivr.net/npm/tinymce@8'
 
 async function loadLanguage(locale) {
   if (!locale) return null
 
-  const [language, region] = String(locale).replace('_', '-').split('-')
+  const [language, region] = String(locale).replaceAll('_', '-').split('-')
 
   if (language.toLowerCase() === 'en') return null
 
-  const candidates = [...new Set([
-    region ? `${language.toLowerCase()}-${region.toUpperCase()}` : null,
-    language.toLowerCase(),
-    `${language.toLowerCase()}-${language.toUpperCase()}`,
-  ].filter(Boolean))]
+  const candidates = [
+    ...new Set(
+      [
+        region ? `${language.toLowerCase()}-${region.toUpperCase()}` : null,
+        language.toLowerCase(),
+        `${language.toLowerCase()}-${language.toUpperCase()}`
+      ].filter(Boolean)
+    )
+  ]
 
   for (const name of candidates) {
     try {
       await loadScript(`${LANGUAGES}/${name}.js`)
 
       return name
-    } catch {
-    }
+    } catch {}
   }
 
   return null
 }
 
-export function tinymce({ options = {}, scripts = [], styles = [], toolbar = null, upload = null, messages = {}, title = null, locale = null } = {}) {
+export function tinymce({
+  options = {},
+  scripts = [],
+  styles = [],
+  toolbar = null,
+  upload = null,
+  messages = {},
+  title = null,
+  locale = null
+} = {}) {
   const _loadable = loadable()
 
   let editor = null
@@ -99,7 +122,7 @@ export function tinymce({ options = {}, scripts = [], styles = [], toolbar = nul
     ...dataOptions(),
     ...editorField(),
 
-    _appearanceObserver: null,
+    _stopColorScheme: null,
 
     getEditor() {
       return editor
@@ -108,37 +131,34 @@ export function tinymce({ options = {}, scripts = [], styles = [], toolbar = nul
     init() {
       this.initField()
 
-      this.load(() => loadRemoteAssets(
-        () => !!window.tinymce,
-        ['https://cdn.jsdelivr.net/npm/tinymce@8/tinymce.min.js', ...scripts],
-        styles
-      ).then(() => this.mount()))
+      this.load(() =>
+        loadRemoteAssets(() => typeof window.tinymce?.init === 'function', `${CDN}/tinymce.min.js`, null, {
+          scripts,
+          styles
+        }).then(() => this.mount())
+      )
 
-      let dark = isDark()
+      this._stopColorScheme = onColorSchemeChange(() => this.remount())
+    },
 
-      this._appearanceObserver = new MutationObserver(() => {
-        if (isDark() === dark) return
-        dark = isDark()
+    remount() {
+      if (!editor || this.isDestroyed()) return
 
-        if (!editor || this.isDestroyed()) return
-
-        editor.remove()
-        editor = null
-        this.mount().catch((e) => this.fail(e))
-      })
-
-      this._appearanceObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+      editor.remove()
+      editor = null
+      this.mount().catch((e) => this.fail(e))
     },
 
     applyExternalValue(value) {
-      editor.setContent(value ?? '')
+      editor?.setContent(value ?? '')
     },
 
     async mount() {
       if (this.isDestroyed()) return
 
       const { plugins, toolbar: buttons } = resolveConfig(toolbar)
-      const dark = isDark()
+      const dark = isDarkMode()
+      const extra = mergeOptions(options, this.getDataOptions(this.input))
 
       const language = await loadLanguage(locale)
 
@@ -146,6 +166,8 @@ export function tinymce({ options = {}, scripts = [], styles = [], toolbar = nul
         ...(language ? { language } : {}),
         target: this.input,
         license_key: 'gpl',
+        // An element with id="tinymce" is window.tinymce when the script runs, and TinyMCE reads its base URL from it.
+        ...(document.querySelector(`script[src="${CDN}/tinymce.min.js"]`) ? { base_url: CDN, suffix: '.min' } : {}),
         menubar: false,
         plugins,
         toolbar: buttons,
@@ -153,16 +175,20 @@ export function tinymce({ options = {}, scripts = [], styles = [], toolbar = nul
         branding: false,
         skin: dark ? 'oxide-dark' : 'oxide',
         content_css: dark ? 'dark' : 'default',
+        // The dark content CSS paints the text area navy: let the field's own background show through instead
+        // (color-scheme dark, or the browser fills a transparent iframe with white).
+        ...(dark ? { content_style: ':root { color-scheme: dark; } html, body { background: transparent; }' } : {}),
         ...(upload?.url ? { images_upload_handler: (blobInfo) => this.uploadImage(blobInfo) } : {}),
         convert_urls: false,
         ...(title ? { iframe_aria_text: title } : {}),
+        ...extra,
         setup: (instance) => {
           instance.on('change input undo redo', () => {
             this.sync(instance.getContent())
           })
-        },
-        ...options,
-        ...this.getDataOptions(this.input),
+
+          extra.setup?.(instance)
+        }
       })
 
       if (this.isDestroyed()) {
@@ -171,11 +197,17 @@ export function tinymce({ options = {}, scripts = [], styles = [], toolbar = nul
       }
 
       editor = created
-      editor.iframeElement?.setAttribute('title', title || editor.options?.get?.('iframe_aria_text') || 'Rich Text Area')
+      editor.iframeElement?.setAttribute(
+        'title',
+        title || editor.options?.get?.('iframe_aria_text') || 'Rich Text Area'
+      )
 
       this.followLockState((locked) => editor?.mode.set(locked ? 'readonly' : 'design'))
+      this.followFieldAria(() => editor?.iframeElement)
 
       emit(this.input, 'rendered', { editor }, { later: true })
+
+      if (dark !== isDarkMode()) this.remount()
     },
 
     async uploadImage(blobInfo) {
@@ -191,8 +223,8 @@ export function tinymce({ options = {}, scripts = [], styles = [], toolbar = nul
 
     destroy() {
       _loadable.destroy.call(this)
-      this.stopFollowingLockState()
-      this._appearanceObserver?.disconnect()
+      this.stopFollowingField()
+      this._stopColorScheme?.()
       editor?.remove()
       editor = null
     }

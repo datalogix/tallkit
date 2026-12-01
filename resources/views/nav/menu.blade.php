@@ -18,10 +18,8 @@
         "
         :$size
         type="button"
-        iconTrailing="chevron-down"
-    >
-        {{ $label ?? '' }}
-    </tk:nav.item>
+        iconTrailing="mdi:chevron-down"
+    />
 
     <tk:menu
         :attributes="$attributes->prefixed('menu:')"
@@ -29,7 +27,5 @@
         :$size
         :$keepOpen
         :$animation
-    >
-        {{ $slot }}
-    </tk:menu>
+    > {{ $slot }} </tk:menu>
 </tk:dropdown>

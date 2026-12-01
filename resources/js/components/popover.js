@@ -1,16 +1,39 @@
-import { dataSelector, queryData, eventName, generateId, isRtl, onLivewireCommit, keepAttributesOnMorph, getTransitionTimeout, toMilliseconds, isRendered, placeNextTo, pushEscapeLayer, removeEscapeLayer } from '../utils'
+import {
+  dataSelector,
+  queryData,
+  eventName,
+  generateId,
+  isRtl,
+  onLivewireCommit,
+  keepAttributesOnMorph,
+  getTransitionTimeout,
+  toMilliseconds,
+  isRendered,
+  isTypingIn,
+  placeNextTo,
+  pushEscapeLayer,
+  removeEscapeLayer
+} from '../utils'
 import { toggleable } from '../mixins/toggleable'
 
 const LONG_PRESS = 500
 
 const claimedEvents = new WeakSet()
 
-export function popover({ mode = 'hover', position = 'bottom', align = 'end', matchTriggerWidth = false, margin = 4, delay = 0 } = {}) {
+export function popover({
+  mode = 'hover',
+  position = 'bottom',
+  align = 'end',
+  matchTriggerWidth = false,
+  margin = 4,
+  delay = 0
+} = {}) {
   delay = toMilliseconds(delay)
 
   const _toggleable = toggleable()
 
-  const usesClick = () => !['manual', 'context'].includes(mode) && (window.matchMedia('(hover: none)').matches || mode === 'dropdown')
+  const usesClick = () =>
+    !['manual', 'context'].includes(mode) && (window.matchMedia('(hover: none)').matches || mode === 'dropdown')
 
   return {
     ..._toggleable,
@@ -65,9 +88,11 @@ export function popover({ mode = 'hover', position = 'bottom', align = 'end', ma
       })
 
       this._syncObserver = new MutationObserver((records) => {
-        const relevant = records.some((record) => record.type === 'childList'
-          ? !this.popoverElement?.contains(record.target)
-          : record.target === this.ariaTrigger || record.target === this.popoverElement)
+        const relevant = records.some((record) =>
+          record.type === 'childList'
+            ? !this.popoverElement?.contains(record.target)
+            : record.target === this.ariaTrigger || record.target === this.popoverElement
+        )
 
         if (relevant) this.refreshPopover()
       })
@@ -76,7 +101,7 @@ export function popover({ mode = 'hover', position = 'bottom', align = 'end', ma
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ['id', 'tabindex', 'aria-haspopup', 'aria-expanded', 'aria-controls', 'aria-describedby'],
+        attributeFilter: ['id', 'tabindex', 'aria-haspopup', 'aria-expanded', 'aria-controls', 'aria-describedby']
       })
     },
 
@@ -110,7 +135,9 @@ export function popover({ mode = 'hover', position = 'bottom', align = 'end', ma
 
       if (trigger && (trigger !== this.trigger || popoverChanged)) {
         this.trigger = trigger
-        this.ariaTrigger = trigger.matches(dataSelector('control')) ? trigger : (queryData(trigger, 'control') ?? trigger)
+        this.ariaTrigger = trigger.matches(dataSelector('control'))
+          ? trigger
+          : (queryData(trigger, 'control') ?? trigger)
 
         this.bindPopoverTrigger()
 
@@ -124,19 +151,26 @@ export function popover({ mode = 'hover', position = 'bottom', align = 'end', ma
       if (!this.popoverElement) return
 
       this.popoverElement.removeEventListener('beforetoggle', this._onBeforeToggle)
+      this.popoverElement.removeEventListener('focusin', this._onPanelFocusIn)
 
       this._cancelPendingClose?.()
       this.onClose()
     },
 
     adoptPopoverElement() {
+      this._onPanelFocusIn ??= (event) => {
+        this._lastFocused = event.target
+      }
       this.popoverElement?.addEventListener('beforetoggle', this._onBeforeToggle)
+      this.popoverElement?.addEventListener('focusin', this._onPanelFocusIn)
     },
 
     popoverRole() {
-      return this.popoverElement?.getAttribute('role')
-        ?? this.popoverElement?.querySelector('[role=menu], [role=listbox], [role=dialog]')?.getAttribute('role')
-        ?? null
+      return (
+        this.popoverElement?.getAttribute('role') ??
+        this.popoverElement?.querySelector('[role=menu], [role=listbox], [role=dialog]')?.getAttribute('role') ??
+        null
+      )
     },
 
     syncPopoverTrigger() {
@@ -146,7 +180,7 @@ export function popover({ mode = 'hover', position = 'bottom', align = 'end', ma
       if (!el || !popoverElement) return
 
       if (!popoverElement.id) {
-        popoverElement.id = (this._popoverId ??= generateId('popover'))
+        popoverElement.id = this._popoverId ??= generateId('popover')
       }
 
       const set = (name, value) => {
@@ -155,8 +189,8 @@ export function popover({ mode = 'hover', position = 'bottom', align = 'end', ma
       const role = this.popoverRole()
 
       if (this.triggerTakesPopupAria()) {
-        if (!el.hasAttribute('aria-haspopup')) {
-          set('aria-haspopup', role === 'listbox' || role === 'dialog' ? role : 'true')
+        if (['menu', 'listbox', 'dialog'].includes(role) && !el.hasAttribute('aria-haspopup')) {
+          set('aria-haspopup', role === 'menu' ? 'true' : role)
         }
 
         set('aria-expanded', this.isOpened() ? 'true' : 'false')
@@ -170,10 +204,9 @@ export function popover({ mode = 'hover', position = 'bottom', align = 'end', ma
       }
 
       if (
-        mode === 'context'
-        && !usesClick()
-        && !this.trigger.hasAttribute('tabindex')
-        && !['A', 'BUTTON', 'INPUT', 'SELECT', 'TEXTAREA'].includes(this.trigger.tagName)
+        mode === 'context' &&
+        !this.trigger.hasAttribute('tabindex') &&
+        !['A', 'BUTTON', 'INPUT', 'SELECT', 'TEXTAREA'].includes(this.trigger.tagName)
       ) {
         this.trigger.setAttribute('tabindex', '0')
       }
@@ -204,10 +237,16 @@ export function popover({ mode = 'hover', position = 'bottom', align = 'end', ma
       }
 
       if (usesClick()) {
-        on(trigger, 'click', (event) => this.toggle(this.popoverRole() !== 'menu' || event.detail === 0))
+        on(trigger, 'click', (event) =>
+          this.toggle(!isTypingIn(event.target) && (this.popoverRole() !== 'menu' || event.detail === 0))
+        )
 
         on(trigger, 'keydown', (event) => {
-          if (!['ArrowDown', 'ArrowUp'].includes(event.key) || (this.isOpened() && this.popoverRole() !== 'menu')) return
+          if (
+            !['ArrowDown', 'ArrowUp'].includes(event.key) ||
+            (this.isOpened() && this.popoverRole() !== 'menu' && !isTypingIn(event.target))
+          )
+            return
 
           event.preventDefault()
           this.open(event.key === 'ArrowUp' ? 'last' : true)
@@ -271,7 +310,10 @@ export function popover({ mode = 'hover', position = 'bottom', align = 'end', ma
           else this.open()
         }
 
-        cleanups.push(cancelPress, keepAttributesOnMorph((el) => el === trigger, ['tabindex']))
+        cleanups.push(
+          cancelPress,
+          keepAttributesOnMorph((el) => el === trigger, ['tabindex'])
+        )
 
         on(trigger, 'contextmenu', (event) => {
           if (claimedEvents.has(event)) return
@@ -302,7 +344,8 @@ export function popover({ mode = 'hover', position = 'bottom', align = 'end', ma
         })
 
         on(trigger, 'pointermove', (event) => {
-          if (pressTimer && Math.hypot(event.clientX - pressStart.clientX, event.clientY - pressStart.clientY) > 10) cancelPress()
+          if (pressTimer && Math.hypot(event.clientX - pressStart.clientX, event.clientY - pressStart.clientY) > 10)
+            cancelPress()
         })
         on(trigger, 'pointerup', cancelPress)
         on(trigger, 'pointercancel', cancelPress)
@@ -326,6 +369,13 @@ export function popover({ mode = 'hover', position = 'bottom', align = 'end', ma
           if (this.isOpened()) this.boundSetPosition()
           else this.open()
         })
+
+        if (this.popoverElement)
+          on(this.popoverElement, 'focusout', (event) => {
+            const to = event.relatedTarget
+
+            if (to instanceof Element && this.isOpened() && !this.popoverElement.contains(to)) this.close()
+          })
       }
 
       on(trigger, eventName('open'), () => {
@@ -384,16 +434,23 @@ export function popover({ mode = 'hover', position = 'bottom', align = 'end', ma
         if (usesClick()) {
           if (this.trigger?.contains(e.target)) return
 
-          if ((
-            this.popoverElement?.hasAttribute('data-keep-open')
-            || e.target.hasAttribute('data-keep-open')
-            || e.target.closest('[data-keep-open]')
-          ) && this.popoverElement?.contains(e.target)) {
+          if (
+            (this.popoverElement?.hasAttribute('data-keep-open') ||
+              e.target.hasAttribute('data-keep-open') ||
+              e.target.closest('[data-keep-open]')) &&
+            this.popoverElement?.contains(e.target)
+          ) {
             return
           }
         } else if (mode === 'context') {
           if (e === this._contextEvent) return
-          if (this.popoverElement?.contains(e.target) && (e.type === 'contextmenu' || this.popoverElement.hasAttribute('data-keep-open') || e.target.closest('[data-keep-open]'))) return
+          if (
+            this.popoverElement?.contains(e.target) &&
+            (e.type === 'contextmenu' ||
+              this.popoverElement.hasAttribute('data-keep-open') ||
+              e.target.closest('[data-keep-open]'))
+          )
+            return
         } else {
           return
         }
@@ -437,29 +494,35 @@ export function popover({ mode = 'hover', position = 'bottom', align = 'end', ma
           this._cancelPendingClose = null
           this.onOpen()
         } else if (this.popoverElement.matches(':popover-open')) {
-          // Already open: only a call that asks for focus goes on, e.g. arrows after a mouse open.
           if (!focus) return
         } else {
           this.popoverElement.showPopover()
         }
 
-        this.$nextTick(() => requestAnimationFrame(() => {
-          if (!this.popoverElement?.matches(':popover-open')) return
+        this.$nextTick(() =>
+          requestAnimationFrame(() => {
+            if (!this.popoverElement?.matches(':popover-open')) return
 
-          const chosen = this.popoverElement.querySelector('[role=option][data-active]:not([data-active="false"]), [role=option][aria-selected="true"]')
+            const chosen = this.popoverElement.querySelector(
+              '[role=option][data-active]:not([data-active="false"]), [role=option][aria-selected="true"]'
+            )
 
-          chosen?.scrollIntoView({ block: 'nearest' })
+            chosen?.scrollIntoView({ block: 'nearest' })
 
-          if (!focus) return
+            if (!focus) return
 
-          const items = Array.from(this.popoverElement.querySelectorAll(
-            '[role=menuitem], [role=menuitemcheckbox], [role=menuitemradio], [role=option], [role=tab], [role=gridcell][tabindex="0"]'
-          )).filter((item) => !item.disabled && item.getAttribute('aria-disabled') !== 'true' && isRendered(item))
+            const items = Array.from(
+              this.popoverElement.querySelectorAll(
+                '[role=menuitem], [role=menuitemcheckbox], [role=menuitemradio], [role=option], [role=tab], [role=gridcell][tabindex="0"]'
+              )
+            ).filter((item) => !item.disabled && item.getAttribute('aria-disabled') !== 'true' && isRendered(item))
 
-          const selected = focus === 'last' ? null : items.find((item) => item.getAttribute('aria-selected') === 'true')
+            const selected =
+              focus === 'last' ? null : items.find((item) => item.getAttribute('aria-selected') === 'true')
 
-          ;(selected ?? (focus === 'last' ? items.at(-1) : items[0]) ?? this.popoverElement).focus()
-        }))
+            ;(selected ?? (focus === 'last' ? items.at(-1) : items[0]) ?? this.popoverElement).focus()
+          })
+        )
       })
     },
 
@@ -485,8 +548,15 @@ export function popover({ mode = 'hover', position = 'bottom', align = 'end', ma
           this._cancelPendingClose = null
 
           if (this.popoverElement?.isConnected && this.popoverElement.matches(':popover-open')) {
-            const hadFocus = this.popoverElement.contains(document.activeElement)
+            const active = document.activeElement
+            const lost =
+              (!active || active === document.body) &&
+              !!this._lastFocused &&
+              this.popoverElement.contains(this._lastFocused) &&
+              !isRendered(this._lastFocused)
+            const hadFocus = this.popoverElement.contains(active) || lost
 
+            this._lastFocused = null
             this.popoverElement.hidePopover()
 
             if (hadFocus) this.ariaTrigger?.focus?.()
@@ -525,6 +595,11 @@ export function popover({ mode = 'hover', position = 'bottom', align = 'end', ma
       window.addEventListener('scroll', this._onScroll, true)
       window.addEventListener('resize', this._onResize, true)
 
+      this._onDialogClose ??= (event) => {
+        if (event.target instanceof HTMLDialogElement && event.target.contains(this.$root)) this.close()
+      }
+      document.addEventListener('close', this._onDialogClose, true)
+
       this.resizeObserver = new ResizeObserver(() => this.boundSetPosition())
       this.resizeObserver.observe(this.trigger)
       this.resizeObserver.observe(this.popoverElement)
@@ -552,6 +627,7 @@ export function popover({ mode = 'hover', position = 'bottom', align = 'end', ma
 
       window.removeEventListener('scroll', this._onScroll, true)
       window.removeEventListener('resize', this._onResize, true)
+      document.removeEventListener('close', this._onDialogClose, true)
 
       this.resizeObserver?.disconnect()
       this.resizeObserver = null

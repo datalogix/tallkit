@@ -4,16 +4,17 @@ namespace TALLKit\Tests\Feature\Assets;
 
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Vite;
 use Livewire\Component;
 use Livewire\Livewire;
-use TALLKit\Assets\AssetManager;
-use TALLKit\Tests\TestCase;
+use Symfony\Component\HttpFoundation\Response;
 
-class AssetInjectorTest extends TestCase
+trait AssetInjectorRoutes
 {
     protected function defineRoutes($router): void
     {
         Route::get('/plain', fn () => '<html><body><p>Hi</p></body></html>');
+        Route::get('/livewire-script', fn () => '<html><body><a href="/x" wire:navigate>X</a><script src="/livewire/livewire.min.js" data-csrf="t" data-update-uri="/livewire/update"></script></body></html>');
         Route::get('/component', fn () => Blade::render('<html><body><x-tallkit::badge>Hi</x-tallkit::badge></body></html>'));
         Route::get('/scripts', fn () => Blade::render('<html><head>@tallkitScripts</head><body></body></html>'));
         Route::get('/no-html-tag', fn () => '<body><x></x></body>');
@@ -23,122 +24,163 @@ class AssetInjectorTest extends TestCase
         Route::get('/redirect', fn () => redirect('/plain'));
         Route::get('/error', fn () => response('<html><body></body></html>', 500));
         Route::get('/view', fn () => view('tallkit-test::page'));
+        Route::get('/symfony', fn () => new Response('<html><body></body></html>', 200, ['Content-Type' => 'text/html']));
+        Route::get('/length', fn () => response('<html><body></body></html>', 200, ['Content-Length' => 26]));
+        Route::get('/encoded', fn () => response('<html><body></body></html>', 200, ['Content-Encoding' => 'gzip']));
+        Route::get('/upper', fn () => '<HTML><BODY></BODY></HTML>');
+        Route::get('/body-first', fn () => '</body></html>');
         Route::get('/livewire', fn () => Blade::render('<html><body>@livewire(\'tallkit-injector-probe\')</body></html>'));
-    }
-
-    public function test_does_not_inject_when_nothing_from_tallkit_rendered(): void
-    {
-        $this->get('/plain')->assertOk()->assertDontSee('tallkit/tallkit.js', false);
-    }
-
-    public function test_injects_before_body_when_a_component_rendered(): void
-    {
-        $content = $this->get('/component')->assertOk()->getContent();
-
-        $this->assertSame(1, substr_count($content, '/tallkit/tallkit.js'));
-        $this->assertStringEndsWith("></script>\n</body></html>", $content);
-    }
-
-    public function test_flags_are_reset_after_each_request(): void
-    {
-        $this->get('/component');
-
-        $manager = app(AssetManager::class);
-        $this->assertFalse($manager->hasRenderedComponents);
-        $this->assertFalse($manager->hasRenderedScripts);
-
-        $this->get('/plain')->assertDontSee('tallkit/tallkit.js', false);
-
-        $this->get('/component')->assertSee('tallkit/tallkit.js', false);
-    }
-
-    public function test_does_not_inject_twice_when_the_directive_was_used(): void
-    {
-        $content = $this->get('/scripts')->getContent();
-
-        $this->assertSame(1, substr_count($content, '/tallkit/tallkit.js'));
-        $this->assertStringContainsString('<head><script', $content);
-    }
-
-    public function test_injects_always_when_config_is_true(): void
-    {
-        config(['tallkit.inject_assets' => true]);
-
-        $this->get('/plain')->assertSee('tallkit/tallkit.js', false);
-    }
-
-    public function test_never_injects_when_config_is_false(): void
-    {
-        config(['tallkit.inject_assets' => false]);
-
-        $this->get('/component')->assertDontSee('tallkit/tallkit.js', false);
-    }
-
-    public function test_injects_before_html_when_there_is_no_body(): void
-    {
-        config(['tallkit.inject_assets' => true]);
-
-        $this->assertStringEndsWith("></script>\n</html>", $this->get('/no-body')->getContent());
-    }
-
-    public function test_skips_content_without_closing_html(): void
-    {
-        config(['tallkit.inject_assets' => true]);
-
-        $this->assertSame('<body><x></x></body>', $this->get('/no-html-tag')->getContent());
-    }
-
-    public function test_injects_before_the_last_body(): void
-    {
-        config(['tallkit.inject_assets' => true]);
-
-        $content = $this->get('/inline-body')->getContent();
-
-        $this->assertStringContainsString('let a = "</body>";</script><script', $content);
-        $this->assertStringEndsWith("></script>\n</body></html>", $content);
-    }
-
-    public function test_skips_non_html_responses(): void
-    {
-        config(['tallkit.inject_assets' => true]);
-
-        $this->get('/json')->assertExactJson(['html' => '</body></html>']);
-    }
-
-    public function test_skips_redirects(): void
-    {
-        config(['tallkit.inject_assets' => true]);
-
-        $this->get('/redirect')->assertRedirect('/plain')->assertDontSee('tallkit/tallkit.js', false);
-    }
-
-    public function test_skips_server_errors_only_in_debug(): void
-    {
-        config(['tallkit.inject_assets' => true, 'app.debug' => true]);
-        $this->get('/error')->assertStatus(500)->assertDontSee('tallkit/tallkit.js', false);
-
-        config(['app.debug' => false]);
-        $this->get('/error')->assertStatus(500)->assertSee('tallkit/tallkit.js', false);
-    }
-
-    public function test_keeps_the_original_response_content(): void
-    {
-        $this->app['view']->addNamespace('tallkit-test', __DIR__.'/views');
-        config(['tallkit.inject_assets' => true]);
-
-        $response = $this->get('/view');
-
-        $response->assertViewIs('tallkit-test::page');
-        $response->assertSee('tallkit/tallkit.js', false);
-    }
-
-    public function test_injects_when_a_livewire_component_rendered(): void
-    {
-        Livewire::component('tallkit-injector-probe', InjectorProbe::class);
-
-        $this->get('/livewire')->assertOk()->assertSee('Probe')->assertSee('tallkit/tallkit.js', false);
+        Route::get('/stream', fn () => response()->stream(fn () => print '<html><body></body></html>', 200, ['Content-Type' => 'text/html']));
     }
 }
+
+uses(AssetInjectorRoutes::class);
+
+test('never changes a streamed response', function () {
+    config(['tallkit.inject_assets' => true]);
+
+    $this->assertStringNotContainsString('/tallkit/tallkit.js', $this->get('/stream')->assertOk()->streamedContent());
+});
+
+test('injects into a plain symfony response', function () {
+    config(['tallkit.inject_assets' => true]);
+
+    $this->get('/symfony')->assertOk()->assertSee('tallkit/tallkit.js', false);
+});
+
+test('drops a content length the injection made wrong', function () {
+    config(['tallkit.inject_assets' => true]);
+
+    $response = $this->get('/length')->assertOk()->assertSee('tallkit/tallkit.js', false);
+
+    $this->assertFalse($response->headers->has('Content-Length'));
+});
+
+test('skips an encoded body', function () {
+    config(['tallkit.inject_assets' => true]);
+
+    $this->get('/encoded')->assertDontSee('tallkit/tallkit.js', false);
+});
+
+test('finds uppercase tags and a body at the start', function () {
+    config(['tallkit.inject_assets' => true]);
+
+    $this->assertStringEndsWith("></script>\n</BODY></HTML>", $this->get('/upper')->getContent());
+    $this->assertStringStartsWith('<script', $this->get('/body-first')->getContent());
+});
+
+test('injected script carries the vite nonce', function () {
+    Vite::useCspNonce('page-nonce');
+
+    $this->get('/component')->assertSee(' nonce="page-nonce"', false);
+});
+
+test('does not inject when nothing from tallkit rendered', function () {
+    $this->get('/plain')->assertOk()->assertDontSee('tallkit/tallkit.js', false);
+});
+
+// Livewire's script alone is not enough: a page loads the package only when a component (tk: or Livewire) renders.
+test('skips a page with only the livewire script', function () {
+    $this->assertStringNotContainsString('/tallkit/tallkit.js', $this->get('/livewire-script')->assertOk()->getContent());
+
+    config(['tallkit.inject_assets' => true]);
+
+    $this->assertSame(1, substr_count($this->get('/livewire-script')->assertOk()->getContent(), '/tallkit/tallkit.js'));
+});
+
+test('injects before body when a component rendered', function () {
+    $content = $this->get('/component')->assertOk()->getContent();
+
+    $this->assertSame(1, substr_count($content, '/tallkit/tallkit.js'));
+    $this->assertStringEndsWith("></script>\n</body></html>", $content);
+});
+
+test('flags are reset after each request', function () {
+    $this->get('/component');
+
+    $this->assertFalse(app('tallkit')->state('assets')['components']);
+    $this->assertFalse(app('tallkit')->state('assets')['scripts']);
+
+    $this->get('/plain')->assertDontSee('tallkit/tallkit.js', false);
+
+    $this->get('/component')->assertSee('tallkit/tallkit.js', false);
+});
+
+test('does not inject twice when the directive was used', function () {
+    $content = $this->get('/scripts')->getContent();
+
+    $this->assertSame(1, substr_count($content, '/tallkit/tallkit.js'));
+    $this->assertStringContainsString('<head><script', $content);
+});
+
+test('injects always when config is true', function () {
+    config(['tallkit.inject_assets' => true]);
+
+    $this->get('/plain')->assertSee('tallkit/tallkit.js', false);
+});
+
+test('never injects when config is false', function () {
+    config(['tallkit.inject_assets' => false]);
+
+    $this->get('/component')->assertDontSee('tallkit/tallkit.js', false);
+});
+
+test('injects before html when there is no body', function () {
+    config(['tallkit.inject_assets' => true]);
+
+    $this->assertStringEndsWith("></script>\n</html>", $this->get('/no-body')->getContent());
+});
+
+test('skips content without closing html', function () {
+    config(['tallkit.inject_assets' => true]);
+
+    $this->assertSame('<body><x></x></body>', $this->get('/no-html-tag')->getContent());
+});
+
+test('injects before the last body', function () {
+    config(['tallkit.inject_assets' => true]);
+
+    $content = $this->get('/inline-body')->getContent();
+
+    $this->assertStringContainsString('let a = "</body>";</script><script', $content);
+    $this->assertStringEndsWith("></script>\n</body></html>", $content);
+});
+
+test('skips non html responses', function () {
+    config(['tallkit.inject_assets' => true]);
+
+    $this->get('/json')->assertExactJson(['html' => '</body></html>']);
+});
+
+test('skips redirects', function () {
+    config(['tallkit.inject_assets' => true]);
+
+    $this->get('/redirect')->assertRedirect('/plain')->assertDontSee('tallkit/tallkit.js', false);
+});
+
+test('skips server errors only in debug', function () {
+    config(['tallkit.inject_assets' => true, 'app.debug' => true]);
+    $this->get('/error')->assertStatus(500)->assertDontSee('tallkit/tallkit.js', false);
+
+    config(['app.debug' => false]);
+    $this->get('/error')->assertStatus(500)->assertSee('tallkit/tallkit.js', false);
+});
+
+test('keeps the original response content', function () {
+    $this->app['view']->addNamespace('tallkit-test', __DIR__.'/views');
+    config(['tallkit.inject_assets' => true]);
+
+    $response = $this->get('/view');
+
+    $response->assertViewIs('tallkit-test::page');
+    $response->assertSee('tallkit/tallkit.js', false);
+});
+
+test('injects when a livewire component rendered', function () {
+    Livewire::component('tallkit-injector-probe', InjectorProbe::class);
+
+    $this->get('/livewire')->assertOk()->assertSee('Probe')->assertSee('tallkit/tallkit.js', false);
+});
 
 class InjectorProbe extends Component
 {

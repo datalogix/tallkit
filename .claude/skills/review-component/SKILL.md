@@ -16,6 +16,11 @@ If no component was given, ask which one and stop.
 
 Review one component per run. If asked for several, do the first and list the rest as pending.
 
+`reviewed.md`, `declined.md` and `perf-baseline.md` (next to this file) grow with every run:
+read only the component's part of each (`grep -n -A40 '^## <component>$'` for the first two,
+`grep -n '^| <component> |'` for the rows of the third, plus its "How to measure" section),
+never the whole file.
+
 ## What counts as a finding
 
 The goal is to tell whether the component has a problem worth the user's time, not to produce a
@@ -175,8 +180,8 @@ the shared mixin that already handles the case.
 
 Anything that depends on runtime behavior (focus, keyboard, Livewire morph, visual state,
 timing, console errors) is reproduced in the browser by you, following the `browser-test`
-skill (`.claude/skills/browser-test/SKILL.md`): it has the helper, the demo app in `../app` and
-its rules. Do not hand that to the user as a step to test; a case out of reach of a headless
+skill (`.claude/skills/browser-test/SKILL.md`): it has the helper, the workbench and its
+rules. Do not hand that to the user as a step to test; a case out of reach of a headless
 browser stays suspected. Then classify:
 
 - **Confirmed**: you traced it in code that leaves no doubt, or reproduced it in the browser
@@ -213,8 +218,8 @@ A problem noticed in another component on the way, if it would pass the bar, get
 under "Seen elsewhere" naming the component and the symptom; do not investigate it in this run.
 
 Do not add a list of minor notes, nice-to-haves or future ideas. If there are findings,
-cleanups or suggestions, end with the items awaiting approval, then stop and wait. If there are none, stop
-after "Checked".
+cleanups or suggestions, end with the items awaiting approval, then stop and wait. If there
+are none, stop after "Checked".
 
 ## 5. Record what was declined
 
@@ -232,6 +237,8 @@ implementing, and also when everything was rejected.
 - Only the approved items, in small focused changes; no unrelated refactoring
 - Follow the project conventions (naming helpers instead of literals, `emit()` for events,
   props forwarding rules, `has_content()` for string|slot props)
+- Views are formatted by `composer format` (`pint --blade`, then `scripts/format-views.php`); formatting is
+  never reported as a finding on its own
 - Fix in place, with the smallest edit to the existing lines. Do not add variables, properties,
   methods or helper functions to the component unless the fix cannot work without them: new
   state the component really has to keep, or a handler reference needed to remove a listener.
@@ -241,8 +248,17 @@ implementing, and also when everything was rejected.
   introduce one, replace every similar spot in the same change
 - Documentation: if `docs/<component>.md` exists and a fix changed something it describes (a
   prop, slot, event, default or behavior), update only that part of it. Never create the file
-  and never write documentation for what did not change; that belongs to another skill.
-- When done, run `composer lint`, and `pnpm build` if any JS or CSS changed
+  and never write documentation for what did not change; that belongs to another skill. The
+  same goes for the guides in `docs/` (`configuration.md`, `php.md`, `scripts.md`,
+  `javascript.md`, `colors.md`, `shared-props.md`) when the fix changed a config key, a
+  helper, a command or the JavaScript API they describe. The same for
+  `resources/boost/guidelines/core.blade.php`, which ships with the package, when the fix
+  changed something it shows.
+- The site: when a fix changed something the component's page on the TALLKit site shows (a
+  prop, slot, default or behavior), update its examples as step 5 of the `document-component`
+  skill says
+- When done, run `composer format` (and `npm run format` if any JS or CSS changed, `npm run
+  build` if any JS changed), then `composer lint` and `composer test` and, if any JS changed, `npm test`
 - Re-run each fixed scenario in the browser and confirm it no longer fails, the rest of the
   page still works and the console is clean; report what you saw
 - Do not commit
@@ -258,7 +274,7 @@ Once every reported item was either implemented or declined (or right after the 
 had none), update the component's entry in `reviewed.md`. Hash the files as they are now, after
 the fixes:
 
-```
+```markdown
 ## <component>
 - YYYY-MM-DD — <dimensions covered, comma separated>
 - <file path> <hash>

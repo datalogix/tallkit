@@ -8,7 +8,7 @@ export function colorPicker({ value = null, format = null } = {}) {
       if (this.field && document.activeElement === this.field && raw === this.field.value) return this.value
 
       return raw ? (normalizeColor(raw, this.format) ?? raw) : null
-    },
+    }
   })
 
   return {
@@ -54,7 +54,7 @@ export function colorPicker({ value = null, format = null } = {}) {
     },
 
     hasEyeDropper() {
-      return typeof window !== 'undefined' && 'EyeDropper' in window
+      return 'EyeDropper' in window
     },
 
     isLocked() {
@@ -71,7 +71,7 @@ export function colorPicker({ value = null, format = null } = {}) {
       return {
         backgroundColor: 'transparent',
         backgroundImage: `linear-gradient(${color}, ${color}), repeating-conic-gradient(#d4d4d8 0 25%, #fff 0 50%)`,
-        backgroundSize: 'auto, 8px 8px',
+        backgroundSize: 'auto, 8px 8px'
       }
     },
 
@@ -103,7 +103,7 @@ export function colorPicker({ value = null, format = null } = {}) {
     isActive(swatch) {
       if (!this.value) return false
 
-      return (normalizeColor(swatch, this.format) ?? swatch) === (normalizeColor(this.value, this.format) ?? this.value)
+      return (normalizeColor(swatch, this.format) ?? swatch) === this.value
     },
 
     async dropColor() {
@@ -111,13 +111,12 @@ export function colorPicker({ value = null, format = null } = {}) {
 
       try {
         const result = await new window.EyeDropper().open()
-        this.pick(result.sRGBHex)
-      } catch {
-      }
+        this.pick(this.fromNative(result.sRGBHex))
+      } catch {}
     },
 
     clear() {
       this.pick(null)
-    },
+    }
   }
 }

@@ -5,9 +5,7 @@
     <tk:container
         :$attributes
         :size="string_value($container)"
-    >
-        {{ $slot }}
-    </tk:container>
+    > {{ $slot }} </tk:container>
 @else
     {{ $slot }}
 @endif

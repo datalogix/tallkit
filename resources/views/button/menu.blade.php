@@ -10,7 +10,7 @@
         :attributes="$attributes->withElementProps(get_defined_vars())
             ->whereDoesntStartWith(['dropdown:', 'menu:'])"
         variant="ghost"
-        icon="ellipsis-vertical"
+        icon="mdi:ellipsis-vertical"
         :tooltip="has_content($label) ? null : 'More options'"
         :$size
     />
@@ -21,7 +21,5 @@
         :$size
         :$keepOpen
         :$animation
-    >
-        {{ $slot }}
-    </tk:menu>
+    > {{ $slot }} </tk:menu>
 </tk:dropdown>

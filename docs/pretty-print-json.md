@@ -16,12 +16,15 @@ A spinner while the library loads, then the data indented in a `<pre>`, with key
 <tk:pretty-print-json>{"status": "paid", "items": 3}</tk:pretty-print-json>
 ```
 
-The slot is parsed as JSON and formatted the same way. Text that is not valid JSON is shown as it is, escaped.
+The slot is parsed as JSON and formatted the same way; HTML entities in it are decoded first, so `{{ $json }}` works. Text that is not valid JSON is shown as it is, escaped.
 
 ### Library options
 
 ```blade
-<tk:pretty-print-json :data="$payload" :options="['quoteKeys' => true, 'trailingCommas' => false]" />
+<tk:pretty-print-json
+    :data="$payload"
+    :options="['quoteKeys' => true, 'trailingCommas' => false]"
+/>
 ```
 
 `options` are passed to the library's `toHtml()`: `indent`, `lineNumbers`, `linkUrls`, `quoteKeys`, `trailingCommas`...
@@ -43,14 +46,23 @@ The slot is parsed as JSON and formatted the same way. Text that is not valid JS
 
 ## Events
 
-`completed` and `failed` are dispatched on the wrapper, do not bubble, and are listened to with the `loadable:` prefix: `loadable:x-on:completed`.
+`started`, `completed` and `failed` are dispatched on the wrapper, do not bubble, and are listened to with the `loadable:` prefix: `loadable:x-on:completed`.
+
+| Tag | Event | Detail | When |
+|-----|-------|--------|------|
+| `tk:pretty-print-json` | `started` | | The library started loading. Not fired with `loadable:silent`. |
+| `tk:pretty-print-json` | `completed` | | The library is loaded and the data is shown. |
+| `tk:pretty-print-json` | `failed` | | The library could not be loaded. |
 
 ## Customization
 
 Classes and attributes on the tag go to the `<pre>`. The wrapper, spinner and error take the `loadable:` prefixes, as on [`tk:loadable`](loadable.md#customization).
 
 ```blade
-<tk:pretty-print-json :data="$payload" class="text-xs rounded-lg p-4 overflow-auto max-h-96" />
+<tk:pretty-print-json
+    :data="$payload"
+    class="max-h-96 overflow-auto rounded-lg p-4 text-xs"
+/>
 ```
 
 ## Accessibility
@@ -59,7 +71,7 @@ Plain text in a `<pre>`, read as written; the colors are only visual.
 
 ## Behavior notes
 
-- The library and its stylesheet are loaded from jsDelivr (`pretty-print-json@3`) by the first block on the page. When `window.prettyPrintJson` already exists, nothing is requested.
+- The library and its stylesheet are loaded from jsDelivr (`pretty-print-json@3`) by the first block on the page. When `window.prettyPrintJson` already exists, nothing is requested, not even the stylesheet: import `pretty-print-json/dist/css/pretty-print-json.css` with the library, or the data is shown without colors.
 - The colors switch with the `dark` class of `<html>`.
 - The data is formatted when the block is first rendered; a Livewire update that changes it does not format it again.
 

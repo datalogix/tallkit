@@ -6,11 +6,15 @@
 ])
 <div
     wire:ignore.self
-    x-data="popover({{ Js::from([
-        'mode' => match ($open) { null, 'click' => 'dropdown', default => $open },
-        'position' => $position ?? 'bottom',
-        'align' => $align ?? 'start',
-    ]) }})"
+    x-data="popover({{
+        Js::from([
+            'mode' => match ($open) {
+                null, 'click' => 'dropdown', default => $open
+            },
+            'position' => $position ?? 'bottom',
+            'align' => $align ?? 'start',
+        ])
+    }})"
     {{
         $attributes
             ->dataKey('dropdown')

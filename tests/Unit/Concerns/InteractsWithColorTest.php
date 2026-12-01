@@ -2,144 +2,205 @@
 
 namespace TALLKit\Tests\Unit\Concerns;
 
-use PHPUnit\Framework\Attributes\DataProvider;
+use Illuminate\Support\Facades\File;
 use TALLKit\Facades\TALLKit;
-use TALLKit\Tests\TestCase;
 
-class InteractsWithColorTest extends TestCase
-{
-    public function test_is_color(): void
-    {
-        $this->assertTrue(TALLKit::isColor('red'));
-        $this->assertTrue(TALLKit::isColor('stone'));
-        $this->assertFalse(TALLKit::isColor('brand'));
-        $this->assertFalse(TALLKit::isColor('Red'));
-        $this->assertFalse(TALLKit::isColor(''));
-        $this->assertFalse(TALLKit::isColor(null));
+dataset('colorMethods', fn () => [
+    ['controlFocusRing', [], 'focus-visible:outline-(--tallkit-ring)! focus-visible:ring-(--tallkit-ring-soft)!'],
+    ['controlFocusRing', [true], '[&:is(:focus-visible,[aria-expanded=true])]:outline-(--tallkit-ring)! [&:is(:focus-visible,[aria-expanded=true])]:ring-(--tallkit-ring-soft)!'],
+    ['controlFocusRingNested', [], 'has-[[data-tallkit-control]:focus-visible]:outline-(--tallkit-ring)! has-[[data-tallkit-control]:focus-visible]:ring-(--tallkit-ring-soft)!'],
+    ['controlFocusRingNested', [true], 'has-[[data-tallkit-control]:is(:focus-visible,[aria-expanded=true])]:outline-(--tallkit-ring)! has-[[data-tallkit-control]:is(:focus-visible,[aria-expanded=true])]:ring-(--tallkit-ring-soft)!'],
+    ['ring', [], 'ring-(--tallkit-ring)'],
+    ['faintBackground', [], 'bg-(--tallkit-faint)'],
+    ['ringBorder', [], 'border-(--tallkit-ring)'],
+    ['checkedBackground', [], 'checked:bg-(--tallkit-fill)'],
+    ['checkedBackground', [true], 'has-[input:checked]:bg-(--tallkit-fill)'],
+    ['checkedForeground', [], 'text-(--tallkit-on-fill)'],
+    ['checkedDot', [], 'bg-(--tallkit-on-fill)'],
+    ['background', [], 'bg-(--tallkit-fill) text-(--tallkit-on-fill)'],
+    ['border', [], 'border-(--tallkit-fill)'],
+    ['text', [], 'text-(--tallkit-text)'],
+    ['text', ['hover:'], 'hover:text-(--tallkit-text)'],
+    ['textStrong', [], 'text-(--tallkit-solid)'],
+    ['mutedBackground', [], 'bg-(--tallkit-soft) [&:is(a)]:hover:bg-(--tallkit-soft-hover)'],
+    ['mutedBackground', ['button'], 'bg-(--tallkit-soft) [&:is(button)]:hover:bg-(--tallkit-soft-hover)'],
+    ['mutedText', [], 'text-(--tallkit-on-soft)'],
+    ['solidBackground', [], 'bg-(--tallkit-solid) text-(--tallkit-on-solid) [&:is(button)]:hover:bg-(--tallkit-solid-hover)'],
+    ['solidBackground', ['a'], 'bg-(--tallkit-solid) text-(--tallkit-on-solid) [&:is(a)]:hover:bg-(--tallkit-solid-hover)'],
+    ['pastelBackground', [], 'bg-(--tallkit-pastel) text-(--tallkit-on-pastel)'],
+]);
+
+dataset('frameVariants', fn () => [
+    ['none', ''],
+    ['accent', 'tallkit-frame bg-[var(--color-accent)] text-[var(--color-accent-foreground)]'],
+    ['inverse', 'tallkit-frame bg-zinc-800 dark:bg-zinc-100 [:where(&)]:text-white/85 dark:[:where(&)]:text-zinc-900'],
+    ['strong', 'bg-zinc-200 dark:bg-zinc-950 [:where(&)]:text-zinc-900 dark:[:where(&)]:text-white'],
+    ['subtle', 'bg-white dark:bg-zinc-900 [:where(&)]:text-zinc-700/70 dark:[:where(&)]:text-white/70'],
+    ['ghost', 'bg-transparent [:where(&)]:text-zinc-800/85 dark:[:where(&)]:text-white/85'],
+    ['green', 'tallkit-color-green tallkit-frame bg-(--tallkit-frame) text-(--tallkit-on-frame)'],
+    [null, 'bg-zinc-50 dark:bg-zinc-800 [:where(&)]:text-zinc-800/85 dark:[:where(&)]:text-white/85'],
+    ['unknown', 'bg-zinc-50 dark:bg-zinc-800 [:where(&)]:text-zinc-800/85 dark:[:where(&)]:text-white/85'],
+]);
+
+test('is color', function () {
+    $this->assertTrue(TALLKit::isColor('red'));
+    $this->assertTrue(TALLKit::isColor('stone'));
+    $this->assertFalse(TALLKit::isColor('brand'));
+    $this->assertFalse(TALLKit::isColor('Red'));
+    $this->assertFalse(TALLKit::isColor(''));
+    $this->assertFalse(TALLKit::isColor(null));
+});
+
+test('colors include configured ones without duplicates', function () {
+    $this->assertCount(21, TALLKit::colors());
+
+    config(['tallkit.colors' => ['brand', 'red']]);
+
+    $colors = TALLKit::colors();
+
+    $this->assertCount(22, $colors);
+    $this->assertSame('brand', end($colors));
+    $this->assertSame(array_values($colors), $colors);
+    $this->assertTrue(TALLKit::isColor('brand'));
+});
+
+test('colors accept null config', function () {
+    config(['tallkit.colors' => null]);
+
+    $this->assertCount(21, TALLKit::colors());
+});
+
+test('color methods', function (string $method, array $arguments, string $expected) {
+    $this->assertSame("tallkit-color-blue {$expected}", TALLKit::$method('blue', ...$arguments));
+    $this->assertNull(TALLKit::$method('brand', ...$arguments));
+    $this->assertNull(TALLKit::$method(null, ...$arguments));
+})->with('colorMethods');
+
+test('multiline color methods', function () {
+    $interactive = preg_split('/\s+/', trim(TALLKit::interactiveBackground('red')));
+
+    $this->assertSame([
+        'tallkit-color-red', 'bg-(--tallkit-solid)', 'text-(--tallkit-on-solid)',
+        'hover:bg-(--tallkit-solid-hover)', '[&[data-active]]:bg-(--tallkit-solid-hover)',
+    ], $interactive);
+    $this->assertNull(TALLKit::interactiveBackground('brand'));
+
+    $slider = preg_split('/\s+/', trim(TALLKit::sliderFocusRing('red')));
+
+    $this->assertSame([
+        'tallkit-color-red',
+        'focus-visible:[&::-webkit-slider-thumb]:outline-(--tallkit-ring)',
+        'focus-visible:[&::-webkit-slider-thumb]:ring-(--tallkit-ring-soft)',
+        'focus-visible:[&::-moz-range-thumb]:outline-(--tallkit-ring)',
+        'focus-visible:[&::-moz-range-thumb]:ring-(--tallkit-ring-soft)',
+    ], $slider);
+    $this->assertNull(TALLKit::sliderFocusRing(null));
+});
+
+test('configured color gets classes', function () {
+    config(['tallkit.colors' => ['brand']]);
+
+    $this->assertSame('tallkit-color-brand ring-(--tallkit-ring)', TALLKit::ring('brand'));
+});
+
+test('frame classes', function (?string $variant, string $expected) {
+    $this->assertSame($expected, TALLKit::frameClasses($variant));
+})->with('frameVariants');
+
+test('text neutral', function () {
+    $this->assertSame('text-zinc-900 dark:text-white', TALLKit::textNeutral('emphasis'));
+    $this->assertSame('text-zinc-800 dark:text-white', TALLKit::textNeutral('strong'));
+    $this->assertSame('text-zinc-500 dark:text-zinc-400', TALLKit::textNeutral('subtle'));
+    $this->assertSame('text-zinc-500 dark:text-zinc-400', TALLKit::textNeutral('muted'));
+    $this->assertSame('text-zinc-700 dark:text-white/80', TALLKit::textNeutral());
+    $this->assertSame('hover:text-zinc-900 dark:hover:text-white', TALLKit::textNeutral('emphasis', 'hover:'));
+});
+
+test('background neutral', function () {
+    $this->assertSame('bg-zinc-800/5 dark:bg-white/10', TALLKit::backgroundNeutral('faint'));
+    $this->assertSame('bg-zinc-800/20 dark:bg-white/20', TALLKit::backgroundNeutral('strong'));
+    $this->assertSame('bg-zinc-800/10 dark:bg-white/10', TALLKit::backgroundNeutral());
+    $this->assertSame('hover:bg-zinc-800/10 dark:hover:bg-white/10', TALLKit::backgroundNeutral(null, 'hover:'));
+});
+
+test('every generated class reaches the tailwind build', function () {
+    preg_match_all("/@source inline\\('([^']+)'\\)/", File::get(__DIR__.'/../../../resources/css/colors.css'), $matches);
+
+    // Commas inside [] and () belong to the class: [&:is(a,button)].
+    $split = fn (string $options) => preg_split('/,(?![^\[\(]*[\]\)])/', $options);
+    $expand = function (string $pattern) use (&$expand, $split): array {
+        if (! preg_match('/\{([^{}]*)\}/', $pattern, $brace, PREG_OFFSET_CAPTURE)) {
+            return preg_split('/\s+/', $pattern, flags: PREG_SPLIT_NO_EMPTY);
+        }
+
+        return array_merge(...array_map(
+            fn ($option) => $expand(substr_replace($pattern, $option, $brace[0][1], strlen($brace[0][0]))),
+            $split($brace[1][0]),
+        ));
+    };
+
+    $safelist = array_flip(array_merge(...array_map($expand, $matches[1])));
+    // Tailwind also reads src/ and the views (tallkit.css): a class written there in full is built too.
+    $sources = collect([...File::allFiles(__DIR__.'/../../../src'), ...File::allFiles(__DIR__.'/../../../resources/views')])
+        ->map(fn ($file) => $file->getContents())
+        ->implode("\n");
+    $written = fn (string $class) => (bool) preg_match('/(?<=^|[\s\'"`])'.preg_quote($class, '/').'(?=$|[\s\'"`])/m', $sources);
+
+    $as = 'a,button,:has(>[data-tallkit-badge-link]:hover)';
+    $classes = [
+        TALLKit::controlFocusRing('red'), TALLKit::controlFocusRing('red', true),
+        TALLKit::controlFocusRingNested('red'), TALLKit::controlFocusRingNested('red', true),
+        TALLKit::ring('red'), TALLKit::faintBackground('red'), TALLKit::ringBorder('red'),
+        TALLKit::checkedBackground('red'), TALLKit::checkedBackground('red', true), TALLKit::checkedForeground('red'), TALLKit::checkedDot('red'),
+        TALLKit::background('red'), TALLKit::border('red'), TALLKit::text('red'), TALLKit::text('red', '[:where(&)]:'), TALLKit::textStrong('red'),
+        TALLKit::frameClasses('red'), TALLKit::mutedBackground('red'), TALLKit::mutedBackground('red', 'button'), TALLKit::mutedBackground('red', $as),
+        TALLKit::mutedText('red'), TALLKit::interactiveBackground('red'), TALLKit::solidBackground('red'), TALLKit::solidBackground('red', $as),
+        TALLKit::pastelBackground('red'), TALLKit::sliderFocusRing('red'),
+    ];
+
+    foreach (['none', 'accent', 'inverse', 'strong', 'subtle', 'ghost', null] as $variant) {
+        $classes[] = TALLKit::frameClasses($variant);
     }
 
-    public function test_colors_include_configured_ones_without_duplicates(): void
-    {
-        $this->assertCount(21, TALLKit::colors());
-
-        config(['tallkit.colors' => ['brand', 'red']]);
-
-        $colors = TALLKit::colors();
-
-        $this->assertCount(22, $colors);
-        $this->assertSame('brand', end($colors));
-        $this->assertSame(array_values($colors), $colors);
-        $this->assertTrue(TALLKit::isColor('brand'));
+    foreach ([
+        [null, null], [null, '[:where(&)]:'], [null, 'hover:[:where(&)]:'], ['emphasis', '[:where(&)]:'], ['muted', null], ['muted', '*:[data-tallkit-icon]:'],
+        ['strong', null], ['strong', '[:where(&)]:'], ['strong', '[&:is(a,button)]:hover:'], ['strong', '*:'], ['strong', 'data-active:'],
+        ['strong', 'data-current:'], ['strong', 'has-[input:checked]:'], ['subtle', null], ['subtle', '[:where(&)]:'],
+    ] as [$variant, $prefix]) {
+        $classes[] = TALLKit::textNeutral($variant, $prefix);
     }
 
-    public function test_colors_accept_null_config(): void
-    {
-        config(['tallkit.colors' => null]);
-
-        $this->assertCount(21, TALLKit::colors());
+    foreach ([[null, null], [null, '[&:is(a,button)]:hover:'], [null, 'data-current:'], ['faint', null], ['faint', 'hover:'], ['faint', '[:where(&)]:'], ['strong', null]] as [$variant, $prefix]) {
+        $classes[] = TALLKit::backgroundNeutral($variant, $prefix);
     }
 
-    public static function colorMethods(): array
-    {
-        return [
-            ['controlFocusRing', [], 'focus-visible:outline-(--tk-ring)! focus-visible:ring-(--tk-ring-soft)!'],
-            ['controlFocusRing', [true], '[&:is(:focus-visible,[aria-expanded=true])]:outline-(--tk-ring)! [&:is(:focus-visible,[aria-expanded=true])]:ring-(--tk-ring-soft)!'],
-            ['controlFocusRingNested', [], 'has-[[data-tallkit-control]:focus-visible]:outline-(--tk-ring)! has-[[data-tallkit-control]:focus-visible]:ring-(--tk-ring-soft)!'],
-            ['controlFocusRingNested', [true], 'has-[[data-tallkit-control]:is(:focus-visible,[aria-expanded=true])]:outline-(--tk-ring)! has-[[data-tallkit-control]:is(:focus-visible,[aria-expanded=true])]:ring-(--tk-ring-soft)!'],
-            ['ring', [], 'ring-(--tk-ring)'],
-            ['faintBackground', [], 'bg-(--tk-faint)'],
-            ['ringBorder', [], 'border-(--tk-ring)'],
-            ['checkedBackground', [], 'checked:bg-(--tk-fill)'],
-            ['checkedBackground', [true], 'has-[input:checked]:bg-(--tk-fill)'],
-            ['checkedForeground', [], 'text-(--tk-on-fill)'],
-            ['checkedDot', [], 'bg-(--tk-on-fill)'],
-            ['background', [], 'bg-(--tk-fill) text-(--tk-on-fill)'],
-            ['border', [], 'border-(--tk-fill)'],
-            ['text', [], 'text-(--tk-text)'],
-            ['text', ['hover:'], 'hover:text-(--tk-text)'],
-            ['textStrong', [], 'text-(--tk-solid)'],
-            ['mutedBackground', [], 'bg-(--tk-soft) [&:is(a)]:hover:bg-(--tk-soft-hover)'],
-            ['mutedBackground', ['button'], 'bg-(--tk-soft) [&:is(button)]:hover:bg-(--tk-soft-hover)'],
-            ['mutedText', [], 'text-(--tk-on-soft)'],
-            ['solidBackground', [], 'bg-(--tk-solid) text-(--tk-on-solid) [&:is(button)]:hover:bg-(--tk-solid-hover)'],
-            ['solidBackground', ['a'], 'bg-(--tk-solid) text-(--tk-on-solid) [&:is(a)]:hover:bg-(--tk-solid-hover)'],
-            ['pastelBackground', [], 'bg-(--tk-pastel) text-(--tk-on-pastel)'],
-        ];
-    }
+    $missing = collect($classes)
+        ->flatMap(fn ($class) => preg_split('/\s+/', (string) $class, flags: PREG_SPLIT_NO_EMPTY))
+        ->unique()
+        ->reject(fn ($class) => str_starts_with($class, 'tallkit-') || isset($safelist[$class]) || $written($class))
+        ->values()
+        ->all();
 
-    #[DataProvider('colorMethods')]
-    public function test_color_methods(string $method, array $arguments, string $expected): void
-    {
-        $this->assertSame("tk-color-blue {$expected}", TALLKit::$method('blue', ...$arguments));
-        $this->assertNull(TALLKit::$method('brand', ...$arguments));
-        $this->assertNull(TALLKit::$method(null, ...$arguments));
-    }
+    $this->assertSame([], $missing);
+});
 
-    public function test_multiline_color_methods(): void
-    {
-        $interactive = preg_split('/\s+/', trim(TALLKit::interactiveBackground('red')));
+test('every palette defines the same variables', function () {
+    $css = File::get(__DIR__.'/../../../resources/css/colors.css');
+
+    preg_match_all('/\.tallkit-color-([a-z]+) \{(.*?)\n  \}/s', $css, $palettes, PREG_SET_ORDER);
+
+    $this->assertSame(TALLKit::colors(), array_column($palettes, 1));
+
+    foreach ($palettes as [, $name, $body]) {
+        [$light, $dark] = explode('@variant dark', $body);
+
+        preg_match_all('/(--tallkit-[\w-]+):/', $light, $lightVariables);
+        preg_match_all('/(--tallkit-[\w-]+):/', $dark, $darkVariables);
 
         $this->assertSame([
-            'tk-color-red', 'bg-(--tk-solid)', 'text-(--tk-on-solid)',
-            'hover:bg-(--tk-solid-hover)', '[&[data-active]]:bg-(--tk-solid-hover)',
-        ], $interactive);
-        $this->assertNull(TALLKit::interactiveBackground('brand'));
-
-        $slider = preg_split('/\s+/', trim(TALLKit::sliderFocusRing('red')));
-
-        $this->assertSame([
-            'tk-color-red',
-            'focus-visible:[&::-webkit-slider-thumb]:outline-(--tk-ring)',
-            'focus-visible:[&::-webkit-slider-thumb]:ring-(--tk-ring-soft)',
-            'focus-visible:[&::-moz-range-thumb]:outline-(--tk-ring)',
-            'focus-visible:[&::-moz-range-thumb]:ring-(--tk-ring-soft)',
-        ], $slider);
-        $this->assertNull(TALLKit::sliderFocusRing(null));
+            '--tallkit-100', '--tallkit-200', '--tallkit-300', '--tallkit-400', '--tallkit-500', '--tallkit-700', '--tallkit-800',
+            '--tallkit-solid', '--tallkit-solid-hover', '--tallkit-on-solid', '--tallkit-fill',
+        ], $lightVariables[1], $name);
+        $this->assertSame(['--tallkit-fill', '--tallkit-on-fill'], $darkVariables[1], $name);
     }
-
-    public function test_configured_color_gets_classes(): void
-    {
-        config(['tallkit.colors' => ['brand']]);
-
-        $this->assertSame('tk-color-brand ring-(--tk-ring)', TALLKit::ring('brand'));
-    }
-
-    public static function frameVariants(): array
-    {
-        return [
-            ['none', ''],
-            ['accent', 'bg-[var(--color-accent)] text-[var(--color-accent-foreground)]'],
-            ['inverse', 'bg-zinc-800 dark:bg-zinc-100 [:where(&)]:text-white/85 dark:[:where(&)]:text-zinc-900'],
-            ['strong', 'bg-zinc-200 dark:bg-zinc-950 [:where(&)]:text-zinc-900 dark:[:where(&)]:text-white'],
-            ['subtle', 'bg-white dark:bg-zinc-900 [:where(&)]:text-zinc-700/70 dark:[:where(&)]:text-white/70'],
-            ['ghost', 'bg-transparent [:where(&)]:text-zinc-800/85 dark:[:where(&)]:text-white/85'],
-            ['green', 'tk-color-green tk-frame bg-(--tk-frame) text-(--tk-on-frame)'],
-            [null, 'bg-zinc-50 dark:bg-zinc-800 [:where(&)]:text-zinc-800/85 dark:[:where(&)]:text-white/85'],
-            ['unknown', 'bg-zinc-50 dark:bg-zinc-800 [:where(&)]:text-zinc-800/85 dark:[:where(&)]:text-white/85'],
-        ];
-    }
-
-    #[DataProvider('frameVariants')]
-    public function test_frame_classes(?string $variant, string $expected): void
-    {
-        $this->assertSame($expected, TALLKit::frameClasses($variant));
-    }
-
-    public function test_text_neutral(): void
-    {
-        $this->assertSame('text-zinc-900 dark:text-white', TALLKit::textNeutral('emphasis'));
-        $this->assertSame('text-zinc-800 dark:text-white', TALLKit::textNeutral('strong'));
-        $this->assertSame('text-zinc-500 dark:text-zinc-400', TALLKit::textNeutral('subtle'));
-        $this->assertSame('text-zinc-500 dark:text-zinc-400', TALLKit::textNeutral('muted'));
-        $this->assertSame('text-zinc-700 dark:text-white/80', TALLKit::textNeutral());
-        $this->assertSame('hover:text-zinc-900 dark:hover:text-white', TALLKit::textNeutral('emphasis', 'hover:'));
-    }
-
-    public function test_background_neutral(): void
-    {
-        $this->assertSame('bg-zinc-800/5 dark:bg-white/10', TALLKit::backgroundNeutral('faint'));
-        $this->assertSame('bg-zinc-800/20 dark:bg-white/20', TALLKit::backgroundNeutral('strong'));
-        $this->assertSame('bg-zinc-800/10 dark:bg-white/10', TALLKit::backgroundNeutral());
-        $this->assertSame('hover:bg-zinc-800/10 dark:hover:bg-white/10', TALLKit::backgroundNeutral(null, 'hover:'));
-    }
-}
+});

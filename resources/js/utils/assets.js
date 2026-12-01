@@ -1,9 +1,12 @@
 const scripts = new Map()
 
+export const pageNonce = () => document.querySelector('script[nonce]')?.nonce || null
+
 export async function loadScript(src, { integrity, crossorigin } = {}) {
   if (Array.isArray(src)) {
     return src.reduce(
-      (p, s) => p.then(async (events) => [...events, await loadScript(s, { integrity, crossorigin })]),
+      (p, s, i) =>
+        p.then(async (events) => [...events, await loadScript(s, { integrity: [].concat(integrity)[i], crossorigin })]),
       Promise.resolve([])
     )
   }
@@ -16,20 +19,24 @@ export async function loadScript(src, { integrity, crossorigin } = {}) {
     const existing = findElement('script', 'src', src)
 
     if (existing) {
-      waitForExisting(existing, resolve, reject)
+      waitForExisting(existing, resolve, (e) => {
+        scripts.delete(src)
+        reject(e)
+      })
       return
     }
 
     const script = document.createElement('script')
+    const nonce = pageNonce()
     script.src = src
-    script.defer = true
     if (integrity) script.integrity = integrity
     if (integrity || crossorigin) script.crossOrigin = crossorigin ?? 'anonymous'
+    if (nonce) script.nonce = nonce
     script.onload = resolve
     script.onerror = (e) => {
       scripts.delete(src)
       script.remove()
-      reject(e)
+      reject(new Error(`Failed to load ${src}`, { cause: e }))
     }
     document.head.appendChild(script)
   })
@@ -38,16 +45,16 @@ export async function loadScript(src, { integrity, crossorigin } = {}) {
   return promise
 }
 
-export async function loadRemoteAssets(check, scriptSrc, styleHref) {
-  if (check()) {
-    return
+export async function loadRemoteAssets(check, scriptSrc, styleHref, extra = {}) {
+  if (!check() || [].concat(scriptSrc).some((src) => scripts.has(src))) {
+    await Promise.all([loadScript(scriptSrc), styleHref && loadStyle(styleHref)])
+
+    if (!check()) {
+      throw new Error(`${[].concat(scriptSrc).join(', ')} loaded without defining the library`)
+    }
   }
 
-  await loadScript(scriptSrc)
-
-  if (styleHref) {
-    await loadStyle(styleHref)
-  }
+  await Promise.all([loadScript(extra.scripts ?? []), loadStyle(extra.styles ?? [])])
 }
 
 const modules = new Map()
@@ -74,10 +81,7 @@ const styles = new Map()
 
 export function loadStyle(href, { integrity, crossorigin } = {}) {
   if (Array.isArray(href)) {
-    return href.reduce(
-      (p, s) => p.then(async (events) => [...events, await loadStyle(s, { integrity, crossorigin })]),
-      Promise.resolve([])
-    )
+    return Promise.all(href.map((s, i) => loadStyle(s, { integrity: [].concat(integrity)[i], crossorigin })))
   }
 
   if (styles.has(href)) {
@@ -88,20 +92,25 @@ export function loadStyle(href, { integrity, crossorigin } = {}) {
     const existing = findElement('link[rel="stylesheet"]', 'href', href)
 
     if (existing) {
-      waitForExisting(existing, resolve, reject)
+      waitForExisting(existing, resolve, (e) => {
+        styles.delete(href)
+        reject(e)
+      })
       return
     }
 
     const link = document.createElement('link')
+    const nonce = pageNonce()
     link.rel = 'stylesheet'
     link.href = href
     if (integrity) link.integrity = integrity
     if (integrity || crossorigin) link.crossOrigin = crossorigin ?? 'anonymous'
+    if (nonce) link.nonce = nonce
     link.onload = resolve
     link.onerror = (e) => {
       styles.delete(href)
       link.remove()
-      reject(e)
+      reject(new Error(`Failed to load ${href}`, { cause: e }))
     }
     document.head.appendChild(link)
   })
@@ -136,5 +145,6 @@ function waitForExisting(el, resolve, reject) {
 
   el.addEventListener('load', done)
   el.addEventListener('error', fail)
+
   window.addEventListener('load', done)
 }

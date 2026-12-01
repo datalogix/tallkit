@@ -1,76 +1,17 @@
-import { debounce, listenWhileConnected } from '../utils'
+import { debounce, listenWhileConnected, moneyFormat } from '../utils'
 
-export function money({ delimiter = ',', thousands = '.', precision = 2, as = 'decimal', model = null, modifiers = '' } = {}) {
-  const toDecimal = (text) => {
-    let value = String(text ?? '').trim()
+export function money({
+  delimiter = ',',
+  thousands = '.',
+  precision = 2,
+  as = 'decimal',
+  model = null,
+  modifiers = ''
+} = {}) {
+  const { toValue, fromValue } = moneyFormat({ delimiter, thousands, precision, as })
 
-    if (thousands) value = value.split(thousands).join('')
-    if (delimiter) value = value.split(delimiter).join('.')
-
-    const negative = value.startsWith('-')
-    const [integer = '', fraction = ''] = value.replace(/[^0-9.]/g, '').split('.')
-    const digits = integer.replace(/^0+(?=\d)/, '')
-
-    if (digits === '' && fraction === '') return null
-
-    const kept = fraction.slice(0, precision)
-    const decimal = kept ? `${digits || '0'}.${kept}` : (digits || '0')
-
-    return negative ? `-${decimal}` : decimal
-  }
-
-  const toValue = (text) => {
-    const decimal = toDecimal(text)
-
-    if (decimal === null || as !== 'cents') return decimal
-
-    const [integer, fraction = ''] = decimal.replace('-', '').split('.')
-    const digits = (integer + fraction.padEnd(precision, '0')).replace(/^0+(?=\d)/, '')
-    const cents = Number(digits)
-    const sign = decimal.startsWith('-') ? '-' : ''
-
-    return Number.isSafeInteger(cents) ? (sign ? -cents : cents) : sign + digits
-  }
-
-  const toDisplay = (amount) => {
-    if (amount === null || amount === undefined || amount === '') return ''
-
-    const text = typeof amount === 'number'
-      ? (Number.isFinite(amount) ? amount.toFixed(Math.min(precision + 2, 20)) : '')
-      : String(amount).trim()
-
-    const match = /^(-?)(\d*)(?:\.(\d*))?$/.exec(text)
-
-    if (!match || (match[2] === '' && !match[3])) return ''
-
-    const [, minus, integer, fraction = ''] = match
-    let scaled = BigInt((integer || '0') + fraction.slice(0, precision).padEnd(precision, '0'))
-
-    if ((fraction[precision] ?? '0') >= '5') scaled += 1n
-
-    const digits = scaled.toString().padStart(precision + 1, '0')
-    const whole = precision ? digits.slice(0, -precision) : digits
-    const decimals = precision ? digits.slice(-precision) : ''
-    const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, thousands ?? '')
-
-    return `${minus && scaled !== 0n ? '-' : ''}${grouped}${decimals ? delimiter + decimals : ''}`
-  }
-
-  const fromValue = (value) => {
-    if (as !== 'cents' || value === null || value === '' || value === undefined) return toDisplay(value)
-
-    const match = /^(-?)(\d+)$/.exec(String(value).trim())
-
-    if (!match) return toDisplay(Number(value) / 10 ** precision)
-
-    const digits = match[2].padStart(precision + 1, '0')
-
-    return toDisplay(`${match[1]}${precision ? `${digits.slice(0, -precision)}.${digits.slice(-precision)}` : digits}`)
-  }
-
-  const same = (a, b) => (a === null || a === '' || a === undefined)
-    ? (b === null || b === '' || b === undefined)
-    : Number(a) === Number(b)
+  const same = (a, b) =>
+    a === null || a === '' || a === undefined ? b === null || b === '' || b === undefined : Number(a) === Number(b)
 
   return {
     init() {
@@ -88,16 +29,30 @@ export function money({ delimiter = ',', thousands = '.', precision = 2, as = 'd
         if (!same(toValue(input.value), value)) input.value = fromValue(value)
       })
 
-      const live = /\b(live|change)\b/.test(modifiers)
-      const event = /\bblur\b/.test(modifiers) ? 'blur' : /\bchange\b/.test(modifiers) ? 'change' : 'input'
+      const mods = String(modifiers).split('.').filter(Boolean)
+      const liveAt = mods.indexOf('live')
+      const lazy = liveAt === -1 && mods.includes('lazy')
+      const local = liveAt === -1 ? mods : mods.slice(0, liveAt)
+      const network = liveAt === -1 ? (lazy ? ['change'] : []) : mods.slice(liveAt + 1)
+      const syncOn = local.includes('blur')
+        ? 'blur'
+        : local.includes('change') || local.includes('lazy')
+          ? 'change'
+          : 'input'
+      const commitOn = network.includes('blur') ? 'blur' : network.includes('change') ? 'change' : null
+      const wait = Number(/^(\d+)ms$/.exec(network[network.indexOf('debounce') + 1] ?? '')?.[1] ?? 150)
 
-      const send = () => {
+      input.addEventListener(syncOn, () => {
         const value = toValue(input.value)
 
-        if (!same(value, this.$wire.get(model))) this.$wire.set(model, value, live)
-      }
+        if (!same(value, this.$wire.get(model))) this.$wire.set(model, value, false)
+      })
 
-      input.addEventListener(event, live && event === 'input' ? debounce(send, 150) : send)
-    },
+      if (liveAt !== -1 || lazy) {
+        const commit = () => this.$wire.$commit()
+
+        input.addEventListener(commitOn ?? syncOn, commitOn ? commit : debounce(commit, wait))
+      }
+    }
   }
 }

@@ -5,11 +5,9 @@
     'showValue' => null,
 ])
 @php
-
-[$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
-$value = TALLKit::fieldOldValue($fieldName, $value);
-$hasControl = $prepend || $icon || $append || $loading || $iconTrailing || $kbd || $attributes->has('class');
-
+    [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
+    $value = TALLKit::fieldOldValue($fieldName, $value);
+    $hasControl = has_content($prepend, $icon, $append, $loading, $iconTrailing, $kbd) || $attributes->has('class');
 @endphp
 <tk:field.wrapper
     :$name
@@ -48,9 +46,12 @@ $hasControl = $prepend || $icon || $append || $loading || $iconTrailing || $kbd 
         "
     >
         <div
-            wire:ignore
             x-data="slider"
-            {{ $attributes->prefixed('slider:')->classes('w-full block space-y-1.5') }}
+            {{
+                $attributes->prefixed('slider:')
+                    ->merge(['wire:key' => $attributes->get('wire:key')])
+                    ->classes('w-full block space-y-1.5')
+            }}
         >
             <input
                 type="range"
@@ -62,89 +63,91 @@ $hasControl = $prepend || $icon || $append || $loading || $iconTrailing || $kbd 
                         ->merge([
                             'name' => $name,
                             'id' => $id,
-                            'value' => unless_livewire($value),
+                            'value' => unless_livewire($value, $attributes, $wireModel),
                             'wire:model' => $wireModel,
                             'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
+                            'aria-readonly' => $attributes->isEnabled('readonly') ? 'true' : null,
                             ...TALLKit::fieldInvalid($invalid),
                         ])
                         ->withoutFieldPrefixes(['slider:', 'ticks:', 'tick:', 'value:'])
+                        ->except(['class', 'wire:key'])
                         ->classes(
                             '
-                                [--range-active:rgb(0_0_0_/_.8)]
-                                dark:[--range-active:rgb(255_255_255)]
+                    [--range-active:rgb(0_0_0_/_.8)]
+                    dark:[--range-active:rgb(255_255_255)]
 
-                                [--range-base:rgb(0_0_0_/_.1)]
-                                dark:[--range-base:rgb(255_255_255_/_.1)]
+                    [--range-base:rgb(0_0_0_/_.1)]
+                    dark:[--range-base:rgb(255_255_255_/_.1)]
 
-                                relative
-                                flex-1
-                                peer
-                                block
-                                w-full
-                                appearance-none
-                                [print-color-adjust:exact]
+                    relative
+                    flex-1
+                    peer
+                    block
+                    w-full
+                    appearance-none
+                    [print-color-adjust:exact]
 
-                                bg-[var(--range-base)]
+                    bg-[var(--range-base)]
 
-                                text-zinc-700
-                                dark:text-zinc-300
+                    text-zinc-700
+                    dark:text-zinc-300
 
-                                border
-                                border-zinc-300
-                                dark:border-white/10
-                                shadow-xs
+                    border
+                    border-zinc-400
+                    dark:border-white/20
+                    shadow-xs
 
-                                tk-control-invalid-border
-                                tk-control-disabled
+                    tallkit-control-invalid-border
+                    tallkit-control-disabled
 
-                                outline-none
+                    outline-none
 
-                                focus-visible:[&::-webkit-slider-thumb]:outline-2
-                                focus-visible:[&::-webkit-slider-thumb]:outline-offset-0
-                                focus-visible:[&::-webkit-slider-thumb]:ring-2
+                    focus-visible:[&::-webkit-slider-thumb]:outline-2
+                    focus-visible:[&::-webkit-slider-thumb]:outline-offset-0
+                    focus-visible:[&::-webkit-slider-thumb]:ring-2
 
-                                focus-visible:[&::-moz-range-thumb]:outline-2
-                                focus-visible:[&::-moz-range-thumb]:outline-offset-0
-                                focus-visible:[&::-moz-range-thumb]:ring-2
+                    focus-visible:[&::-moz-range-thumb]:outline-2
+                    focus-visible:[&::-moz-range-thumb]:outline-offset-0
+                    focus-visible:[&::-moz-range-thumb]:ring-2
 
-                                before:absolute
-                                before:inset-y-0
-                                before:start-0
-                                before:w-[var(--range-percent)]
-                                before:bg-[var(--range-active)]
-                                before:pointer-events-none
-                                before:content-[\'\']
-                                before:z-0
+                    before:absolute
+                    before:inset-y-0
+                    before:start-0
+                    before:w-[var(--range-percent)]
+                    before:bg-[var(--range-active)]
+                    before:pointer-events-none
+                    before:content-[\'\']
+                    before:z-0
 
-                                disabled:before:opacity-0
-                                data-low:before:rounded-e-none!
+                    disabled:before:opacity-0
+                    data-low:before:rounded-e-none!
 
-                                [&::-webkit-slider-thumb]:relative
-                                [&::-webkit-slider-thumb]:z-10
-                                [&::-webkit-slider-thumb]:appearance-none
-                                [&::-webkit-slider-thumb]:border
-                                [&::-webkit-slider-thumb]:border-zinc-300
-                                dark:[&::-webkit-slider-thumb]:border-white/10
-                                [&::-webkit-slider-thumb]:size-5
-                                [&::-webkit-slider-thumb]:bg-white
-                                [&::-webkit-slider-thumb]:rounded-full
-                                [&::-webkit-slider-thumb]:shadow
-                                [&::-webkit-slider-thumb]:transition-colors
-                                [&::-webkit-slider-thumb]:duration-150
+                    [&::-webkit-slider-thumb]:relative
+                    [&::-webkit-slider-thumb]:z-10
+                    [&::-webkit-slider-thumb]:appearance-none
+                    [&::-webkit-slider-thumb]:border
+                    [&::-webkit-slider-thumb]:border-zinc-400
+                    dark:[&::-webkit-slider-thumb]:border-white/20
+                    [&::-webkit-slider-thumb]:size-5
+                    [&::-webkit-slider-thumb]:bg-white
+                    [&::-webkit-slider-thumb]:rounded-full
+                    [&::-webkit-slider-thumb]:shadow
+                    [&::-webkit-slider-thumb]:transition-colors
+                    [&::-webkit-slider-thumb]:duration-150
 
-                                [&::-moz-range-thumb]:relative
-                                [&::-moz-range-thumb]:z-10
-                                [&::-moz-range-thumb]:appearance-none
-                                [&::-moz-range-thumb]:border
-                                [&::-moz-range-thumb]:border-zinc-300
-                                dark:[&::-moz-range-thumb]:border-white/10
-                                [&::-moz-range-thumb]:size-5
-                                [&::-moz-range-thumb]:bg-white
-                                [&::-moz-range-thumb]:rounded-full
-                                [&::-moz-range-thumb]:shadow
-                                [&::-moz-range-thumb]:transition-colors
-                                [&::-moz-range-thumb]:duration-150
-                            ',
+                    [&::-moz-range-thumb]:relative
+                    [&::-moz-range-thumb]:z-10
+                    [&::-moz-range-thumb]:appearance-none
+                    [&::-moz-range-thumb]:border
+                    [&::-moz-range-thumb]:border-zinc-400
+                    dark:[&::-moz-range-thumb]:border-white/20
+                    [&::-moz-range-thumb]:size-5
+                    [&::-moz-range-thumb]:bg-white
+                    [&::-moz-range-thumb]:rounded-full
+                    [&::-moz-range-thumb]:shadow
+                    [&::-moz-range-thumb]:transition-colors
+                    [&::-moz-range-thumb]:duration-150
+                    ',
                             TALLKit::height(size: $size, mode: 'smallest'),
                             TALLKit::fontSize(size: $size, mode: 'large'),
                             TALLKit::roundedSize(size: $size, mode: 'large', after: null, before: true),
@@ -165,29 +168,30 @@ $hasControl = $prepend || $icon || $append || $loading || $iconTrailing || $kbd 
                                     focus-visible:[&::-moz-range-thumb]:ring-[var(--color-accent)]/20
                                 ',
                                 default => TALLKit::sliderFocusRing(color: $color) ?? '
-                                    focus-visible:[&::-webkit-slider-thumb]:outline-blue-700 dark:focus-visible:[&::-webkit-slider-thumb]:outline-blue-300
-                                    focus-visible:[&::-webkit-slider-thumb]:ring-blue-700/20 dark:focus-visible:[&::-webkit-slider-thumb]:ring-blue-300/20
-                                    focus-visible:[&::-moz-range-thumb]:outline-blue-700 dark:focus-visible:[&::-moz-range-thumb]:outline-blue-300
-                                    focus-visible:[&::-moz-range-thumb]:ring-blue-700/20 dark:focus-visible:[&::-moz-range-thumb]:ring-blue-300/20
-                                ',
+                    focus-visible:[&::-webkit-slider-thumb]:outline-blue-700 dark:focus-visible:[&::-webkit-slider-thumb]:outline-blue-300
+                    focus-visible:[&::-webkit-slider-thumb]:ring-blue-700/20 dark:focus-visible:[&::-webkit-slider-thumb]:ring-blue-300/20
+                    focus-visible:[&::-moz-range-thumb]:outline-blue-700 dark:focus-visible:[&::-moz-range-thumb]:outline-blue-300
+                    focus-visible:[&::-moz-range-thumb]:ring-blue-700/20 dark:focus-visible:[&::-moz-range-thumb]:ring-blue-300/20
+                    ',
+                            },
+                            match (true) {
+                                $color === 'accent' => '[--range-active:var(--color-accent)] dark:[--range-active:var(--color-accent)]',
+                                TALLKit::isColor($color) => 'tallkit-color-'.$color.' [--range-active:var(--tallkit-ring)] dark:[--range-active:var(--tallkit-ring)]',
+                                default => null,
                             },
                         )
                 }}
             />
 
             @if ($slot->hasActualContent() || $ticks)
-                <div
-                    {{
-                        $attributes->prefixed('ticks:')
-                            ->dataKey('slider-ticks')
-                            ->classes('flex justify-between')
-                    }}
-                >
+                <div {{
+                    $attributes->prefixed('ticks:')
+                        ->dataKey('slider-ticks')
+                        ->classes('flex justify-between data-positioned:grid data-positioned:grid-cols-1')
+                }}>
                     @foreach (collect($ticks) as $tick)
                         <tk:slider.tick
-                            :attributes="$attributes->prefixed('tick:')
-                                ->merge(TALLKit::attributesFromItem($tick), false)
-                            "
+                            :attributes="TALLKit::attributesMerge($attributes->prefixed('tick:'), TALLKit::attributesFromItem($tick))"
                             :$size
                         />
                     @endforeach

@@ -8,12 +8,11 @@
     'color' => null,
 ])
 @php
-
-$vertical = (bool) $vertical;
-$currentStep = (int) $current;
-$items = collect($items)->filter()->values();
-$totalSteps = $items->count();
-
+    $vertical = (bool) $vertical;
+    $currentStep = (int) $current;
+    $items = collect($items)->filter()->values();
+    // Hand-written steps in the slot render before this view, so their count is complete here.
+    $totalSteps = $items->count() + TALLKit::resetStepperPosition();
 @endphp
 <div
     {{
@@ -22,22 +21,21 @@ $totalSteps = $items->count();
             ->classes([
                 '
                     flex items-start justify-between w-full mx-auto
-                    [&_[data-tallkit-stepper-line]:last-child]:hidden
+                    [&>:last-child>[data-tallkit-stepper-line]:last-child]:hidden
                 ',
-                'inline-flex flex-col' => $vertical
+                'inline-flex flex-col' => $vertical,
             ])
     }}
     role="list"
 >
     @foreach ($items as $index => $step)
         <tk:stepper.step
-            :attributes="$attributes->prefixed('step:')
-                ->merge(TALLKit::attributesFromItem($step), false)
+            :attributes="TALLKit::attributesMerge($attributes->whereStartsWith('line:'), $attributes->prefixed('step:'), TALLKit::attributesFromItem($step))
                 ->wireKey(TALLKit::generateId(prefix: 'stepper-step', name: (string) $index))
             "
             :index="$index + 1"
             :total="$totalSteps"
-            :status="$currentStep === $index + 1 ? 'active' : ($currentStep > $index + 1 ? 'completed' : 'pending')"
+            :status="match (true) { $currentStep === $index + 1 => 'active', $currentStep > $index + 1 => 'completed', default => 'pending' }"
             :$iconCompleted
             :$iconActive
             :$size
@@ -48,4 +46,3 @@ $totalSteps = $items->count();
 
     {{ $slot }}
 </div>
-@php(TALLKit::stepperReset())

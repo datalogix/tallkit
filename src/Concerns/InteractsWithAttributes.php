@@ -40,8 +40,8 @@ trait InteractsWithAttributes
         }
 
         return array_map(
-            static fn (mixed $value): mixed => \is_string($value) ? e($value) : $value,
-            \is_array($item) ? $item : [$key => $item],
+            static fn (mixed $value): mixed => is_string($value) ? e($value) : $value,
+            is_array($item) ? $item : [$key => $item],
         );
     }
 }

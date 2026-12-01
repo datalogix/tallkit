@@ -1,4 +1,4 @@
-import { loadRemoteAssets, isDarkMode, onColorSchemeChange, emit } from '../utils'
+import { loadRemoteAssets, isDarkMode, onColorSchemeChange, emit, mergeOptions, resolveLocale } from '../utils'
 import { dataOptions } from '../mixins/data-options'
 import { serverOptions } from '../mixins/server-options'
 import { loadable } from './loadable'
@@ -64,7 +64,9 @@ export function chartjs() {
       try {
         applyColorScheme(isDarkMode())
 
-        const merged = { ...options, ...this.getDataOptions(this.$refs.target) }
+        const merged = mergeOptions(options, this.getDataOptions(this.$refs.target))
+
+        if (!chart || 'options' in merged) merged.options = { locale: resolveLocale(), ...merged.options }
 
         source = { ...source, ...merged }
 

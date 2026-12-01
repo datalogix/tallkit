@@ -14,13 +14,21 @@ tk:context
 
 ```blade
 <tk:context>
-    <div class="h-40 grid place-items-center border border-dashed rounded-lg">
-        Right-click here
-    </div>
+    <div class="grid h-40 place-items-center rounded-lg border border-dashed">Right-click here</div>
 
     <tk:menu>
-        <tk:menu.item icon="copy" wire:click="copy">Copy</tk:menu.item>
-        <tk:menu.item icon="clipboard" wire:click="paste">Paste</tk:menu.item>
+        <tk:menu.item
+            icon="mdi:content-copy"
+            wire:click="copy"
+        >
+            Copy
+        </tk:menu.item>
+        <tk:menu.item
+            icon="mdi:clipboard"
+            wire:click="paste"
+        >
+            Paste
+        </tk:menu.item>
     </tk:menu>
 </tk:context>
 ```
@@ -33,12 +41,23 @@ A dashed box. Right-clicking anywhere in it opens the menu with its top-left cor
 <div class="grid gap-2">
     @foreach ($files as $file)
         <tk:context wire:key="file-{{ $file->id }}">
-            <div class="p-2 border rounded">{{ $file->name }}</div>
+            <div class="rounded border p-2">{{ $file->name }}</div>
 
             <tk:menu>
-                <tk:menu.item icon="download" wire:click="download({{ $file->id }})">Download</tk:menu.item>
+                <tk:menu.item
+                    icon="mdi:download"
+                    wire:click="download({{ $file->id }})"
+                >
+                    Download
+                </tk:menu.item>
                 <tk:menu.separator />
-                <tk:menu.item icon="trash" variant="danger" wire:click="delete({{ $file->id }})">Delete</tk:menu.item>
+                <tk:menu.item
+                    icon="mdi:trash"
+                    variant="danger"
+                    wire:click="delete({{ $file->id }})"
+                >
+                    Delete
+                </tk:menu.item>
             </tk:menu>
         </tk:context>
     @endforeach
@@ -51,7 +70,7 @@ Each row has its own menu, acting on that file. Right-clicking a row opens the m
 
 ```blade
 <tk:context>
-    <tk:button icon="ellipsis">Options</tk:button>
+    <tk:button icon="mdi:dots-horizontal">Options</tk:button>
 
     <tk:menu>
         <tk:menu.item wire:click="rename">Rename</tk:menu.item>
@@ -66,7 +85,7 @@ A left click on the button does nothing here: only a right-click, a long press o
 
 ```blade
 <tk:context>
-    <div class="p-4 border rounded">Invoice #1024</div>
+    <div class="rounded border p-4">Invoice #1024</div>
 
     <tk:popover class="p-4">
         <p>Issued on 2026-10-01, due in 30 days.</p>
@@ -74,7 +93,7 @@ A left click on the button does nothing here: only a right-click, a long press o
 </tk:context>
 ```
 
-The last element can be a `tk:popover` with any content instead of a menu. It opens at the pointer as the menu does; with nothing focusable inside, focus stays where it was. A click inside it closes it, as a menu item does; add `keep-open` to the `tk:popover` to keep it open, for example when it holds a form.
+The last element can be a `tk:popover` with any content instead of a menu. It opens at the pointer as the menu does; with nothing focusable inside, the focus moves to the panel itself, so Escape still closes it. A click inside it closes it, as a menu item does; add `keep-open` to the `tk:popover` to keep it open, for example when it holds a form.
 
 ## Props
 
@@ -107,7 +126,7 @@ With Alpine:
 ```blade
 <div x-data="{ count: 0 }">
     <tk:context x-on:opened="count++">
-        <div class="p-4 border rounded">Right-click here</div>
+        <div class="rounded border p-4">Right-click here</div>
 
         <tk:menu>
             <tk:menu.item>Copy</tk:menu.item>
@@ -122,7 +141,7 @@ Calling a Livewire action:
 
 ```blade
 <tk:context x-on:closed="$wire.clearSelection()">
-    <div class="p-4 border rounded">Right-click here</div>
+    <div class="rounded border p-4">Right-click here</div>
 
     <tk:menu>
         <tk:menu.item wire:click="copy">Copy</tk:menu.item>
@@ -138,9 +157,12 @@ Classes and attributes on the tag go to the wrapper around the trigger and the m
 
 ```blade
 <tk:context class="flex w-full">
-    <div class="flex-1 h-40 border rounded">Right-click here</div>
+    <div class="h-40 flex-1 rounded border">Right-click here</div>
 
-    <tk:menu class="min-w-48" animation="fade">
+    <tk:menu
+        class="min-w-48"
+        animation="fade"
+    >
         <tk:menu.item>Copy</tk:menu.item>
     </tk:menu>
 </tk:context>
@@ -171,5 +193,6 @@ The trigger is put in the tab order (`tabindex="0"`) when it is not a link, butt
 
 ## Related
 
-- `tk:dropdown`: the same menu or panel opened by a left click on its trigger, or on hover with `open="hover"`.
-- `tk:menu`: the list of actions, the content of this component.
+- [Dropdown](dropdown.md): the same menu or panel opened by a left click on its trigger, or on hover with `open="hover"`.
+- [Menu](menu.md): the list of actions, the content of this component.
+- [Popover](popover.md): a panel with any content in place of the menu.

@@ -2,17 +2,15 @@
 @props([
     ...TALLKit::elementProps(),
     'paginator',
-    'icon' => 'chevron-double-left',
+    'icon' => 'mdi:chevron-double-left',
     'tooltip' => 'First page',
 ])
 @php
-
-$disabled = $paginator->onFirstPage();
-
+    $disabled = $paginator->onFirstPage();
 @endphp
 <tk:button
     :attributes="$attributes->withElementProps(get_defined_vars(), ['tooltip' => null])"
-    :aria-disabled="$disabled"
+    :aria-disabled="$disabled ? 'true' : false"
     :disabled="$disabled"
     :rel="in_livewire() ? false : 'first'"
     :href="(in_livewire() || $disabled) ? false : $paginator->url(1)"

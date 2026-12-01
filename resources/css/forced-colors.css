@@ -37,14 +37,11 @@
   }
 
   label:has(> [data-tallkit-toggle]:checked),
-  [data-tallkit-button][role='tab'][aria-selected='true'] {
-    forced-color-adjust: none;
-    background-color: Highlight;
-    border-color: Highlight;
-    color: HighlightText;
-  }
-
-  [data-tallkit-stepper-step][data-status='completed'] > :first-child {
+  [data-tallkit-button][role='tab'][aria-selected='true'],
+  [data-tallkit-stepper-step][data-status='completed'] > :first-child,
+  [data-tallkit-calendar] [data-iso][data-active],
+  [data-tallkit-nav-item][data-current],
+  [data-tallkit-button][aria-current='page'] {
     forced-color-adjust: none;
     background-color: Highlight;
     border-color: Highlight;
@@ -66,13 +63,6 @@
     background-color: Highlight;
   }
 
-  [data-tallkit-calendar] [data-iso][data-active] {
-    forced-color-adjust: none;
-    background-color: Highlight;
-    border-color: Highlight;
-    color: HighlightText;
-  }
-
   [data-tallkit-calendar] [data-iso][data-in-range]:not([data-active]) {
     outline: 1px dashed CanvasText;
     outline-offset: -4px;
@@ -83,21 +73,30 @@
     background-color: currentColor;
   }
 
-  [role='option'] > [data-active] {
+  [role='option'] > :where([data-tallkit-button])[data-active],
+  :where([data-tallkit-button])[role='option'][data-active],
+  :where([data-tallkit-button])[role='radio'][aria-checked='true'],
+  :where(
+    [data-tallkit-button],
+    [data-tallkit-credit-card-flip],
+    [data-tallkit-column-pinnable] button
+  )[aria-pressed='true'] {
     forced-color-adjust: none;
     background-color: Highlight;
     color: HighlightText;
   }
 
-  [data-tallkit-nav-item][data-current],
-  [data-tallkit-button][aria-current='page'] {
-    forced-color-adjust: none;
-    background-color: Highlight;
-    border-color: Highlight;
-    color: HighlightText;
+  :is([data-tallkit-carousel-indicators], [data-tallkit-carousel-thumbnails]) [data-active] {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
   }
 
   [data-tallkit-badge] {
     border: 1px solid CanvasText;
+  }
+
+  [data-tallkit-column-dragging] {
+    outline: 2px dashed Highlight;
+    outline-offset: -2px;
   }
 }

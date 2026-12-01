@@ -1,24 +1,39 @@
-@keyframes tilt-shaking {
-  0%, 100% { transform: rotate(0deg); }
-  25% { transform: rotate(3deg); }
-  75% { transform: rotate(-3deg); }
+@keyframes tallkit-tilt-shaking {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  25% {
+    transform: rotate(3deg);
+  }
+
+  75% {
+    transform: rotate(-3deg);
+  }
 }
 
-@keyframes shimmer {
-  0% { transform: translateX(0%); }
-  100% { transform: translateX(200%); }
+@keyframes tallkit-shimmer {
+  0% {
+    transform: translateX(0%);
+  }
+
+  100% {
+    transform: translateX(200%);
+  }
 }
 
-.tilt-shaking {
-  animation: tilt-shaking 0.2s;
+@layer components {
+  .tallkit-tilt-shaking {
+    animation: tallkit-tilt-shaking 0.2s;
+  }
 }
 
-/* Near-zero, not none: transitionend and animationend still fire for the scripts waiting on them. */
 @media (prefers-reduced-motion: reduce) {
   [data-tallkit-transition],
   [data-tallkit-modal],
   [data-tallkit-modal]::backdrop,
-  .tilt-shaking,
+  .tallkit-tilt-shaking,
   :is([data-tallkit-disclosure-item], .group\/disclosure) > [x-show],
   [data-tallkit-icon],
   [data-tallkit-sidebar],

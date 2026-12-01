@@ -26,7 +26,7 @@ A red box titled "Danger Zone", with a message saying the record and its data wi
     title="Delete project"
     message="The project, its tasks and its files are removed for everyone."
     trigger:label="Delete project"
-    trigger:icon="trash"
+    trigger:icon="mdi:trash"
     modal:title="Delete this project?"
     modal:subtitle="Its 12 tasks go with it."
     modal:confirm:label="Delete project"
@@ -39,10 +39,18 @@ A red box titled "Danger Zone", with a message saying the record and its data wi
 ### Your own content
 
 ```blade
-<tk:danger-zone title="Close account" message="You can export your data before closing the account.">
+<tk:danger-zone
+    title="Close account"
+    message="You can export your data before closing the account."
+>
     <div class="mt-4 flex gap-2">
         <tk:button href="/export">Export data</tk:button>
-        <tk:button variant="danger" wire:click="closeAccount">Close account</tk:button>
+        <tk:button
+            variant="danger"
+            wire:click="closeAccount"
+        >
+            Close account
+        </tk:button>
     </div>
 </tk:danger-zone>
 ```
@@ -164,4 +172,4 @@ The dialog follows the WAI-ARIA alert dialog pattern: `role="alertdialog"`, name
 ## Related
 
 - [Alert](alert.md): a message box with no destructive action attached.
-- `tk:modal.confirm`: the same confirmation dialog around any trigger, for a destructive action that does not need a section of its own.
+- [Modal](modal.md): `tk:modal.confirm`, the same confirmation dialog around any trigger, for a destructive action that does not need a section of its own.

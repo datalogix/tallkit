@@ -1,0 +1,34 @@
+## TALLKit
+
+TALLKit (`datalogix/tallkit`) provides anonymous Blade components for the TALL stack, written as `<tk:name>` tags (`<tallkit:name>`, `<x-tallkit::name>` and `<x-tk::name>` work too). Each component is documented in `vendor/datalogix/tallkit/docs/<name>.md` (props, slots, events, examples); the same folder has the guides `scripts.md`, `configuration.md`, `php.md`, `shared-props.md`, `javascript.md` and `colors.md`.
+
+### Use a component before writing UI
+
+Before writing markup, Alpine or JavaScript for any interface (a form, a field, a menu, a dialog, a table, a chart, a layout), check the list below for a component that does it, read its doc and use it, with its props and slots, instead of hand-written HTML. Compose several when one alone is not enough, and fall back to `tk:element` or plain markup only when nothing fits.
+
+- Actions: button, link, copyable, submit, dropdown, menu, context (right-click menu), command (searchable command menu/palette), danger-zone (confirmed destructive action)
+- Forms: form, field, fieldset, label, legend, error, input, textarea, password, money, credit-card (card preview and its form fields), otp, select, combobox, autocomplete, listbox, checkbox, radio, switch, toggle, slider, rating (stars), range (from/to numbers), date-picker, time-picker, datetime-picker, phone (international number), color-picker, upload, address (Brazilian address and its form), clearable, terms (accept-terms checkbox), composer (chat message box)
+- Editors and code: tiptap, quill, tinymce, editorjs, highlightjs, code, preview, pretty-print-json
+- Data display: table, list, data-list (label/value pairs), card, accordion, avatar, badge, status (stat tile), kbd, icon, display (read-only field), time, progress, skeleton, timeline (event history), kanban (draggable cards in columns), item (settings rows), flag (country flag), carousel, calendar, full-calendar
+- Charts: chart, apexcharts, chartjs, echarts, frappe-charts
+- Feedback: alert, toast, notification, modal, popover, loading, empty (empty state with an action), loadable (loading/empty/error states), fetchable (fetch a URL and show it)
+- Navigation: nav, breadcrumb, pagination, tab, stepper, sidebar, toc
+- Layout and text: html (page shell), google (Fonts, Analytics, Tag Manager and Consent Mode tags in the `<head>`), layout, page, header, main, aside, footer, container, section, content, heading, text, separator, spacer, element, brand, appearance (light/dark switch), transition
+
+### Setup and behavior
+
+- The script tag is injected on pages that render a component or a Livewire component. Add `@tallkitScripts` (before `@livewireScripts`) when `tallkit.inject_assets` is `false`, or in a layout whose pages without components `wire:navigate` to pages with them.
+- The stylesheet is imported in the Tailwind entry, after `tailwindcss`: `@import "../../vendor/datalogix/tallkit/resources/css/tallkit.css";`
+- Icon names include the Iconify collection (`mdi:check`).
+- `color="teal"` uses a built-in palette; a custom color name goes in `tallkit.colors` with a `.tallkit-color-{name}` class.
+- Fields build their label, error and Livewire binding from the name or `wire:model`.
+- Text props (`label`, `placeholder`, `tooltip`, options) are passed through `__()`; slot content is printed as is, so translate it yourself or use the prop.
+- Feedback from PHP: `toast()`, `alert()` and `TALLKit::modal($name)->show()`; in a Livewire component `$this->toast()` and `$this->modal($name)->show()`.
+- Override a view by copying it to `resources/views/tallkit/` with the same path.
+
+@verbatim
+<code-snippet name="A field and a submit button" lang="blade">
+<tk:input wire:model="email" type="email" />
+<tk:button type="submit" variant="primary" icon="mdi:check">Save</tk:button>
+</code-snippet>
+@endverbatim

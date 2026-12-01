@@ -2,12 +2,12 @@
 
 namespace TALLKit\Tests\Unit\Concerns;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\ComponentAttributeBag;
 use TALLKit\Facades\TALLKit;
-use TALLKit\Tests\TestCase;
 
 enum InteractsWithOptionsStatus: string
 {
@@ -34,13 +34,13 @@ class InteractsWithOptionsColor extends Model
 
     public $timestamps = false;
 
-    public function getDisplayAttribute(): string
+    protected function display(): Attribute
     {
-        return 'Color '.$this->name;
+        return Attribute::make(get: fn () => 'Color '.$this->name);
     }
 }
 
-class InteractsWithOptionsTest extends TestCase
+trait InteractsWithOptionsEnvironment
 {
     protected function defineEnvironment($app): void
     {
@@ -48,177 +48,203 @@ class InteractsWithOptionsTest extends TestCase
 
         $app['config']->set('database.default', 'testing');
     }
-
-    protected function parse(array $attributes): array
-    {
-        return TALLKit::parseOptions(new ComponentAttributeBag($attributes));
-    }
-
-    protected function createColors(): void
-    {
-        Schema::create('options_colors', function (Blueprint $table) {
-            $table->id();
-            $table->string('name')->nullable();
-        });
-
-        InteractsWithOptionsColor::create(['name' => 'Red']);
-        InteractsWithOptionsColor::create(['name' => 'Blue']);
-        InteractsWithOptionsColor::create(['name' => null]);
-    }
-
-    public function test_options_attributes_are_removed_from_the_bag(): void
-    {
-        $attributes = new ComponentAttributeBag(['options' => ['a'], 'option-label' => 'x', 'id' => 'y']);
-
-        TALLKit::parseOptions($attributes);
-
-        $this->assertSame(['id' => 'y'], $attributes->getAttributes());
-    }
-
-    public function test_enum_class_lists_its_cases(): void
-    {
-        $this->assertSame(
-            ['active' => 'Active!', 'inactive' => 'Inactive!'],
-            $this->parse(['options' => InteractsWithOptionsStatus::class]),
-        );
-        $this->assertSame(
-            ['Small' => 'Small', 'Large' => 'Large'],
-            $this->parse(['options' => InteractsWithOptionsSize::class]),
-        );
-    }
-
-    public function test_enum_cases_inside_a_list(): void
-    {
-        $this->assertSame(
-            ['inactive' => 'Inactive!', 'Large' => 'Large'],
-            $this->parse(['options' => [InteractsWithOptionsStatus::Inactive, InteractsWithOptionsSize::Large]]),
-        );
-    }
-
-    public function test_strings(): void
-    {
-        $this->assertSame([], $this->parse(['options' => '']));
-        $this->assertSame(['Only' => 'Only'], $this->parse(['options' => 'Only']));
-        $this->assertSame(['stdClass' => 'stdClass'], $this->parse(['options' => \stdClass::class]));
-        $this->assertSame([], $this->parse([]));
-    }
-
-    public function test_scalar_lists_use_the_value_as_key(): void
-    {
-        $this->assertSame(['a' => 'a', 'b' => 'b', 1 => 1], $this->parse(['options' => ['a', 'b', 1]]));
-    }
-
-    public function test_associative_arrays_keep_their_keys(): void
-    {
-        $this->assertSame(['br' => 'Brazil', 'us' => 'USA'], $this->parse(['options' => ['br' => 'Brazil', 'us' => 'USA']]));
-        $this->assertSame([2 => 'Two', 5 => 'Five'], $this->parse(['options' => collect([2 => 'Two', 5 => 'Five'])]));
-    }
-
-    public function test_arrays_use_default_value_and_label_fields(): void
-    {
-        $this->assertSame(
-            [1 => 'One', 'v' => 'Label', 't' => 'Title', 'x' => 'Text'],
-            $this->parse(['options' => [
-                ['id' => 1, 'name' => 'One'],
-                ['value' => 'v', 'label' => 'Label'],
-                ['value' => 't', 'title' => 'Title'],
-                ['value' => 'x', 'text' => 'Text'],
-            ]]),
-        );
-    }
-
-    public function test_arrays_with_custom_value_and_label_fields(): void
-    {
-        $this->assertSame(
-            ['br' => 'Brazil', 'us' => 'USA'],
-            $this->parse([
-                'options' => [['code' => 'br', 'country' => ['name' => 'Brazil']], ['code' => 'us', 'country' => ['name' => 'USA']]],
-                'option-value' => 'code',
-                'option-label' => 'country.name',
-            ]),
-        );
-    }
-
-    public function test_arrays_without_value_fall_back_to_key_and_without_label_to_the_item(): void
-    {
-        $object = (object) ['other' => 1];
-
-        $this->assertSame(['k' => 'Name'], $this->parse(['options' => ['k' => ['name' => 'Name']]]));
-        $this->assertSame([0 => $object], $this->parse(['options' => [$object]]));
-    }
-
-    public function test_models_query_and_class_name(): void
-    {
-        $this->createColors();
-
-        $this->assertSame([1 => 'Red', 2 => 'Blue', 3 => 3], $this->parse(['options' => InteractsWithOptionsColor::class]));
-        $this->assertSame([2 => 'Blue'], $this->parse(['options' => InteractsWithOptionsColor::where('name', 'Blue')]));
-        $this->assertSame(
-            [1 => 'Color Red', 2 => 'Color Blue'],
-            $this->parse(['options' => InteractsWithOptionsColor::whereNotNull('name')->get(), 'option-label' => 'display']),
-        );
-    }
-
-    public function test_a_single_model_instance_is_one_option(): void
-    {
-        $this->createColors();
-
-        $this->assertSame([1 => 'Red'], $this->parse(['options' => InteractsWithOptionsColor::find(1)]));
-    }
-
-    public function test_groups(): void
-    {
-        $this->assertSame(
-            [
-                'Fruits' => ['apple' => 'Apple', 'pear' => 'Pear'],
-            ],
-            $this->parse([
-                'options' => [
-                    ['name' => 'Fruits', 'items' => [['id' => 'apple', 'name' => 'Apple'], ['id' => 'pear', 'name' => 'Pear']]],
-                    ['name' => 'Empty', 'items' => []],
-                    ['name' => 'Fruits', 'items' => [['id' => 'apple', 'name' => 'Apple'], ['id' => 'pear', 'name' => 'Pear']]],
-                ],
-                'option-group-children' => 'items',
-            ]),
-        );
-    }
-
-    public function test_groups_with_custom_fields_and_models(): void
-    {
-        $this->createColors();
-
-        $this->assertSame(
-            ['Warm' => [1 => 'Red'], 1 => [2 => 'Blue', 3 => 3]],
-            $this->parse([
-                'options' => [
-                    ['title' => 'Warm', 'colors' => InteractsWithOptionsColor::whereKey(1)->get()],
-                    ['colors' => InteractsWithOptionsColor::whereKey([2, 3])->get()],
-                ],
-                'option-group-label' => 'title',
-                'option-group-children' => 'colors',
-            ]),
-        );
-    }
-
-    public function test_group_children_fields_and_key_fallback(): void
-    {
-        $this->assertSame(
-            ['Letters' => ['a' => 'Alpha', 1 => 'Beta']],
-            $this->parse([
-                'options' => [['label' => 'Letters', 'children' => [['code' => 'a', 'text' => 'Alpha'], ['text' => 'Beta']]]],
-                'option-label' => 'label',
-                'option-group-children' => 'children',
-                'option-group-children-value' => 'code',
-                'option-group-children-label' => 'text',
-            ]),
-        );
-    }
-
-    public function test_nested_associative_arrays_become_groups(): void
-    {
-        $this->assertSame(
-            ['Fruits' => ['a' => 'Apple', 'p' => 'Pear'], 'Other' => 'Other'],
-            $this->parse(['options' => ['Fruits' => ['a' => 'Apple', 'p' => 'Pear'], 'Other' => 'Other']]),
-        );
-    }
 }
+
+uses(InteractsWithOptionsEnvironment::class);
+
+function parse(array $attributes): array
+{
+    return TALLKit::parseOptions(new ComponentAttributeBag($attributes));
+}
+
+function createColors(): void
+{
+    Schema::create('options_colors', function (Blueprint $table) {
+        $table->id();
+        $table->string('name')->nullable();
+    });
+
+    InteractsWithOptionsColor::create(['name' => 'Red']);
+    InteractsWithOptionsColor::create(['name' => 'Blue']);
+    InteractsWithOptionsColor::create(['name' => null]);
+}
+
+test('options attributes are removed from the bag', function () {
+    $attributes = new ComponentAttributeBag(['options' => ['a'], 'option-label' => 'x', 'id' => 'y']);
+
+    TALLKit::parseOptions($attributes);
+
+    $this->assertSame(['id' => 'y'], $attributes->getAttributes());
+});
+
+test('enum class lists its cases', function () {
+    $this->assertSame(
+        ['active' => 'Active!', 'inactive' => 'Inactive!'],
+        parse(['options' => InteractsWithOptionsStatus::class]),
+    );
+    $this->assertSame(
+        ['Small' => 'Small', 'Large' => 'Large'],
+        parse(['options' => InteractsWithOptionsSize::class]),
+    );
+});
+
+test('enum cases inside a list', function () {
+    $this->assertSame(
+        ['inactive' => 'Inactive!', 'Large' => 'Large'],
+        parse(['options' => [InteractsWithOptionsStatus::Inactive, InteractsWithOptionsSize::Large]]),
+    );
+});
+
+test('strings', function () {
+    $this->assertSame([], parse(['options' => '']));
+    $this->assertSame(['Only' => 'Only'], parse(['options' => 'Only']));
+    $this->assertSame(['stdClass' => 'stdClass'], parse(['options' => \stdClass::class]));
+    $this->assertSame([], parse([]));
+});
+
+test('scalar lists use the value as key', function () {
+    $this->assertSame(['a' => 'a', 'b' => 'b', 1 => 1], parse(['options' => ['a', 'b', 1]]));
+});
+
+// As keys they would be cut (0.5 → 0): kept as text, so each option's value is its own.
+test('float and bool lists use the value as key', function () {
+    $this->assertSame(['0.5' => 0.5, '0.25' => 0.25, '1.5' => 1.5], parse(['options' => [0.5, 0.25, 1.5]]));
+    $this->assertSame([1 => true, 0 => false], parse(['options' => [true, false]]));
+});
+
+test('associative arrays keep their keys', function () {
+    $this->assertSame(['br' => 'Brazil', 'us' => 'USA'], parse(['options' => ['br' => 'Brazil', 'us' => 'USA']]));
+    $this->assertSame([2 => 'Two', 5 => 'Five'], parse(['options' => collect([2 => 'Two', 5 => 'Five'])]));
+});
+
+test('arrays use default value and label fields', function () {
+    $this->assertSame(
+        [1 => 'One', 'v' => 'Label', 't' => 'Title', 'x' => 'Text'],
+        parse(['options' => [
+            ['id' => 1, 'name' => 'One'],
+            ['value' => 'v', 'label' => 'Label'],
+            ['value' => 't', 'title' => 'Title'],
+            ['value' => 'x', 'text' => 'Text'],
+        ]]),
+    );
+});
+
+test('arrays with custom value and label fields', function () {
+    $this->assertSame(
+        ['br' => 'Brazil', 'us' => 'USA'],
+        parse([
+            'options' => [['code' => 'br', 'country' => ['name' => 'Brazil']], ['code' => 'us', 'country' => ['name' => 'USA']]],
+            'option-value' => 'code',
+            'option-label' => 'country.name',
+        ]),
+    );
+});
+
+test('arrays without value fall back to key and without label to the item', function () {
+    $object = (object) ['other' => 1];
+
+    $this->assertSame(['k' => 'Name'], parse(['options' => ['k' => ['name' => 'Name']], 'option-label' => 'name']));
+    $this->assertSame([0 => $object], parse(['options' => [$object]]));
+});
+
+test('models query and class name', function () {
+    createColors();
+
+    $this->assertSame([1 => 'Red', 2 => 'Blue', 3 => 3], parse(['options' => InteractsWithOptionsColor::class]));
+    $this->assertSame([2 => 'Blue'], parse(['options' => InteractsWithOptionsColor::where('name', 'Blue')]));
+    $this->assertSame(
+        [1 => 'Color Red', 2 => 'Color Blue'],
+        parse(['options' => InteractsWithOptionsColor::whereNotNull('name')->get(), 'option-label' => 'display']),
+    );
+});
+
+test('a single model instance is one option', function () {
+    createColors();
+
+    $this->assertSame([1 => 'Red'], parse(['options' => InteractsWithOptionsColor::find(1)]));
+});
+
+test('groups', function () {
+    $this->assertSame(
+        [
+            'Fruits' => ['apple' => 'Apple', 'pear' => 'Pear'],
+        ],
+        parse([
+            'options' => [
+                ['name' => 'Fruits', 'items' => [['id' => 'apple', 'name' => 'Apple'], ['id' => 'pear', 'name' => 'Pear']]],
+                ['name' => 'Empty', 'items' => []],
+                ['name' => 'Fruits', 'items' => [['id' => 'apple', 'name' => 'Apple'], ['id' => 'pear', 'name' => 'Pear']]],
+            ],
+            'option-group-children' => 'items',
+        ]),
+    );
+});
+
+test('groups of scalar lists use the value as key', function () {
+    $this->assertSame(
+        ['Fruits' => ['Apple' => 'Apple', 'Banana' => 'Banana'], 'Sizes' => ['0.5' => 0.5, '1.5' => 1.5]],
+        parse(['options' => ['Fruits' => ['Apple', 'Banana'], 'Sizes' => [0.5, 1.5]]]),
+    );
+});
+
+test('groups with custom fields and models', function () {
+    createColors();
+
+    $this->assertSame(
+        ['Warm' => [1 => 'Red'], 1 => [2 => 'Blue', 3 => 3]],
+        parse([
+            'options' => [
+                ['title' => 'Warm', 'colors' => InteractsWithOptionsColor::whereKey(1)->get()],
+                ['colors' => InteractsWithOptionsColor::whereKey([2, 3])->get()],
+            ],
+            'option-group-label' => 'title',
+            'option-group-children' => 'colors',
+        ]),
+    );
+});
+
+test('group children fields and key fallback', function () {
+    $this->assertSame(
+        ['Letters' => ['a' => 'Alpha', 1 => 'Beta']],
+        parse([
+            'options' => [['label' => 'Letters', 'children' => [['code' => 'a', 'text' => 'Alpha'], ['text' => 'Beta']]]],
+            'option-label' => 'label',
+            'option-group-children' => 'children',
+            'option-group-children-value' => 'code',
+            'option-group-children-label' => 'text',
+        ]),
+    );
+});
+
+test('nested associative arrays become groups', function () {
+    $this->assertSame(
+        ['Fruits' => ['a' => 'Apple', 'p' => 'Pear'], 'Other' => 'Other'],
+        parse(['options' => ['Fruits' => ['a' => 'Apple', 'p' => 'Pear'], 'Other' => 'Other']]),
+    );
+});
+
+test('keyed arrays are groups even when an option has a reserved key', function () {
+    $this->assertSame(
+        ['User' => ['name' => 'Name', 'email' => 'Email'], 'Post' => ['slug' => 'Slug']],
+        parse(['options' => ['User' => ['name' => 'Name', 'email' => 'Email'], 'Post' => ['slug' => 'Slug']]]),
+    );
+});
+
+test('groups of booleans keep distinct keys', function () {
+    $this->assertSame(['Flags' => [1 => true, 0 => false]], parse(['options' => ['Flags' => [true, false]]]));
+});
+
+test('a loose scalar option is kept next to groups with children', function () {
+    $this->assertSame(
+        [0 => 'flat', 'G' => ['a' => 'a', 'b' => 'b']],
+        parse(['options' => ['flat', ['name' => 'G', 'items' => ['a', 'b']]], 'option-group-children' => 'items']),
+    );
+});
+
+test('lazy collections are unwrapped like collections', function () {
+    $this->assertSame(['x' => 'x', 'y' => 'y'], parse(['options' => collect(['x', 'y'])->lazy()]));
+});
+
+test('a single enum case is one option', function () {
+    $this->assertSame(['inactive' => 'Inactive!'], parse(['options' => InteractsWithOptionsStatus::Inactive]));
+});

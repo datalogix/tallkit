@@ -4,27 +4,19 @@
     'userMenu' => null,
     'align' => null,
 ])
-<div
-    {{
-        $attributes
-            ->whereDoesntStartWith([
-                'header:', 'area:', 'brand:', 'menu:', 'spacer:',
-                'appearance:', 'sidebar', 'main:',
-            ])
-            ->classes('min-h-screen')
-    }}
->
-    <tk:header
-        :attributes="$attributes->prefixed('header:')->classes(['flex-col items-start' => has_content($header ?? null)])"
-    >
+<div {{
+    $attributes
+        ->whereDoesntStartWith([
+            'header:', 'area:', 'brand:', 'menu:', 'spacer:',
+            'appearance:', 'sidebar', 'main:',
+        ])
+        ->classes('min-h-screen')
+}}>
+    <tk:header :attributes="$attributes->prefixed('header:')->classes(['flex-col items-start' => has_content($header ?? null)])">
         <div {{ $attributes->prefixed('area:')->classes('flex-1 w-full flex items-center gap-2') }}>
-            <tk:sidebar.toggle
-                :attributes="$attributes->prefixed('sidebar-open:')->classes('lg:hidden')"
-            />
+            <tk:sidebar.toggle :attributes="$attributes->prefixed('sidebar-open:')->classes('lg:hidden')" />
 
-            <tk:brand
-                :attributes="$attributes->prefixed('brand:')->classes('max-lg:hidden me-4')"
-            >
+            <tk:brand :attributes="$attributes->prefixed('brand:')->classes('max-lg:hidden me-4')">
                 {{ $brand ?? '' }}
             </tk:brand>
 
@@ -35,7 +27,7 @@
             @endif
 
             <div class="hidden lg:block">
-                @isset ($header)
+                @isset($header)
                     {{ $header }}
                 @else
                     <tk:nav
@@ -52,9 +44,7 @@
                 <tk:spacer :attributes="$attributes->prefixed('spacer:')" />
             @endif
 
-            {{ $append ?? '' }}
-            {{ $search ?? '' }}
-            {{ $notification ?? '' }}
+            {{ $append ?? '' }} {{ $search ?? '' }} {{ $notification ?? '' }}
 
             <tk:appearance.menu
                 :attributes="$attributes->prefixed('appearance:')"
@@ -86,14 +76,10 @@
     >
         <tk:sidebar.toggle
             :attributes="$attributes->prefixed('sidebar-close:')->classes('lg:hidden')"
-            icon="close"
+            icon="mdi:close"
         />
 
-        <tk:brand
-            :attributes="$attributes->prefixed('sidebar-brand:')"
-        >
-            {{ $brand ?? '' }}
-        </tk:brand>
+        <tk:brand :attributes="$attributes->prefixed('sidebar-brand:')"> {{ $brand ?? '' }} </tk:brand>
 
         {{ $header ?? '' }}
 
@@ -113,7 +99,5 @@
     <tk:main
         :attributes="$attributes->prefixed('main:')"
         container
-    >
-        {{ $slot }}
-    </tk:main>
+    > {{ $slot }} </tk:main>
 </div>

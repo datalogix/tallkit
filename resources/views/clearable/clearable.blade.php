@@ -18,8 +18,8 @@
             '
         )"
     variant="none"
-    icon="close"
-    :tooltip="$label || $slot->hasActualContent() ? null : 'Clear input'"
+    icon="mdi:close"
+    :tooltip="has_content($label, $slot) ? null : 'Clear input'"
 >
     {{ $slot }}
 </tk:button>

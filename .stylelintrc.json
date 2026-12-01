@@ -1,0 +1,15 @@
+{
+    "extends": ["stylelint-config-recommended"],
+    "plugins": ["@stylistic/stylelint-plugin"],
+    "rules": {
+        "at-rule-no-unknown": [
+            true,
+            {
+                "ignoreAtRules": ["apply", "custom-variant", "source", "theme", "utility", "variant"]
+            }
+        ],
+        "at-rule-prelude-no-invalid": [true, { "ignoreAtRules": ["apply"] }],
+        "nesting-selector-no-missing-scoping-root": [true, { "ignoreAtRules": ["utility"] }],
+        "@stylistic/max-line-length": [120, { "ignorePattern": "/url\\(\"data:/" }]
+    }
+}

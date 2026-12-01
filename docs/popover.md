@@ -6,11 +6,24 @@ A floating panel with any content, opened from a trigger by a [`tk:dropdown`](dr
 
 ```blade
 <tk:dropdown align="end">
-    <tk:button icon="filter" label="Filters" />
+    <tk:button
+        icon="mdi:filter"
+        label="Filters"
+    />
 
-    <tk:popover keep-open class="w-72 p-4 space-y-4">
-        <tk:checkbox wire:model.live="onlyActive" label="Only active" />
-        <tk:select wire:model.live="sort" label="Sort by" :options="['name' => 'Name', 'date' => 'Date']" />
+    <tk:popover
+        keep-open
+        class="w-72 space-y-4 p-4"
+    >
+        <tk:checkbox
+            wire:model.live="onlyActive"
+            label="Only active"
+        />
+        <tk:select
+            wire:model.live="sort"
+            label="Sort by"
+            :options="['name' => 'Name', 'date' => 'Date']"
+        />
     </tk:popover>
 </tk:dropdown>
 ```
@@ -23,9 +36,17 @@ A white panel with a border, rounded corners and a shadow, opened under the butt
 <tk:dropdown>
     <tk:button label="Share" />
 
-    <tk:popover class="p-2 flex gap-1">
-        <tk:button icon="email" tooltip="Email" wire:click="share('email')" />
-        <tk:button icon="link" tooltip="Copy link" wire:click="share('link')" />
+    <tk:popover class="flex gap-1 p-2">
+        <tk:button
+            icon="mdi:email"
+            tooltip="Email"
+            wire:click="share('email')"
+        />
+        <tk:button
+            icon="mdi:link"
+            tooltip="Copy link"
+            wire:click="share('link')"
+        />
     </tk:popover>
 </tk:dropdown>
 ```
@@ -59,20 +80,26 @@ Classes and attributes on the tag go to the visible panel. The outer element, in
 | `container:` | `tk:popover` | The `popover` element that holds the panel. |
 
 ```blade
-<tk:popover class="w-96 max-h-none p-0" container:id="filters-panel">...</tk:popover>
+<tk:popover
+    class="max-h-none w-96 p-0"
+    container:id="filters-panel"
+>
+    ...
+</tk:popover>
 ```
 
 The panel scrolls when its content is taller than the maximum height for its `size`; `max-h-*` on the tag changes it.
 
 ## Accessibility
 
-A native `popover` element: the trigger gets `aria-haspopup`, `aria-controls` and `aria-expanded` from the dropdown. Opened with the keyboard, the focus moves into the panel, to the first option, item or tab it finds, or to the panel itself; Escape closes it and returns the focus to the trigger, and Tab out of it closes it too.
+A native `popover` element: the trigger gets `aria-controls` and `aria-expanded` from the dropdown, plus `aria-haspopup` when the panel holds a menu, listbox or dialog. Opened by a click or the keyboard, the focus moves into the panel, to the first option, item or tab it finds, or to the panel itself; a menu opened by a mouse click, or a text field used as the trigger, keeps the focus on the trigger. Escape closes it and returns the focus to the trigger, and Tab out of it closes it too.
 
 ## Behavior notes
 
 - The panel is in the browser's top layer, so `overflow: hidden` and `z-index` of its parents do not clip or cover it, and it follows the trigger on scroll and resize, flipping to the other side when there is no room.
 - `data-keep-open` on one element inside the panel keeps it open for clicks on that element only.
 - The panel has `wire:ignore.self`: a Livewire update keeps it open.
+- A panel inside a `tk:modal` closes when the modal closes, also when the modal is closed by code.
 
 ## Related
 

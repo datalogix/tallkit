@@ -13,13 +13,17 @@ The title of a `<fieldset>`, styled as a heading. [`tk:fieldset`](fieldset.md) r
 </fieldset>
 ```
 
-A `<legend>` with "Shipping address" in the heading style (semibold, two steps above body text), which names the fieldset for screen readers.
+A `<legend>` with "Shipping address" in the heading style (extra-bold, two steps above body text), which names the fieldset for screen readers.
 
 ### With an icon and a badge
 
 ```blade
 <tk:fieldset>
-    <tk:legend label="Billing" icon="credit-card" badge="Optional" />
+    <tk:legend
+        label="Billing"
+        icon="mdi:credit-card"
+        badge="Optional"
+    />
 
     <tk:input name="tax_id" />
 </tk:fieldset>
@@ -48,7 +52,12 @@ Also accepts the [element props](shared-props.md#element-props) (`icon`, `badge`
 Classes and attributes go to the `<legend>` element; the parts take the prefixes of the element props (`icon:`, `badge:`...).
 
 ```blade
-<tk:legend label="Billing" size="sm" variant="subtle" class="uppercase tracking-wide" />
+<tk:legend
+    label="Billing"
+    size="sm"
+    variant="subtle"
+    class="uppercase tracking-wide"
+/>
 ```
 
 ## Accessibility
@@ -58,7 +67,7 @@ A native `<legend>`: as the first child of a `<fieldset>`, it names the group, a
 ## Behavior notes
 
 - With no label, no slot content and no other part (icon, badge...), nothing is rendered.
-- It is dimmed while its fieldset is disabled.
+- It is dimmed while its `tk:fieldset` is disabled.
 
 ## Related
 

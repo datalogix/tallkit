@@ -106,14 +106,19 @@ class ClassCache
         return static::$fingerprint = hash('xxh128', json_encode([config('tailwind-merge', []), $version]) ?: '');
     }
 
-    // Written to a temporary file and renamed over it: a request never reads half a file.
-    public static function persist(): void
+    public static function persist(bool $force = false): void
     {
         $path = static::path();
 
         if ($path === null || static::$pending === [] || ! is_dir(\dirname($path))) {
             static::$pending = [];
 
+            return;
+        }
+
+        // Under Octane, at most one write per 10 seconds (each makes every worker recompile the file); the worker keeps
+        // what is pending for a later request. Under PHP-FPM, statics end with the request: write now or lose them.
+        if (! $force && ! empty($_SERVER['LARAVEL_OCTANE']) && is_file($path) && time() - filemtime($path) < 10) {
             return;
         }
 
@@ -124,6 +129,7 @@ class ClassCache
             return;
         }
 
+        // Written to a temporary file and renamed over it: a request never reads half a file.
         $temporary = $path.'.'.bin2hex(random_bytes(6)).'.tmp';
 
         if (@file_put_contents(

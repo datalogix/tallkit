@@ -7,24 +7,22 @@
     'showEmail' => true,
 ])
 @php
-
-[$user, $name, $email, $username] = TALLKit::userContext(attributes: $attributes);
-$image ??= data_get($user, 'image');
-$description ??= data_get($user, 'description', $showEmail ? $email : null);
-
+    [$user, $name, $email, $username] = TALLKit::userContext(attributes: $attributes);
+    $image ??= data_get($user, 'image');
+    $description ??= data_get($user, 'description', $showEmail ? $email : null);
 @endphp
 <tk:content
     :attributes="$attributes->prefixed('content:',
         with: ['container:', 'title:' => 'name:', 'description:', 'list:', 'actions:']
-    )->classes('items-center')"
-    container:class="-space-y-px! min-w-0"
+    )->except(['container:class', 'title:class', 'description:class'])->classes('items-center')"
+    :container:class="TALLKit::classes('-space-y-px! min-w-0', $attributes->get('container:class'))"
     :$size
     :$prepend
     :title="$name"
-    title:class="truncate block max-w-full"
+    :title:class="TALLKit::classes('truncate block max-w-full', $attributes->get('name:class'))"
     title:scale="default"
     :$description
-    description:class="truncate block max-w-full"
+    :description:class="TALLKit::classes('truncate block max-w-full', $attributes->get('description:class'))"
     description:scale="small"
     description:as="span"
     :$append

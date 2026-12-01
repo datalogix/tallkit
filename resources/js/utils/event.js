@@ -19,13 +19,15 @@ export function listenWhileConnected(root, target, type, handler) {
   const controller = new AbortController()
 
   target.addEventListener(type, handler, { signal: controller.signal })
-  window.Alpine?.onElRemoved?.(root, () => controller.abort())
+  window.Alpine.onElRemoved(root, () => controller.abort())
 
   return () => controller.abort()
 }
 
 export function onFormReset(root, form, callback) {
-  return listenWhileConnected(root, form, 'reset', () => setTimeout(() => {
-    if (root.isConnected) callback()
-  }))
+  return listenWhileConnected(root, form, 'reset', () =>
+    setTimeout(() => {
+      if (root.isConnected) callback()
+    })
+  )
 }
