@@ -30,7 +30,7 @@
         "symfony/mime": "^7.2|^8.0"
     },
     "require-dev": {
-        "driftingly/rector-laravel": "^2.7",
+        "driftingly/rector-laravel": "^2.5",
         "guzzlehttp/promises": "^2.0.3|^3.0",
         "larastan/larastan": "^3.14",
         "laravel/pint": "^1.30",
