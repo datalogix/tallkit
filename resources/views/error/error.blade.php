@@ -6,15 +6,15 @@
     'icon' => null,
 ])
 @php
-
-$message ??= TALLKit::errorMessage(name: $name, slot: $slot, bag: $bag);
-
+    $message ??= TALLKit::errorMessage(name: $name, slot: $slot, bag: $bag);
 @endphp
 @if (filled($message))
     <div
         role="status"
         aria-live="polite"
         aria-atomic="true"
+        x-data
+        x-init="document.readyState === 'complete' && ! $el.hidden && $tk.announce($el.textContent.trim())"
         {{
             $attributes
                 ->dataKey('error')
@@ -31,7 +31,7 @@ $message ??= TALLKit::errorMessage(name: $name, slot: $slot, bag: $bag);
         @if ($message && $icon !== false)
             <tk:icon
                 :attributes="$attributes->prefixed('icon:')"
-                :icon="string_value($icon, 'alert-outline')"
+                :icon="string_value($icon, 'mdi:alert-outline')"
             />
         @endif
 

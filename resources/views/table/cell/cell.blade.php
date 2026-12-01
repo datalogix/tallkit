@@ -4,41 +4,44 @@
     'label' => null,
     'sticky' => null,
     'column' => null,
+    'toggleable' => null,
     'pinnable' => null,
     'hidden' => null,
 ])
 @php
-
-$columnAttributes = TALLKit::tableColumnAttributes(
-    name: $column !== null && $column !== '' ? (string) $column : null,
-    toggleable: (bool) $toggleable,
-    hidden: (bool) $hidden,
-    sticky: $sticky,
-    pinnable: (bool) $pinnable && $column !== null && $column !== '',
-);
-
+    $columnAttributes = TALLKit::tableColumnAttributes(
+        name: $column !== null && $column !== '' ? (string) $column : null,
+        toggleable: (bool) $toggleable,
+        hidden: (bool) $hidden,
+        sticky: $sticky,
+        pinnable: (bool) $pinnable && $column !== null && $column !== '',
+    );
 @endphp
-<td {{ $attributes
-    ->whereDoesntStartWith(['container:'])
-    ->classes([
-        'py-4 px-6' => ! $dense,
-        'p-2.5' => $dense,
-        'tk-table-sticky-column' => $sticky && $sticky !== 'left',
-        '
-            [:where(&)]:font-normal [:where(&)]:text-sm
-        ',
-        TALLKit::textNeutral(prefix: '[:where(&)]:'),
-    ])
-    ->mergeDefined($columnAttributes, escape: false)
-}}>
-    <div {{ $attributes->prefixed('container:')->classes(
-        'flex items-center gap-2',
-        match ($align) {
-            'center' => 'text-center justify-center',
-            'right' => 'text-end justify-end',
-            default => 'text-start justify-start',
-        })
+<td
+    {{
+        $attributes
+            ->whereDoesntStartWith(['container:'])
+            ->classes([
+                'py-4 px-6' => ! $dense,
+                'p-2.5' => $dense,
+                'tallkit-table-sticky-column' => $sticky && $sticky !== 'left',
+                '
+                    [:where(&)]:font-normal [:where(&)]:text-sm
+                ',
+                TALLKit::textNeutral(prefix: '[:where(&)]:'),
+            ])
+            ->merge($columnAttributes->getAttributes(), escape: false)
+    }}
+>
+    <div {{
+        $attributes->prefixed('container:')->classes(
+            'flex items-center gap-2',
+            match ($align) {
+                'center' => 'text-center justify-center',
+                'right' => 'text-end justify-end',
+                default => 'text-start justify-start',
+            })
     }}>
-        {{ $slot->isEmpty() ? __($label) : $slot }}
+        {{ $slot->hasActualContent() ? $slot : TALLKit::translate($label) }}
     </div>
 </td>

@@ -15,19 +15,16 @@
     :items:class="TALLKit::classes(
         TALLKit::paddingInline(size: $size, mode: 'smallest'),
         TALLKit::marginBottom(size: $size, mode: 'small'),
+        isset($search) || $attributes->get('searchable') !== false ? null : TALLKit::marginTop(size: $size, mode: 'small'),
     )"
 >
     {{ $slot }}
 
-    @isset ($search)
-        <x-slot:search>
-            {{ $search }}
-        </x-slot:search>
+    @isset($search)
+        <x-slot:search>{{ $search }}</x-slot:search>
     @endisset
 
-    @isset ($empty)
-        <x-slot:empty>
-            {{ $empty }}
-        </x-slot:empty>
+    @isset($empty)
+        <x-slot:empty>{{ $empty }}</x-slot:empty>
     @endisset
 </tk:listbox>

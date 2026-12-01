@@ -17,9 +17,9 @@ trait InteractsWithTooltip
 
         $options = $attributes->prefixed('tooltip:');
         $mode = $options->get('open');
-        $kbd = $options->get('kbd');
+        $kbd = is_string($kbd = $options->get('kbd')) && $kbd !== '' ? $kbd : null;
         $delay = $options->get('delay');
-        $describes = ! $isName && $mode !== 'manual' && $this->tooltipNormalize($text) !== $this->tooltipNormalize((string) $name);
+        $describes = ! $isName && $mode !== 'manual' && $this->normalizeTooltipText($text) !== $this->normalizeTooltipText((string) $name);
         $id = $this->generateId('tip', $this->shortHash($text."\n".$kbd, 10));
         $arrow = $options->get('arrow');
         $noArrow = $options->get('no-arrow');
@@ -39,7 +39,7 @@ trait InteractsWithTooltip
                 $this->dataKey('tooltip-color') => $options->get('color'),
                 $this->dataKey('tooltip-size') => $options->get('size'),
                 $this->dataKey('tooltip-arrow') => $arrow === null ? null : ($this->isAttributeEnabled($arrow) ? 'true' : 'false'),
-                $this->dataKey('tooltip-kbd') => is_string($kbd) && $kbd !== '' ? $kbd : null,
+                $this->dataKey('tooltip-kbd') => $kbd,
                 $this->dataKey('tooltip-open') => $mode,
                 $this->dataKey('tooltip-class') => $options->get('class'),
             ], fn ($value) => $value !== null && $value !== false),
@@ -85,7 +85,7 @@ trait InteractsWithTooltip
         return [$text, $html !== strip_tags($html) ? $html : null];
     }
 
-    protected function tooltipNormalize(string $text): string
+    protected function normalizeTooltipText(string $text): string
     {
         return mb_strtolower(trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5))));
     }

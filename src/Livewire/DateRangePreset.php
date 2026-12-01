@@ -37,7 +37,7 @@ enum DateRangePreset: string
     case AllTime = 'allTime';
     case Custom = 'custom';
 
-    // The day moves before the months to avoid overflow (Feb 31 is Mar 3).
+    // Mirrors presetRange() in date-picker.js, which drops a preset whose dates differ.
     public function dates(?CarbonInterface $start = null)
     {
         $now = Carbon::now();
@@ -56,6 +56,7 @@ enum DateRangePreset: string
             self::LastYear => [$now->copy()->subYear()->startOfYear(), $now->copy()->subYear()->endOfYear()],
             self::Last14Days => [$now->copy()->subDays(13)->startOfDay(), $now->copy()->endOfDay()],
             self::Last30Days => [$now->copy()->subDays(29)->startOfDay(), $now->copy()->endOfDay()],
+            // The day first, so a range ending on a month's last day starts on a 1st (Apr 30 gives Feb 1).
             self::Last3Months => [$now->copy()->addDay()->subMonthsNoOverflow(3)->startOfDay(), $now->copy()->endOfDay()],
             self::Last6Months => [$now->copy()->addDay()->subMonthsNoOverflow(6)->startOfDay(), $now->copy()->endOfDay()],
             self::YearToDate => [$now->copy()->startOfYear(), $now->copy()->endOfDay()],
@@ -93,32 +94,40 @@ enum DateRangePreset: string
         return match ($this) {
             self::Today => __('Today'),
             self::Yesterday => __('Yesterday'),
-            self::ThisWeek => __('This Week'),
-            self::LastWeek => __('Last Week'),
-            self::Last7Days => __('Last 7 Days'),
-            self::ThisMonth => __('This Month'),
-            self::LastMonth => __('Last Month'),
-            self::ThisQuarter => __('This Quarter'),
-            self::LastQuarter => __('Last Quarter'),
-            self::ThisYear => __('This Year'),
-            self::LastYear => __('Last Year'),
-            self::Last14Days => __('Last 14 Days'),
-            self::Last30Days => __('Last 30 Days'),
-            self::Last3Months => __('Last 3 Months'),
-            self::Last6Months => __('Last 6 Months'),
-            self::YearToDate => __('Year to Date'),
+            self::ThisWeek => __('This week'),
+            self::LastWeek => __('Last week'),
+            self::Last7Days => __('Last 7 days'),
+            self::ThisMonth => __('This month'),
+            self::LastMonth => __('Last month'),
+            self::ThisQuarter => __('This quarter'),
+            self::LastQuarter => __('Last quarter'),
+            self::ThisYear => __('This year'),
+            self::LastYear => __('Last year'),
+            self::Last14Days => __('Last 14 days'),
+            self::Last30Days => __('Last 30 days'),
+            self::Last3Months => __('Last 3 months'),
+            self::Last6Months => __('Last 6 months'),
+            self::YearToDate => __('Year to date'),
             self::Tomorrow => __('Tomorrow'),
-            self::NextWeek => __('Next Week'),
-            self::Next7Days => __('Next 7 Days'),
-            self::NextMonth => __('Next Month'),
-            self::NextQuarter => __('Next Quarter'),
-            self::NextYear => __('Next Year'),
-            self::Next14Days => __('Next 14 Days'),
-            self::Next30Days => __('Next 30 Days'),
-            self::Next3Months => __('Next 3 Months'),
-            self::Next6Months => __('Next 6 Months'),
-            self::AllTime => __('All Time'),
+            self::NextWeek => __('Next week'),
+            self::Next7Days => __('Next 7 days'),
+            self::NextMonth => __('Next month'),
+            self::NextQuarter => __('Next quarter'),
+            self::NextYear => __('Next year'),
+            self::Next14Days => __('Next 14 days'),
+            self::Next30Days => __('Next 30 days'),
+            self::Next3Months => __('Next 3 months'),
+            self::Next6Months => __('Next 6 months'),
+            self::AllTime => __('All time'),
             self::Custom => __('Custom'),
         };
+    }
+
+    public static function pickerLabels(): array
+    {
+        return collect(self::cases())
+            ->reject(fn (self $preset) => in_array($preset, [self::AllTime, self::Custom], true))
+            ->mapWithKeys(fn (self $preset) => [$preset->value => $preset->label()])
+            ->all();
     }
 }

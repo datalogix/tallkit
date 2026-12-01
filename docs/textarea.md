@@ -5,7 +5,10 @@ A multi-line text field with its label, description, help text and validation er
 ## Usage
 
 ```blade
-<tk:textarea name="bio" label="Bio" />
+<tk:textarea
+    name="bio"
+    label="Bio"
+/>
 ```
 
 A "Bio" label over a box three rows tall that the user can resize vertically. Inside a Livewire component with a `$bio` property, the field is bound to it.
@@ -13,7 +16,11 @@ A "Bio" label over a box three rows tall that the user can resize vertically. In
 ### Growing with the text
 
 ```blade
-<tk:textarea wire:model="message" rows="2" max-rows="8" />
+<tk:textarea
+    wire:model="message"
+    rows="2"
+    max-rows="8"
+/>
 ```
 
 Two rows at first, growing one row at a time as lines are typed, up to eight; then it scrolls. `rows="auto"` instead lets the browser size it to the content with no limit (`field-sizing: content`).
@@ -21,7 +28,11 @@ Two rows at first, growing one row at a time as lines are typed, up to eight; th
 ### Character limit
 
 ```blade
-<tk:textarea name="summary" maxlength="280" help="Shown in search results." />
+<tk:textarea
+    name="summary"
+    maxlength="280"
+    help="Shown in search results."
+/>
 ```
 
 A "0 / 280" counter under the box, updated as the user types; the browser stops input at 280 characters. `counter` shows the count without a limit.
@@ -29,7 +40,12 @@ A "0 / 280" counter under the box, updated as the user types; the browser stops 
 ### Copy button
 
 ```blade
-<tk:textarea name="token" :value="$token" readonly copyable />
+<tk:textarea
+    name="token"
+    :value="$token"
+    readonly
+    copyable
+/>
 ```
 
 A copy button in the corner of the box, which writes the text to the clipboard.
@@ -57,7 +73,7 @@ Also accepts the [field props](shared-props.md#field-props) (`label`, `descripti
 
 ## Customization
 
-Classes on the tag go to the box when there is anything in it besides the textarea, otherwise to the textarea. Other attributes go to the `<textarea>`. Besides the prefixes of the field props and field control props:
+Classes on the tag go to the box around the textarea (a class alone is enough to render that box); style the textarea itself with `textarea:class`. Other attributes go to the `<textarea>`. Besides the prefixes of the field props and field control props:
 
 | Prefix | Tag | Goes to |
 |--------|-----|---------|
@@ -67,7 +83,11 @@ Classes on the tag go to the box when there is anything in it besides the textar
 | `area:` | `tk:textarea` | The element around everything, present with a counter or `maxRows`. |
 
 ```blade
-<tk:textarea name="notes" textarea:class="font-mono text-sm" counter:class="text-xs" />
+<tk:textarea
+    name="notes"
+    textarea:class="font-mono text-sm"
+    counter:class="text-xs"
+/>
 ```
 
 ## Accessibility

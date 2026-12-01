@@ -1,0 +1,127 @@
+<?php
+
+namespace TALLKit\Tests\Feature\View;
+
+use Illuminate\Auth\GenericUser;
+use Illuminate\Support\Facades\Blade;
+use TALLKit\Facades\TALLKit;
+
+test('bound avatar name is escaped once', function () {
+    $html = Blade::render('<tk:avatar :name="$who" tooltip />', ['who' => "O'Neil & Co"]);
+
+    $this->assertStringContainsString('aria-label="O&#039;Neil &amp; Co"', $html);
+    $this->assertStringNotContainsString('&amp;#039;', $html);
+    $this->assertStringNotContainsString('&amp;amp;', $html);
+});
+
+test('avatar given a null name does not show the authenticated user', function () {
+    $this->actingAs(new GenericUser(['id' => 1, 'name' => 'Auth User']));
+
+    $this->assertStringNotContainsString('Auth User', Blade::render('<tk:avatar :name="null" />'));
+    $this->assertStringContainsString('Auth User', Blade::render('<tk:avatar />'));
+});
+
+test('avatar group escapes item attributes', function () {
+    $html = Blade::render('<tk:avatar.group :items="$items" />', [
+        'items' => [['name' => "O'Neil", 'title' => '"><b>x</b>']],
+    ]);
+
+    $this->assertStringNotContainsString('"><b>', $html);
+    $this->assertStringContainsString('aria-label="O&#039;Neil"', $html);
+});
+
+test('avatar initials zero and color seed does not leak', function () {
+    $html = Blade::render('<tk:avatar initials="0" color:seed="x" :user="false" />');
+
+    $this->assertMatchesRegularExpression('/<span[^>]*>\s*0\s*<\/span>/', preg_replace('/\sclass="[^"]*"/', '', $html));
+    $this->assertStringNotContainsString('color:seed', $html);
+});
+
+test('user classes keep the truncation', function () {
+    $badge = Blade::render('<tk:badge content:class="text-red-500">Long</tk:badge>');
+    $split = Blade::render('<tk:badge href="/x" closable content:class="text-red-500">Long</tk:badge>');
+    $profile = Blade::render('<tk:avatar.profile name="Ann" description="ann@example.com" name:class="font-semibold" container:class="gap-1" />');
+
+    foreach ([$badge, $split] as $html) {
+        $this->assertMatchesRegularExpression('/class="[^"]*truncate[^"]*text-red-500/', $html);
+        $this->assertStringNotContainsString('content:class', $html);
+    }
+
+    $this->assertMatchesRegularExpression('/class="[^"]*truncate[^"]*font-semibold/', $profile);
+    $this->assertMatchesRegularExpression('/class="[^"]*min-w-0[^"]*gap-1|class="[^"]*gap-1[^"]*min-w-0/', $profile);
+});
+
+test('progress value is clamped', function () {
+    $this->assertStringContainsString('aria-valuenow="100"', Blade::render('<tk:progress :value="150" />'));
+});
+
+test('skeleton is hidden from screen readers and animates', function () {
+    $html = Blade::render('<tk:skeleton animate="shimmer" />');
+
+    $this->assertMatchesRegularExpression('/<div\s+aria-hidden="true"/', $html);
+    $this->assertStringContainsString('before:animate-[tallkit-shimmer_2s_infinite]', $html);
+    $this->assertStringNotContainsString('animate-pulse', $html);
+});
+
+test('skeleton group announces loading and passes its animation to the shapes', function () {
+    $html = Blade::render('<tk:skeleton.group animate="pulse"><tk:skeleton.line /><tk:skeleton.circle /><tk:skeleton.box /></tk:skeleton.group>');
+
+    $this->assertMatchesRegularExpression('/<div\s+role="status"[^>]*>\s*<span class="sr-only">Loading...<\/span>/', $html);
+    $this->assertSame(3, substr_count($html, 'aria-hidden="true"'));
+    $this->assertSame(3, substr_count($html, 'animate-pulse'));
+});
+
+test('skeleton shapes size themselves', function () {
+    $this->assertStringContainsString('[:where(&)]:h-3', Blade::render('<tk:skeleton.line />'));
+    $this->assertStringContainsString('[:where(&)]:rounded-full', Blade::render('<tk:skeleton.circle />'));
+    $this->assertStringContainsString('[:where(&)]:size-9', Blade::render('<tk:skeleton.box />'));
+});
+
+test('status group renders a status per item before the slot', function () {
+    $html = Blade::render('<tk:status.group :items="[[\'title\' => \'Users\', \'value\' => 10], [\'title\' => \'Orders\', \'value\' => 5]]"><tk:status title="Manual" value="1" /></tk:status.group>');
+
+    $this->assertSame(3, substr_count($html, TALLKit::dataKey('status').'='));
+    $this->assertMatchesRegularExpression('/Users.*Orders.*Manual/s', $html);
+});
+
+test('progress takes the color of the highest threshold reached', function () {
+    $bar = fn (string $html) => preg_match('/<div[^>]*data-tallkit-progress-bar[^>]*>/', $html, $m) ? $m[0] : '';
+
+    $this->assertStringNotContainsString('tallkit-color-', $bar(Blade::render('<tk:progress :value="50" :thresholds="[80 => \'amber\', 100 => \'red\']" />')));
+    $this->assertStringContainsString('tallkit-color-amber', $bar(Blade::render('<tk:progress :value="85" :thresholds="[80 => \'amber\', 100 => \'red\']" />')));
+    $this->assertStringContainsString('tallkit-color-red', $bar(Blade::render('<tk:progress :value="120" :thresholds="[100 => \'red\', 80 => \'amber\']" />')));
+
+    $variable = $bar(Blade::render('<tk:progress variable="v" :thresholds="[80 => \'amber\']" />'));
+    $this->assertStringContainsString('x-bind:class=', $variable);
+    $this->assertStringContainsString('tallkit-color-amber', $variable);
+});
+
+test('status shows the trend with its direction and color', function () {
+    $trend = fn (string $html) => preg_match('/<p[^>]*data-tallkit-status-trend.*?<\/p>/s', $html, $m) ? $m[0] : '';
+
+    $up = $trend(Blade::render('<tk:status value="1" trend="+8%" />'));
+    $this->assertStringContainsString('tallkit-color-green', $up);
+    $this->assertStringContainsString('+8%', $up);
+    $this->assertStringContainsString('<svg', $up);
+
+    $this->assertStringContainsString('tallkit-color-red', $trend(Blade::render('<tk:status value="1" trend="-3%" />')));
+    $this->assertStringContainsString('tallkit-color-green', $trend(Blade::render('<tk:status value="1" trend="-3%" trend-inverse />')));
+    $this->assertStringNotContainsString('tallkit-color-', $trend(Blade::render('<tk:status value="1" :trend="0" />')));
+    $this->assertStringNotContainsString('data-tallkit-status-trend', Blade::render('<tk:status value="1" />'));
+});
+
+test('a badge dot is a colored dot named by its label', function () {
+    $html = Blade::render('<tk:badge dot color="green" label="Up to date" />');
+
+    $this->assertMatchesRegularExpression('/^\s*<span[^>]*data-tallkit-badge-dot/', $html);
+    $this->assertStringContainsString('role="img"', $html);
+    $this->assertStringContainsString('aria-label="Up to date"', $html);
+    $this->assertStringContainsString('data-tallkit-tooltip="Up to date"', $html);
+    $this->assertStringContainsString('tallkit-color-green', $html);
+    $this->assertStringNotContainsString('animate-ping', $html);
+    $this->assertStringContainsString('before:animate-ping', Blade::render('<tk:badge dot pulse label="Live" />'));
+
+    $plain = Blade::render('<tk:badge dot color="green" />');
+    $this->assertStringContainsString('aria-hidden="true"', $plain);
+    $this->assertStringNotContainsString('role="img"', $plain);
+});

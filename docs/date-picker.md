@@ -5,7 +5,10 @@ A form field for a date, several dates or a range of dates: a button that shows 
 ## Usage
 
 ```blade
-<tk:date-picker name="date" label="Date" />
+<tk:date-picker
+    name="date"
+    label="Date"
+/>
 ```
 
 A labelled field with a calendar icon, "Select date" as placeholder and a chevron at the end. Clicking it opens the current month in a popover, with a Clear button at the bottom. Clicking a day closes the popover and shows the date in the field, formatted for the locale (`Oct 14, 2026`). The value is kept in a hidden input named `date`, as `2026-10-14`, so it is sent with the form.
@@ -13,7 +16,10 @@ A labelled field with a calendar icon, "Select date" as placeholder and a chevro
 ### Binding to Livewire
 
 ```blade
-<tk:date-picker wire:model="date" label="Date" />
+<tk:date-picker
+    wire:model="date"
+    label="Date"
+/>
 ```
 
 ```php
@@ -25,26 +31,35 @@ The field shows the 15th, and the popover opens on October with it selected and 
 ### Range with presets
 
 ```blade
-<tk:date-picker wire:model="period" range presets label="Period" />
+<tk:date-picker
+    wire:model="period"
+    range
+    presets
+    label="Period"
+/>
 ```
 
 ```php
 public ?string $period = null;
 ```
 
-The popover has a column of presets on the left (Today, Yesterday, This Week, Last 7 Days... Last Year) next to the calendar. Clicking Last 7 Days sets `$period` to `'2026-10-08/2026-10-14'` and closes the popover; that preset stays highlighted while the range matches it. Picking by hand takes two clicks: the first already writes the start alone (`'2026-10-12'`) and the popover stays open until the second. The field then shows `Oct 12 – 15, 2026`.
+The popover has a column of presets on the left (Today, Yesterday, This week, Last 7 days... Last year) next to the calendar. Clicking Last 7 days sets `$period` to `'2026-10-08/2026-10-14'` and closes the popover; that preset stays highlighted while the range matches it. Picking by hand takes two clicks: the first marks the start without writing anything, and the second writes `'2026-10-12/2026-10-15'` and closes the popover. The field then shows `Oct 12 – 15, 2026`.
 
 ### Typing the date
 
 ```blade
-<tk:date-picker wire:model="date" trigger="input" label="Date" />
+<tk:date-picker
+    wire:model="date"
+    trigger="input"
+    label="Date"
+/>
 ```
 
 ```php
 public ?string $date = null;
 ```
 
-The button becomes a text input masked in the locale's date order (`dd/mm/yyyy` in `pt_BR`, `mm/dd/yyyy` in `en`). As soon as a whole valid date is typed, it is selected and `$date` is set; Enter closes the popover. Text that is not a valid date goes back to the current value when the user presses Enter or leaves the input. With `range` the mask holds two dates, `start – end`.
+The button becomes a text input masked in the locale's date order and separator (`dd/mm/yyyy` in `pt_BR`, `mm/dd/yyyy` in `en`, `dd.mm.yyyy` in `de`). As soon as a whole valid date is typed, it is selected and `$date` is set; Enter closes the popover. Text that is not a valid date goes back to the current value when the user presses Enter or leaves the input, and an emptied input clears the date. With `range` the mask holds two dates, `start – end`, applied together.
 
 ### Confirming a stay
 
@@ -77,7 +92,7 @@ Two months side by side. Days before today and the booked dates are faded and ca
 | `range` | bool | `false` | Selects a range: the first click sets the start, the second the end. |
 | `trigger` | string | button | `input` replaces the button with a text input where the date can be typed. With `multiple` the input is read-only. |
 | `format` | string | `medium` | How the date is shown in the field: `full`, `long`, `medium` or `short`, as the browser's date styles. Any other value falls back to `medium` with a console warning. |
-| `presets` | bool \| string | `false` | With `range`, adds a column of preset ranges. `true` shows Today, Yesterday, This Week, Last 7 Days, Last 14 Days, Last 30 Days, This Month, Last Month, This Year and Last Year. A string lists the presets to show, separated by spaces (`"today last7Days thisMonth"`); unknown names are ignored. |
+| `presets` | bool \| string | `false` | With `range`, adds a column of preset ranges. `true` shows Today, Yesterday, This week, Last 7 days, Last 14 days, Last 30 days, This month, Last month, This year and Last year. A string lists the presets to show, separated by spaces (`"today last7Days thisMonth"`); unknown names are ignored. |
 | `inputs` | bool | `false` | Adds native date inputs under the calendar: one, or start and end with `range`. Not shown with `multiple`. |
 | `confirm` | bool | `false` | Adds Cancel and Apply buttons: the selection is written only on Apply. |
 | `clearable` | bool \| string | `null` | The Clear button at the bottom of the popover is shown unless this is `false`. A string is its text. |
@@ -87,10 +102,10 @@ Two months side by side. Days before today and the booked dates are faded and ca
 | `unavailable` | string \| array | `null` | Days that cannot be picked, as an array or a comma-separated string. A range cannot include them. |
 | `minRange` | int | `null` | With `range`, the fewest days a range may span, counting both ends. |
 | `maxRange` | int | `null` | With `range`, the most days a range may span, counting both ends. |
-| `today` | bool | `false` | Adds a button that moves to the current month, or selects today when it is already shown. |
+| `today` | bool | `false` | Adds a button that moves to the current month, or selects and focuses today when it is already shown (a second click keeps it selected). |
 | `selectableHeader` | bool | `false` | Replaces the month title with a month and a year select. Only with one month. |
 | `fixedWeeks` | bool | `false` | Always shows six weeks, so the popover does not change height between months. |
-| `startDay` | int | from the locale | The first day of the week, `0` (Sunday) to `6` (Saturday). |
+| `startDay` | int | from the locale | The first day of the week, `0` (Sunday) to `6` (Saturday). By default the locale's; Sunday for `he`, `ja`, `ko`, `lo`, `ml`, `or` and `th`. |
 | `openTo` | string \| date | the current month | The month shown when nothing is selected. |
 | `forceOpenTo` | bool | `false` | Opens on the `openTo` month every time, even when a date is selected. |
 | `weekNumbers` | bool | `false` | Adds a column with the ISO week number of each week. |
@@ -98,7 +113,7 @@ Two months side by side. Days before today and the booked dates are faded and ca
 
 Also accepts the [field props](shared-props.md#field-props) and the [field control props](shared-props.md#field-control-props). The default `placeholder` is "Select date", the default `icon` is a calendar, and `color` also colors the selected days and the Apply button. `disabled` disables the field; with `readonly` it shows the value but does not open.
 
-`wire:model` and `x-model` bind the selection as a string: `2026-10-14`, `2026-10-01,2026-10-03` with `multiple`, or `2026-10-12/2026-10-15` with `range`; an empty selection is `''`. Inside a Livewire component the picker is bound by itself to the public property named by `name`. A property typed as `TALLKit\Livewire\DateRange` receives the range as a date range object; when it is bound through `name`, a chosen preset is kept in it too (`$period->preset()`).
+`wire:model` and `x-model` bind the selection as a string: `2026-10-14`, `2026-10-01,2026-10-03` with `multiple`, or `2026-10-12/2026-10-15` with `range`; an empty selection is `''`. Inside a Livewire component the picker is bound by itself to the public property named by `name`. A property typed as `TALLKit\Livewire\DateRange` receives the range as a date range object, and a chosen preset is kept in it too (`$period->preset()`). Its methods are listed in [DateRange properties](#daterange-properties).
 
 ## Events
 
@@ -112,7 +127,10 @@ With Alpine:
 
 ```blade
 <div x-data="{ day: null }">
-    <tk:date-picker name="day" @picked="day = $event.detail.value" />
+    <tk:date-picker
+        name="day"
+        @picked="day = $event.detail.value"
+    />
 
     <p x-text="day"></p>
 </div>
@@ -121,7 +139,12 @@ With Alpine:
 Calling a Livewire action:
 
 ```blade
-<tk:date-picker name="period" range presets @picked="$wire.loadReport($event.detail.value)" />
+<tk:date-picker
+    name="period"
+    range
+    presets
+    @picked="$wire.loadReport($event.detail.value)"
+/>
 ```
 
 ## Customization
@@ -162,11 +185,12 @@ Calling a Livewire action:
 
 ## Accessibility
 
-The button is labelled by the field label and the shown date, and has `aria-haspopup`, `aria-expanded` and `aria-controls` pointing to the popover. With `trigger="input"` the input has `role="combobox"`. Inside the popover the calendar is a `role="grid"` per month, with each day named by its full date; see [Calendar](calendar.md#accessibility). Opening the popover moves focus to the selected day, else today.
+The button is labelled by the field label and the shown date (without a label, give it `trigger:aria-label`), and has `aria-haspopup="dialog"`, `aria-expanded` and `aria-controls` pointing to the popover, a `role="dialog"` named by the label (or "Calendar"). The active preset has `aria-pressed`. With `trigger="input"` the input has `role="combobox"`. Inside the popover the calendar is a `role="grid"` per month, with each day named by its full date; see [Calendar](calendar.md#accessibility). Opening the popover moves focus to the selected day, else today.
 
 | Key | Action |
 |-----|--------|
 | Enter, Space, Arrow Down, Arrow Up | On the button, opens the popover. |
+| Arrow Down, Arrow Up | In the text input, opens the popover, or moves focus into it when it is already open. |
 | Arrow keys, Home / End, Page Up / Page Down | Inside the calendar, move focus between days and months as in the calendar. |
 | Enter, Space | Selects the focused day. |
 | Enter | In the text input, selects the typed date and closes the popover. |
@@ -175,15 +199,81 @@ The button is labelled by the field label and the shown date, and has `aria-hasp
 
 ## Behavior notes
 
+- The text typed in `trigger="input"` always uses Gregorian years and Latin digits, so in locales such as `th` or `fa` the field shows 2026 while the calendar title keeps the local year.
+- A date object, or a value with a time and a `Z` or an offset (Eloquent's `toJson()` sends UTC), is read as the day in `app.timezone`, the same as on the server; a plain `2026-10-20` is taken as it is.
+- Inside Livewire, `min`, `max`, `unavailable` and `disabled` follow the component: a new `min` sent by the server applies on the next update.
+- Only a complete range is written to the bound value: the first click writes nothing, and closing the popover with only the first day picked goes back to the saved range. With `confirm`, nothing is written until Apply.
 - A single date closes the popover when picked, a range when its second day is picked; with `multiple` it stays open until Escape, a click outside or Tab leaves it. With `confirm` it only closes on Apply, Cancel, Escape or a click outside.
-- With `range`, the first click already writes the start alone to the bound value (`2026-10-12`); the full `start/end` follows the second click. A second click that would break `minRange`, `maxRange` or cross an unavailable day starts a new range from that day.
+- With `range`, a second click that would break `minRange`, `maxRange` or cross an unavailable day starts a new range from that day.
 - Presets that fall outside `min` / `max` or break `minRange`, `maxRange` or `unavailable` are disabled.
 - The popover opens on the month of the selection, then on `openTo`, then on the current month; `forceOpenTo` always uses `openTo`.
-- With `trigger="input"`, clicking the input opens the popover and moves focus to the calendar; focusing the input with Tab does not open it, so the date can be typed straight away.
+- With `trigger="input"`, clicking the input opens the popover and keeps the focus in the input, so the date can still be typed; Arrow Down moves it to the calendar. Focusing the input with Tab does not open it.
+- A value longer than the button, such as several dates with `multiple`, is cut with an ellipsis; the field does not grow with it.
 - The selection survives Livewire updates of the page, and a value changed on the server through `wire:model` is shown.
 - A form reset brings back the value the picker started with.
+
+## DateRange properties
+
+A Livewire property typed as `TALLKit\Livewire\DateRange` holds the range as an object. `DateRange` extends `Carbon\CarbonPeriod`, so it can be iterated day by day.
+
+The dates come from the browser, which can send any day from `0000-01-01` to `9999-12-31`: validate `period.start` and `period.end` before iterating the range or querying with it.
+
+```php
+$this->validate([
+    'period.start' => ['required', 'date', 'after_or_equal:2000-01-01'],
+    'period.end' => ['nullable', 'date', 'before_or_equal:today'],
+]);
+```
+
+```php
+use TALLKit\Livewire\DateRange;
+
+public ?DateRange $period = null;
+
+public function mount()
+{
+    $this->period = DateRange::last7Days();
+}
+
+public function orders()
+{
+    return Order::whereBetween('created_at', $this->period->bounds())->get();
+}
+```
+
+Constructors:
+
+| Method | Returns |
+|--------|---------|
+| `DateRange::between($start, $end = null)` | The range from the start of `$start` to the end of `$end`, swapping them when reversed. Without `$end`, a single-day range. `null` when `$start` is empty or unreadable. |
+| `DateRange::custom($start, $end = null)` | The same as `between()`, with the `custom` preset. |
+| `DateRange::fromPreset(DateRangePreset $preset)` | The dates of a preset, with the preset kept. Throws for `AllTime` and `Custom`. |
+| `DateRange::allTime($start)` | From `$start` (at most today) to the end of today, with the `allTime` preset. |
+| `DateRange::today()`, `yesterday()`, `tomorrow()`, `thisWeek()`, `lastWeek()`, `nextWeek()`, `last7Days()`, `last14Days()`, `last30Days()`, `next7Days()`, `next14Days()`, `next30Days()`, `thisMonth()`, `lastMonth()`, `nextMonth()`, `last3Months()`, `last6Months()`, `next3Months()`, `next6Months()`, `thisQuarter()`, `lastQuarter()`, `nextQuarter()`, `thisYear()`, `lastYear()`, `nextYear()`, `yearToDate()` | `fromPreset()` with that preset. Weeks start on the locale's first day. |
+
+Methods:
+
+| Method | Returns |
+|--------|---------|
+| `start()`, `end()` | The start and end as Carbon, or `null`. A single-day range has no end. |
+| `bounds()` | `[start, end]`, with the end of the start day when there is no end; ready for `whereBetween()`. |
+| `preset()` | The `TALLKit\Livewire\DateRangePreset` the range came from, or `null`. |
+| `withPreset(?DateRangePreset $preset)` | The same range with that preset. |
+| `setStartDate($date)`, `setEndDate($date)` | Change a date and drop the preset, since the dates are no longer the preset's. |
+| `hasStart()`, `hasEnd()`, `hasPreset()`, `isAllTime()` | Whether the range has a start, an end, a preset, or the `allTime` preset. |
+
+Cast to a string, a range is `2026-10-12/2026-10-15` (`2026-10-12` without an end), the same format the picker binds; as JSON it is `{"start": "2026-10-12", "end": "2026-10-15", "preset": "last7Days"}`, without the keys that are `null`.
+
+When the browser sends a preset with its dates, the browser's dates win, so the range does not move when the server's day differs or at midnight. Setting the preset to `allTime` from the browser (`$wire.set('period.preset', 'allTime')`) takes its start from a `dateRangeAllTimeStart($property)` method on the component when there is one, else from the current start:
+
+```php
+public function dateRangeAllTimeStart(string $property)
+{
+    return Order::min('created_at');
+}
+```
 
 ## Related
 
 - [Calendar](calendar.md): the same month grid always visible on the page, without a field or popover.
-- `tk:time-picker`: a field for a time of day.
+- [Time picker](time-picker.md): a field for a time of day.

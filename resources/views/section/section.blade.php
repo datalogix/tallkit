@@ -10,27 +10,23 @@
     'content' => null,
 ])
 @php
-
-$hasTitle = has_content($title);
-$hasDetails = has_content($subtitle, $description, $append);
-$hasActions = has_content($actions);
-
+    $hasTitle = has_content($title);
+    $hasDetails = has_content($subtitle, $description, $append);
+    $hasActions = has_content($actions);
 @endphp
-<section
-    {{
-        $attributes
-            ->dataKey('section')
-            ->whereDoesntStartWith([
-                'header:', 'container:', 'title:', 'icon', 'badge', 'subtitle:', 'list:', 'actions:',
-                'separator:', 'content:',
-            ])
-            ->classes([
-                '[&:has([data-tallkit-section-content]>:is([data-tallkit-card],[data-tallkit-table-container]))>[data-tallkit-separator]]:hidden' => ! $separator,
-                TALLKit::fontSize(size: $size),
-                TALLKit::generateClassBySize(size: $size, name: 'space-y', values: [4, 5, 6, 7, 8, 9, 10]),
-            ])
-    }}
->
+<section {{
+    $attributes
+        ->dataKey('section')
+        ->whereDoesntStartWith([
+            'header:', 'container:', 'title:', 'icon', 'badge', 'subtitle:', 'list:', 'actions:',
+            'separator:', 'content:',
+        ])
+        ->classes([
+            '[&:has([data-tallkit-section-content]>:is([data-tallkit-card],[data-tallkit-table-container]))>[data-tallkit-separator]]:hidden' => ! $separator,
+            TALLKit::fontSize(size: $size),
+            TALLKit::generateClassBySize(size: $size, name: 'space-y', values: [4, 5, 6, 7, 8, 9, 10]),
+        ])
+}}>
     @if ($hasTitle || $hasDetails || $hasActions)
         <tk:content
             :attributes="TALLKit::attributesMerge(
@@ -49,7 +45,10 @@ $hasActions = has_content($actions);
         >
             <x-slot:append>
                 @if (is_string($description))
-                    <tk:text :label="$description" :$size />
+                    <tk:text
+                        :label="$description"
+                        :$size
+                    />
                 @else
                     {{ $description }}
                 @endif
@@ -69,16 +68,13 @@ $hasActions = has_content($actions);
         @endif
     @endif
 
-    @if ($slot->hasActualContent() || $content)
-        <div
-            {{
-                $attributes->prefixed('content:')
-                    ->dataKey('section-content')
-                    ->classes(TALLKit::generateClassBySize(size: $size, name: 'space-y', values: [4, 5, 6, 7, 8, 9, 10]))
-            }}
-        >
-            {{ is_string($content) ? __($content) : $content }}
-            {{ $slot }}
+    @if ($slot->hasActualContent() || has_content($content))
+        <div {{
+            $attributes->prefixed('content:')
+                ->dataKey('section-content')
+                ->classes(TALLKit::generateClassBySize(size: $size, name: 'space-y', values: [4, 5, 6, 7, 8, 9, 10]))
+        }}>
+            {{ is_string($content) ? TALLKit::translate($content) : $content }} {{ $slot }}
         </div>
     @endif
 </section>

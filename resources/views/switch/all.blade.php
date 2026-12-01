@@ -1,10 +1,11 @@
 @props([
     ...TALLKit::fieldProps(),
     'group' => null,
-    'label' => 'Mark All',
+    'label' => 'Mark all',
 ])
 <div
     x-data="switchAll({{ Js::from(['group' => $group]) }})"
+    {{ TALLKit::dataKey('check-all') }}
     class="contents"
 >
     <tk:switch

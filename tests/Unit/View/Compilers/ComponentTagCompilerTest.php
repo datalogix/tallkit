@@ -2,77 +2,76 @@
 
 namespace TALLKit\Tests\Unit\View\Compilers;
 
-use TALLKit\Tests\TestCase;
+use Illuminate\Support\Facades\Blade;
 use TALLKit\View\Compilers\ComponentTagCompiler;
 
-class ComponentTagCompilerTest extends TestCase
-{
-    protected function compile(string $value): string
-    {
-        return app('tallkit.compiler')->compile($value);
-    }
+test('rewrites opening and closing tags', function () {
+    $this->assertSame(
+        '<x-tallkit::button type="submit" :disabled="$busy">Save</x-tallkit::button>',
+        ComponentTagCompiler::compile('<tk:button type="submit" :disabled="$busy">Save</tk:button>'),
+    );
+});
 
-    public function test_container_binding(): void
-    {
-        $this->assertInstanceOf(ComponentTagCompiler::class, app('tallkit.compiler'));
-    }
+test('rewrites nested names and closing with spaces', function () {
+    $this->assertSame(
+        '<x-tallkit::accordion.item>x</x-tallkit::accordion.item>',
+        ComponentTagCompiler::compile('<tk:accordion.item>x</ tk:accordion.item >'),
+    );
+});
 
-    public function test_compiles_opening_and_closing_tags(): void
-    {
-        $compiled = $this->compile('<tk:button type="submit" :disabled="$busy">Save</tk:button>');
+test('rewrites self closing tags', function () {
+    $this->assertSame('<x-tallkit::icon name="check" />', ComponentTagCompiler::compile('<tk:icon name="check" />'));
+});
 
-        $this->assertStringContainsString("AnonymousComponent', 'tallkit::button'", $compiled);
-        $this->assertStringContainsString("'type' => 'submit'", $compiled);
-        $this->assertStringContainsString("'disabled' => \$busy", $compiled);
-        $this->assertStringContainsString('Save', $compiled);
-        $this->assertStringEndsWith(' @endComponentClass##END-COMPONENT-CLASS##', $compiled);
-        $this->assertStringNotContainsString('<tk:', $compiled);
-        $this->assertStringNotContainsString('</tk:', $compiled);
-    }
+test('self closing tag with slot attribute is wrapped in a slot', function () {
+    $this->assertSame(
+        'a<x-slot:icon><x-tallkit::icon name="check" /></x-slot:icon>',
+        ComponentTagCompiler::compile('a<tk:icon slot="icon" name="check" />'),
+    );
+});
 
-    public function test_compiles_nested_names_and_closing_with_spaces(): void
-    {
-        $compiled = $this->compile('<tk:accordion.item>x</ tk:accordion.item >');
+test('keeps class style attributes echo and short bindings', function () {
+    $tag = '<tk:badge @class([\'a\', \'b\' => $on]) @style([\'color: red\']) {{ $attributes->except(\'x\') }} :$color data-x=1 slot="x" />';
 
-        $this->assertStringContainsString("AnonymousComponent', 'tallkit::accordion.item'", $compiled);
-        $this->assertStringContainsString('@endComponentClass##END-COMPONENT-CLASS##', $compiled);
-    }
+    $this->assertSame(
+        '<x-slot:x><x-tallkit::badge @class([\'a\', \'b\' => $on]) @style([\'color: red\']) {{ $attributes->except(\'x\') }} :$color data-x=1 /></x-slot:x>',
+        ComponentTagCompiler::compile($tag),
+    );
+});
 
-    public function test_compiles_self_closing_tags(): void
-    {
-        $compiled = $this->compile('<tk:icon name="check" />');
+test('rewrites the tallkit and x-tk prefixes too', function () {
+    $this->assertSame(
+        '<x-tallkit::badge>A</x-tallkit::badge><x-tallkit::badge>B</x-tallkit::badge><x-slot:x><x-tallkit::icon name="check" /></x-slot:x>',
+        ComponentTagCompiler::compile('<tallkit:badge>A</tallkit:badge><x-tk::badge>B</x-tk::badge><x-tallkit::icon slot="x" name="check" />'),
+    );
+});
 
-        $this->assertStringContainsString("AnonymousComponent', 'tallkit::icon'", $compiled);
-        $this->assertStringContainsString("'name' => 'check'", $compiled);
-        $this->assertStringEndsWith("\n@endComponentClass##END-COMPONENT-CLASS##", $compiled);
-        $this->assertStringNotContainsString('@slot', $compiled);
-    }
+test('leaves other tags, comments, verbatim and php blocks untouched', function () {
+    $value = '<div tk:foo="1"></div><tkx:a /><x-tkx::a /><tallkits:a /> {{-- <tk:a /> --}} @verbatim <tk:b /> @endverbatim @php $x = "<tk:c />"; @endphp';
 
-    public function test_self_closing_tag_with_slot_attribute_is_wrapped_in_a_slot(): void
-    {
-        $compiled = $this->compile('<tk:icon slot="icon" name="check" />');
+    $this->assertSame($value, ComponentTagCompiler::compile($value));
+});
 
-        $this->assertStringStartsWith("@slot('icon') ", $compiled);
-        $this->assertStringEndsWith('@endComponentClass##END-COMPONENT-CLASS## @endslot', $compiled);
-        $this->assertStringNotContainsString("'slot' =>", $compiled);
-    }
+test('blade renders the rewritten tags as package components', function () {
+    $html = Blade::render('<tk:button type="submit">Save</tk:button>');
 
-    public function test_supports_class_style_attributes_echo_and_short_bindings(): void
-    {
-        $compiled = $this->compile(<<<'BLADE'
-            <tk:badge @class(['a', 'b' => $on]) @style(['color: red']) {{ $attributes->except('x') }} :$color data-x=1>Hi</tk:badge>
-            BLADE);
+    $this->assertStringContainsString('<button', $html);
+    $this->assertStringContainsString('type="submit"', $html);
+    $this->assertStringContainsString('Save', $html);
+    $this->assertStringNotContainsString('tk:', $html);
+    $this->assertStringNotContainsString('x-tallkit', $html);
+});
 
-        $this->assertStringContainsString("AnonymousComponent', 'tallkit::badge'", $compiled);
-        $this->assertStringContainsString("'class' => \Illuminate\Support\Arr::toCssClasses(['a', 'b' => \$on])", $compiled);
-        $this->assertStringContainsString("'style' => \Illuminate\Support\Arr::toCssStyles(['color: red'])", $compiled);
-        $this->assertStringContainsString("'attributes' => \$attributes->except('x')", $compiled);
-        $this->assertStringContainsString("'color' => \$color", $compiled);
-        $this->assertStringContainsString("'data-x' => '1'", $compiled);
-    }
+test('the four tag prefixes render the same component', function () {
+    $tags = [
+        '<tk:badge color="green" icon="mdi:check">Paid</tk:badge>',
+        '<tallkit:badge color="green" icon="mdi:check">Paid</tallkit:badge>',
+        '<x-tallkit::badge color="green" icon="mdi:check">Paid</x-tallkit::badge>',
+        '<x-tk::badge color="green" icon="mdi:check">Paid</x-tk::badge>',
+    ];
 
-    public function test_leaves_other_tags_untouched(): void
-    {
-        $this->assertSame('<div tk:foo="1"></div><tkx:a />', $this->compile('<div tk:foo="1"></div><tkx:a />'));
-    }
-}
+    $html = array_map(fn ($tag) => Blade::render($tag), $tags);
+
+    $this->assertStringContainsString('Paid', $html[0]);
+    $this->assertSame([$html[0]], array_values(array_unique($html)));
+});

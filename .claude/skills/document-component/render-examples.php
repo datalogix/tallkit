@@ -1,17 +1,22 @@
 <?php
 
-// Run from ../app: XDEBUG_MODE=off php <this file> ../tallkit/docs/<component>.md
-require getcwd().'/vendor/autoload.php';
+// XDEBUG_MODE=off php .claude/skills/document-component/render-examples.php docs/<component>.md [data.php]
+// data.php returns the variables the examples use: return ['users' => ...];
+require dirname(__DIR__, 3).'/vendor/autoload.php';
 
-(require getcwd().'/bootstrap/app.php')->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+Orchestra\Testbench\Foundation\Application::createFromConfig(
+    Orchestra\Testbench\Foundation\Config::loadFromYaml(dirname(__DIR__, 3))
+);
 
 preg_match_all('/```blade\n(.*?)```/s', file_get_contents($argv[1]), $matches);
+
+$data = isset($argv[2]) ? require $argv[2] : [];
 
 $failed = false;
 
 foreach ($matches[1] as $index => $template) {
     try {
-        Illuminate\Support\Facades\Blade::render($template);
+        Illuminate\Support\Facades\Blade::render($template, $data);
 
         echo 'ok    example ', $index + 1, "\n";
     } catch (Throwable $exception) {

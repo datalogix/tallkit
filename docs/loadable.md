@@ -1,6 +1,6 @@
 # Loadable
 
-A container with four states, loading, done, empty and failed, that shows a spinner, the content, a "Nothing to show" text or an error message for each. The charts, editors and [`tk:fetchable`](fetchable.md) are built on it; use it for content of your own that loads in the browser.
+A container with four states, loading, done, empty and failed, that shows a spinner, the content, a "Nothing to show" [empty state](empty.md) or an error message for each. The charts, editors and [`tk:fetchable`](fetchable.md) are built on it; use it for content of your own that loads in the browser.
 
 ## Usage
 
@@ -10,7 +10,7 @@ A container with four states, loading, done, empty and failed, that shows a spin
 </tk:loadable>
 ```
 
-A spinner for one second, then "Loaded!". `load(callback)` shows the spinner, runs the callback, and shows the content when it finishes, or the error message with the error's text when it throws.
+A spinner for one second, then "Loaded!". `load(callback)` shows the spinner, runs the callback, and shows the content when it finishes, or the error message with the error's text when it throws. `load(callback, true)` loads without the spinner and the `started` event that one time, as `silent` does for every load, and `clear()` shows the empty state.
 
 ### Loading data
 
@@ -64,7 +64,7 @@ Each named slot replaces the default content of that state.
 | `tk:loadable` | `completed` | Replaces the default slot. |
 | `tk:loadable` | `loading` | Replaces the spinner. |
 | `tk:loadable` | `error` | Replaces the error message. `error` holds the error. |
-| `tk:loadable` | `empty` | Replaces the "Nothing to show" text, shown after `clear()`. |
+| `tk:loadable` | `empty` | Replaces the "Nothing to show" empty state, shown after `clear()`. |
 
 ## Events
 
@@ -76,8 +76,28 @@ Events are dispatched on the `tk:loadable` element and do not bubble: listen on 
 | `tk:loadable` | `completed` | | Loading finished. |
 | `tk:loadable` | `failed` | | Loading threw an error. |
 
+With Alpine:
+
 ```blade
-<tk:loadable x-init="load(fetchItems)" x-on:failed="$wire.reportError()">...</tk:loadable>
+<div x-data="{ ready: false }">
+    <tk:loadable
+        x-init="load(fetchItems)"
+        x-on:completed="ready = true"
+    >
+        ...
+    </tk:loadable>
+</div>
+```
+
+Calling a Livewire action:
+
+```blade
+<tk:loadable
+    x-init="load(fetchItems)"
+    x-on:failed="$wire.reportError()"
+>
+    ...
+</tk:loadable>
 ```
 
 ## Customization
@@ -88,10 +108,17 @@ Classes and attributes go to the wrapper `<div>`. To reach the default states, p
 |--------|-----|---------|
 | `loading:` | `tk:loadable` | The spinner ([`tk:loading`](loading.md)): `loading:variant="dots"`. |
 | `error:` | `tk:loadable` | The error message ([`tk:error`](error.md)). |
-| `empty:` | `tk:loadable` | The "Nothing to show" text. |
+| `empty:` | `tk:loadable` | The "Nothing to show" [`tk:empty`](empty.md) (`empty:title="No data"`, `empty:icon="mdi:chart-line"`). |
 
 ```blade
-<tk:loadable x-init="load(fetchItems)" class="min-h-32" loading:variant="dots" loading:class="mx-auto">...</tk:loadable>
+<tk:loadable
+    x-init="load(fetchItems)"
+    class="min-h-32"
+    loading:variant="dots"
+    loading:class="mx-auto"
+>
+    ...
+</tk:loadable>
 ```
 
 ## Accessibility

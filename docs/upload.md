@@ -1,11 +1,15 @@
 # Upload
 
-A file field with a drop area, previews of the chosen files, progress while they upload through Livewire, limits on type, size and count, and a preview modal for images, videos and PDFs. It comes in several layouts: a dropzone, a button, a list, a gallery of tiles and a round avatar.
+A file field with a drop area, previews of the chosen files, progress while they upload through Livewire, limits on type, size and count, and a preview modal for images, videos, audio and PDFs. It comes in several layouts: a dropzone, a button, a list, a gallery of tiles and a round avatar.
 
 ## Usage
 
 ```blade
-<tk:upload wire:model="photo" label="Photo" accept="image/*" />
+<tk:upload
+    wire:model="photo"
+    label="Photo"
+    accept="image/*"
+/>
 ```
 
 ```php
@@ -19,7 +23,14 @@ A dashed box reading "Drag or click to select". Dropping an image on it, or choo
 ### Several files
 
 ```blade
-<tk:upload wire:model="docs" multiple max-files="5" max-size="10240" accept=".pdf,.docx" label="Documents" />
+<tk:upload
+    wire:model="docs"
+    multiple
+    max-files="5"
+    max-size="10240"
+    accept=".pdf,.docx"
+    label="Documents"
+/>
 ```
 
 ```php
@@ -31,18 +42,63 @@ Up to five files of up to 10 MB each. Each file is a tile; they can be reordered
 ### Layouts
 
 ```blade
-<tk:upload wire:model="avatar" variant="avatar" />
-<tk:upload wire:model="attachments" variant="button" multiple />
-<tk:upload wire:model="files" variant="list" multiple />
-<tk:upload wire:model="photos" variant="gallery" multiple accept="image/*" />
+<tk:upload
+    wire:model="avatar"
+    variant="avatar"
+/>
+<tk:upload
+    wire:model="attachments"
+    variant="button"
+    multiple
+/>
+<tk:upload
+    wire:model="files"
+    variant="list"
+    multiple
+/>
+<tk:upload
+    wire:model="photos"
+    variant="gallery"
+    multiple
+    accept="image/*"
+/>
 ```
 
 A round avatar with a camera icon that shows the chosen photo; a "Select files" button with each file as a chip under it; an "Add files" button over a list of files with their sizes; and a grid of image tiles.
 
+### One line, and required documents
+
+```blade
+<tk:upload
+    wire:model="invoice"
+    variant="inline"
+    label="Invoice"
+    accept=".pdf"
+/>
+
+<div class="grid gap-4 sm:grid-cols-3">
+    @foreach ($types as $type => $label)
+        <tk:upload
+            wire:model="documents.{{ $type }}"
+            variant="document"
+            :$label
+            wire:key="document-{{ $type }}"
+        />
+    @endforeach
+</div>
+```
+
+`inline` is a field with the height of an input: a "Select file" button, then the file name (or "No file selected", or "3 files" with `multiple`), with buttons to view, cancel and remove, and a thin progress bar along its bottom edge while it uploads. `document` is a card per document: a file icon, the label as title and "Pending" until a file is chosen or stored; then a green border, the file name and buttons to view, replace and remove. Replace only opens the file picker: the file stays until a new one is chosen. With `multiple` that button adds files instead. Both take files dropped on them.
+
 ### Files already stored
 
 ```blade
-<tk:upload name="photo" :value="$user->photo_path" disk="s3" stored="avatars" />
+<tk:upload
+    name="photo"
+    :value="$user->photo_path"
+    disk="s3"
+    stored="avatars"
+/>
 ```
 
 A path (or a list of paths) on the disk is shown as an existing file, with its preview. With `stored`, only paths under that directory are looked up, so a path sent back by the browser cannot point anywhere else on the disk.
@@ -53,14 +109,14 @@ A path (or a list of paths) on the disk is shown as an existing file, with its p
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `variant` | string | `dropzone` | `dropzone`, `button`, `list`, `gallery` or `avatar`. |
+| `variant` | string | `dropzone` | `dropzone`, `button`, `list`, `gallery`, `avatar`, `inline` (one line, the height of an input) or `document` (a card for a required document, with its label as title and a pending or sent state). |
 | `multiple` | bool | `false` | Lets several files be chosen. Off for `avatar`. |
 | `accept` | string | `null` | Accepted types, as the native attribute: `image/*`, `.pdf,.docx`... |
-| `maxSize` | int | per type | The size limit in KB. Without it, the configured limit for each kind of file. |
+| `maxSize` | int | per type | The size limit in KB, up to the configured limit for each kind of file (`tallkit.upload.max_size`), which applies without it. |
 | `maxFiles` | int | `null` | How many files can be chosen, with `multiple`. |
 | `droppable` | bool | `true` | Accepts files dropped on the area. |
 | `sortable` | bool | with `multiple` | Lets the files be reordered. Not for `button` and `avatar`. |
-| `hint` | string \| false | from the limits | The text under the area. `false` removes it. |
+| `hint` | string \| false | from the limits | The text under the area: a string replaces the one built from the limits, `false` removes it. |
 | `disk` | string | the configured disk | The disk where stored paths are looked up. |
 | `stored` | string \| bool | `false` | Shows stored paths only when they are under this directory (`true`: the upload directory). `false` shows any path given. |
 
@@ -74,21 +130,97 @@ Also accepts the [field props](shared-props.md#field-props) (`label`, `descripti
 
 ## Customization
 
-Classes and attributes go to the field; the parts take prefixes, such as `tile:` for each file's tile, chip or list item, plus the prefixes of the [field props](shared-props.md#field-props).
+Classes go to the element around everything (the one `control:` reaches) and other attributes to the file input. Besides the prefixes of the [field props](shared-props.md#field-props):
+
+| Prefix | Tag | Goes to |
+|--------|-----|---------|
+| `control:` | `tk:upload` | The element around everything: input, drop area, hint and modal. |
+| `dropzone:` | `tk:upload` | The drop area (the box, the button or the avatar circle). |
+| `tile:` | `tk:upload` | Each file's tile, chip or list item. |
+| `progress:` | `tk:upload` | The overall progress bar, shown while several files upload. |
+| `preview:` | `tk:upload` | The photo inside the `avatar` variant. |
+| `error-message:` | `tk:upload` | The error under the `avatar` variant. |
+| `hint:` | `tk:upload` | The text under the area. |
+| `modal:` | `tk:upload` | The preview modal. |
 
 ```blade
-<tk:upload wire:model="docs" multiple class="max-w-lg" tile:class="bg-zinc-50" />
+<tk:upload
+    wire:model="docs"
+    multiple
+    class="max-w-lg"
+    tile:class="bg-zinc-50"
+/>
 ```
 
 ## Accessibility
 
-The drop area is a button that opens the file dialog, with a name ("Add files", or the label). Files added, removed, rejected or moved are announced in a live region. Reordering works from the keyboard with Alt and the arrow keys, and each tile's buttons have names ("Preview", "Remove").
+The native file input, visually hidden, takes the focus and opens the file dialog with Enter or Space; the drop area shows its focus. Files added, removed, rejected or moved are announced in a live region. Reordering works from the keyboard with Alt and the arrow keys, and each file's buttons are named with the file ("View photo.png", "Replace photo.png", "Cancel upload of photo.png", "Retry upload of photo.png", "Remove photo.png"), and the avatar's progress is named "Upload progress". Removing a file moves the focus to the next one, or back to the input. View opens the preview modal for images, videos, audio and PDFs, named by the file; other files open in a new tab. A disabled upload also ignores dropped files.
 
 ## Behavior notes
 
 - Removing a file uploaded through Livewire also removes the temporary upload.
+- Without `multiple`, a new file that breaks a limit (size, type) is listed with its error next to the current one, which is kept; a valid one replaces it.
+- Files dropped on a listed file are added as on the drop area (without `multiple`, they replace the file). Folders are left out, and dragging anything other than files does not highlight the area.
+- Without `sortable`, dragging a preview image does not reorder the files.
 - Inside a Livewire component, the bound property is the value; `value` shows stored files when there is no binding.
-- Paths sent back by the browser are only looked up when the server rendered them before, so a crafted path cannot reveal another file.
+- Paths sent back by the browser are only looked up when the server rendered them before, so a crafted path cannot reveal another file. The check sees only what the browser sent to this component: a path that reaches the property another way (a `#[Reactive]` or `#[Modelable]` property filled by a parent, or a method that takes it as an argument) is looked up as given, so use `stored` there.
+- A PDF shows its file icon in the tile; the document itself is shown only in the preview modal. `tk:upload.preview` embeds PDFs unless `:embed-pdf="false"`, which the tiles pass.
+
+## Storing and pruning uploads
+
+The field only uploads; storing the files is up to the app. A field that already has stored files holds a mix: the paths kept (strings) and the new files (Livewire's temporary files, or the request's files in a native form). `uploadKept()` keeps only the paths that were really stored before, so a path written by the browser is dropped, and `uploadPrune()` deletes from the disk the paths that are gone.
+
+```php
+use TALLKit\Facades\TALLKit;
+
+public function save(): void
+{
+    $original = $this->post->photos;
+
+    $this->validate(TALLKit::uploadRules('photos', type: 'image', multiple: true, maxFiles: 5, original: $original));
+
+    $photos = collect($this->uploadKept($original, $this->photos))
+        ->map(fn ($file) => is_string($file) ? $file : $file->store('photos', 'public'))
+        ->all();
+
+    $this->uploadPrune($original, $photos, 'public');
+    $this->post->update(['photos' => $photos]);
+}
+```
+
+- `$this->uploadKept($original, $current, $disk = null)` and `$this->uploadPrune($original, $current, $disk = null)` are Livewire component macros; outside Livewire call `TALLKit::uploadKept()` and `TALLKit::uploadPrune()`. `uploadPrune()` returns the deleted paths and fails on a disk that is not configured.
+- `TALLKit::uploadRules($field, type:, maxSize:, maxFiles:, multiple:, original:, disk:)` returns the rules for the field: the allowed extensions of `type` (from `tallkit.upload.allowed_extensions`), its size limit, and, with `multiple`, an array of at most `maxFiles`. A path in `original` passes as it is. The rule itself is `new TALLKit\Rules\Upload($rules, $original, $disk, $type, $maxSize)`, where `$rules` must have a `mimes:` or `mimetypes:` rule as its own array item (not inside a `|` string) and `$original` the stored paths (not a boolean).
+- Outside Livewire, the stored files the user kept arrive in `<name>_kept[]` (`photos_kept[]`, or `photo_kept[]` for a single file) and the new ones under `name`:
+
+```php
+$original = $post->photos;
+
+$request->validate(TALLKit::uploadRules('photos', type: 'image', multiple: true, original: $original));
+
+$photos = [
+    ...TALLKit::uploadKept($original, $request->input('photos_kept', [])),
+    ...collect($request->file('photos', []))->map->store('photos', 'public'),
+];
+
+TALLKit::uploadPrune($original, $photos, 'public');
+```
+
+The editors send their files to `tallkit.upload.route` through a signed link in the page. It lasts `tallkit.upload.url_ttl` minutes and works only for the user it was made for: another signed-in user gets a 403, a guest a 401. An editor with `guest` gets a link anyone with the page can use, for `guest_url_ttl` minutes; the server then accepts only the kinds in `tallkit.upload.guest_types` and files up to `guest_max_size` KB, even on a link the app signed itself. `null` in either key lifts that limit. On a link signed with a size per type, a file of a kind the map does not name gets the smallest size in it.
+
+The images and videos the editors ([Quill](quill.md), [Tiptap](tiptap.md), [TinyMCE](tinymce.md)) send to the upload route are stored under `tallkit.upload.directory` as soon as they are inserted. `php artisan tallkit:prune-uploads` deletes the ones nothing uses anymore (older than `--days`, 1 by default; `--disk`, `--dry-run`), only inside that directory. It refuses to run until the app tells it which files are in use, in a service provider:
+
+```php
+use TALLKit\Facades\TALLKit;
+
+TALLKit::resolveUploadsInUseUsing(fn (array $paths, string $disk) => Post::pluck('body')
+    ->flatMap(fn ($body) => TALLKit::editorUploadPaths($body, $disk))
+    ->intersect($paths)
+    ->all());
+```
+
+The callback receives a chunk of candidate paths and must return the ones in use. `TALLKit::editorUploadPaths($html, $disk = null)` reads the paths of the upload directory from an editor's HTML: `src`, `href`, `poster` and every candidate of `srcset`, including absolute URLs on another host (`www.`, an old `APP_URL`).
+
+> Never add `svg`, `html` or `js` to `tallkit.upload.allowed_extensions` or `tallkit.upload.file_types` when the disk is public: served from your domain, those files run scripts (stored XSS).
 
 ## Related
 

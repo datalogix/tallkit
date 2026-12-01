@@ -15,45 +15,43 @@
     'pauseOnHover' => null,
 ])
 @php
+    $type = $type === 'error' ? 'danger' : $type;
 
-$type = $type === 'error' ? 'danger' : $type;
+    $duration ??= $progress ? true : null;
+    $duration = match (true) {
+        $duration === true, $duration === 'true' => true,
+        is_numeric($duration) => max((int) $duration, 0),
+        is_string($duration) && preg_match('/^\s*(\d+(?:\.\d+)?)\s*(ms|s)\s*$/i', $duration, $matches) => (int) round($matches[1] * (strtolower($matches[2]) === 's' ? 1000 : 1)),
+        default => 0,
+    };
 
-$duration ??= $progress ? true : null;
-$duration = match (true) {
-    $duration === true, $duration === 'true' => true,
-    is_numeric($duration) => max((int) $duration, 0),
-    is_string($duration) && preg_match('/^\s*(\d+(?:\.\d+)?)\s*(ms|s)\s*$/i', $duration, $matches) => (int) round($matches[1] * (strtolower($matches[2]) === 's' ? 1000 : 1)),
-    default => 0,
-};
+    $progress = $duration === true || $duration > 0 ? $progress : null;
 
-$progress = $duration === true || $duration > 0 ? $progress : null;
+    $palette = match ($type) {
+        'danger' => 'red',
+        'success' => 'green',
+        'warning' => 'yellow',
+        'info' => 'blue',
+        default => 'zinc',
+    };
 
-$palette = match ($type) {
-    'danger' => 'red',
-    'success' => 'green',
-    'warning' => 'yellow',
-    'info' => 'blue',
-    default => 'zinc',
-};
-
-$variant = in_array($variant, ['outline', 'subtle'], true) ? $variant : 'soft';
-$border ??= $variant === 'outline' ? true : null;
-
+    $variant = in_array($variant, ['outline', 'subtle'], true) ? $variant : 'soft';
+    $border ??= $variant === 'outline' ? true : null;
 @endphp
 <tk:content
-    x-data="alertComponent({{ Js::from([
-        'duration' => $duration,
-        'pauseOnHover' => $pauseOnHover ?? true,
-    ]) }})"
+    x-data="alertComponent({{
+        Js::from([
+            'duration' => $duration,
+            'pauseOnHover' => $pauseOnHover ?? true,
+        ])
+    }})"
     aria-atomic="true"
+    :role="in_array($type, ['danger', 'warning']) ? 'alert' : 'status'"
+    :aria-live="in_array($type, ['danger', 'warning']) ? 'assertive' : 'polite'"
     :attributes="TALLKit::attributesMerge(
-            $attributes->dataKey('alert')->whereDoesntStartWith(['message:', 'close:', 'progress:']),
+            $attributes->dataKey('alert')->whereDoesntStartWith(['message:', 'close:', 'progress:'])->except('icon:class'),
             $attributes->prefixed('message:', keepPrefix: 'description:'),
         )
-        ->merge([
-            'role' => in_array($type, ['danger', 'warning']) ? 'alert' : 'status',
-            'aria-live' => in_array($type, ['danger', 'warning']) ? 'assertive' : 'polite',
-        ])
         ->classes(
             'relative overflow-hidden transition-all duration-300 ease-out opacity-100',
             TALLKit::padding(size: $size),
@@ -74,21 +72,25 @@ $border ??= $variant === 'outline' ? true : null;
                 'top', 'left', 'right', 'bottom' => '',
                 default => TALLKit::roundedSize(size: $size, mode: 'small'),
             },
-            'items-start',
+            has_content($title) ? 'items-start' : 'items-center',
         )
         ->when(
             $border,
-            fn ($c) => $c->classes($variant === 'soft' ? 'border-(--tk-border)' : TALLKit::border(color: $palette))
+            fn ($c) => $c->classes($variant === 'soft' ? 'border-(--tallkit-border)' : TALLKit::border(color: $palette))
         )
     "
     :$size
     :icon="is_string($icon) || $icon === false ? $icon : match ($type) {
-        'danger' => 'close-circle-outline',
-        'success' => 'check-circle-outline',
-        'warning' => 'warning-outline',
-        default => 'info-circle-outline',
+        'danger' => 'mdi:close-circle-outline',
+        'success' => 'mdi:check-circle-outline',
+        'warning' => 'mdi:warning-outline',
+        default => 'mdi:info-circle-outline',
     }"
-    :icon:class="TALLKit::classes('shrink-0', $variant === 'soft' ? null : TALLKit::text(color: $palette))"
+    :icon:class="TALLKit::classes(
+        'shrink-0',
+        $variant === 'soft' ? null : TALLKit::text(color: $palette),
+        $attributes->get('icon:class'),
+    )"
     :$title
     title:scale="large"
     title:variant="none"
@@ -107,17 +109,15 @@ $border ??= $variant === 'outline' ? true : null;
                     :attributes="$attributes->prefixed('progress:')
                         ->dataKey('alert-progress')
                         ->except('bar:class')
-                        ->merge([
-                            'bar:class' => (string) TALLKit::classes(
-                                match (true) {
-                                    ! in_array($progress, ['top', 'bottom'], true) => 'bg-black/5 dark:bg-white/10',
-                                    $variant === 'soft' => 'bg-current/40',
-                                    default => TALLKit::background(color: $palette),
-                                },
-                                $attributes->get('progress:bar:class'),
-                            ),
-                        ])
                     "
+                    :bar:class="TALLKit::classes(
+                        match (true) {
+                            ! in_array($progress, ['top', 'bottom'], true) => 'bg-black/5 dark:bg-white/10',
+                            $variant === 'soft' => 'bg-current/40',
+                            default => TALLKit::background(color: $palette),
+                        },
+                        $attributes->get('progress:bar:class'),
+                    )"
                     :overlay="in_array($progress, ['top', 'bottom'], true) ? $progress : 'fill'"
                     variable="progressValue"
                 />

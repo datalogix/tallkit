@@ -9,7 +9,7 @@
 ])
 <tk:dropdown :attributes="$attributes->prefixed('dropdown:')">
     <tk:nav.item
-        :attributes="$attributes->withElementProps(get_defined_vars())->except(['href'])
+        :attributes="$attributes->withElementProps(get_defined_vars())->except(['href', 'iconTrailing'])
             ->whereDoesntStartWith(['dropdown:', 'menu:'])
             ->when($animate !== false, fn ($attrs) => $attrs->merge([
                 'icon-trailing:class' => 'transition-transform',
@@ -18,10 +18,8 @@
         "
         :$size
         type="button"
-        iconTrailing="chevron-down"
-    >
-        {{ $label ?? '' }}
-    </tk:nav.item>
+        iconTrailing="mdi:chevron-down"
+    />
 
     <tk:menu
         :attributes="$attributes->prefixed('menu:')"
@@ -29,7 +27,5 @@
         :$size
         :$keepOpen
         :$animation
-    >
-        {{ $slot }}
-    </tk:menu>
+    > {{ $slot }} </tk:menu>
 </tk:dropdown>

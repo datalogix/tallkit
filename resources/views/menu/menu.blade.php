@@ -29,9 +29,7 @@
     @foreach (collect($items) as $item)
         @if ($item)
             <tk:menu.item
-                :attributes="$attributes->prefixed('item:')
-                    ->merge(TALLKit::attributesFromItem($item), false)
-                "
+                :attributes="TALLKit::attributesMerge($attributes->prefixed('item:'), TALLKit::attributesFromItem($item))->except('separator')"
                 :$size
             />
         @endif

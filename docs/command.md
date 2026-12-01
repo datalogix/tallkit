@@ -17,9 +17,24 @@ Each item is a `tk:listbox.item`. Selecting it clicks it, so what it does is wri
 
 ```blade
 <tk:command label="Commands">
-    <tk:listbox.item icon="plus" wire:click="createInvoice">New invoice</tk:listbox.item>
-    <tk:listbox.item icon="user" wire:click="inviteMember">Invite member</tk:listbox.item>
-    <tk:listbox.item icon="settings" wire:click="openSettings">Settings</tk:listbox.item>
+    <tk:listbox.item
+        icon="mdi:plus"
+        wire:click="createInvoice"
+    >
+        New invoice
+    </tk:listbox.item>
+    <tk:listbox.item
+        icon="mdi:user"
+        wire:click="inviteMember"
+    >
+        Invite member
+    </tk:listbox.item>
+    <tk:listbox.item
+        icon="mdi:settings"
+        wire:click="openSettings"
+    >
+        Settings
+    </tk:listbox.item>
 </tk:command>
 ```
 
@@ -28,21 +43,37 @@ A bordered box with a search box over the three items. Typing `inv` leaves New i
 ### As a command palette
 
 ```blade
-<tk:command.modal shortcut="ctrl.k">
+<tk:command.modal shortcut="mod.k">
     <x-slot:content>
-        <tk:listbox.item icon="plus" wire:click="createInvoice">New invoice</tk:listbox.item>
-        <tk:listbox.item icon="settings" wire:click="openSettings">Settings</tk:listbox.item>
+        <tk:listbox.item
+            icon="mdi:plus"
+            wire:click="createInvoice"
+        >
+            New invoice
+        </tk:listbox.item>
+        <tk:listbox.item
+            icon="mdi:settings"
+            wire:click="openSettings"
+        >
+            Settings
+        </tk:listbox.item>
     </x-slot:content>
 </tk:command.modal>
 ```
 
-Renders a "Search" button. The button, or Ctrl+K anywhere on the page, opens a modal with the search box focused. Selecting an item runs its action and closes the modal; Escape closes it too. The items go in the `content` slot, since the default slot is the trigger.
+Renders a "Search" button with the shortcut hint, "⌘K" on macOS and "Ctrl K" elsewhere. The button, or that shortcut anywhere on the page, opens a modal with the search box focused. Selecting an item runs its action and closes the modal; Escape closes it too. The items go in the `content` slot, since the default slot is the trigger.
 
 ### Your own trigger
 
 ```blade
-<tk:command.modal name="palette" :close-on-select="false">
-    <tk:button icon="search" label="Find a page" />
+<tk:command.modal
+    name="palette"
+    :close-on-select="false"
+>
+    <tk:button
+        icon="mdi:search"
+        label="Find a page"
+    />
 
     <x-slot:content>
         <tk:listbox.item x-on:click="$wire.pin('dashboard')">Pin Dashboard</tk:listbox.item>
@@ -58,7 +89,12 @@ The default slot replaces the "Search" button; clicking anything in it opens the
 ```blade
 <tk:command label="Pages">
     @foreach ($pages as $page)
-        <tk:listbox.item :label="$page->title" :icon="$page->icon" wire:click="go({{ $page->id }})" wire:key="page-{{ $page->id }}" />
+        <tk:listbox.item
+            :label="$page->title"
+            :icon="$page->icon"
+            wire:click="go({{ $page->id }})"
+            wire:key="page-{{ $page->id }}"
+        />
     @endforeach
 </tk:command>
 ```
@@ -87,7 +123,7 @@ Each item's label is what the search matches. After a Livewire update that chang
 |------|------|---------|-------------|
 | `name` | string | generated | The modal's name, to open or close it from elsewhere. |
 | `size` | string | `md` | Sizes the trigger button and the command inside. |
-| `shortcut` | string | `null` | A key combination that opens the modal from anywhere on the page, written as Alpine key modifiers: `ctrl.k`, `meta.k`, `slash`. |
+| `shortcut` | string | `null` | A key combination that opens the modal from anywhere on the page, written as Alpine key modifiers: `mod.k`, `ctrl.k`, `meta.k`, `slash`. `mod` is ⌘ on Apple platforms and Ctrl elsewhere. The default trigger shows it as a [`tk:kbd`](kbd.md) hint, in the keys of the user's platform; `trigger:kbd` replaces the hint, and `trigger:kbd=""` hides it. |
 | `focusOnOpen` | bool | `true` | Moves focus to the search box when the modal opens. `false` leaves it on the dialog. |
 | `closeOnSelect` | bool | `true` | Closes the modal after an item is selected. |
 
@@ -200,5 +236,5 @@ Without the search box the list itself is in the tab order, and Home / End highl
 
 - [Combobox](combobox.md): a form field where the user picks a value from a searchable list.
 - [Autocomplete](autocomplete.md): a text input with suggestions, where the typed text is the value.
-- `tk:listbox`: the list alone, the base of this component, for a list of options that is not a command menu.
-- `tk:modal`: a modal with any content, for dialogs that are not a command palette.
+- [Listbox](listbox.md): the list alone, the base of this component, for a list of options that is not a command menu.
+- [Modal](modal.md): a modal with any content, for dialogs that are not a command palette.

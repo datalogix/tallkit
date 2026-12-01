@@ -5,56 +5,67 @@ namespace TALLKit\Tests\Unit\Concerns;
 use Illuminate\Auth\GenericUser;
 use Illuminate\View\ComponentAttributeBag;
 use TALLKit\Facades\TALLKit;
-use TALLKit\Tests\TestCase;
 
-class InteractsWithUserTest extends TestCase
-{
-    public function test_user_context_without_user(): void
-    {
-        $this->assertSame([null, null, null, null], TALLKit::userContext(new ComponentAttributeBag));
-    }
+test('user context without user', function () {
+    $this->assertSame([null, null, null, null], TALLKit::userContext(new ComponentAttributeBag));
+});
 
-    public function test_user_context_from_authenticated_user(): void
-    {
-        $user = new GenericUser(['id' => 1, 'name' => 'Jane', 'email' => 'jane@example.com', 'username' => 'jane']);
-        $this->actingAs($user);
+test('user context from authenticated user', function () {
+    $user = new GenericUser(['id' => 1, 'name' => 'Jane', 'email' => 'jane@example.com', 'username' => 'jane']);
+    $this->actingAs($user);
 
-        $attributes = new ComponentAttributeBag(['class' => 'x']);
+    $attributes = new ComponentAttributeBag(['class' => 'x']);
 
-        $this->assertSame([$user, 'Jane', 'jane@example.com', 'jane'], TALLKit::userContext($attributes));
-        $this->assertSame(['class' => 'x'], $attributes->getAttributes());
-    }
+    $this->assertSame([$user, 'Jane', 'jane@example.com', 'jane'], TALLKit::userContext($attributes));
+    $this->assertSame(['class' => 'x'], $attributes->getAttributes());
+});
 
-    public function test_user_context_uses_guard(): void
-    {
-        config(['auth.guards.admin' => ['driver' => 'session', 'provider' => 'users']]);
+test('user context does not fall back to the authenticated user when user is null', function () {
+    $this->actingAs(new GenericUser(['id' => 1, 'name' => 'Jane']));
 
-        $admin = new GenericUser(['id' => 2, 'name' => 'Admin']);
-        auth()->guard('admin')->setUser($admin);
+    $this->assertSame([null, null, null, null], TALLKit::userContext(new ComponentAttributeBag(['user' => null])));
+});
 
-        $attributes = new ComponentAttributeBag(['guard' => 'admin']);
+test('user context uses guard', function () {
+    config(['auth.guards.admin' => ['driver' => 'session', 'provider' => 'users']]);
 
-        $this->assertSame([$admin, 'Admin', null, null], TALLKit::userContext($attributes));
-        $this->assertSame([], $attributes->getAttributes());
-        $this->assertSame([null, null, null, null], TALLKit::userContext(new ComponentAttributeBag));
-    }
+    $admin = new GenericUser(['id' => 2, 'name' => 'Admin']);
+    auth()->guard('admin')->setUser($admin);
 
-    public function test_user_context_with_given_user_and_overrides(): void
-    {
-        $this->actingAs(new GenericUser(['id' => 1, 'name' => 'Auth']));
+    $attributes = new ComponentAttributeBag(['guard' => 'admin']);
 
-        $user = ['name' => 'Given', 'email' => 'given@example.com'];
-        $attributes = new ComponentAttributeBag(['user' => $user, 'email' => 'other@example.com']);
+    $this->assertSame([$admin, 'Admin', null, null], TALLKit::userContext($attributes));
+    $this->assertSame([], $attributes->getAttributes());
+    $this->assertSame([null, null, null, null], TALLKit::userContext(new ComponentAttributeBag));
+});
 
-        $this->assertSame([$user, 'Given', 'other@example.com', null], TALLKit::userContext($attributes));
-        $this->assertSame([], $attributes->getAttributes());
-    }
+test('user context with given user and overrides', function () {
+    $this->actingAs(new GenericUser(['id' => 1, 'name' => 'Auth']));
 
-    public function test_user_context_with_explicit_fields_skips_auth_user(): void
-    {
-        $this->actingAs(new GenericUser(['id' => 1, 'name' => 'Auth', 'email' => 'auth@example.com']));
+    $user = ['name' => 'Given', 'email' => 'given@example.com'];
+    $attributes = new ComponentAttributeBag(['user' => $user, 'email' => 'other@example.com']);
 
-        $this->assertSame([null, null, null, 'bob'], TALLKit::userContext(new ComponentAttributeBag(['username' => 'bob'])));
-        $this->assertSame([null, 'Bob', null, null], TALLKit::userContext(new ComponentAttributeBag(['name' => 'Bob'])));
-    }
-}
+    $this->assertSame([$user, 'Given', 'other@example.com', null], TALLKit::userContext($attributes));
+    $this->assertSame([], $attributes->getAttributes());
+});
+
+test('user context with explicit fields skips auth user', function () {
+    $this->actingAs(new GenericUser(['id' => 1, 'name' => 'Auth', 'email' => 'auth@example.com']));
+
+    $this->assertSame([null, null, null, 'bob'], TALLKit::userContext(new ComponentAttributeBag(['username' => 'bob'])));
+    $this->assertSame([null, 'Bob', null, null], TALLKit::userContext(new ComponentAttributeBag(['name' => 'Bob'])));
+    $this->assertSame([null, null, null, null], TALLKit::userContext(new ComponentAttributeBag(['name' => null])));
+});
+
+test('user context decodes only exactly escaped values', function () {
+    $this->assertSame([null, "O'Neil & Co", null, null], TALLKit::userContext(new ComponentAttributeBag(['name' => e("O'Neil & Co")])));
+    $this->assertSame([null, 'A & B', null, null], TALLKit::userContext(new ComponentAttributeBag(['name' => 'A & B'])));
+    $this->assertSame([null, '&amp;', null, null], TALLKit::userContext(new ComponentAttributeBag(['name' => '&amp;amp;'])));
+});
+
+test('user context does not decode the models values', function () {
+    $user = new GenericUser(['id' => 1, 'name' => 'Tom &amp; Co']);
+
+    $this->assertSame('Tom &amp; Co', TALLKit::userContext(new ComponentAttributeBag(['user' => $user]))[1]);
+    $this->assertSame('Tom & Co', TALLKit::userContext(new ComponentAttributeBag(['name' => 'Tom &amp; Co']))[1]);
+});

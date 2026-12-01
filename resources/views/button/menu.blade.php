@@ -8,12 +8,10 @@
 <tk:dropdown :attributes="$attributes->prefixed('dropdown:')">
     <tk:button
         :attributes="$attributes->withElementProps(get_defined_vars())
-            ->whereDoesntStartWith(['dropdown:', 'menu:'])
-            ->merge([
-                'variant' => 'ghost',
-                'icon' => 'ellipsis-vertical',
-                'tooltip' => has_content($label) ? null : 'More options',
-            ])"
+            ->whereDoesntStartWith(['dropdown:', 'menu:'])"
+        variant="ghost"
+        icon="mdi:ellipsis-vertical"
+        :tooltip="has_content($label) ? null : 'More options'"
         :$size
     />
 
@@ -23,7 +21,5 @@
         :$size
         :$keepOpen
         :$animation
-    >
-        {{ $slot }}
-    </tk:menu>
+    > {{ $slot }} </tk:menu>
 </tk:dropdown>

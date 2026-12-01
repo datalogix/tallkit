@@ -2,8 +2,10 @@
 
 namespace TALLKit\Livewire;
 
+use Livewire\Mechanisms\HandleComponents\HandleComponents;
 use TALLKit\TALLKit;
 
+use function Livewire\before;
 use function Livewire\on;
 use function Livewire\store;
 
@@ -11,43 +13,60 @@ class ToastRedirects
 {
     public static function register()
     {
-        on('dehydrate', function ($component, $context) {
-            if (! store($component)->get('redirect')) {
-                return;
+        // On a redirect, the toasts and modals of every component (the redirecting one too) would leave with the page.
+        on('response', fn () => function ($payload) {
+            if (! collect($payload['components'] ?? [])->contains(fn ($component) => isset($component['effects']['redirect']))) {
+                return $payload;
             }
 
-            $isToast = fn ($js) => is_array($js) && ($js['expression'] ?? null) === '$tallkit.toast';
-            $withoutToasts = fn ($items) => array_values(array_filter((array) $items, fn ($js) => ! $isToast($js)));
-
-            $js = (array) store($component)->get('js', []);
-            $pending = array_filter($js, $isToast);
-
-            if ($pending === []) {
-                return;
-            }
-
-            store($component)->set('js', $withoutToasts($js));
-
-            if (isset($context->effects['xjs'])) {
-                $context->effects['xjs'] = $withoutToasts($context->effects['xjs']);
-            }
-
-            $names = array_map(fn ($parameter) => $parameter->getName(), (new \ReflectionMethod(TALLKit::class, 'toast'))->getParameters());
-
-            foreach ($pending as $item) {
-                $params = array_values((array) ($item['params'] ?? []));
-                $count = min(count($params), count($names));
-
-                $toast = count($params) === 1 && is_array($params[0]) && ! array_is_list($params[0])
-                    ? $params[0]
-                    : array_combine(array_slice($names, 0, $count), array_slice($params, 0, $count));
-
-                if (isset($toast['actions'])) {
-                    $toast['actions'] = array_values(array_filter((array) $toast['actions'], fn ($action) => ! isset($action['method'])));
+            foreach ($payload['components'] as &$component) {
+                if (isset($component['effects'])) {
+                    $component['effects'] = static::flashEffects($component['effects']);
                 }
+            }
 
-                app(TALLKit::class)->flashToast(array_filter($toast, fn ($value) => $value !== null && $value !== []));
+            return $payload;
+        });
+
+        // A first-render redirect aborts the page (SupportRedirects::dehydrate): its effects never reach a browser.
+        before('dehydrate', function ($component) {
+            if (! store($component)->get('redirect') || app('livewire')->isLivewireRequest()) {
+                return;
+            }
+
+            // The stack holds this component and the parents still mounting; the abort skips their dehydrate.
+            foreach (HandleComponents::$componentStack as $stacked) {
+                static::flashEffects([
+                    'xjs' => store($stacked)->get('js', []),
+                    'dispatches' => array_map(fn ($event) => $event->serialize(), store($stacked)->get('dispatched', [])),
+                ]);
             }
         });
+    }
+
+    protected static function flashEffects(array $effects): array
+    {
+        $tallkit = app(TALLKit::class);
+        $isToast = fn ($js) => is_array($js) && ($js['expression'] ?? null) === '$tallkit.toast'
+            && is_array($options = $js['params'][0] ?? null) && ! array_is_list($options);
+        $isModal = fn ($event) => is_array($event) && ($event['name'] ?? null) === $tallkit->eventName('modal-show');
+
+        foreach (array_filter((array) ($effects['xjs'] ?? []), $isToast) as $js) {
+            $tallkit->flashToast($js['params'][0]);
+        }
+
+        foreach (array_filter((array) ($effects['dispatches'] ?? []), $isModal) as $event) {
+            if (filled($name = $event['params']['name'] ?? null)) {
+                $tallkit->flashModal((string) $name);
+            }
+        }
+
+        foreach (['xjs' => $isToast, 'dispatches' => $isModal] as $key => $isFlashed) {
+            if (isset($effects[$key])) {
+                $effects[$key] = array_values(array_filter((array) $effects[$key], fn ($item) => ! $isFlashed($item)));
+            }
+        }
+
+        return $effects;
     }
 }

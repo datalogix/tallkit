@@ -2,6 +2,7 @@
 
 namespace TALLKit\Concerns;
 
+use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
@@ -12,7 +13,7 @@ use function Illuminate\Support\defer;
 
 trait InteractsWithAvatar
 {
-    public function avatarUrl($value, $ttl = null): ?string
+    public function avatarUrl(?string $value, ?int $ttl = null): ?string
     {
         if (! $value) {
             return null;
@@ -23,12 +24,12 @@ trait InteractsWithAvatar
         }
 
         // Sends the email/username to unavatar.io, a third party.
-        if (! config('tallkit.avatar.unavatar', true)) {
+        if (! config('tallkit.avatar.unavatar', false)) {
             return null;
         }
 
-        $hash = hash('xxh128', (string) $value);
-        $avatars = app('tallkit.avatars');
+        $hash = hash('xxh128', $value);
+        $avatars = $this->state('avatars');
 
         if ($avatars->offsetExists($hash)) {
             return $avatars[$hash];
@@ -45,19 +46,19 @@ trait InteractsWithAvatar
         $avatars[$hash] = null;
 
         if ($store->add($this->storageKey('avatar', 'pending', $hash), true, 60)) {
-            $lookups = app('tallkit.avatar-lookups');
+            $lookups = $this->state('avatar-lookups');
 
             if (! count($lookups)) {
                 defer(fn () => $this->runAvatarLookups($store, $lookups));
             }
 
-            $lookups[$key] = [(string) $value, $ttl];
+            $lookups[$key] = [$value, $ttl];
         }
 
         return null;
     }
 
-    protected function runAvatarLookups($store, \ArrayObject $lookups): void
+    protected function runAvatarLookups(Repository $store, \ArrayObject $lookups): void
     {
         foreach (array_chunk($lookups->getArrayCopy(), 10, true) as $chunk) {
             $responses = Http::pool(fn (Pool $pool) => array_map(
@@ -67,7 +68,7 @@ trait InteractsWithAvatar
             ));
 
             foreach ($chunk as $key => [$value, $ttl]) {
-                [$url, $answered] = $this->avatarLookup($responses[$key] ?? null);
+                [$url, $answered] = $this->avatarFromResponse($responses[$key] ?? null);
 
                 $store->put($key, $url ?? '', $answered ? ($ttl ?? 60 * 60 * 24 * 30) : 60 * 60);
             }
@@ -76,7 +77,7 @@ trait InteractsWithAvatar
         $lookups->exchangeArray([]);
     }
 
-    protected function avatarLookup(mixed $response): array
+    protected function avatarFromResponse(mixed $response): array
     {
         if (! $response instanceof Response) {
             if ($response instanceof \Throwable) {
@@ -99,10 +100,12 @@ trait InteractsWithAvatar
         return [$url !== '' && ! Str::contains($url, 'fallback', true) ? $url : null, true];
     }
 
-    public function avatarInitials($value, $singleInitials = null): ?string
+    public function avatarInitials(?string $value, ?bool $singleInitials = null): ?string
     {
         $value = Str::contains((string) $value, '@') ? Str::of($value)->before('@')->replace(['.', '_', '-'], ' ') : $value;
-        $parts = Str::of($value)->title()->ucsplit()->map(fn ($part) => trim($part))->filter()->values();
+        $parts = Str::of($value)->title()->ucsplit()
+            // A second "initial" taken from o'neil would be the apostrophe.
+            ->map(fn ($part) => preg_replace('/[^\p{L}\p{N}]+/u', '', $part))->filter()->values();
 
         if ($parts->isEmpty()) {
             return null;

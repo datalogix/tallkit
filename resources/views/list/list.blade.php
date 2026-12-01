@@ -1,16 +1,18 @@
 @props([
     'marker' => null,
     'items' => null,
+    'size' => null,
 ])
 @php
-$tag = $marker === 'decimal' ? 'ol' : 'ul';
+    $tag = $marker === 'decimal' ? 'ol' : 'ul';
 @endphp
-@if (collect($items)->isNotEmpty() || $slot->isNotEmpty())
+@if (collect($items)->isNotEmpty() || $slot->hasActualContent())
     <{{ $tag }}
         {{
             $attributes
                 ->dataKey('list')
                 ->whereDoesntStartWith(['li:', 'item:'])
+            // Safari does not announce a list whose markers CSS removes: the role brings it back.
                 ->when($marker === 'none', fn ($attrs) => $attrs->merge(['role' => 'list']))
                 ->classes(
                     'list-inside',
@@ -25,15 +27,14 @@ $tag = $marker === 'decimal' ? 'ol' : 'ul';
         {{ $slot }}
 
         @foreach (collect($items) as $index => $item)
-            <li
-                {{
-                    $attributes->prefixed('li:')
-                        ->wireKey(TALLKit::generateId(prefix: 'list-item', name: (string) $index))
-                }}
-            >
+            <li {{
+                $attributes->prefixed('li:')
+                    ->wireKey(TALLKit::generateId(prefix: 'list-item', name: (string) $index))
+            }}>
                 <tk:text
-                    :attributes="$attributes->prefixed('item:')"
+                    :attributes="$attributes->prefixed('item:')->classes($attributes->has('item:icon') ? null : '[:where(&)]:inline')"
                     :label="$item"
+                    :$size
                     as="span"
                 />
             </li>

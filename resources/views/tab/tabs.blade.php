@@ -4,13 +4,10 @@
     'variant' => null,
     'orientation' => null,
 ])
-<div
-    {{
-
-        $attributes->prefixed('scrollable:')
-            ->classes('overflow-x-auto overflow-y-hidden shrink-0')
-    }}
->
+<div {{
+    $attributes->prefixed('scrollable:')
+        ->classes('overflow-x-auto overflow-y-hidden shrink-0')
+}}>
     <div
         {{
             $attributes
@@ -20,7 +17,7 @@
                     TALLKit::gap(size: $size),
                     match ($variant) {
                         'line' => 'flex border-zinc-800/10 dark:border-white/20',
-                        'pills' => 'flex ',
+                        'pills' => 'flex',
                         'segmented' => TALLKit::classes('inline-flex p-1 rounded-lg', TALLKit::backgroundNeutral()),
                         default => 'flex border-zinc-800/10 dark:border-white/20'
                     },

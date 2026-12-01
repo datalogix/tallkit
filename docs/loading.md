@@ -14,8 +14,14 @@ A 24px spinning arc in the color of the surrounding text, announced to screen re
 
 ```blade
 <tk:loading variant="dots" />
-<tk:loading variant="bar" size="lg" />
-<tk:loading variant="ring" class="text-blue-500" />
+<tk:loading
+    variant="bar"
+    size="lg"
+/>
+<tk:loading
+    variant="ring"
+    class="text-blue-500"
+/>
 ```
 
 Three bouncing dots, three pulsing bars in a larger size, and an expanding blue ring. The other variants are `infinity` and `ball`.
@@ -24,8 +30,17 @@ Three bouncing dots, three pulsing bars in a larger size, and an expanding blue 
 
 ```blade
 <div class="flex items-center gap-2">
-    <tk:button wire:click="sync" label="Sync now" :loading="false" />
-    <tk:loading wire:loading wire:target="sync" label="Syncing" size="sm" />
+    <tk:button
+        wire:click="sync"
+        label="Sync now"
+        :loading="false"
+    />
+    <tk:loading
+        wire:loading
+        wire:target="sync"
+        label="Syncing"
+        size="sm"
+    />
 </div>
 ```
 
@@ -61,6 +76,6 @@ The spinner has an `aria-label`. By default it is a polite live region, so scree
 ## Related
 
 - [Button](button.md): shows this spinner by itself while its action runs.
-- `tk:loadable`: shows it while content loads, and an error if loading fails.
-- `tk:skeleton`: gray placeholders in the shape of the content, for longer waits.
-- `tk:progress`: a bar for a wait whose progress is known.
+- [Loadable](loadable.md): shows it while content loads, and an error if loading fails.
+- [Skeleton](skeleton.md): gray placeholders in the shape of the content, for longer waits.
+- [Progress](progress.md): a bar for a wait whose progress is known.

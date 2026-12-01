@@ -31,11 +31,23 @@ With no `name`, `email`, `username` or `user`, the avatar shows the authenticate
 ### Photo, initials and icon
 
 ```blade
-<tk:avatar name="Ada Lovelace" src="/photos/ada.jpg" />
+<tk:avatar
+    name="Ada Lovelace"
+    src="/photos/ada.jpg"
+/>
 
-<tk:avatar name="Ada Lovelace" initials="A" color="auto" />
+<tk:avatar
+    name="Ada Lovelace"
+    initials="A"
+    color="auto"
+/>
 
-<tk:avatar icon="bell-outline" color="blue" square :user="false" />
+<tk:avatar
+    icon="mdi:bell-outline"
+    color="blue"
+    square
+    :user="false"
+/>
 ```
 
 The first shows the photo, and falls back to "AL" if the image fails to load. The second shows "A" on a background color picked from the name, always the same for the same name. The third is not a person: `:user="false"` keeps the signed-in user out of it, leaving a square blue tile with a bell.
@@ -43,7 +55,12 @@ The first shows the photo, and falls back to "AL" if the image fails to load. Th
 ### Group
 
 ```blade
-<tk:avatar.group :items="$project->members" max="4" size="sm" aria-label="Members" />
+<tk:avatar.group
+    :items="$project->members"
+    max="4"
+    size="sm"
+    aria-label="Members"
+/>
 ```
 
 The avatars overlap in a row. Each item is a user object, a name, or an array of avatar props (`['name' => 'Ada', 'src' => '/ada.jpg']`). With more items than `max`, the first four show and a last avatar reads "+3", with "3 more" as its tooltip.
@@ -56,7 +73,12 @@ The avatars overlap in a row. Each item is a user object, a name, or an array of
         <li wire:key="user-{{ $user->id }}">
             <tk:avatar.profile :user="$user">
                 <x-slot:actions>
-                    <tk:button size="sm" wire:click="remove({{ $user->id }})">Remove</tk:button>
+                    <tk:button
+                        size="sm"
+                        wire:click="remove({{ $user->id }})"
+                    >
+                        Remove
+                    </tk:button>
                 </x-slot:actions>
             </tk:avatar.profile>
         </li>
@@ -85,20 +107,20 @@ The signed-in user's avatar, as a button. Clicking it opens a menu that starts w
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `user` | object \| array \| bool | the authenticated user | Where `name`, `email`, `username` and `image` are read from. `false` shows nobody. |
+| `user` | object \| array \| bool \| null | the authenticated user | Where `name`, `email`, `username` and `image` are read from. Only leaving the attribute out falls back to the authenticated user: `null` (a missing `$post->author`) or `false` shows nobody. |
 | `guard` | string | the default guard | The auth guard the authenticated user comes from. |
 | `name` | string | from the user | The person's name: gives the initials and the accessible name. |
-| `email` | string | from the user | Gives the initials when there is no name, and is what the photo is looked up by. |
+| `email` | string | from the user | Gives the initials when there is no name. With `tallkit.avatar.unavatar` on, it is what the photo is looked up by. |
 | `username` | string | from the user | Used like `email`, when there is none. |
-| `src` | string | from the user | The URL of the photo. Without it, the user's `image`, then a photo looked up by email or username. |
+| `src` | string | from the user | The URL of the photo. Without it, the user's `image`, then, with `tallkit.avatar.unavatar` on, a photo looked up by email or username. |
 | `initials` | string | from the name | Text shown in place of the derived initials. |
-| `icon` | string \| bool | `false` | An icon in place of the initials. `true` uses the `user` icon, which is also what shows when there is nothing to derive initials from. |
+| `icon` | string \| bool | `false` | An icon in place of the initials. `true` uses the `mdi:user` icon, which is also what shows when there is nothing to derive initials from. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. |
 | `square` | bool | `false` | A rounded square instead of a circle. |
 | `color` | string | neutral gray | The background. `auto` picks a color from the name; a color name (`red`, `blue`, `emerald`...) uses its pastel; `accent`, `inverse`, `filled`, `outline`, `ghost` and `subtle` are neutral variants. |
 | `alt` | string | from the name | The accessible name. An empty string hides the avatar from screen readers. |
 | `tooltip` | string \| bool | `false` | A tooltip. `true` shows the name. |
-| `ttl` | int | 30 days | How long a looked-up photo URL is cached, in seconds. |
+| `ttl` | int | 30 days | With `tallkit.avatar.unavatar` on, how long a looked-up photo URL is cached, in seconds. |
 
 `size` and `square` are inherited from `tk:avatar.group`. With `href`, `route` or `action` the avatar is a link or a button, as in `tk:link` and `tk:button`.
 
@@ -115,7 +137,7 @@ The signed-in user's avatar, as a button. Clicking it opens a menu that starts w
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `description` | string \| array \| slot | the email | The text under the name. An array renders a list. |
+| `description` | string \| array \| slot | the user's `description`, else the email | The text under the name. An array renders a list. |
 | `showEmail` | bool | `true` | `false` leaves the email out when there is no `description`. |
 | `image` | string | from the user | The URL of the photo. |
 | `size` | string | `md` | The size of the avatar and of the texts. |
@@ -173,11 +195,25 @@ Classes and attributes on `tk:avatar` and `tk:avatar.group` go to the root eleme
 | `menu-separator:` | `tk:avatar.menu` | The separator under the profile. |
 
 ```blade
-<tk:avatar name="Ada Lovelace" src="/photos/ada.jpg" class="ring-2 ring-white" image:class="grayscale" />
+<tk:avatar
+    name="Ada Lovelace"
+    src="/photos/ada.jpg"
+    class="ring-2 ring-white"
+    image:class="grayscale"
+/>
 
-<tk:avatar.profile name="Ada Lovelace" email="ada@example.com" content:class="p-2" name:class="font-semibold" />
+<tk:avatar.profile
+    name="Ada Lovelace"
+    email="ada@example.com"
+    content:class="p-2"
+    name:class="font-semibold"
+/>
 
-<tk:avatar.menu dropdown:align="end" trigger:class="ms-auto" :items="[['label' => 'Sign out', 'href' => '/logout']]" />
+<tk:avatar.menu
+    dropdown:align="end"
+    trigger:class="ms-auto"
+    :items="[['label' => 'Sign out', 'href' => '/logout']]"
+/>
 ```
 
 ## Accessibility
@@ -195,15 +231,15 @@ Inside the menu the keys are those of `tk:menu`.
 
 ## Behavior notes
 
-- Who is shown: an avatar given a `name`, `email` or `username` shows only that person. Given none of them it shows the authenticated user, and `initials` or slot content alone do not change that: they become the fallback under the signed-in user's photo. Pass `:user="false"` for an avatar that is not a person.
-- The photo is the first of `src`, the user's `image`, and a lookup by `email` or `username`. The initials or the icon are rendered under it and show if the image fails to load; that state is kept across Livewire updates.
-- The lookup asks unavatar.io for a photo, sending it the email or username. It runs after the response is sent, so the first render shows the initials and the photo appears on a later one. The answer is cached for `ttl`, including "no photo"; a failed request is tried again after an hour. Set `tallkit.avatar.unavatar` to `false` to turn it off.
+- Who is shown: an avatar given a `name`, `email` or `username` shows only that person. Given none of them and no `user` attribute it shows the authenticated user, and `initials` or slot content alone do not change that: they become the fallback under the signed-in user's photo. Pass `:user="false"` for an avatar that is not a person; a `:user` that is `null` shows nobody too.
+- The photo is the first of `src`, the user's `image`, and, with `tallkit.avatar.unavatar` on, a lookup by `email` or `username`. The initials or the icon are rendered under it and show if the image fails to load; that state is kept across Livewire updates.
+- The lookup is off by default (opt-in): set `tallkit.avatar.unavatar` to `true` to ask unavatar.io for a photo, which sends it the email or username. It runs after the response is sent, so the first render shows the initials and the photo appears on a later one. The answer is cached for `ttl`, including "no photo"; a failed request is tried again after an hour.
 - Initials are the first letters of the first and last words of the name ("Ana Maria da Silva" gives "AS"). A single word gives its first two letters ("Maria" gives "Ma"). An email uses the part before the `@`, split on dots, dashes and underscores.
 - `icon` wins over the initials, and slot content takes the place of derived initials.
-- In `tk:avatar.group`, a `size` or `square` set on an item is overridden by the group's.
+- In `tk:avatar.group`, a `size` or `square` set on an item wins over the group's.
 
 ## Related
 
 - [Appearance](appearance.md): `tk:appearance.menu` is this account menu with the theme selector in it.
-- `tk:upload`: its `avatar` variant lets the user pick and change the photo.
-- `tk:icon`: an icon alone, when there is no person or tile to show.
+- [Upload](upload.md): its `avatar` variant lets the user pick and change the photo.
+- [Icon](icon.md): an icon alone, when there is no person or tile to show.

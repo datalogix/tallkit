@@ -3,127 +3,163 @@
 namespace TALLKit\Tests\Unit\View\Compilers;
 
 use Illuminate\View\ComponentAttributeBag;
-use TALLKit\Tests\TestCase;
+use Illuminate\View\ComponentSlot;
 use TALLKit\View\Compilers\PropsCompiler;
 
-class PropsCompilerTest extends TestCase
+function expected(string $props): string
 {
-    protected function expected(string $props): string
-    {
-        return "<?php \$__tkProps = {$props}; "
-            .'foreach (\TALLKit\View\Compilers\PropsCompiler::unescape(get_defined_vars(), $__tkProps) as $__tkName => $__tkValue) { $$__tkName = $__tkValue; } '
-            .'unset($__tkName, $__tkValue); ?>'."\n"
-            .'@props($__tkProps)'."\n"
-            .'<?php unset($__tkProps); ?>';
-    }
+    return "<?php app('tallkit')->state('assets')['components'] = true; \$__tkProps = {$props}; "
+        .'foreach (\TALLKit\View\Compilers\PropsCompiler::unescape(get_defined_vars(), $__tkProps) as $__tkName => $__tkValue) { $$__tkName = $__tkValue; } '
+        .'unset($__tkName, $__tkValue, $__tkProps); ?>'."\n"
+        ."@props({$props})\n"
+        .'<?php if (isset($__blaze)) { foreach (\\array_keys($attributes->getAttributes()) as $__tkKey) { if (! \\in_array($__tkKey, [\'attributes\', \'slot\', \'__env\', \'__blaze\'], true)) { unset($$__tkKey); } } unset($__tkKey); } ?>';
+}
 
-    public function test_compile_rewrites_props_directive(): void
-    {
-        $this->assertSame(
-            "a\n".$this->expected("['size' => null, 'label']")."\nb",
-            PropsCompiler::compile("a\n@props(['size' => null, 'label'])\nb"),
-        );
-    }
+test('compile rewrites props directive', function () {
+    $this->assertSame(
+        "a\n".expected("['size' => null, 'label']")."\nb",
+        PropsCompiler::compile("a\n@props(['size' => null, 'label'])\nb"),
+    );
+});
 
-    public function test_compile_allows_space_before_parenthesis_and_multiple_directives(): void
-    {
-        $this->assertSame(
-            $this->expected("['a']").' '.$this->expected("['b']"),
-            PropsCompiler::compile("@props \t(['a']) @props(['b'])"),
-        );
-    }
+test('compile allows space before parenthesis and multiple directives', function () {
+    $this->assertSame(
+        expected("['a']").' '.expected("['b']"),
+        PropsCompiler::compile("@props \t(['a']) @props(['b'])"),
+    );
+});
 
-    public function test_compile_handles_nested_parentheses_strings_and_comments(): void
-    {
-        $props = <<<'PHP'
-            [
-                'a' => f(1, (2)),
-                'b' => ')\'(',
-                'c' => "\")",
-                // a ) comment
-                # another ) comment
-                /* block ) comment */
-                'd' => null,
-            ]
-            PHP;
+test('compile handles nested parentheses strings and comments', function () {
+    $props = <<<'PHP'
+        [
+            'a' => f(1, (2)),
+            'b' => ')\'(',
+            'c' => "\")",
+            // a ) comment
+            # another ) comment
+            /* block ) comment */
+            'd' => null,
+        ]
+        PHP;
 
-        $this->assertSame($this->expected($props).'tail', PropsCompiler::compile("@props({$props})tail"));
-    }
+    $this->assertSame(expected($props).'tail', PropsCompiler::compile("@props({$props})tail"));
+});
 
-    public function test_compile_ignores_escaped_and_prefixed_directives(): void
-    {
-        $value = "@@props(['a']) x@props(['b']) {{ \$x }}";
+test('compile writes out the props groups', function () {
+    $compiled = PropsCompiler::compile("@props([...TALLKit::fieldControlProps(), 'a' => 1, ... \\TALLKit::elementProps()])");
 
+    $this->assertStringContainsString("@props(['prepend' => NULL, 'append' => NULL, 'icon' => NULL, 'iconTrailing' => NULL, 'kbd' => NULL, 'loading' => NULL, 'a' => 1, 'ariaLabel' => NULL,", $compiled);
+    $this->assertStringNotContainsString('...', $compiled);
+});
+
+test('compile ignores escaped and prefixed directives', function () {
+    $value = "@@props(['a']) x@props(['b']) {{ \$x }}";
+
+    $this->assertSame($value, PropsCompiler::compile($value));
+});
+
+test('compile leaves unbalanced directive untouched', function () {
+    foreach (["@props(['a'", "@props(['a' // open", "@props(['a' /* open"] as $value) {
         $this->assertSame($value, PropsCompiler::compile($value));
     }
+});
 
-    public function test_compile_leaves_unbalanced_directive_untouched(): void
-    {
-        foreach (["@props(['a'", "@props(['a' // open", "@props(['a' /* open"] as $value) {
-            $this->assertSame($value, PropsCompiler::compile($value));
-        }
-    }
+test('unescape without attribute bag', function () {
+    $this->assertSame([], PropsCompiler::unescape([], ['a']));
+    $this->assertSame([], PropsCompiler::unescape(['attributes' => ['a' => 1]], ['a']));
+});
 
-    public function test_unescape_without_attribute_bag(): void
-    {
-        $this->assertSame([], PropsCompiler::unescape([], ['a']));
-        $this->assertSame([], PropsCompiler::unescape(['attributes' => ['a' => 1]], ['a']));
-    }
+test('unescape returns nothing when unchanged', function () {
+    $attributes = new ComponentAttributeBag(['label' => 'plain', 'class' => '&amp;', 'items' => [1]]);
 
-    public function test_unescape_returns_nothing_when_unchanged(): void
-    {
-        $attributes = new ComponentAttributeBag(['label' => 'plain', 'class' => '&amp;', 'items' => [1]]);
+    $this->assertSame([], PropsCompiler::unescape(['attributes' => $attributes], ['label', 'items' => []]));
+});
 
-        $this->assertSame([], PropsCompiler::unescape(['attributes' => $attributes], ['label', 'items' => []]));
-    }
+test('unescape decodes escaped prop values', function () {
+    $attributes = new ComponentAttributeBag(['label' => 'Tom &amp; &quot;Jerry&#039;', 'class' => '&amp;', 0 => 'x']);
 
-    public function test_unescape_decodes_escaped_prop_values(): void
-    {
-        $attributes = new ComponentAttributeBag(['label' => 'Tom &amp; &quot;Jerry&#039;', 'class' => '&amp;', 0 => 'x']);
+    $result = PropsCompiler::unescape(
+        ['attributes' => $attributes, 'label' => 'Tom &amp; &quot;Jerry&#039;'],
+        ['label' => null],
+    );
 
-        $result = PropsCompiler::unescape(
-            ['attributes' => $attributes, 'label' => 'Tom &amp; &quot;Jerry&#039;'],
-            ['label' => null],
-        );
+    $this->assertSame('Tom & "Jerry\'', $result['label']);
+    $this->assertSame(
+        ['label' => 'Tom & "Jerry\'', 'class' => '&amp;', 0 => 'x'],
+        $result['attributes']->getAttributes(),
+    );
+});
 
-        $this->assertSame('Tom & "Jerry\'', $result['label']);
-        $this->assertSame(
-            ['label' => 'Tom & "Jerry\'', 'class' => '&amp;', 0 => 'x'],
-            $result['attributes']->getAttributes(),
-        );
-    }
+test('unescape decodes a forwarded value exactly one level', function () {
+    $attributes = new ComponentAttributeBag(['label' => 'Tom &amp;amp; Jerry', 'title' => 'AT&amp;T &lt;b&gt; <i>']);
 
-    public function test_unescape_does_not_override_variable_from_other_source(): void
-    {
-        $attributes = new ComponentAttributeBag(['label' => 'a &amp; b']);
+    $result = PropsCompiler::unescape(['attributes' => $attributes], ['label' => null, 'title' => null]);
 
-        $result = PropsCompiler::unescape(['attributes' => $attributes, 'label' => 'other'], ['label']);
+    $this->assertSame(['label' => 'Tom &amp; Jerry', 'title' => 'AT&T <b> <i>'], $result['attributes']->getAttributes());
+});
 
-        $this->assertArrayNotHasKey('label', $result);
-        $this->assertSame(['label' => 'a & b'], $result['attributes']->getAttributes());
-    }
+test('unescape keeps the tag value when nothing was forwarded', function () {
+    $attributes = new ComponentAttributeBag(['label' => 'a &amp; b']);
 
-    public function test_unescape_renames_kebab_attribute_to_declared_camel_prop(): void
-    {
-        $attributes = new ComponentAttributeBag(['icon-trailing' => 'arrow', 'data-x' => '1']);
+    $result = PropsCompiler::unescape(['attributes' => $attributes, 'label' => 'a & b'], ['label']);
 
-        $result = PropsCompiler::unescape(['attributes' => $attributes], ['iconTrailing' => null]);
+    $this->assertArrayNotHasKey('label', $result);
+    $this->assertSame(['label' => 'a & b'], $result['attributes']->getAttributes());
+});
 
-        $this->assertSame(['attributes'], array_keys($result));
-        $this->assertSame(['iconTrailing' => 'arrow', 'data-x' => '1'], $result['attributes']->getAttributes());
-    }
+test('unescape lets the forwarded value win over the tag value', function () {
+    $attributes = new ComponentAttributeBag(['label' => 'a &amp; b', 'icon' => null]);
 
-    public function test_unescape_keeps_kebab_attribute_when_camel_already_set(): void
-    {
-        $attributes = new ComponentAttributeBag(['icon-trailing' => 'kebab', 'iconTrailing' => 'camel']);
+    $result = PropsCompiler::unescape(['attributes' => $attributes, 'label' => 'tag', 'icon' => 'tag'], ['label', 'icon']);
 
-        $this->assertSame([], PropsCompiler::unescape(['attributes' => $attributes], ['iconTrailing' => null]));
-    }
+    $this->assertSame('a & b', $result['label']);
+    $this->assertNull($result['icon']);
+});
 
-    public function test_unescape_keeps_kebab_attribute_when_prop_is_declared_kebab(): void
-    {
-        $attributes = new ComponentAttributeBag(['icon-trailing' => 'arrow']);
+test('unescape fills a null tag value with the forwarded one', function () {
+    $attributes = new ComponentAttributeBag(['label' => 'a &amp; b']);
 
-        $this->assertSame([], PropsCompiler::unescape(['attributes' => $attributes], ['icon-trailing']));
-    }
-}
+    $this->assertSame('a & b', PropsCompiler::unescape(['attributes' => $attributes, 'label' => null], ['label'])['label']);
+});
+
+test('unescape lets a forwarded kebab value win over the tag camel value', function () {
+    $attributes = new ComponentAttributeBag(['iconTrailing' => 'tag', 'icon-trailing' => 'forwarded']);
+
+    $result = PropsCompiler::unescape(['attributes' => $attributes, 'iconTrailing' => 'tag'], ['iconTrailing' => null]);
+
+    $this->assertSame('forwarded', $result['iconTrailing']);
+});
+
+test('unescape keeps a slot over the forwarded value', function () {
+    $attributes = new ComponentAttributeBag(['icon' => 'star']);
+
+    $this->assertArrayNotHasKey('icon', PropsCompiler::unescape(['attributes' => $attributes, 'icon' => new ComponentSlot('<svg></svg>')], ['icon']));
+});
+
+test('unescape keeps non string tag values', function () {
+    $items = ['a' => 1];
+    $attributes = new ComponentAttributeBag(['items' => $items, 'count' => 2]);
+
+    $this->assertSame([], PropsCompiler::unescape(['attributes' => $attributes, 'items' => $items, 'count' => 2], ['items', 'count']));
+});
+
+test('unescape renames kebab attribute to declared camel prop', function () {
+    $attributes = new ComponentAttributeBag(['icon-trailing' => 'arrow', 'data-x' => '1']);
+
+    $result = PropsCompiler::unescape(['attributes' => $attributes], ['iconTrailing' => null]);
+
+    $this->assertSame(['attributes'], array_keys($result));
+    $this->assertSame(['iconTrailing' => 'arrow', 'data-x' => '1'], $result['attributes']->getAttributes());
+});
+
+test('unescape keeps kebab attribute when camel already set', function () {
+    $attributes = new ComponentAttributeBag(['icon-trailing' => 'kebab', 'iconTrailing' => 'camel']);
+
+    $this->assertSame([], PropsCompiler::unescape(['attributes' => $attributes], ['iconTrailing' => null]));
+});
+
+test('unescape keeps kebab attribute when prop is declared kebab', function () {
+    $attributes = new ComponentAttributeBag(['icon-trailing' => 'arrow']);
+
+    $this->assertSame([], PropsCompiler::unescape(['attributes' => $attributes], ['icon-trailing']));
+});

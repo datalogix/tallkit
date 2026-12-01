@@ -1,4 +1,17 @@
-import { queryData, bind, fetchWithRetry, debounce, setFieldValue, createCache, emit, findInField, announce, onFormReset, onLivewireMorphed } from '../utils'
+import {
+  queryData,
+  bind,
+  fetchWithRetry,
+  debounce,
+  setFieldValue,
+  createCache,
+  emit,
+  findInField,
+  announce,
+  onFormReset,
+  onLivewireMorphed,
+  hasBlurModel
+} from '../utils'
 
 const FILLABLE = ['address', 'neighborhood', 'city', 'state']
 
@@ -10,7 +23,7 @@ function failure(message, name = 'Error') {
 }
 
 export function addressForm({ timeout = 5000, url = null, messages = {}, ...options } = {}) {
-  const _cache = createCache('zipcode', { storage: 'session', ...options })
+  const _cache = createCache(url ? `zipcode.${url}` : 'zipcode', { storage: 'session', ...options })
 
   return {
     abortController: null,
@@ -30,15 +43,16 @@ export function addressForm({ timeout = 5000, url = null, messages = {}, ...opti
         neighborhood: queryData(this.$root, 'address-form-neighborhood'),
         city: queryData(this.$root, 'address-form-city'),
         state: queryData(this.$root, 'address-form-state'),
-        error: queryData(this.$root, 'address-form-error'),
+        error: queryData(this.$root, 'address-form-error')
       }
 
       this.$els.loading = findInField(this.$els.address, 'loading')
 
-      const debouncedSearch = this.debouncedSearch = debounce(this.search.bind(this))
+      const debouncedSearch = (this.debouncedSearch = debounce(this.search.bind(this)))
 
       bind(this.$els.zipcode, {
         ['@input']() {
+          this.abort()
           debouncedSearch(this.$el.value)
         }
       })
@@ -57,9 +71,7 @@ export function addressForm({ timeout = 5000, url = null, messages = {}, ...opti
       if (state === this.loading) return
 
       if (state) {
-        this.blocked = FILLABLE
-          .map((k) => this.$els[k])
-          .filter((el) => el && !el.inert)
+        this.blocked = FILLABLE.map((k) => this.$els[k]).filter((el) => el && !el.inert)
       }
 
       this.loading = state
@@ -71,8 +83,9 @@ export function addressForm({ timeout = 5000, url = null, messages = {}, ...opti
     syncLoading() {
       this.$els.loading?.classList.toggle('hidden', !this.loading)
 
+      if (this.loading && this.blocked.some((el) => el.contains(document.activeElement))) this.$els.zipcode?.focus()
+
       this.blocked.forEach((el) => {
-        // inert, not disabled: a disabled field is left out of a form submitted meanwhile.
         el.inert = this.loading
 
         if (this.loading) {
@@ -118,7 +131,6 @@ export function addressForm({ timeout = 5000, url = null, messages = {}, ...opti
     focus(el) {
       const active = document.activeElement
 
-      // Only when the user is still here: the lookup can take seconds and they may be typing elsewhere.
       if (active && active !== document.body && active !== this.$els.zipcode) return
 
       el?.focus()
@@ -135,7 +147,7 @@ export function addressForm({ timeout = 5000, url = null, messages = {}, ...opti
       return [data.uf, data.estado].find((value) => value && options.includes(value)) ?? ''
     },
 
-    async request(input, signal) {
+    async request(input, signal, fetch = window.fetch) {
       const controller = new AbortController()
       const abort = () => controller.abort()
       let timedOut = false
@@ -158,8 +170,11 @@ export function addressForm({ timeout = 5000, url = null, messages = {}, ...opti
       }
     },
 
-    async viaCep(zipcode, signal) {
-      const res = await this.request(`https://viacep.com.br/ws/${zipcode}/json/`, signal)
+    async viaCep(zipcode, signal, fetch) {
+      const res = await this.request(`https://viacep.com.br/ws/${zipcode}/json/`, signal, fetch)
+
+      if (!res.ok) throw failure('ViaCEP error')
+
       const data = await res.json()
 
       if (data.erro) throw failure('ViaCEP not found', 'NotFoundError')
@@ -167,8 +182,8 @@ export function addressForm({ timeout = 5000, url = null, messages = {}, ...opti
       return data
     },
 
-    async brasilApi(zipcode, signal) {
-      const res = await this.request(`https://brasilapi.com.br/api/cep/v1/${zipcode}`, signal)
+    async brasilApi(zipcode, signal, fetch) {
+      const res = await this.request(`https://brasilapi.com.br/api/cep/v1/${zipcode}`, signal, fetch)
 
       if (!res.ok) throw failure('BrasilAPI error', res.status === 404 ? 'NotFoundError' : 'Error')
 
@@ -182,8 +197,8 @@ export function addressForm({ timeout = 5000, url = null, messages = {}, ...opti
       }
     },
 
-    async custom(zipcode, signal) {
-      const res = await this.request(url.replace('{zipcode}', zipcode), signal)
+    async custom(zipcode, signal, fetch) {
+      const res = await this.request(url.replace('{zipcode}', zipcode), signal, fetch)
 
       if (!res.ok) throw failure('Zipcode lookup error', res.status === 404 ? 'NotFoundError' : 'Error')
 
@@ -204,7 +219,10 @@ export function addressForm({ timeout = 5000, url = null, messages = {}, ...opti
 
       for (const provider of providers) {
         try {
-          return await fetchWithRetry(() => provider.call(this, zipcode, signal))
+          return await fetchWithRetry((fetch) => provider.call(this, zipcode, signal, fetch), {
+            retries: url ? 1 : 0,
+            signal
+          })
         } catch (e) {
           if (e.name === 'AbortError') throw e
           if (e.name === 'NotFoundError') notFound = e
@@ -216,11 +234,17 @@ export function addressForm({ timeout = 5000, url = null, messages = {}, ...opti
       throw notFound ?? last
     },
 
+    setFilled(el, value) {
+      setFieldValue(el, value)
+
+      if (hasBlurModel(el)) el.dispatchEvent(new Event('blur'))
+    },
+
     clearFilled() {
       FILLABLE.forEach((key) => {
         const el = this.$els[key]
 
-        if (el && key in this.filled && el.value === this.filled[key]) setFieldValue(el, '')
+        if (el && key in this.filled && el.value === this.filled[key]) this.setFilled(el, '')
       })
 
       this.filled = {}
@@ -231,7 +255,7 @@ export function addressForm({ timeout = 5000, url = null, messages = {}, ...opti
         address: data.logradouro,
         neighborhood: data.bairro,
         city: data.localidade,
-        state: this.resolveState(data),
+        state: this.resolveState(data)
       }
 
       this.clearFilled()
@@ -241,7 +265,7 @@ export function addressForm({ timeout = 5000, url = null, messages = {}, ...opti
 
         if (!el || !value) return
 
-        setFieldValue(el, value)
+        this.setFilled(el, value)
         this.filled[key] = el.value
       })
 

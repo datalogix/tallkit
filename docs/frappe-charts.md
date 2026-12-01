@@ -5,13 +5,15 @@ A chart drawn by [Frappe Charts](https://frappe.io/charts), a small SVG chart li
 ## Usage
 
 ```blade
-<tk:frappe-charts :options="[
-    'type' => 'bar',
-    'data' => [
-        'labels' => ['Jan', 'Feb', 'Mar'],
-        'datasets' => [['name' => 'Sales', 'values' => [30, 40, 45]]],
-    ],
-]" />
+<tk:frappe-charts
+    :options="[
+        'type' => 'bar',
+        'data' => [
+            'labels' => ['Jan', 'Feb', 'Mar'],
+            'datasets' => [['name' => 'Sales', 'values' => [30, 40, 45]]],
+        ],
+    ]"
+/>
 ```
 
 A spinner shows while the library loads, then a bar chart with three bars takes its place, as wide as its container. `options` is the object Frappe Charts takes in `new frappe.Chart(element, options)`, as a PHP array: `type`, `data`, `height`, `colors`...
@@ -19,7 +21,10 @@ A spinner shows while the library loads, then a bar chart with three bars takes 
 ### Updated by Livewire
 
 ```blade
-<tk:frappe-charts label="Sales per month" :options="$chart" />
+<tk:frappe-charts
+    label="Sales per month"
+    :options="$chart"
+/>
 ```
 
 ```php
@@ -77,7 +82,10 @@ One line chart per region, side by side, each with its own accessible name, each
 ### Options from an endpoint
 
 ```blade
-<tk:fetchable url="/reports/sales" chart="frappe-charts" />
+<tk:fetchable
+    url="/reports/sales"
+    chart="frappe-charts"
+/>
 ```
 
 `tk:fetchable` requests the URL and draws the JSON it answers, which is the Frappe Charts options. Attributes prefixed with `chart:` go to the chart.
@@ -90,18 +98,20 @@ One line chart per region, side by side, each with its own accessible name, each
 |------|------|---------|-------------|
 | `options` | array | `null` | The Frappe Charts options: `type`, `data`, `height`, `colors`, `axisOptions`... |
 | `label` | string | `Chart` | The accessible name of the chart, translated. |
+| `description` | string \| slot | `null` | A text alternative read by screen readers, linked with `aria-describedby`: what the chart shows ("Sales grew 20% in March"). |
 
 `data-options` is an attribute, not a prop: a JavaScript expression that returns an object of options.
 
-`tk:frappe-charts` is [`tk:chart`](chart.md) with `library="frappe-charts"`: `label` and every other attribute are passed to it.
+`tk:frappe-charts` is [`tk:chart`](chart.md) with `library="frappe-charts"`: `label`, `description` and every other attribute are passed to it.
 
 ## Events
 
-`rendered` is dispatched on the chart element, the `<div>` the tag's attributes go to, and does not bubble: listen on the tag itself. The others are dispatched on the wrapper around it and do not bubble either, so they are listened to with the `loadable:` prefix.
+`rendered` is dispatched on the chart element, the `<div>` the tag's attributes go to, and does not bubble: listen on the tag itself. `started`, `completed` and `failed` are dispatched on the wrapper around it and do not bubble either, so they are listened to with the `loadable:` prefix.
 
 | Tag | Event | Detail | When |
 |-----|-------|--------|------|
 | `tk:frappe-charts` | `rendered` | `{ chart }`, the Frappe Charts instance | The chart was drawn: the first time and on each update of the options. |
+| `tk:frappe-charts` | `started` | | The library started loading. Not fired with `loadable:silent`. |
 | `tk:frappe-charts` | `completed` | | The library is loaded; the chart is drawn right after. |
 | `tk:frappe-charts` | `failed` | | The library could not be loaded, or Frappe Charts threw while drawing. |
 
@@ -146,18 +156,18 @@ The chart takes the width of its `<div>`; its height comes from `options.height`
 
 ## Accessibility
 
-The chart `<div>` has `role="figure"` and an `aria-label`: the `label` prop, or "Chart" translated. Give each chart a `label` that says what it shows. The spinner and the error message are `role="status"` regions.
+The chart `<div>` has `role="figure"` and an `aria-label`: the `label` prop, or "Chart" translated. Give each chart a `label` that says what it shows and a `description` with its main takeaway. The spinner and the error message are `role="status"` regions.
 
 ## Behavior notes
 
 - The library is loaded from `https://cdn.jsdelivr.net/npm/frappe-charts@1` by the first chart on the page, once for all of them. When `window.frappe.Chart` already exists, as when the app bundles the library, nothing is requested.
-- `data-options` is merged over `options` at the top level: a key present in both is taken whole from `data-options`.
+- `data-options` is merged deeply over `options`: nested objects are combined key by key (`{ axisOptions: { xIsSeries: true } }` keeps the PHP `axisOptions.xAxisMode`), while arrays and other values are taken whole from `data-options`.
 - A Livewire update that changes `options` destroys the chart and draws a new one with them, so a new instance comes with each `rendered` event; `getChart()`, callable from Alpine expressions on the tag, returns the current one.
 - The chart redraws at the new width when its `<div>` is resized, by the window or by its container.
 - Frappe Charts has no dark theme: the colors stay the same in dark mode. Set `colors` and style the axis text with CSS when the page has a dark mode.
 - `options` that start empty and are filled by a later Livewire update draw the chart at that moment.
 - With neither `options` nor `data-options` nothing is drawn, and no error shows.
-- When the library cannot be loaded, or Frappe Charts throws while drawing, the error message takes the place of the chart and `failed` fires.
+- When the library cannot be loaded, or Frappe Charts throws while drawing, the error message takes the place of the chart and `failed` fires. A later Livewire update with valid options does not draw it again: the page has to be reloaded.
 
 ## Related
 

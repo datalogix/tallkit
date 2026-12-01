@@ -1,6 +1,6 @@
 # Google
 
-Tags for Google services in the page `<head>`: Google Fonts, Google Analytics (gtag.js), Google Tag Manager and Consent Mode. [`tk:html`](#related) already places them from its props, so most apps never write these tags; use them directly in a layout of your own.
+Tags for Google services in the page `<head>`: Google Fonts, Google Analytics (gtag.js), Google Tag Manager and Consent Mode. [`tk:html`](html.md) already places them from its props, so most apps never write these tags; use them directly in a layout of your own.
 
 ```
 tk:google.fonts
@@ -13,7 +13,10 @@ tk:google.consent
 
 ```blade
 <head>
-    <tk:google.fonts :families="['Inter:wght@400;600', 'JetBrains+Mono']" display="swap" />
+    <tk:google.fonts
+        :families="['Inter:wght@400;600', 'JetBrains+Mono']"
+        display="swap"
+    />
     <tk:google.consent />
     <tk:google.gtag />
 </head>
@@ -29,7 +32,10 @@ The fonts stylesheet is added by a small script, so it does not block the first 
     <tk:google.gtm id="GTM-XXXXXXX" />
 </head>
 <body>
-    <tk:google.gtm id="GTM-XXXXXXX" noscript />
+    <tk:google.gtm
+        id="GTM-XXXXXXX"
+        noscript
+    />
     ...
 </body>
 ```
@@ -39,16 +45,25 @@ The first loads the container script in the `<head>`; the second is the `<noscri
 ### Recording the user's consent
 
 ```blade
-<tk:button x-on:click="$tallkit.consent('granted')" label="Accept cookies" />
-<tk:button x-on:click="$tallkit.consent('denied')" label="Reject" />
+<tk:button
+    x-on:click="$tallkit.consent('granted')"
+    label="Accept cookies"
+/>
+<tk:button
+    x-on:click="$tallkit.consent('denied')"
+    label="Reject"
+/>
 ```
 
-`consent()` updates Google's consent signals, stores the choice in the browser and dispatches `tallkit:consent` on the document with `{ state }`. On the next pages `tk:google.consent` reads the stored choice and applies it before any Google tag runs, so the banner does not have to ask again.
+`consent()` updates Google's consent signals, stores the choice in the browser and dispatches `tallkit:consent` on the document with `{ state }`. On the next pages `tk:google.consent` reads the stored choice and applies it before any Google tag runs, so the banner does not have to ask again: `tallkit.consent.state()` returns `'granted'`, `'denied'` or `null` (not asked yet), as in `x-show="! $tk.consent.state()"`.
 
 ### Fonts with a stylesheet link
 
 ```blade
-<tk:google.fonts families="https://fonts.googleapis.com/css2?family=Inter&display=swap" use-stylesheet />
+<tk:google.fonts
+    families="https://fonts.googleapis.com/css2?family=Inter&display=swap"
+    use-stylesheet
+/>
 ```
 
 `families` also takes a full Google Fonts URL. `use-stylesheet` writes a plain `<link rel="stylesheet">` instead of the script, for pages with a strict Content Security Policy or no JavaScript.
@@ -65,7 +80,7 @@ The first loads the container script in the `<head>`; the second is the `<noscri
 | `preconnect` | bool | `true` | Adds `preconnect` hints for both Google font servers. |
 | `preload` | bool | `false` | Adds a `preload` hint for the stylesheet. |
 | `useStylesheet` | bool | `false` | Writes a `<link rel="stylesheet">` in place of the script that adds it. |
-| `noscript` | bool | `false` | Renders only a `<noscript>` with the stylesheet link, for the end of the page. |
+| `noscript` | bool | `false` | Renders only a `<noscript>` with the stylesheet link, for the `<body>`. |
 | `nonce` | string | `null` | The CSP nonce for the script. |
 
 ### `tk:google.gtag`
@@ -98,16 +113,21 @@ The first loads the container script in the `<head>`; the second is the `<noscri
 With Alpine:
 
 ```blade
-<div x-data="{ asked: true }" x-on:tallkit:consent.document="asked = false">...</div>
+<div
+    x-data="{ asked: true }"
+    x-on:tallkit:consent.document="asked = false"
+>
+    ...
+</div>
 ```
 
 ## Behavior notes
 
 - `tk:google.consent` must come before `tk:google.gtag` and `tk:google.gtm`, so Google reads the default (denied) state before it starts. It renders once per page however many times it is written.
-- The consent defaults deny ad storage, ad user data, ad personalization and analytics storage, and wait 500 ms for an update. `consent('granted')` grants all four; any other value denies them.
+- The consent defaults deny ad storage, ad user data, ad personalization and analytics storage, and wait 500 ms for an update. `consent()` and `consent('granted')` grant all four; any other value denies them.
 - The stored choice is kept in `localStorage`; when storage is blocked, the defaults stay denied on each page.
 - Without `families`, `tk:google.fonts` requests a URL with no family; always pass at least one.
 
 ## Related
 
-- `tk:html`: the page shell, which places these tags from its `googleFonts`, `gtag`, `gtm` and `consent` props.
+- [Html](html.md): the page shell, which places these tags from its `googleFonts`, `gtag`, `gtm` and `consent` props.

@@ -3,6 +3,8 @@
 namespace TALLKit\Concerns;
 
 use DateTimeInterface;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Illuminate\View\ComponentAttributeBag;
 use TALLKit\Livewire\DateRange;
@@ -51,40 +53,44 @@ trait InteractsWithField
         ?string $id = null,
         array $scope = [],
     ): array {
-        $wireModel = $attributes->whereStartsWith('wire:model')->first();
+        $wireModelAttribute = $attributes->whereStartsWith('wire:model')->first();
         $xModel = $attributes->whereStartsWith('x-model')->first();
 
-        $name = $attributes->pluck('name', $wireModel ?? $xModel);
+        $name = $attributes->pull('name', $wireModelAttribute ?? $xModel);
         $fieldName = $name ? $this->errorKey($name) : $name;
 
         $labelName = $fieldName
             ? collect(explode('.', $fieldName))->reject(fn ($part) => $part === '*' || is_numeric($part))->last()
             : null;
         $label = $label === true || $label === null
-            ? ($labelName ? Str::headline(preg_replace('/_id$/', '', $labelName)) : $fieldName)
+            ? ($labelName ? Str::headline(preg_replace('/(_id|(?<=[a-z])Id)$/', '', $labelName)) : $fieldName)
             : $label;
 
-        $placeholder = $scope['placeholder'] ?? $attributes->pluck('placeholder');
+        $placeholder = $scope['placeholder'] ?? $attributes->pull('placeholder');
         $placeholder = $placeholder === true ? $label : $placeholder;
 
-        $bag = $this->errorBagName($scope['bag'] ?? $attributes->pluck('bag') ?? $attributes->get('error:bag'));
-        $invalid = $scope['invalid'] ?? $attributes->pluck('invalid', fn () => $name && $this->hasError($name, $bag));
+        $bag = $this->errorBagName($scope['bag'] ?? $attributes->pull('bag') ?? $attributes->get('error:bag'));
+        $hasError = $name && $this->hasError($name, $bag);
+        $invalid = $scope['invalid'] ?? $attributes->pull('invalid', $hasError);
 
-        $autoWireModel = ($scope['wireModel'] ?? $attributes->pluck('wire-model')) !== false;
+        $autoWireModel = ($scope['wireModel'] ?? $attributes->pull('wire-model')) !== false;
         $wireModel = $autoWireModel
-            && ! $wireModel
+            && ! $wireModelAttribute
             && ! $xModel
             && $fieldName
             && ! Str::contains($fieldName, '*')
-            && $this->livewireRendering()
-            && $this->livewireHasProperty($fieldName)
+            && $this->isRenderingLivewire()
+            && $this->hasLivewireProperty($fieldName)
             ? $fieldName
             : false;
         $id ??= $this->fieldId($fieldName ?: null);
 
         if ($bag !== null) {
-            app('tallkit.field-bags')[$id] = $bag;
+            $this->state('field-bags')[$id] = $bag;
         }
+
+        // tk:error renders nothing without a message, so aria-describedby must not point at it.
+        $this->state('field-errors')[$id] = $hasError || has_content($attributes->get('error:message'));
 
         return [
             $name,
@@ -99,7 +105,36 @@ trait InteractsWithField
 
     public function fieldErrorBag(?string $id): ?string
     {
-        return $id !== null ? (app('tallkit.field-bags')[$id] ?? null) : null;
+        return $id !== null ? ($this->state('field-bags')[$id] ?? null) : null;
+    }
+
+    public function deferFieldGroupError(?string $id, ?string $name, mixed $size, ComponentAttributeBag $attributes): bool
+    {
+        $stack = $this->viewComponentStack();
+        $index = array_key_last($stack);
+
+        if ($index === null || ! is_string($stack[$index]) || ! str_ends_with($stack[$index], '::field.group.group')) {
+            return false;
+        }
+
+        $groups = $this->state('component-state');
+        $groups['field-group-errors|'.$index] = [
+            ...$groups['field-group-errors|'.$index] ?? [],
+            ['id' => $id, 'name' => $name, 'size' => $size, 'attributes' => $attributes],
+        ];
+
+        return true;
+    }
+
+    public function pullFieldGroupErrors(): array
+    {
+        $groups = $this->state('component-state');
+        $key = 'field-group-errors|'.count($this->viewComponentStack());
+        $errors = $groups[$key] ?? [];
+
+        unset($groups[$key]);
+
+        return $errors;
     }
 
     protected function fieldId(?string $fieldName = null): string
@@ -113,18 +148,20 @@ trait InteractsWithField
             return $value;
         }
 
-        return request()->session()->hasOldInput($fieldName) ? request()->old($fieldName) : $value;
+        // session()->hasOldInput($key) is false for a field sent empty (null after ConvertEmptyStringsToNull).
+        return Arr::has((array) request()->session()->getOldInput(), $fieldName) ? request()->old($fieldName) : $value;
     }
 
     public function fieldDateValue(mixed $value, string $format = 'Y-m-d'): mixed
     {
         return match (true) {
-            $value instanceof DateTimeInterface => $value->format($format),
+            $value instanceof DateTimeInterface => Carbon::instance($value)->setTimezone(config('app.timezone'))->format($format),
             $value instanceof DateRange => [
                 'start' => $value->start()?->format($format),
                 'end' => $value->end()?->format($format),
             ],
             is_iterable($value) => collect($value)->map(fn ($item) => $this->fieldDateValue($item, $format))->all(),
+            is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}[ T]\d/', $value) => rescue(fn () => Carbon::parse($value)->setTimezone(config('app.timezone'))->format($format), $value, false),
             default => $value,
         };
     }
@@ -139,13 +176,13 @@ trait InteractsWithField
         $sent = (string) ($value ?? 'on');
 
         return is_array($old)
-            ? in_array($sent, array_map('strval', $old), true)
+            ? in_array($sent, array_map(fn ($item) => is_scalar($item) ? (string) $item : null, $old), true)
             : $old !== null && (string) $old === $sent;
     }
 
     protected function hasOldInput(): bool
     {
-        return ! $this->livewireRendering()
+        return ! $this->isRenderingLivewire()
             && request()->hasSession()
             && request()->session()->has('_old_input');
     }
@@ -163,10 +200,10 @@ trait InteractsWithField
         }
 
         $ids = collect([
-            $description ? "{$id}-description" : null,
-            $help ? "{$id}-help" : null,
-            $hint ? "{$id}-hint" : null,
-            $invalid && $showError !== false ? "{$id}-error" : null,
+            has_content($description) ? "{$id}-description" : null,
+            has_content($help) ? "{$id}-help" : null,
+            has_content($hint) ? "{$id}-hint" : null,
+            $invalid && $showError !== false && ($this->state('field-errors')[$id] ?? true) ? "{$id}-error" : null,
         ])->filter();
 
         return $ids->isNotEmpty() ? $ids->implode(' ') : null;
@@ -189,11 +226,11 @@ trait InteractsWithField
         $types = [
             'color' => ['color'],
             'datetime-local' => ['datetime', 'date_time', '_at'],
-            'date' => ['date', 'birthdate', 'birth_date', '_on'],
+            'date' => ['date', 'birthdate', '_on'],
             'email' => ['email'],
             'url' => ['url', 'website', 'youtube', 'vimeo', 'facebook', 'twitter', 'instagram', 'linkedin'],
             'file' => ['image', 'picture', 'photo', 'logo', 'background', 'audio', 'video', 'file'],
-            'password' => ['password', 'password_confirmation', 'new_password', 'new_password_confirmation'],
+            'password' => ['password', 'password_confirmation'],
             'time' => ['time', 'hour'],
             'tel' => ['phone', 'telephone', 'cellphone', 'mobile', 'whatsapp'],
         ];
@@ -214,13 +251,14 @@ trait InteractsWithField
         }
 
         $words = $this->fieldNameWords($name);
+        // The last word names the field; a trailing qualifier (phone_number, email_address) is skipped, but not a word
+        // after it (phone_country_code, email_verified_at).
+        $base = preg_replace('/_(number|address|link|path)_$/', '_', $words);
 
         foreach ($needles as $needle) {
-            $matches = str_starts_with($needle, '_')
-                ? str_ends_with($words, $this->fieldNameWords($needle))
-                : str_contains($words, $this->fieldNameWords($needle));
+            $needle = $this->fieldNameWords($needle);
 
-            if ($matches) {
+            if (str_ends_with($words, $needle) || str_ends_with($base, $needle)) {
                 return true;
             }
         }
@@ -241,7 +279,7 @@ trait InteractsWithField
         }
 
         $words = preg_replace('/(?<=[a-z0-9])(?=[A-Z])/', '_', $name);
-        $words = array_filter(preg_split('/[^a-z0-9]+/', Str::lower($words)), 'strlen');
+        $words = array_filter(preg_split('/[^a-z0-9]+/', Str::lower($words)), fn ($word) => $word !== '');
 
         return $memo[$name] = '_'.implode('_', $words).'_';
     }
@@ -250,7 +288,8 @@ trait InteractsWithField
     {
         $masks = (array) config('tallkit.masks', []);
 
-        if (! preg_match('/^[a-z]{2,3}([_-][A-Za-z0-9]+)?$/', (string) array_key_first($masks))) {
+        // By the value, not the key: a mask like "aaa-9999" looks like a locale.
+        if (! is_array($first = reset($masks)) || array_is_list($first)) {
             return $all ? [$masks] : $masks;
         }
 
@@ -273,7 +312,8 @@ trait InteractsWithField
     public function fieldMask(
         ?string $name = null,
         null|string|bool $mask = null,
-        ?string $type = null
+        ?string $type = null,
+        ?string $autocomplete = null,
     ): ?string {
         if ($mask === false) {
             return null;
@@ -293,8 +333,16 @@ trait InteractsWithField
             return $mask;
         }
 
-        if (! in_array($type, ['text', 'tel']) || (blank($name) && blank($type))) {
+        if (! in_array($type, ['text', 'tel'], true)) {
             return null;
+        }
+
+        $tokens = preg_split('/\s+/', (string) $autocomplete);
+
+        foreach (['cc-number' => '9999 9999 9999 9999 999', 'cc-exp' => '99/99', 'cc-csc' => '9999'] as $token => $cardMask) {
+            if (in_array($token, $tokens, true)) {
+                return $cardMask;
+            }
         }
 
         foreach ($masks as $maskValue => $names) {

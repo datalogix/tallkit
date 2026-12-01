@@ -5,16 +5,14 @@
     'rows' => null,
 ])
 @php
+    [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
+    $value = TALLKit::optionValue(TALLKit::fieldOldValue($fieldName, $value));
+    $hasControl = has_content($prepend, $icon, $append, $loading, $iconTrailing, $kbd) || $attributes->has('class');
+    $options = TALLKit::parseOptions(attributes: $attributes);
 
-[$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
-$value = TALLKit::fieldOldValue($fieldName, $value);
-$hasControl = $prepend || $icon || $append || $loading || $iconTrailing || $kbd || $attributes->has('class');
-$options = TALLKit::parseOptions(attributes: $attributes);
-
-$valueStrings = array_map('strval', Arr::wrap($value));
-$optionValues = collect($options)->flatMap(fn ($item, $key) => is_array($item) ? array_keys($item) : [$key])->all();
-$hasMatchingOption = (bool) array_intersect($valueStrings, array_map('strval', $optionValues));
-
+    $valueStrings = array_map('strval', Arr::wrap($value));
+    $optionValues = collect($options)->flatMap(fn ($item, $key) => is_array($item) ? array_keys($item) : [$key])->all();
+    $hasMatchingOption = (bool) array_intersect($valueStrings, array_map('strval', $optionValues));
 @endphp
 <tk:field.wrapper
     :$name
@@ -26,7 +24,7 @@ $hasMatchingOption = (bool) array_intersect($valueStrings, array_map('strval', $
             ->when(
                 $hasControl,
                 fn ($attrs) => $attrs->classes(
-                    'tk-control-wrapper',
+                    'tallkit-control-wrapper',
                     TALLKit::roundedSize(size: $size, mode: 'large'),
                     TALLKit::controlFocusRingNested(color: $color),
                 ),
@@ -52,12 +50,12 @@ $hasMatchingOption = (bool) array_intersect($valueStrings, array_map('strval', $
                     ->except('class')
                     ->classes(
                         '
-                            tk-field-control-base
+                            tallkit-field-control-base
                             peer
 
                             truncate
 
-                            has-[option.placeholder:checked]:text-zinc-400
+                            has-[option.placeholder:checked]:text-zinc-500
                             dark:has-[option.placeholder:checked]:text-zinc-400
 
                             dark:[&_option]:bg-zinc-700
@@ -73,7 +71,7 @@ $hasMatchingOption = (bool) array_intersect($valueStrings, array_map('strval', $
                         TALLKit::paddingStart(size: $size, mode: 'large'),
                         $multiple ? TALLKit::paddingEnd(size: $size, mode: 'large') : '[:where(&)]:pe-9',
                         TALLKit::generateClassBySize(size: $size, name: 'min-h', values: ['8', '9', '10', '12', '14', '16', '18']),
-                        $attributes->pluck('select:class'),
+                        $attributes->pull('select:class'),
                     )
                     ->when(
                         $multiple,
@@ -94,7 +92,7 @@ $hasMatchingOption = (bool) array_intersect($valueStrings, array_map('strval', $
                     ->when(
                         ! $hasControl,
                         fn ($attrs) => $attrs->classes(
-                            'tk-control-standalone',
+                            'tallkit-control-standalone',
                             TALLKit::roundedSize(size: $size, mode: 'large'),
                             TALLKit::controlFocusRing(color: $color),
                         ),
@@ -117,7 +115,7 @@ $hasMatchingOption = (bool) array_intersect($valueStrings, array_map('strval', $
                     @if (is_array($optionItemLabel))
                         <optgroup
                             {{ $attributes->prefixed('optgroup:') }}
-                            label="{{ __($optionItemValue ?: '---') }}"
+                            label="{{ TALLKit::translate($optionItemValue ?: '---') }}"
                         >
                             @foreach ($optionItemLabel as $optionItemGroupValue => $optionItemGroupLabel)
                                 <tk:select.option

@@ -1,6 +1,6 @@
 ---
 name: browser-test
-description: Test a TALLKit component in a real browser (headless Chrome) against the demo app in ../app - clicks, keyboard, focus, DOM state, console errors and Alpine init time. Use when asked to test or check a component in the browser, to confirm a change works, or to measure init cost; the review-component and document-component skills use it for their browser checks.
+description: Test a TALLKit component in a real browser (headless Chrome) against the package workbench (workbench/, served by Testbench) - clicks, keyboard, focus, DOM state, console errors and Alpine init time. Use when asked to test or check a component in the browser, to confirm a change works, or to measure init cost; the review-component and document-component skills use it for their browser checks.
 argument-hint: <component> [what to check]
 ---
 
@@ -12,34 +12,43 @@ Test the component yourself and report what you saw. Do not hand the steps to th
 ask them only when the case is out of reach of a headless browser (a real screen reader, a
 physical device), and then give the exact steps and the expected result.
 
-## The demo app
+## The workbench
 
-`../app` is a Laravel + Livewire app that exists only to test this package. It loads the
-package through a composer path repository, so it runs the working tree.
+`workbench/` is an Orchestra Workbench app inside this package, served by Testbench, so it
+runs the working tree. It has no pages of its own: write the page each test needs.
 
-- Base URL: the `APP_URL` of `../app` (`http://app.test`). A component's page is
-  `/<component>`, with the route in `../app/routes/web.php` and the view in
-  `../app/resources/views/pages/`. Many routes point to a view that does not exist yet, so
-  check the view file and create it when missing.
-- Edit `../app` freely without asking: add or change examples on the component's page, or
-  create the page when the component has none. Give the elements you will act on an `id`. Keep
-  the changes to what the test needs and say what you changed.
-- The package serves its bundle from `dist/`: after any JS change, run `pnpm build` before
-  testing. The Tailwind classes written in the views are compiled by the app instead: after
-  changing classes in a view, also run `pnpm build` inside `../app`, or the page is styled by
-  stale CSS.
-- Every page there is a Livewire page, and some props behave differently inside Livewire
-  (`tk:input` ignores `value`, for example). Use `wire:model` or `x-model` for initial values.
-  `Livewire.first()` returns the page component's `$wire` (`Livewire.first().$set('name', 1)`,
-  `Livewire.first().name`).
+- Start it with `composer serve` (builds the Tailwind CSS, then `testbench serve`) in the
+  background; the base URL is `http://127.0.0.1:8000`. Stop it when the tests are done with
+  `pkill -INT -f "testbench serve"`: on exit it purges the files `testbench serve` writes into
+  the Testbench skeleton, which otherwise make about 90 Pest tests fail (`no such table: cache`).
+  If that happens, run `vendor/bin/testbench workbench:purge-skeleton`.
+- A Livewire page is `workbench/resources/views/pages/<name>.blade.php`, at
+  `/components/<name>`: a single-file component (`new class extends Component { ... }` with the
+  state it needs, then the markup in one root element), rendered in
+  `workbench/resources/views/layouts/app.blade.php`. Any file there is routed with no change to
+  `workbench/routes/web.php`.
+- Some props behave differently inside Livewire (`tk:input` ignores `value`, for example). For
+  behavior outside Livewire, write `workbench/resources/views/plain/<name>.blade.php`, at
+  `/plain/<name>`, wrapped in `<tk:html :styles="['/workbench.css']">` itself. Use
+  `wire:model` or `x-model` for initial values. `Livewire.first()` returns the page component's
+  `$wire` (`Livewire.first().$set('name', 1)`, `Livewire.first().name`).
+- Pages are test fixtures: give elements `id="t-..."` and cover edge cases freely. Name them
+  after the component (`modal.blade.php`, `modal-nested.blade.php`) and delete them after the
+  test unless the user asks to keep one. A route a page needs (a JSON response for
+  `fetchable`, say) goes in `workbench/routes/web.php` and goes away with the page.
+- The package serves its bundle from `dist/`: after any JS change, run `npm run build` before
+  testing. The Tailwind classes are compiled into `workbench/dist/app.css` from the package views,
+  `resources/css` and the workbench views: after changing classes or CSS, or adding a page that
+  uses new classes, run `npm run workbench` and reload.
 
 ## Running a test
 
 `node .claude/skills/browser-test/browser.mjs <url> <steps.mjs>`
 
 It starts headless Chrome, opens the URL, runs the steps and prints `{ result, errors }` as
-JSON, where `errors` holds every console error and uncaught exception. It needs no extension
-or setup. Write the steps file in the scratchpad:
+JSON, where `errors` holds every console error, uncaught exception and failed HTTP response.
+It needs Node 22+ and Chrome (the macOS default path, or `CHROME_PATH`), and no extension or
+other setup. Write the steps file in the scratchpad:
 
 ```js
 export default async (page) => {
@@ -55,14 +64,16 @@ export default async (page) => {
 | `page` | What it does |
 |--------|--------------|
 | `click(selector)` | Real mouse events at the element's center, so `mousedown` and focus behave as for a user. Throws when the element is missing or not visible. |
-| `press(key, { shift })` | A real key press: `Tab`, `Enter`, `Escape`, `' '` (Space), `Backspace`, `Delete`, the four arrows, `Home`, `End`. |
+| `hover(selector)` | Moves the mouse to the element's center (`mouseenter`, `mouseover`), e.g. for tooltips and submenus. Throws like `click`. |
+| `press(key, { shift, ctrl, alt, meta })` | A real key press: a single character (`a`, `7`, `/`, for typeahead), `Tab`, `Enter`, `Escape`, `' '` (Space), `Backspace`, `Delete`, the four arrows, `Home`, `End`, `PageUp`, `PageDown`. With `ctrl`, `alt` or `meta` it is a shortcut and inserts no text (`press('Enter', { ctrl: true })`). |
 | `type(text)` | Inserts text into the focused element, firing `input`. |
 | `eval(expression)` | Evaluates JavaScript in the page and returns the value; promises are awaited. |
 | `waitFor(expression)` | Polls until the expression is truthy, e.g. after a Livewire request. Throws after 5 s. |
 | `measureInit(selector, runs)` | Best time in ms of re-initializing Alpine on that element's subtree (see below). |
 | `goto(url)`, `wait(ms)`, `screenshot(file)` | Navigation, a fixed pause, a PNG of the page. |
+| `send(method, params)` | A raw Chrome DevTools Protocol command (`Emulation.setEmulatedMedia`, ...). |
 | `out` | An object printed even when a later step throws. Store results in it as you go. |
-| `errors` | The console errors collected so far. |
+| `errors` | The console errors, uncaught exceptions, HTTP responses with status 400 or above (`HTTP 500 http://127.0.0.1:8000/livewire/update`) and JavaScript dialogs (`Dialog (confirm): ...`, accepted automatically so they don't block the page) collected so far. |
 
 - Exercise the scenario the way a user would (click, type, Tab and arrow keys), then read the
   DOM state and `document.activeElement` with `eval`. Calling `el.click()` or `el.focus()`
@@ -75,7 +86,7 @@ export default async (page) => {
 ## Measuring Alpine init
 
 To know what a component costs in the browser, render a few hundred instances inside one
-wrapper on the demo page and measure the wrapper:
+wrapper on a workbench page and measure the wrapper:
 
 ```js
 export default async (page) => ({ init: await page.measureInit('#t-perf') })
@@ -89,6 +100,6 @@ only between runs made this way.
 
 ## Reporting
 
-Say which scenarios ran and what each showed, what you changed in `../app`, and anything you
-could not exercise. When a scenario fails, give the steps, what was expected and what
+Say which scenarios ran and what each showed, which workbench pages you wrote (and that they
+were deleted), and anything you could not exercise. When a scenario fails, give the steps, what was expected and what
 happened.

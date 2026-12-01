@@ -23,62 +23,62 @@
     'standalone' => null,
 ])
 @php
+    $locale = TALLKit::resolveLocale($locale);
+    $startDay ??= TALLKit::localeFirstDay($locale);
 
-$locale = TALLKit::resolveLocale($locale);
-$startDay ??= TALLKit::localeFirstDay($locale);
+    [$name, $fieldName, , , $invalid, $wireModel, $id] = $attributes->fieldContext(label: false, id: $id);
+    $value = TALLKit::fieldOldValue($fieldName, $value);
 
-[$name, $fieldName, , , $invalid, $wireModel, $id] = $attributes->fieldContext(label: false, id: $id);
-$value = TALLKit::fieldOldValue($fieldName, $value);
+    $value = TALLKit::fieldDateValue($value);
+    $min = TALLKit::fieldDateValue($min);
+    $max = TALLKit::fieldDateValue($max);
+    $unavailable = TALLKit::fieldDateValue($unavailable);
+    $openTo = TALLKit::fieldDateValue($openTo);
 
-$value = TALLKit::fieldDateValue($value);
-$min = TALLKit::fieldDateValue($min);
-$max = TALLKit::fieldDateValue($max);
-$unavailable = TALLKit::fieldDateValue($unavailable);
-$openTo = TALLKit::fieldDateValue($openTo);
+    if (is_string($value) && $range) {
+        [$rangeStart, $rangeEnd] = array_pad(explode('/', $value, 2), 2, null);
+        $value = ['start' => $rangeStart, 'end' => $rangeEnd];
+    } elseif (is_string($value) && $multiple) {
+        $value = array_values(array_filter(explode(',', $value)));
+    }
 
-if (is_string($value) && $range) {
-    [$rangeStart, $rangeEnd] = array_pad(explode('/', $value, 2), 2, null);
-    $value = ['start' => $rangeStart, 'end' => $rangeEnd];
-} elseif (is_string($value) && $multiple) {
-    $value = array_values(array_filter(explode(',', $value)));
-}
+    $monthsCount = max(1, (int) ($months ?? 1));
+    $isStatic = (bool) $static;
+    $canNavigate = ! $isStatic && $navigation !== false;
 
-$monthsCount = max(1, (int) ($months ?? 1));
-$isStatic = (bool) $static;
-$canNavigate = ! $isStatic && $navigation !== false;
-
-$initialValueString = match (true) {
-    $range => is_array($value) && ($value['start'] ?? null)
-        ? (($value['end'] ?? null) ? $value['start'].'/'.$value['end'] : $value['start'])
-        : '',
-    (bool) $multiple => is_array($value) ? implode(',', $value) : ($value ?? ''),
-    default => is_array($value) ? '' : ($value ?? ''),
-};
-
+    $initialValueString = match (true) {
+        $range => is_array($value) && ($value['start'] ?? null)
+            ? (($value['end'] ?? null) ? $value['start'].'/'.$value['end'] : $value['start'])
+            : '',
+        (bool) $multiple => is_array($value) ? implode(',', $value) : ($value ?? ''),
+        default => is_array($value) ? '' : ($value ?? ''),
+    };
 @endphp
 <div
     @if ($standalone !== false)
         wire:ignore
-        x-data="calendar({{ Js::from([
-            'value' => $value,
-            'multiple' => (bool) $multiple,
-            'range' => (bool) $range,
-            'months' => $monthsCount,
-            'min' => $min,
-            'max' => $max,
-            'unavailable' => $unavailable,
-            'minRange' => $minRange,
-            'maxRange' => $maxRange,
-            'static' => $isStatic,
-            'navigation' => $navigation !== false,
-            'today' => (bool) $today,
-            'selectableHeader' => (bool) $selectableHeader,
-            'fixedWeeks' => (bool) $fixedWeeks,
-            'startDay' => $startDay,
-            'openTo' => $openTo,
-            'weekNumbers' => (bool) $weekNumbers,
-            'locale' => $locale,
-        ]) }})"
+        x-data="calendar({{
+            Js::from([
+                'value' => $value,
+                'multiple' => (bool) $multiple,
+                'range' => (bool) $range,
+                'months' => $monthsCount,
+                'min' => $min,
+                'max' => $max,
+                'unavailable' => $unavailable,
+                'minRange' => $minRange,
+                'maxRange' => $maxRange,
+                'static' => $isStatic,
+                'navigation' => $navigation !== false,
+                'today' => (bool) $today,
+                'selectableHeader' => (bool) $selectableHeader,
+                'fixedWeeks' => (bool) $fixedWeeks,
+                'startDay' => $startDay,
+                'openTo' => $openTo,
+                'weekNumbers' => (bool) $weekNumbers,
+                'locale' => $locale,
+            ])
+        }})"
     @endif
     x-cloak
     {{
@@ -94,7 +94,7 @@ $initialValueString = match (true) {
             ->classes([
                 'inline-flex flex-col',
                 TALLKit::gap(size: $size),
-                'tk-control-standalone' => $standalone !== false,
+                'tallkit-control-standalone' => $standalone !== false,
                 TALLKit::padding(size: $size) => $standalone !== false,
                 TALLKit::roundedSize(size: $size) => $standalone !== false,
             ])
@@ -104,56 +104,68 @@ $initialValueString = match (true) {
         <input
             type="hidden"
             {{
-                $attributes->whereStartsWith(['wire:model', 'x-model'])
-                    ->merge($attributes->prefixed('hidden:')->getAttributes())
+                TALLKit::attributesMerge($attributes->whereStartsWith(['wire:model', 'x-model']), $attributes->prefixed('hidden:'))
                     ->dataKey('calendar-field')
                     ->merge([
                         'name' => $name,
-                        'value' => unless_livewire($initialValueString),
+                        'value' => unless_livewire($initialValueString, $attributes, $wireModel),
                         'wire:model' => $wireModel,
                     ])
             }}
         />
     @endif
 
-    <div
-        {{
-            $attributes->prefixed('header:')
-                ->classes('flex items-center justify-between gap-2')
-        }}
-    >
+    <div {{
+        $attributes->prefixed('header:')
+            ->classes('flex items-center justify-between gap-2')
+    }}>
         <div class="flex items-center gap-2">
             @if ($selectableHeader && $canNavigate && $monthsCount === 1)
                 <tk:select
-                    :attributes="$attributes->prefixed('month-select:')->classes('border-none min-w-32')->merge(['aria-label' => __('Month')])"
+                    :attributes="$attributes->prefixed('month-select:')->classes('border-none min-w-32')"
+                    :aria-label="__('Month')"
                     :size="TALLKit::adjustSize(size: $size, move: -2)"
                     :label="false"
                     :placeholder="false"
-                    x-init="$nextTick(() => $el.value = currentMonthIndex())"
+                    x-init="$nextTick(() => ($el.value = currentMonthIndex()))"
                     x-bind:value="currentMonthIndex()"
                     @change="setCurrentMonthIndex($event.target.value)"
                 >
-                    <template x-for="option in monthOptions()" :key="option.value">
-                        <option :value="option.value" x-text="option.label"></option>
+                    <template
+                        x-for="option in monthOptions()"
+                        :key="option.value"
+                    >
+                        <option
+                            :value="option.value"
+                            x-text="option.label"
+                        ></option>
                     </template>
                 </tk:select>
 
                 <tk:select
-                    :attributes="$attributes->prefixed('year-select:')->classes('border-none')->merge(['aria-label' => __('Year')])"
+                    :attributes="$attributes->prefixed('year-select:')->classes('border-none shrink-0 w-auto min-w-20')"
+                    :aria-label="__('Year')"
                     :size="TALLKit::adjustSize(size: $size, move: -2)"
                     :label="false"
                     :placeholder="false"
-                    x-init="$nextTick(() => $el.value = currentYear())"
+                    x-init="$nextTick(() => ($el.value = currentYear()))"
                     x-bind:value="currentYear()"
                     @change="setCurrentYear($event.target.value)"
                 >
-                    <template x-for="year in yearOptions()" :key="year">
-                        <option :value="year" x-text="year"></option>
+                    <template
+                        x-for="year in yearOptions()"
+                        :key="year"
+                    >
+                        <option
+                            :value="year"
+                            x-text="year"
+                        ></option>
                     </template>
                 </tk:select>
             @elseif ($monthsCount === 1)
                 <div
                     {{ $attributes->prefixed('month-label:')->classes(TALLKit::fontSize(size: $size, weight: true), TALLKit::textNeutral(variant: 'strong')) }}
+                    aria-live="polite"
                     x-text="monthLabel(0)"
                 ></div>
             @endif
@@ -162,30 +174,35 @@ $initialValueString = match (true) {
         <div class="flex items-center gap-px">
             @if ($today && ! $isStatic)
                 <tk:button
-                    :attributes="$attributes->prefixed('today:')->classes(TALLKit::roundedSize(size: $size, mode: 'large'))->merge(['tooltip' => 'Today'])"
+                    :attributes="$attributes->prefixed('today:')->classes(TALLKit::roundedSize(size: $size, mode: 'large'))"
+                    tooltip="Today"
                     :size="TALLKit::adjustSize(size: $size)"
                     variant="subtle"
-                    icon="calendar-today"
+                    icon="mdi:calendar-today"
                     @click="goToToday()"
                 />
             @endif
 
             @if ($canNavigate)
                 <tk:button
-                    :attributes="$attributes->prefixed('nav-prev:')->classes(TALLKit::roundedSize(size: $size, mode: 'large'))->merge(['tooltip' => 'Previous month'])"
+                    :attributes="$attributes->prefixed('nav-prev:')->classes(TALLKit::roundedSize(size: $size, mode: 'large'))"
+                    tooltip="Previous month"
                     :size="TALLKit::adjustSize(size: $size)"
                     variant="subtle"
-                    icon="chevron-left"
+                    icon="mdi:chevron-left"
                     icon:class="rtl:-scale-x-100"
+                    ::aria-disabled="! canPrev()"
                     @click="prevMonth()"
                 />
 
                 <tk:button
-                    :attributes="$attributes->prefixed('nav-next:')->classes(TALLKit::roundedSize(size: $size, mode: 'large'))->merge(['tooltip' => 'Next month'])"
+                    :attributes="$attributes->prefixed('nav-next:')->classes(TALLKit::roundedSize(size: $size, mode: 'large'))"
+                    tooltip="Next month"
                     :size="TALLKit::adjustSize(size: $size)"
                     variant="subtle"
-                    icon="chevron-right"
+                    icon="mdi:chevron-right"
                     icon:class="rtl:-scale-x-100"
+                    ::aria-disabled="! canNext()"
                     @click="nextMonth()"
                 />
             @endif
@@ -200,18 +217,22 @@ $initialValueString = match (true) {
                     TALLKit::gap(size: $size)
                 )
         }}
+        @mouseleave="previewRange(null)"
     >
         @for ($m = 0; $m < $monthsCount; $m++)
             <div
                 role="grid"
-                x-bind:aria-label="monthLabel({{ $m }})"
                 {{
                     $attributes->prefixed('month:')
                         ->classes(
                             'flex-1 flex flex-col',
                             TALLKit::gap(size: $size, mode: 'small')
                         )
-                        ->merge(['aria-label' => __('Calendar')])
+                        ->merge([
+                            'aria-label' => __('Calendar'),
+                            'x-bind:aria-label' => $attributes->has('month:aria-label') ? null : "monthLabel({$m})",
+                            'aria-multiselectable' => $multiple || $range ? 'true' : null,
+                        ])
                 }}
             >
                 @if ($monthsCount > 1)
@@ -224,6 +245,7 @@ $initialValueString = match (true) {
                                     TALLKit::textNeutral(variant: 'strong'),
                                 )
                         }}
+                        aria-live="polite"
                         x-text="monthLabel({{ $m }})"
                     ></div>
                 @endif
@@ -244,7 +266,10 @@ $initialValueString = match (true) {
                         <div role="columnheader"><span class="sr-only">{{ __('Week') }}</span></div>
                     @endif
 
-                    <template x-for="(label, index) in weekdayLabels()" :key="index">
+                    <template
+                        x-for="(label, index) in weekdayLabels()"
+                        :key="index"
+                    >
                         <div
                             role="columnheader"
                             {{
@@ -256,7 +281,10 @@ $initialValueString = match (true) {
                     </template>
                 </div>
 
-                <template x-for="week in weeksFor({{ $m }})" :key="week.key">
+                <template
+                    x-for="week in weeksFor({{ $m }})"
+                    :key="week.key"
+                >
                     <div
                         role="row"
                         {{
@@ -279,9 +307,12 @@ $initialValueString = match (true) {
                             ></div>
                         @endif
 
-                        <template x-for="day in week.days" :key="day.iso">
+                        <template
+                            x-for="day in week.days"
+                            :key="day.iso"
+                        >
                             <tk:button
-                                :attributes="$attributes->prefixed('day:')->classes([
+                                :attributes="$attributes->prefixed('day:')->except('type')->classes([
                                     '
                                         relative z-10 tabular-nums
 
@@ -303,9 +334,9 @@ $initialValueString = match (true) {
                                         [&[data-range-end]]:rounded-s-none
                                         [&[data-range-start][data-range-end]]:rounded
                                     ',
-                                    'tk-color-'.$color.'
-                                        [&[data-active]]:bg-(--tk-fill) [&[data-active]]:text-(--tk-on-fill)
-                                        [&[data-in-range]]:bg-(--tk-faint) [&[data-in-range]]:enabled:hover:bg-(--tk-soft)
+                                    'tallkit-color-'.$color.'
+                                        [&[data-active]]:bg-(--tallkit-fill) [&[data-active]]:text-(--tallkit-on-fill)
+                                        [&[data-in-range]]:bg-(--tallkit-faint) [&[data-in-range]]:enabled:hover:bg-(--tallkit-soft)
                                     ' => TALLKit::isColor($color),
                                     '
                                         [&[data-active]]:bg-[var(--color-accent)]
@@ -321,11 +352,11 @@ $initialValueString = match (true) {
                                 :size="$size"
                                 role="gridcell"
                                 ::aria-label="dayAriaLabel(day.iso)"
-                                ::aria-selected="isSelected(day.iso)"
+                                ::aria-selected="isSelected(day.iso) || (! rangeAnchor && isInRange(day.iso))"
                                 ::aria-current="isToday(day.iso) ? 'date' : false"
                                 ::data-active="isSelected(day.iso)"
                                 ::data-today="isToday(day.iso)"
-                                ::data-outside-month="!day.inMonth"
+                                ::data-outside-month="! day.inMonth"
                                 ::data-iso="day.iso"
                                 ::data-in-range="isInRange(day.iso)"
                                 ::data-range-start="isRangeStart(day.iso)"
@@ -346,3 +377,12 @@ $initialValueString = match (true) {
         @endfor
     </div>
 </div>
+@if ($standalone !== false)
+    {{-- Outside wire:ignore, so each Livewire update brings them. --}}
+    <script
+        type="application/json"
+        {{ TALLKit::dataKey('options') }}
+    >
+        {!! Illuminate\Support\Js::encode(['min' => $min, 'max' => $max, 'unavailable' => $unavailable]) !!}
+    </script>
+@endif

@@ -5,7 +5,10 @@ A progress bar with its percentage, for a task whose progress is known: an uploa
 ## Usage
 
 ```blade
-<tk:progress :value="40" label="Import" />
+<tk:progress
+    :value="40"
+    label="Import"
+/>
 ```
 
 A thin rounded gray track with a dark bar filling 40% of it, and "40%" under it. Screen readers announce a progress bar named "Import" at 40.
@@ -13,7 +16,11 @@ A thin rounded gray track with a dark bar filling 40% of it, and "40%" under it.
 ### Updated by Livewire
 
 ```blade
-<tk:progress :value="$percent" label="Import" wire:poll.1s />
+<tk:progress
+    :value="$percent"
+    label="Import"
+    wire:poll.1s
+/>
 ```
 
 ```php
@@ -26,7 +33,11 @@ Each time `$percent` changes on the server, the bar slides to the new width and 
 
 ```blade
 <div x-data="{ done: 3, total: 8 }">
-    <tk:progress variable="done / total * 100" position="right" color="blue" />
+    <tk:progress
+        variable="done / total * 100"
+        position="right"
+        color="blue"
+    />
 </div>
 ```
 
@@ -36,12 +47,29 @@ Each time `$percent` changes on the server, the bar slides to the new width and 
 
 ```blade
 <div class="relative">
-    <img src="/photo.jpg" alt="">
-    <tk:progress variable="file.progress" overlay="bottom" />
+    <img
+        src="/photo.jpg"
+        alt=""
+    />
+    <tk:progress
+        variable="file.progress"
+        overlay="bottom"
+    />
 </div>
 ```
 
 A square-ended bar along the bottom edge of the positioned parent, over its content, with no percentage text. `top` puts it at the top edge, and `fill` fills the parent from left to right behind its content.
+
+### Colors by value
+
+```blade
+<tk:progress
+    :value="$usage"
+    :thresholds="[80 => 'amber', 100 => 'red']"
+/>
+```
+
+A neutral bar below 80, amber from 80 and red from 100. The value is compared before it is cut to 100, so 120 is red with a full bar. With `variable`, the color follows the expression too.
 
 ## Props
 
@@ -57,6 +85,7 @@ A square-ended bar along the bottom edge of the positioned parent, over its cont
 | `variant` | string | `null` | `accent` paints the bar in the accent color. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets the bar height and the text size. |
 | `square` | bool | `false` | Square ends instead of rounded ones. |
+| `thresholds` | array | `null` | `limit => color`: the bar takes the color of the highest limit the value reaches (`[80 => 'amber', 100 => 'red']`). Below the first limit it keeps `color` or `variant`. |
 | `overlay` | string | `null` | `top`, `bottom` or `fill`: lays the bar over its positioned parent, square, without text, and decorative unless a `label` is given. |
 
 ## Customization
@@ -70,7 +99,13 @@ Classes and attributes on the tag go to the track. To reach the other parts, pre
 | `percent:` | `tk:progress` | The percentage text. |
 
 ```blade
-<tk:progress :value="72" size="lg" class="bg-zinc-100" bar:class="bg-linear-to-r from-blue-500 to-green-500" percent:class="font-semibold" />
+<tk:progress
+    :value="72"
+    size="lg"
+    class="bg-zinc-100"
+    bar:class="bg-linear-to-r from-blue-500 to-green-500"
+    percent:class="font-semibold"
+/>
 ```
 
 ## Accessibility
@@ -79,12 +114,13 @@ A `role="progressbar"` with `aria-valuemin="0"`, `aria-valuemax="100"`, `aria-va
 
 ## Behavior notes
 
-- The bar animates when it grows and jumps when it goes back, so a restarted task does not slide backwards. It does not animate at all when the user prefers reduced motion.
+- The bar animates when it grows. With `variable` it jumps when it goes back, so a restarted task does not slide backwards; a `value` updated by Livewire slides both ways. It does not animate at all when the user prefers reduced motion.
+- With `value` the bar is plain HTML rendered by the server, with no Alpine component.
 - Values below 0 or above 100 are clamped, and the percentage is rounded: `:value="33.333"` shows "33%".
 - `variable` is evaluated on the bar, where TALLKit adds one name of its own, `paint`: an expression that uses a `paint` of yours reads TALLKit's instead.
 
 ## Related
 
 - [Loading](loading.md): a spinner, for a wait whose progress is unknown.
-- `tk:skeleton`: placeholders for content that is loading.
+- [Skeleton](skeleton.md): placeholders for content that is loading.
 - [Alert](alert.md): shows a progress bar for its timer.

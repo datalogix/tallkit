@@ -1,9 +1,11 @@
 <?php
 
-// Run from ../app: XDEBUG_MODE=off php -dopcache.enable_cli=1 <this file> '<tk:button>Save</tk:button>' ...
-require getcwd().'/vendor/autoload.php';
+// XDEBUG_MODE=off php -dopcache.enable_cli=1 .claude/skills/review-component/bench.php '<tk:button>Save</tk:button>' ...
+require dirname(__DIR__, 3).'/vendor/autoload.php';
 
-(require getcwd().'/bootstrap/app.php')->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+Orchestra\Testbench\Foundation\Application::createFromConfig(
+    Orchestra\Testbench\Foundation\Config::loadFromYaml(dirname(__DIR__, 3))
+);
 
 foreach (array_slice($argv, 1) as $template) {
     for ($i = 0; $i < 200; $i++) {

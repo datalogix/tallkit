@@ -13,6 +13,7 @@
     x-modelable="value"
     {{
         $attributes
+            ->dataKey('disclosure-group')
             ->classes([
                 'divide-y divide-zinc-300 dark:divide-zinc-700',
                 'border-zinc-300 dark:border-zinc-700' => $border,

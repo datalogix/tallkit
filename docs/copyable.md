@@ -5,7 +5,11 @@ A small button that copies text to the clipboard: the value of the input it sits
 ## Usage
 
 ```blade
-<tk:input name="api_key" value="pk_live_123" copyable />
+<tk:input
+    name="api_key"
+    value="pk_live_123"
+    copyable
+/>
 ```
 
 An input with a clipboard icon at its end. Clicking it copies the current value of the input, including what the user typed, swaps the icon for a check and shows a "Copied" tooltip for 1.5 seconds.
@@ -13,7 +17,10 @@ An input with a clipboard icon at its end. Clicking it copies the current value 
 ### Bound to Livewire
 
 ```blade
-<tk:textarea wire:model="notes" copyable="Copy notes" />
+<tk:textarea
+    wire:model="notes"
+    copyable="Copy notes"
+/>
 ```
 
 ```php
@@ -25,7 +32,10 @@ A string in `copyable` becomes the button text, shown next to the icon. Clicking
 ### A fixed text
 
 ```blade
-<tk:copyable label="Copy secret" content="sk_live_123" />
+<tk:copyable
+    label="Copy secret"
+    content="sk_live_123"
+/>
 ```
 
 `content` is copied as given, with no field around it. Here the button shows the clipboard icon and "Copy secret".
@@ -46,7 +56,10 @@ A string in `copyable` becomes the button text, shown next to the icon. Clicking
     @foreach ($keys as $key)
         <li wire:key="key-{{ $key->id }}">
             {{ $key->name }}
-            <tk:copyable :content="$key->value" :aria-label="'Copy '.$key->name.' key'" />
+            <tk:copyable
+                :content="$key->value"
+                :aria-label="'Copy '.$key->name.' key'"
+            />
         </li>
     @endforeach
 </ul>
@@ -63,7 +76,7 @@ One icon button per row, each copying its own value. An `aria-label` per row tel
 | `content` | string | `null` | The text to copy. When set, `target` and the field around the button are ignored. |
 | `target` | string | `null` | The id of the element to copy. Without it, or when no element has that id, the button copies the control of the field it sits in (see Behavior notes). |
 
-Also accepts the [element props](shared-props.md#element-props) (`label`, `badge`, `ariaLabel`...). The icons are fixed: `icon` and `iconTrailing` are ignored.
+Also accepts the [element props](shared-props.md#element-props) (`label`, `badge`, `ariaLabel`...). `icon` replaces the clipboard icon (`mdi:clipboard-multiple`) and `iconTrailing` the icon shown after a copy (`mdi:clipboard-check-multiple`).
 
 ### Through `tk:input`, `tk:textarea` and `tk:color-picker`
 
@@ -90,14 +103,21 @@ With Alpine:
 
 ```blade
 <div x-data="{ copies: 0 }">
-    <tk:input name="api_key" copyable @copied="copies++" />
+    <tk:input
+        name="api_key"
+        copyable
+        @copied="copies++"
+    />
 </div>
 ```
 
 Calling a Livewire action:
 
 ```blade
-<tk:copyable content="sk_live_123" @copied="$wire.logCopy()" />
+<tk:copyable
+    content="sk_live_123"
+    @copied="$wire.logCopy()"
+/>
 ```
 
 ## Customization
@@ -111,7 +131,12 @@ Classes and attributes on `tk:copyable` go to its `<button>`, which is a `tk:but
 | `icon-trailing:` | `tk:copyable` | The check icon shown after a copy. |
 
 ```blade
-<tk:input name="api_key" copyable copyable:class="text-blue-600" copyable:tooltip="Key copied" />
+<tk:input
+    name="api_key"
+    copyable
+    copyable:class="text-blue-600"
+    copyable:tooltip="Key copied"
+/>
 ```
 
 ## Accessibility
@@ -127,13 +152,13 @@ A native `<button type="button">`, in the tab order after the control. Its acces
 
 - Without `content` and `target`, the button copies the first control (`[data-tallkit-control]`) inside the field control it sits in; outside a field, the first control inside its previous sibling, or inside its parent's previous sibling. So `<tk:copyable />` written right after a `tk:input` copies that input.
 - When Alpine starts and there is neither `content` nor anything to copy, the button removes itself from the page. It is also hidden until Alpine starts (`x-cloak`).
-- The value is read at click time, so it is always the current one, typed or set by `wire:model`.
+- The value is read at click time, so it is always the current one, typed or set by `wire:model`. A Livewire update that changes `content` or `target` is used by the next click.
 - The check icon, the "Copied" name and the tooltip go back after 1.5 seconds; a new click restarts the time.
 - It uses the Clipboard API, and falls back to the browser's copy command where that API is missing (pages served over plain HTTP).
-- It keeps its state across Livewire updates of the page (`wire:ignore.self`).
+- A Livewire update of the page keeps the "Copied" or "Copy failed" feedback that is showing.
 
 ## Related
 
 - [Clearable](clearable.md): empties the input instead of copying it.
-- `tk:input.viewable`: shows and hides the text of a password input.
+- [`tk:input.viewable`](input.md#tkinputviewable): shows and hides the text of a password input.
 - [Button](button.md): a button for any other action.

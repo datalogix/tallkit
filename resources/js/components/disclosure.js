@@ -48,12 +48,15 @@ export function disclosure() {
         window.Livewire?.hook('morph.updating', ({ el, toEl }) => {
           if (el !== this.$root || !toEl?.querySelectorAll) return
 
-          const incoming = [...toEl.querySelectorAll(TRIGGER_SELECTOR), toEl.querySelector(':scope > button + *, :scope > [role="heading"] + *')]
+          const incoming = [
+            ...toEl.querySelectorAll(TRIGGER_SELECTOR),
+            toEl.querySelector(':scope > button + *, :scope > [role="heading"] + *')
+          ]
 
           ;[...buttons, panel].forEach((node, index) => {
             if (node && incoming[index]) incoming[index].id ||= node.id
           })
-        }),
+        })
       ]
 
       this._stopMorphHook = () => stops.forEach((stop) => stop?.())
@@ -70,7 +73,7 @@ export function disclosure() {
         ['@click']() {
           this.toggle()
         }
-       })
+      })
     },
 
     open() {
@@ -86,6 +89,6 @@ export function disclosure() {
     destroy() {
       this.observer?.disconnect()
       this._stopMorphHook?.()
-    },
+    }
   }
 }

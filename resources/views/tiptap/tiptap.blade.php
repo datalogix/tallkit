@@ -9,59 +9,57 @@
     'upload' => null,
 ])
 @php
+    $upload = TALLKit::editorUploadOptions($upload);
 
-$upload = TALLKit::editorUpload($upload);
+    [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
+    $value = TALLKit::fieldOldValue($fieldName, $value);
 
-[$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
-$value = TALLKit::fieldOldValue($fieldName, $value);
+    $toolbarButtons = [
+        ['cluster' => 'text', 'group' => 'text', 'command' => 'bold', 'icon' => 'tabler:bold', 'label' => 'Bold'],
+        ['cluster' => 'text', 'group' => 'text', 'command' => 'italic', 'icon' => 'tabler:italic', 'label' => 'Italic'],
+        ['cluster' => 'text', 'group' => 'text', 'command' => 'underline', 'icon' => 'tabler:underline', 'label' => 'Underline'],
+        ['cluster' => 'text', 'group' => 'text', 'command' => 'strike', 'icon' => 'tabler:strikethrough', 'label' => 'Strikethrough'],
+        ['cluster' => 'heading', 'group' => 'heading', 'command' => 'heading1', 'icon' => 'tabler:h-1', 'label' => 'Heading 1'],
+        ['cluster' => 'heading', 'group' => 'heading', 'command' => 'heading2', 'icon' => 'tabler:h-2', 'label' => 'Heading 2'],
+        ['cluster' => 'heading', 'group' => 'heading', 'command' => 'heading3', 'icon' => 'tabler:h-3', 'label' => 'Heading 3'],
+        ['cluster' => 'script', 'group' => 'script', 'command' => 'subscript', 'icon' => 'material-symbols:subscript', 'label' => 'Subscript'],
+        ['cluster' => 'script', 'group' => 'script', 'command' => 'superscript', 'icon' => 'material-symbols:superscript', 'label' => 'Superscript'],
+        ['cluster' => 'align', 'group' => 'align', 'command' => 'alignLeft', 'icon' => 'mdi:format-align-left', 'label' => 'Align left'],
+        ['cluster' => 'align', 'group' => 'align', 'command' => 'alignCenter', 'icon' => 'mdi:format-align-center', 'label' => 'Align center'],
+        ['cluster' => 'align', 'group' => 'align', 'command' => 'alignRight', 'icon' => 'mdi:format-align-right', 'label' => 'Align right'],
+        ['cluster' => 'align', 'group' => 'align', 'command' => 'alignJustify', 'icon' => 'mdi:format-align-justify', 'label' => 'Justify'],
+        ['cluster' => 'insert', 'group' => 'link', 'command' => 'link', 'icon' => 'mdi:link', 'label' => 'Link'],
+        ['cluster' => 'insert', 'group' => 'media', 'command' => 'image', 'icon' => 'mdi:file-image', 'label' => 'Image'],
+        ['cluster' => 'insert', 'group' => 'media', 'command' => 'video', 'icon' => 'mdi:video', 'label' => 'Video'],
+        ['cluster' => 'insert', 'group' => 'table', 'command' => 'table', 'icon' => 'mdi:table', 'label' => 'Table'],
+        ['cluster' => 'list', 'group' => 'list', 'command' => 'bulletList', 'icon' => 'material-symbols:list', 'label' => 'Bullet list'],
+        ['cluster' => 'list', 'group' => 'list', 'command' => 'orderedList', 'icon' => 'ph:list-numbers', 'label' => 'Numbered list'],
+        ['cluster' => 'quote', 'group' => 'quote', 'command' => 'blockquote', 'icon' => 'tabler:blockquote', 'label' => 'Quote'],
+        ['cluster' => 'code', 'group' => 'code', 'command' => 'code', 'icon' => 'mdi:code', 'label' => 'Inline code'],
+        ['cluster' => 'code', 'group' => 'code', 'command' => 'codeBlock', 'icon' => 'tabler:source-code', 'label' => 'Code block'],
+    ];
 
-$toolbarButtons = [
-    ['cluster' => 'text', 'group' => 'text', 'command' => 'bold', 'icon' => 'bold', 'label' => 'Bold'],
-    ['cluster' => 'text', 'group' => 'text', 'command' => 'italic', 'icon' => 'italic', 'label' => 'Italic'],
-    ['cluster' => 'text', 'group' => 'text', 'command' => 'underline', 'icon' => 'underline', 'label' => 'Underline'],
-    ['cluster' => 'text', 'group' => 'text', 'command' => 'strike', 'icon' => 'strikethrough', 'label' => 'Strikethrough'],
-    ['cluster' => 'heading', 'group' => 'heading', 'command' => 'heading1', 'icon' => 'h-1', 'label' => 'Heading 1'],
-    ['cluster' => 'heading', 'group' => 'heading', 'command' => 'heading2', 'icon' => 'h-2', 'label' => 'Heading 2'],
-    ['cluster' => 'heading', 'group' => 'heading', 'command' => 'heading3', 'icon' => 'h-3', 'label' => 'Heading 3'],
-    ['cluster' => 'script', 'group' => 'script', 'command' => 'subscript', 'icon' => 'subscript', 'label' => 'Subscript'],
-    ['cluster' => 'script', 'group' => 'script', 'command' => 'superscript', 'icon' => 'superscript', 'label' => 'Superscript'],
-    ['cluster' => 'align', 'group' => 'align', 'command' => 'alignLeft', 'icon' => 'format-align-left', 'label' => 'Align left'],
-    ['cluster' => 'align', 'group' => 'align', 'command' => 'alignCenter', 'icon' => 'format-align-center', 'label' => 'Align center'],
-    ['cluster' => 'align', 'group' => 'align', 'command' => 'alignRight', 'icon' => 'format-align-right', 'label' => 'Align right'],
-    ['cluster' => 'align', 'group' => 'align', 'command' => 'alignJustify', 'icon' => 'format-align-justify', 'label' => 'Justify'],
-    ['cluster' => 'insert', 'group' => 'link', 'command' => 'link', 'icon' => 'link', 'label' => 'Link'],
-    ['cluster' => 'insert', 'group' => 'media', 'command' => 'image', 'icon' => 'file-image', 'label' => 'Image'],
-    ['cluster' => 'insert', 'group' => 'media', 'command' => 'video', 'icon' => 'video', 'label' => 'Video'],
-    ['cluster' => 'insert', 'group' => 'table', 'command' => 'table', 'icon' => 'table', 'label' => 'Table'],
-    ['cluster' => 'list', 'group' => 'list', 'command' => 'bulletList', 'icon' => 'list', 'label' => 'Bullet list'],
-    ['cluster' => 'list', 'group' => 'list', 'command' => 'orderedList', 'icon' => 'list-numbers', 'label' => 'Numbered list'],
-    ['cluster' => 'quote', 'group' => 'quote', 'command' => 'blockquote', 'icon' => 'blockquote', 'label' => 'Quote'],
-    ['cluster' => 'code', 'group' => 'code', 'command' => 'code', 'icon' => 'code', 'label' => 'Inline code'],
-    ['cluster' => 'code', 'group' => 'code', 'command' => 'codeBlock', 'icon' => 'source-code', 'label' => 'Code block'],
-];
+    $toolbarFontSizes = [
+        ['value' => '12px', 'label' => 'Small'],
+        ['value' => '16px', 'label' => 'Medium'],
+        ['value' => '24px', 'label' => 'Large'],
+        ['value' => '32px', 'label' => 'Extra large'],
+    ];
 
-$toolbarFontSizes = [
-    ['value' => '12px', 'label' => 'Small'],
-    ['value' => '16px', 'label' => 'Medium'],
-    ['value' => '24px', 'label' => 'Large'],
-    ['value' => '32px', 'label' => 'Extra large'],
-];
+    $toolbarSections = collect($toolbarButtons)->groupBy('cluster')
+        ->map(fn ($buttons) => [
+            'type' => 'buttons',
+            'groups' => $buttons->pluck('group')->unique()->values()->all(),
+            'buttons' => $buttons,
+        ])
+        ->values()
+        ->push(['type' => 'color', 'groups' => ['color'], 'buttons' => null])
+        ->push(['type' => 'size', 'groups' => ['size'], 'buttons' => null]);
 
-$toolbarSections = collect($toolbarButtons)->groupBy('cluster')
-    ->map(fn ($buttons) => [
-        'type' => 'buttons',
-        'groups' => $buttons->pluck('group')->unique()->values()->all(),
-        'buttons' => $buttons,
-    ])
-    ->values()
-    ->push(['type' => 'color', 'groups' => ['color'], 'buttons' => null])
-    ->push(['type' => 'size', 'groups' => ['size'], 'buttons' => null]);
-
-$toolbarSections = $toolbarSections->map(fn ($section, $index) => [
-    ...$section,
-    'remainingGroups' => $toolbarSections->slice($index + 1)->flatMap(fn ($s) => $s['groups'])->unique()->values()->all(),
-]);
-
+    $toolbarSections = $toolbarSections->map(fn ($section, $index) => [
+        ...$section,
+        'remainingGroups' => $toolbarSections->slice($index + 1)->flatMap(fn ($s) => $s['groups'])->unique()->values()->all(),
+    ]);
 @endphp
 <tk:field.wrapper
     :$name
@@ -73,26 +71,29 @@ $toolbarSections = $toolbarSections->map(fn ($section, $index) => [
     >
         <div
             wire:ignore
-            x-data="tiptap({{ Js::from([
-                'toolbar' => $toolbar,
-                'version' => $version,
-                'options' => $options ?? [],
-                'scripts' => $scripts ?? [],
-                'styles' => $styles ?? [],
-                'upload' => $upload,
-                'labelledBy' => $label ? $id.'-label' : null,
-                'messages' => [
-                    'linkUrl' => __('Link URL'),
-                    ...TALLKit::editorUploadMessages(),
-                ],
-            ]) }})"
+            x-data="tiptap({{
+                Js::from([
+                    'toolbar' => $toolbar,
+                    'version' => $version,
+                    'options' => $options ?? [],
+                    'scripts' => $scripts ?? [],
+                    'styles' => $styles ?? [],
+                    'upload' => $upload,
+                    'labelledBy' => has_content($label) ? $id.'-label' : null,
+                    'messages' => [
+                        'linkUrl' => __('Link URL'),
+                        ...TALLKit::editorUploadMessages(),
+                    ],
+                ])
+            }})"
             {{
                 $attributes->prefixed('editor:')
+                    ->merge(['wire:key' => $attributes->get('wire:key')])
                     ->classes(
                         '
-                            tk-control-surface
-                            tk-control-invalid-border-nested
-                            tk-control-focus-ring-nested
+                            tallkit-control-surface
+                            tallkit-control-invalid-border-nested
+                            tallkit-control-focus-ring-nested
 
                             w-full block overflow-hidden
                             [&_[data-tallkit-control]]:outline-none
@@ -115,12 +116,24 @@ $toolbarSections = $toolbarSections->map(fn ($section, $index) => [
                             ...TALLKit::fieldInvalid($invalid),
                         ])
                         ->withoutFieldPrefixes(['editor:', 'toolbar'])
+                        ->except(['class', 'wire:key'])
                         ->class('hidden')
                 }}
-            >{{ unless_livewire($value ?? $slot) }}</textarea>
-
-            <input type="file" accept="image/*" x-ref="imageInput" @change="insertImage($event)" class="hidden">
-            <input type="file" accept="video/*" x-ref="videoInput" @change="insertVideo($event)" class="hidden">
+            >{{ unless_livewire($value ?? $slot, $attributes, $wireModel) }}</textarea>
+            <input
+                type="file"
+                accept="image/*"
+                x-ref="imageInput"
+                @change="insertImage($event)"
+                class="hidden"
+            />
+            <input
+                type="file"
+                accept="video/*"
+                x-ref="videoInput"
+                @change="insertVideo($event)"
+                class="hidden"
+            />
 
             <div
                 {{
@@ -135,6 +148,7 @@ $toolbarSections = $toolbarSections->map(fn ($section, $index) => [
                             '
                         )
                 }}
+                x-show="groups.length"
             >
                 @foreach ($toolbarSections as $section)
                     @if ($section['type'] === 'buttons')
@@ -158,7 +172,10 @@ $toolbarSections = $toolbarSections->map(fn ($section, $index) => [
                             @endforeach
                         </div>
                     @elseif ($section['type'] === 'color')
-                        <div x-show="groups.includes('color')" class="flex items-center gap-1">
+                        <div
+                            x-show="groups.includes('color')"
+                            class="flex items-center gap-1"
+                        >
                             <tk:color-picker
                                 :attributes="TALLKit::attributesMerge(
                                         $attributes->prefixed('toolbar-button:'),
@@ -168,7 +185,7 @@ $toolbarSections = $toolbarSections->map(fn ($section, $index) => [
                                 @picked="setColor($event.detail.value)"
                                 trigger="button"
                                 preview="underline"
-                                icon="palette"
+                                icon="mdi:palette"
                                 trigger:tooltip="Text color"
                                 live="textStyle('color')"
                             />
@@ -182,13 +199,16 @@ $toolbarSections = $toolbarSections->map(fn ($section, $index) => [
                                 @picked="setBackgroundColor($event.detail.value)"
                                 trigger="button"
                                 preview="underline"
-                                icon="highlight"
+                                icon="material-symbols:highlight"
                                 trigger:tooltip="Highlight color"
                                 live="textStyle('backgroundColor')"
                             />
                         </div>
                     @elseif ($section['type'] === 'size')
-                        <div x-show="groups.includes('size')" class="flex items-center gap-1">
+                        <div
+                            x-show="groups.includes('size')"
+                            class="flex items-center gap-1"
+                        >
                             <tk:dropdown :attributes="$attributes->prefixed('toolbar-size:')">
                                 <tk:dropdown.button
                                     :attributes="TALLKit::attributesMerge(
@@ -196,8 +216,8 @@ $toolbarSections = $toolbarSections->map(fn ($section, $index) => [
                                             $attributes->prefixed('toolbar-button-size:'),
                                         )
                                         ->classes('h-auto w-auto rounded-md px-2 py-1.5 text-xs')
-                                        ->merge(['label' => 'Size'])
                                     "
+                                    label="Size"
                                     variant="subtle"
                                 />
 
@@ -210,17 +230,15 @@ $toolbarSections = $toolbarSections->map(fn ($section, $index) => [
                                         />
                                     @endforeach
 
-                                    <tk:menu.separator
-                                        :attributes="$attributes->prefixed('toolbar-size-menu-separator:')"
-                                    />
+                                    <tk:menu.separator :attributes="$attributes->prefixed('toolbar-size-menu-separator:')" />
 
                                     <tk:menu.item
                                         :attributes="TALLKit::attributesMerge(
                                                 $attributes->prefixed('toolbar-size-menu-item:'),
                                                 $attributes->prefixed('toolbar-size-menu-item-reset:'),
                                             )
-                                                ->merge(['label' => 'Reset'])
                                         "
+                                        label="Reset"
                                         @click="setFontSize('')"
                                     />
                                 </tk:menu>

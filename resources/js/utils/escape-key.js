@@ -1,9 +1,5 @@
 const handled = new WeakSet()
 
-export function markEscapeHandled(event) {
-  handled.add(event)
-}
-
 export function isEscapeHandled(event) {
   return handled.has(event)
 }
@@ -11,7 +7,7 @@ export function isEscapeHandled(event) {
 const layers = []
 
 function onEscape(event) {
-  if (event.key !== 'Escape') return
+  if (event.key !== 'Escape' || event.isComposing) return
 
   while (layers.length && layers[layers.length - 1].popoverElement?.isConnected === false) layers.pop()
 
@@ -21,7 +17,7 @@ function onEscape(event) {
 
   if (!top) return
 
-  markEscapeHandled(event)
+  handled.add(event)
 
   const focusWasInside = top.popoverElement?.contains(document.activeElement)
 

@@ -7,12 +7,10 @@ export function toggle({ action = null, model = null, delay = null, minDuration 
     busyShownAt: null,
     delayTimeout: null,
     minDurationTimeout: null,
-    originalDisabled: false,
     livewireCommitCleanup: null,
 
     init() {
       const input = this.$root.querySelector('input[type="checkbox"]')
-      this.originalDisabled = !!input?.disabled
 
       if (hasLivewire()) {
         this.watchLivewireCommits()
@@ -20,10 +18,10 @@ export function toggle({ action = null, model = null, delay = null, minDuration 
 
       bind(input, {
         [':aria-busy']: () => (this.blocking ? 'true' : null),
-        [':aria-disabled']: () => (this.blocking || this.originalDisabled ? 'true' : null),
+        [':aria-disabled']: () => (this.blocking && !input.disabled ? 'true' : null),
         ['@click'](event) {
           if (this.blocking) event.preventDefault()
-        },
+        }
       })
     },
 
@@ -41,10 +39,14 @@ export function toggle({ action = null, model = null, delay = null, minDuration 
 
         this.blocking = true
 
-        this.delayTimeout = startTimeout(() => {
-          this.busy = true
-          this.busyShownAt = Date.now()
-        }, delay, 150)
+        this.delayTimeout = startTimeout(
+          () => {
+            this.busy = true
+            this.busyShownAt = Date.now()
+          },
+          delay,
+          150
+        )
 
         const stop = () => {
           this.blocking = false
@@ -55,7 +57,9 @@ export function toggle({ action = null, model = null, delay = null, minDuration 
           const remaining = toMilliseconds(minDuration, 700) - (Date.now() - this.busyShownAt)
 
           if (remaining > 0) {
-            this.minDurationTimeout = startTimeout(() => { this.busy = false }, remaining)
+            this.minDurationTimeout = startTimeout(() => {
+              this.busy = false
+            }, remaining)
           } else {
             this.busy = false
           }
@@ -70,6 +74,6 @@ export function toggle({ action = null, model = null, delay = null, minDuration 
       clearTimeout(this.delayTimeout)
       clearTimeout(this.minDurationTimeout)
       this.livewireCommitCleanup?.()
-    },
+    }
   }
 }

@@ -3,9 +3,12 @@ import { appearance } from './appearance'
 import { consent } from './consent'
 import { toast } from './toast'
 import { tooltip } from './tooltip'
-import { emit, eventName, loadScript, loadStyle } from './utils'
+import { announce, copyText, emit, eventName, loadScript, loadStyle, markPlatform } from './utils'
 
 export const tallkit = {
+  announce,
+  copy: (text) => copyText(text),
+  plugin,
   appearance,
   consent,
   toast,
@@ -38,11 +41,17 @@ export function exposeGlobals() {
     return
   }
 
-  window.TALLKit = window.TK = window.tk = window.tallkit = tallkit
+  window.TALLKit = window.tallkit = tallkit
+
+  markPlatform()
+  document.addEventListener('livewire:navigated', () => markPlatform())
+
   emit(document, eventName('init'))
 }
 
 export function plugin(Alpine) {
+  if (window.tallkit && window.tallkit !== tallkit) return window.tallkit.plugin?.(Alpine)
+
   exposeGlobals()
   install(Alpine, tallkit)
 }

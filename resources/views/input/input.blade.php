@@ -9,34 +9,63 @@
     'old' => null,
 ])
 @php
-
-[$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
-$type ??= TALLKit::fieldType(name: $name);
-$mask = TALLKit::fieldMask(name: $name, mask: $mask, type: $type);
-$viewable ??= $type === 'password';
-$value = $old === false ? $value : TALLKit::fieldOldValue($fieldName, $value, $type);
-$value = match ($type) {
-    'date' => TALLKit::fieldDateValue($value),
-    'datetime-local' => TALLKit::fieldDateValue($value, 'Y-m-d\TH:i'),
-    'time' => TALLKit::fieldDateValue($value, 'H:i'),
-    'month' => TALLKit::fieldDateValue($value, 'Y-m'),
-    default => $value,
-};
-$hasControl = $clearable || $copyable || $viewable || has_content($prepend, $icon, $append) || $loading || $iconTrailing || $kbd || $attributes->has('class');
-
+    [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
+    $type ??= TALLKit::fieldType(name: $name);
+    $mask = TALLKit::fieldMask(name: $name, mask: $mask, type: $type, autocomplete: $attributes->get('autocomplete'));
+    $viewable ??= $type === 'password';
+    $value = $old === false || in_array($type, ['checkbox', 'radio', 'range', 'submit', 'reset', 'button'], true) ? $value : TALLKit::fieldOldValue($fieldName, $value, $type);
+    $value = match ($type) {
+        'date' => TALLKit::fieldDateValue($value),
+        'datetime-local' => TALLKit::fieldDateValue($value, 'Y-m-d\TH:i'),
+        'time' => TALLKit::fieldDateValue($value, 'H:i'),
+        'month' => TALLKit::fieldDateValue($value, 'Y-m'),
+        default => $value,
+    };
+    $hasControl = $clearable || $copyable || $viewable || has_content($prepend, $icon, $append) || $loading || $iconTrailing || $kbd || $attributes->has('class');
 @endphp
 @if ($type === 'file')
-    <tk:upload :attributes="$attributes->withFieldProps(get_defined_vars(), TALLKit::fieldControlProps())" :$name>{{ $slot }}</tk:upload>
+    <tk:upload
+        :attributes="$attributes->withFieldProps(get_defined_vars(), TALLKit::fieldControlProps())"
+        :$name
+    >
+        {{ $slot }}
+    </tk:upload>
 @elseif ($type === 'checkbox')
-    <tk:checkbox :attributes="$attributes->withFieldProps(get_defined_vars(), TALLKit::fieldControlProps())" :$name>{{ $slot }}</tk:checkbox>
+    <tk:checkbox
+        :attributes="$attributes->withFieldProps(get_defined_vars(), TALLKit::fieldControlProps())"
+        :$name
+    >
+        {{ $slot }}
+    </tk:checkbox>
 @elseif ($type === 'radio')
-    <tk:radio :attributes="$attributes->withFieldProps(get_defined_vars(), TALLKit::fieldControlProps())" :$name>{{ $slot }}</tk:radio>
+    <tk:radio
+        :attributes="$attributes->withFieldProps(get_defined_vars(), TALLKit::fieldControlProps())"
+        :$name
+    >
+        {{ $slot }}
+    </tk:radio>
 @elseif ($type === 'reset' || $type === 'button')
-    <tk:button :attributes="$attributes->withFieldProps(get_defined_vars(), TALLKit::fieldControlProps())" :$type :$name>{{ $slot }}</tk:button>
+    <tk:button
+        :attributes="$attributes->withFieldProps(get_defined_vars(), TALLKit::fieldControlProps())"
+        :$type
+        :$name
+    >
+        {{ $slot }}
+    </tk:button>
 @elseif ($type === 'submit')
-    <tk:submit :attributes="$attributes->withFieldProps(get_defined_vars(), TALLKit::fieldControlProps())" :$name>{{ $slot }}</tk:submit>
+    <tk:submit
+        :attributes="$attributes->withFieldProps(get_defined_vars(), TALLKit::fieldControlProps())"
+        :$name
+    >
+        {{ $slot }}
+    </tk:submit>
 @elseif ($type === 'range')
-    <tk:slider :attributes="$attributes->withFieldProps(get_defined_vars(), TALLKit::fieldControlProps())" :$name>{{ $slot }}</tk:slider>
+    <tk:slider
+        :attributes="$attributes->withFieldProps(get_defined_vars(), TALLKit::fieldControlProps())"
+        :$name
+    >
+        {{ $slot }}
+    </tk:slider>
 @else
     <tk:field.wrapper
         :$name
@@ -48,7 +77,7 @@ $hasControl = $clearable || $copyable || $viewable || has_content($prepend, $ico
                 ->when(
                     $hasControl,
                     fn ($attrs) => $attrs->classes(
-                        'tk-control-wrapper',
+                        'tallkit-control-wrapper',
                         TALLKit::roundedSize(size: $size, mode: 'large'),
                         TALLKit::controlFocusRingNested(color: $color),
                     ),
@@ -65,11 +94,12 @@ $hasControl = $clearable || $copyable || $viewable || has_content($prepend, $ico
                             'type' => $type,
                             'name' => $name,
                             'id' => $id,
-                            'value' => unless_livewire($value ?? $slot),
-                            'placeholder' => $placeholder ? __((string) $placeholder) : null,
+                            'value' => unless_livewire($value ?? $slot, $attributes, $wireModel),
+                            'placeholder' => has_content($placeholder) ? TALLKit::translate((string) $placeholder) : null,
                             'wire:model' => $wireModel,
                             'x-data' => $mask ? true : null,
                             'x-mask' => $mask,
+                            'maxlength' => in_array('cc-name', preg_split('/\s+/', (string) $attributes->get('autocomplete')), true) ? 26 : null,
                             'inputmode' => $mask && $type === 'text' && preg_match('/^[^a-zA-Z*]*$/', $mask) ? 'numeric' : null,
                             'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
                             ...TALLKit::fieldInvalid($invalid),
@@ -78,7 +108,7 @@ $hasControl = $clearable || $copyable || $viewable || has_content($prepend, $ico
                         ->except('class')
                         ->classes(
                             '
-                                tk-field-control-base
+                                tallkit-field-control-base
                                 peer
                             ',
                             TALLKit::fontSize(size: $size, mode: 'large'),
@@ -86,15 +116,15 @@ $hasControl = $clearable || $copyable || $viewable || has_content($prepend, $ico
                             TALLKit::paddingStart(size: $size, mode: 'large'),
                             TALLKit::paddingEnd(size: $size, mode: 'large'),
                             match ($type) {
-                                'color' => $prepend || $icon ? '' : 'ps-1 pe-1',
+                                'color' => has_content($prepend, $icon) ? '' : 'ps-1 pe-1',
                                 default => '',
                             },
-                            $attributes->pluck('input:class'),
-                         )
-                         ->when(
+                            $attributes->pull('input:class'),
+                        )
+                        ->when(
                             ! $hasControl,
                             fn ($attrs) => $attrs->classes(
-                                'tk-control-standalone',
+                                'tallkit-control-standalone',
                                 TALLKit::roundedSize(size: $size, mode: 'large'),
                                 TALLKit::controlFocusRing(color: $color),
                             ),

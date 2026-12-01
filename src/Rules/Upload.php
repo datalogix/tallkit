@@ -18,11 +18,21 @@ class Upload implements ValidationRule, ValidatorAwareRule
 
     public function __construct(
         protected array $rules,
-        protected mixed $stored = null,
+        protected mixed $original = null,
         protected ?string $disk = null,
         protected ?string $type = null,
         protected ?int $maxSize = null,
-    ) {}
+    ) {
+        // "mimes" and "mimetypes" check the content and block a .php; "extensions" trusts the client's file name.
+        if (! collect($rules)->contains(fn ($rule) => is_string($rule) && Str::startsWith($rule, ['mimes:', 'mimetypes:']))) {
+            throw new \InvalidArgumentException('The upload rule needs a "mimes" or "mimetypes" rule as its own array item.');
+        }
+
+        // The field's original value, not a directory like tk:upload's "stored" prop.
+        if (is_bool($original)) {
+            throw new \InvalidArgumentException('The upload rule takes the original paths, not a boolean.');
+        }
+    }
 
     public function setValidator($validator): static
     {
@@ -33,26 +43,19 @@ class Upload implements ValidationRule, ValidatorAwareRule
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        if (is_string($value) && $value !== '') {
-            if (! TALLKit::uploadIsStored($value, $this->stored, $this->disk)) {
-                $fail(__('validation.file', ['attribute' => $this->attributeName($attribute)]));
-            }
-
+        if (is_string($value) && TALLKit::isUploadStored($value, $this->original, $this->disk)) {
             return;
         }
 
-        if (! $value instanceof UploadedFile) {
-            $fail(__('validation.file', ['attribute' => $this->attributeName($attribute)]));
-
-            return;
-        }
-
-        $maxSize = TALLKit::uploadMaxSize($this->type ?? TALLKit::uploadedFileType($value), $this->maxSize);
+        $rules = $value instanceof UploadedFile
+            ? [...$this->rules, 'max:'.TALLKit::uploadMaxSize($this->type ?? TALLKit::uploadedFileType($value), $this->maxSize)]
+            : ['file'];
 
         $check = Validator::make(
-            Arr::undot([$attribute => $value]),
-            [$attribute => [...$this->rules, "max:{$maxSize}"]],
-            $this->validator?->customMessages ?? [],
+            // As null: the inner validator would skip an empty string instead of failing it.
+            Arr::undot([$attribute => $value === '' ? null : $value]),
+            [$attribute => $rules],
+            $this->validator->customMessages ?? [],
             [$attribute => $this->attributeName($attribute)],
         );
 
@@ -63,15 +66,27 @@ class Upload implements ValidationRule, ValidatorAwareRule
 
     protected function attributeName(string $attribute): string
     {
-        $plain = str_replace('_', ' ', Str::snake($attribute));
-        $named = $this->validator?->getDisplayableAttribute($attribute) ?? $plain;
+        $named = $this->validator?->getDisplayableAttribute($attribute) ?? str_replace('_', ' ', Str::snake($attribute));
 
-        if (! in_array($named, [$attribute, $plain, str_replace('_', ' ', $attribute)], true) || ! preg_match('/\.\d+(\.|$)/', $attribute)) {
+        if (! preg_match('/\.\d+(\.|$)/', $attribute)) {
             return $named;
         }
 
-        $parts = array_filter(explode('.', $attribute), fn ($part) => ! ctype_digit($part));
+        // A name given for "photos.*" or "photos.0" is kept; otherwise "photos.0" reads as "photos".
+        if (! in_array($named, [$attribute, str_replace('_', ' ', $attribute), str_replace('_', ' ', Str::snake($attribute))], true)) {
+            return $named;
+        }
 
-        return str_replace('_', ' ', Str::snake((string) end($parts)));
+        $parent = preg_replace('/\.\d+(?=\.|$)/', '', $attribute);
+        $parentNamed = $this->validator?->getDisplayableAttribute($parent);
+
+        if ($parentNamed !== null && ! in_array($parentNamed, [$parent, str_replace('_', ' ', $parent), str_replace('_', ' ', Str::snake($parent))], true)) {
+            return $parentNamed;
+        }
+
+        $parts = array_filter(explode('.', $attribute), fn ($part) => ! ctype_digit($part));
+        $last = (string) end($parts);
+
+        return $this->validator?->getDisplayableAttribute($last) ?? str_replace('_', ' ', Str::snake($last));
     }
 }

@@ -2,7 +2,7 @@
 	typeof exports === "object" && typeof module !== "undefined" ? factory(exports) : typeof define === "function" && define.amd ? define(["exports"], factory) : (global = typeof globalThis !== "undefined" ? globalThis : global || self, factory(global.TALLKit = {}));
 })(this, function(exports) {
 	Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
-	//#region \0rolldown/runtime.js
+	// \0rolldown/runtime.js
 	var __defProp = Object.defineProperty;
 	var __exportAll = (all, no_symbols) => {
 		let target = {};
@@ -13,11 +13,10 @@
 		if (!no_symbols) __defProp(target, Symbol.toStringTag, { value: "Module" });
 		return target;
 	};
-	//#endregion
-	//#region resources/js/utils/locale.js
+	// resources/js/utils/locale.js
 	function canonical(locale) {
 		try {
-			return Intl.getCanonicalLocales(String(locale).replace("_", "-"))[0] ?? null;
+			return Intl.getCanonicalLocales(String(locale).replaceAll("_", "-"))[0] ?? null;
 		} catch {
 			return null;
 		}
@@ -25,8 +24,7 @@
 	function resolveLocale(locale = null) {
 		return locale && canonical(locale) || typeof document !== "undefined" && document.documentElement.lang && canonical(document.documentElement.lang) || typeof navigator !== "undefined" && navigator.language && canonical(navigator.language) || "en-US";
 	}
-	//#endregion
-	//#region resources/js/utils/number.js
+	// resources/js/utils/number.js
 	function toNumber(value, fallback = null) {
 		const parsed = Number.parseFloat(value);
 		return Number.isFinite(parsed) ? parsed : fallback;
@@ -37,12 +35,11 @@
 	function formatNumber(value, options = {}) {
 		return new Intl.NumberFormat(resolveLocale(), options).format(value);
 	}
-	//#endregion
-	//#region resources/js/utils/timer.js
+	// resources/js/utils/timer.js
 	function toMilliseconds(value, fallback = 0) {
 		const parsed = toNumber(value);
 		if (parsed === null) return fallback;
-		return Math.max(/\ds$/.test(String(value).trim()) ? parsed * 1e3 : parsed, 0);
+		return Math.max(/\d\s*s$/.test(String(value).trim()) ? parsed * 1e3 : parsed, 0);
 	}
 	function startTimeout(callback, milliseconds, defaultMilliseconds = 500) {
 		return setTimeout(callback, toMilliseconds(milliseconds, defaultMilliseconds));
@@ -51,7 +48,7 @@
 		return setInterval(callback, toMilliseconds(milliseconds, defaultMilliseconds));
 	}
 	function debounce(callback, delay = 300) {
-		let timeout = void 0;
+		let timeout;
 		const debounced = (...args) => {
 			clearTimeout(timeout);
 			timeout = setTimeout(() => callback(...args), delay);
@@ -68,8 +65,7 @@
 		time += lines * 300;
 		return clamp(time, min, max);
 	}
-	//#endregion
-	//#region resources/js/utils/animation.js
+	// resources/js/utils/animation.js
 	function prefersReducedMotion() {
 		return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 	}
@@ -83,10 +79,15 @@
 		}, 0);
 	}
 	function runTransition(el, options = {}) {
+		let frameId = null;
 		let fallbackId = null;
 		let onTransitionEnd = null;
 		let finished = false;
 		const cleanup = () => {
+			if (frameId !== null) {
+				cancelAnimationFrame(frameId);
+				frameId = null;
+			}
 			if (fallbackId !== null) {
 				clearTimeout(fallbackId);
 				fallbackId = null;
@@ -100,14 +101,14 @@
 			if (finished) return;
 			finished = true;
 			cleanup();
-			if (options.remove && el.isConnected) el.remove();
 			options.onDone?.();
 		};
 		const applyClasses = (remove = [], add = []) => {
 			if (remove.length) el.classList.remove(...remove);
 			if (add.length) el.classList.add(...add);
 		};
-		if (prefersReducedMotion()) {
+		const timeout = getTransitionTimeout(el);
+		if (prefersReducedMotion() || timeout === 0) {
 			applyClasses(options.from, options.to);
 			options.start?.();
 			options.finish?.();
@@ -116,7 +117,8 @@
 		}
 		applyClasses(options.to, options.from);
 		options.start?.();
-		requestAnimationFrame(() => {
+		frameId = requestAnimationFrame(() => {
+			frameId = null;
 			el.offsetHeight;
 			applyClasses(options.from, options.to);
 			options.finish?.();
@@ -126,19 +128,13 @@
 			finish();
 		};
 		el.addEventListener("transitionend", onTransitionEnd);
-		const timeout = getTransitionTimeout(el);
-		if (timeout === 0) finish();
-		else {
-			const fallbackDelay = Math.max(timeout * .1, 50);
-			fallbackId = window.setTimeout(finish, timeout + fallbackDelay);
-		}
+		fallbackId = window.setTimeout(finish, timeout + Math.max(timeout * .1, 50));
 		return cleanup;
 	}
 	function fadeOut(el, options = {}) {
 		return runTransition(el, {
 			from: ["opacity-100"],
 			to: ["opacity-0"],
-			remove: true,
 			...options
 		});
 	}
@@ -185,8 +181,7 @@
 			}
 		});
 	}
-	//#endregion
-	//#region resources/js/utils/string.js
+	// resources/js/utils/string.js
 	function parseCommaList(value) {
 		if (!value) return [];
 		if (Array.isArray(value)) return value.filter(Boolean);
@@ -203,39 +198,7 @@
 		})[char]);
 	}
 	function slug(str) {
-		return normalizeText(str, {
-			replaceAccents: true,
-			removeSpaces: true,
-			replaceSpaces: "-",
-			lowercase: true,
-			mode: "alphanumeric"
-		});
-	}
-	function normalizeText(str, options) {
-		if (!options || !str) return str;
-		const opts = {
-			replaceAccents: false,
-			removeSpaces: false,
-			lowercase: false,
-			uppercase: false,
-			mode: void 0,
-			...options
-		};
-		if (opts?.replaceAccents) str = str.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-		switch (opts.mode) {
-			case "alpha":
-				str = str.replace(/[^a-z\s-]/gi, "");
-				break;
-			case "alphanumeric":
-				str = str.replace(/[^a-z0-9\s-]/gi, "");
-				break;
-			case "numeric": str = str.replace(/[^0-9\s-]/g, "");
-		}
-		if (opts?.removeSpaces) str = str.replace(/\s+/g, " ").trim();
-		if (opts?.replaceSpaces) str = str.replace(/\s+/g, opts.replaceSpaces).trim();
-		if (opts.uppercase && !opts.lowercase) str = str.toUpperCase();
-		else if (opts.lowercase && !opts.uppercase) str = str.toLowerCase();
-		return str;
+		return str && str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s-]/gi, "").trim().replace(/\s+/g, "-").toLowerCase();
 	}
 	function safeUrl(url) {
 		if (url === null || url === void 0 || String(url).trim() === "") return null;
@@ -246,8 +209,7 @@
 			return null;
 		}
 	}
-	//#endregion
-	//#region resources/js/utils/naming.js
+	// resources/js/utils/naming.js
 	var PREFIX = "tallkit";
 	function eventName(name) {
 		return `${PREFIX}:${name}`;
@@ -259,7 +221,7 @@
 		return `data-${PREFIX}-${name}`;
 	}
 	function dataSelector(name, value) {
-		return value ? `[${dataKey(name)}="${CSS.escape(String(value))}"]` : `[${dataKey(name)}]`;
+		return value !== null && value !== void 0 && value !== "" ? `[${dataKey(name)}="${CSS.escape(String(value))}"]` : `[${dataKey(name)}]`;
 	}
 	function queryData(root, name, value) {
 		return root?.querySelector(dataSelector(name, value)) ?? null;
@@ -275,59 +237,70 @@
 			suffix
 		].filter(Boolean).join("-")) ?? "";
 	}
-	//#endregion
-	//#region resources/js/utils/announce.js
-	var region = null;
-	function announce(text) {
+	// resources/js/utils/announce.js
+	var regions = {};
+	function announce(text, priority = "polite") {
 		if (!text || typeof document === "undefined") return;
-		if (!region || !region.isConnected) {
-			region = document.createElement("div");
-			region.setAttribute("aria-live", "polite");
+		let region = regions[priority];
+		const host = [...document.querySelectorAll("dialog:modal")].pop() ?? document.body;
+		if (!region) {
+			region = regions[priority] = document.createElement("div");
+			region.setAttribute("aria-live", priority);
 			region.setAttribute("aria-atomic", "true");
-			region.setAttribute(dataKey("announcer"), "");
+			region.setAttribute(dataKey("announcer"), priority);
 			region.style.cssText = "position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0";
-			document.body.appendChild(region);
 		}
+		if (region.parentNode !== host) host.appendChild(region);
+		region._tallkitPending = [...region._tallkitPending ?? [], String(text)];
 		region.textContent = "";
-		setTimeout(() => {
-			region.textContent = String(text);
+		clearTimeout(region._tallkitTimer);
+		region._tallkitTimer = setTimeout(() => {
+			const pending = region._tallkitPending;
+			region.textContent = pending.length > 1 ? pending.map((part) => /[.!?…]$/.test(part) ? part : `${part}.`).join(" ") : pending[0];
+			region._tallkitPending = [];
 		}, 50);
 	}
-	//#endregion
-	//#region resources/js/utils/assets.js
+	// resources/js/utils/assets.js
 	var scripts = /* @__PURE__ */ new Map();
+	var pageNonce = () => document.querySelector("script[nonce]")?.nonce || null;
 	async function loadScript(src, { integrity, crossorigin } = {}) {
-		if (Array.isArray(src)) return src.reduce((p, s) => p.then(async (events) => [...events, await loadScript(s, {
-			integrity,
+		if (Array.isArray(src)) return src.reduce((p, s, i) => p.then(async (events) => [...events, await loadScript(s, {
+			integrity: [].concat(integrity)[i],
 			crossorigin
 		})]), Promise.resolve([]));
 		if (scripts.has(src)) return scripts.get(src);
 		const promise = new Promise((resolve, reject) => {
 			const existing = findElement("script", "src", src);
 			if (existing) {
-				waitForExisting(existing, resolve, reject);
+				waitForExisting(existing, resolve, (e) => {
+					scripts.delete(src);
+					reject(e);
+				});
 				return;
 			}
 			const script = document.createElement("script");
+			const nonce = pageNonce();
 			script.src = src;
-			script.defer = true;
 			if (integrity) script.integrity = integrity;
 			if (integrity || crossorigin) script.crossOrigin = crossorigin ?? "anonymous";
+			if (nonce) script.nonce = nonce;
 			script.onload = resolve;
 			script.onerror = (e) => {
 				scripts.delete(src);
 				script.remove();
-				reject(e);
+				reject(new Error(`Failed to load ${src}`, { cause: e }));
 			};
 			document.head.appendChild(script);
 		});
 		scripts.set(src, promise);
 		return promise;
 	}
-	async function loadRemoteAssets(check, scriptSrc, styleHref) {
-		if (check()) return;
-		await loadScript(scriptSrc);
-		if (styleHref) await loadStyle(styleHref);
+	async function loadRemoteAssets(check, scriptSrc, styleHref, extra = {}) {
+		if (!check() || [].concat(scriptSrc).some((src) => scripts.has(src))) {
+			await Promise.all([loadScript(scriptSrc), styleHref && loadStyle(styleHref)]);
+			if (!check()) throw new Error(`${[].concat(scriptSrc).join(", ")} loaded without defining the library`);
+		}
+		await Promise.all([loadScript(extra.scripts ?? []), loadStyle(extra.styles ?? [])]);
 	}
 	var modules = /* @__PURE__ */ new Map();
 	async function loadRemoteModule(src) {
@@ -345,27 +318,32 @@
 	}
 	var styles = /* @__PURE__ */ new Map();
 	function loadStyle(href, { integrity, crossorigin } = {}) {
-		if (Array.isArray(href)) return href.reduce((p, s) => p.then(async (events) => [...events, await loadStyle(s, {
-			integrity,
+		if (Array.isArray(href)) return Promise.all(href.map((s, i) => loadStyle(s, {
+			integrity: [].concat(integrity)[i],
 			crossorigin
-		})]), Promise.resolve([]));
+		})));
 		if (styles.has(href)) return styles.get(href);
 		const promise = new Promise((resolve, reject) => {
 			const existing = findElement("link[rel=\"stylesheet\"]", "href", href);
 			if (existing) {
-				waitForExisting(existing, resolve, reject);
+				waitForExisting(existing, resolve, (e) => {
+					styles.delete(href);
+					reject(e);
+				});
 				return;
 			}
 			const link = document.createElement("link");
+			const nonce = pageNonce();
 			link.rel = "stylesheet";
 			link.href = href;
 			if (integrity) link.integrity = integrity;
 			if (integrity || crossorigin) link.crossOrigin = crossorigin ?? "anonymous";
+			if (nonce) link.nonce = nonce;
 			link.onload = resolve;
 			link.onerror = (e) => {
 				styles.delete(href);
 				link.remove();
-				reject(e);
+				reject(new Error(`Failed to load ${href}`, { cause: e }));
 			};
 			document.head.appendChild(link);
 		});
@@ -396,8 +374,90 @@
 		el.addEventListener("error", fail);
 		window.addEventListener("load", done);
 	}
-	//#endregion
-	//#region resources/js/utils/bind.js
+	// resources/js/utils/shortcut.js
+	var SYSTEM_MODIFIERS = [
+		"mod",
+		"ctrl",
+		"cmd",
+		"super",
+		"meta",
+		"alt"
+	];
+	function isApplePlatform(navigator = window.navigator) {
+		const platform = navigator?.userAgentData?.platform || navigator?.platform || navigator?.userAgent || "";
+		return /mac|iphone|ipad|ipod/i.test(platform);
+	}
+	function resolveShortcut(shortcut, apple = isApplePlatform()) {
+		return String(shortcut ?? "").split(".").map((key) => key === "mod" ? apple ? "meta" : "ctrl" : key).join(".");
+	}
+	function hasSystemModifier(shortcut) {
+		return String(shortcut ?? "").split(".").some((key) => SYSTEM_MODIFIERS.includes(key));
+	}
+	function markPlatform(root = document.documentElement) {
+		root?.setAttribute(dataKey("platform"), isApplePlatform() ? "apple" : "other");
+	}
+	function isShortcut(value) {
+		return typeof value === "string" && /^(?:(?:mod|ctrl|cmd|super|meta|alt|shift)\.)+[a-z0-9-]+$/.test(value);
+	}
+	var APPLE_KEYS = {
+		enter: "↩",
+		tab: "⇥",
+		backspace: "⌫",
+		delete: "⌦"
+	};
+	var OTHER_KEYS = {
+		enter: "Enter",
+		tab: "Tab",
+		backspace: "Backspace",
+		delete: "Del"
+	};
+	var KEYS = {
+		slash: "/",
+		period: ".",
+		comma: ",",
+		equal: "=",
+		minus: "-",
+		underscore: "_",
+		space: "Space",
+		spacebar: "Space",
+		esc: "Esc",
+		escape: "Esc",
+		up: "↑",
+		"arrow-up": "↑",
+		down: "↓",
+		"arrow-down": "↓",
+		left: "←",
+		"arrow-left": "←",
+		right: "→",
+		"arrow-right": "→"
+	};
+	function formatShortcut(shortcut, apple = isApplePlatform()) {
+		const modifiers = /* @__PURE__ */ new Set();
+		const keys = [];
+		for (let key of String(shortcut ?? "").toLowerCase().split(".")) {
+			key = key === "mod" ? apple ? "meta" : "ctrl" : key === "cmd" || key === "super" ? "meta" : key;
+			if ([
+				"ctrl",
+				"alt",
+				"shift",
+				"meta"
+			].includes(key)) modifiers.add(key);
+			else if (key !== "") keys.push((apple ? APPLE_KEYS : OTHER_KEYS)[key] ?? KEYS[key] ?? (key.length === 1 ? key.toUpperCase() : key.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())));
+		}
+		const names = apple ? {
+			ctrl: "⌃",
+			alt: "⌥",
+			shift: "⇧",
+			meta: "⌘"
+		} : {
+			ctrl: "Ctrl",
+			alt: "Alt",
+			shift: "Shift",
+			meta: "Meta"
+		};
+		return [...Object.keys(names).filter((key) => modifiers.has(key)).map((key) => names[key]), ...keys].join(apple ? "" : " ");
+	}
+	// resources/js/utils/bind.js
 	function bind(el, bindings) {
 		const elements = el instanceof Element ? [el] : el;
 		Array.from(elements ?? []).filter((element) => element instanceof Element).forEach((element, index) => {
@@ -405,13 +465,8 @@
 		});
 	}
 	function bindShortcut(el, shortcut, callback) {
-		const typable = !String(shortcut).split(".").some((key) => [
-			"ctrl",
-			"cmd",
-			"meta",
-			"alt"
-		].includes(key));
-		bind(el, { [`@keydown.${shortcut}.document`](event) {
+		const typable = !hasSystemModifier(shortcut);
+		bind(el, { [`@keydown.${resolveShortcut(shortcut)}.document`](event) {
 			if (typable && isTypingIn(event.target)) return;
 			if (callback(event) === false) return;
 			event.preventDefault();
@@ -434,8 +489,7 @@
 		if (target.matches("textarea, select")) return true;
 		return target.matches("input") && !NON_TEXT_INPUTS.includes(target.type);
 	}
-	//#endregion
-	//#region resources/js/utils/storage.js
+	// resources/js/utils/storage.js
 	var STORAGES = {
 		local: "localStorage",
 		session: "sessionStorage"
@@ -443,7 +497,7 @@
 	function getBrowserStorage(type = "local") {
 		try {
 			return STORAGES[type] ? window[STORAGES[type]] : null;
-		} catch (e) {
+		} catch {
 			return null;
 		}
 	}
@@ -454,7 +508,7 @@
 			if (!key || !s) return fallback;
 			try {
 				return s.getItem(key) ?? fallback;
-			} catch (e) {
+			} catch {
 				return fallback;
 			}
 		};
@@ -464,7 +518,7 @@
 			try {
 				s.setItem(key, String(text));
 				return true;
-			} catch (e) {
+			} catch {
 				return false;
 			}
 		};
@@ -473,38 +527,38 @@
 			if (!key || !s) return;
 			try {
 				s.removeItem(key);
-			} catch (e) {}
+			} catch {}
 		};
 		const get = (key, fallback = null) => {
 			const text = getText(key);
 			if (text === null) return fallback;
 			try {
 				return JSON.parse(text);
-			} catch (e) {
+			} catch {
 				return fallback;
 			}
 		};
 		const set = (key, value) => {
 			try {
 				return setText(key, JSON.stringify(value));
-			} catch (e) {
+			} catch {
 				return false;
 			}
 		};
 		const getPart = (key, part, fallback = null) => {
 			const stored = get(key);
-			return isPlainObject(stored) && part in stored ? stored[part] : fallback;
+			return isPlainObject$1(stored) && part in stored ? stored[part] : fallback;
 		};
 		const setPart = (key, part, value) => {
 			const stored = get(key);
 			return set(key, {
-				...isPlainObject(stored) ? stored : {},
+				...isPlainObject$1(stored) ? stored : {},
 				[part]: value
 			});
 		};
 		const removePart = (key, part) => {
 			const stored = get(key);
-			if (!isPlainObject(stored) || !(part in stored)) return;
+			if (!isPlainObject$1(stored) || !(part in stored)) return;
 			const { [part]: removed, ...rest } = stored;
 			if (Object.keys(rest).length) set(key, rest);
 			else remove(key);
@@ -514,7 +568,7 @@
 			if (!s) return [];
 			try {
 				return Array.from({ length: s.length }, (_, index) => s.key(index)).filter((key) => key?.startsWith(prefix));
-			} catch (e) {
+			} catch {
 				return [];
 			}
 		};
@@ -530,7 +584,7 @@
 			keys
 		};
 	}
-	function isPlainObject(value) {
+	function isPlainObject$1(value) {
 		return value !== null && typeof value === "object" && !Array.isArray(value);
 	}
 	var local = browserStorage("local");
@@ -540,8 +594,7 @@
 	var getStoredPart = local.getPart;
 	var setStoredPart = local.setPart;
 	var removeStoredPart = local.removePart;
-	//#endregion
-	//#region resources/js/utils/cache.js
+	// resources/js/utils/cache.js
 	function createCache(name, { ttl = 36e5, persist = true, storage = "local" } = {}) {
 		const memory = /* @__PURE__ */ new Map();
 		const store = persist ? browserStorage(storage) : null;
@@ -583,8 +636,42 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/utils/color.js
+	// resources/js/utils/clipboard.js
+	async function copyText(value, anchor) {
+		const text = String(value);
+		try {
+			if (navigator.clipboard?.writeText) {
+				await navigator.clipboard.writeText(text);
+				return true;
+			}
+		} catch {}
+		const active = document.activeElement;
+		const area = document.createElement("textarea");
+		area.value = text;
+		area.setAttribute("readonly", "");
+		area.setAttribute("aria-hidden", "true");
+		area.tabIndex = -1;
+		Object.assign(area.style, {
+			position: "fixed",
+			top: "0",
+			left: "0",
+			opacity: "0",
+			pointerEvents: "none"
+		});
+		(anchor?.parentElement ?? document.body).appendChild(area);
+		area.focus({ preventScroll: true });
+		area.select();
+		area.setSelectionRange(0, text.length);
+		try {
+			return document.execCommand("copy");
+		} catch {
+			return false;
+		} finally {
+			area.remove();
+			active?.focus?.({ preventScroll: true });
+		}
+	}
+	// resources/js/utils/color.js
 	var HEX_RE = /^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 	var RGB_RE = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*(?:,\s*([\d.]+%?)\s*)?\)$/i;
 	var HSL_RE = /^hsla?\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%\s*(?:,\s*([\d.]+%?)\s*)?\)$/i;
@@ -714,15 +801,20 @@
 		}
 		return parseCssColor(value);
 	}
-	var CONTEXTUAL = /^(currentcolor|inherit|initial|unset|revert|revert-layer)$|var\(|env\(|attr\(/i;
+	var CONTEXTUAL = /^(currentColor|inherit|initial|unset|revert|revert-layer)$|var\(|env\(|attr\(/i;
 	var pixel = null;
 	function parseCssColor(value) {
 		if (CONTEXTUAL.test(value) || typeof document === "undefined" || !window.CSS?.supports?.("color", value)) return null;
 		try {
 			pixel ??= document.createElement("canvas").getContext("2d", { willReadFrequently: true });
 			if (!pixel) return null;
-			pixel.clearRect(0, 0, 1, 1);
+			pixel.fillStyle = "#000";
 			pixel.fillStyle = value;
+			const onBlack = pixel.fillStyle;
+			pixel.fillStyle = "#fff";
+			pixel.fillStyle = value;
+			if (pixel.fillStyle !== onBlack) return null;
+			pixel.clearRect(0, 0, 1, 1);
 			pixel.fillRect(0, 0, 1, 1);
 			const [r, g, b, alpha] = pixel.getImageData(0, 0, 1, 1).data;
 			return {
@@ -762,11 +854,17 @@
 		}
 	}
 	function normalizeColor(input, format = "hex") {
+		const hsl = format.startsWith("hsl") && typeof input === "string" ? input.trim().match(HSL_RE) : null;
+		if (hsl) {
+			const h = (parseFloat(hsl[1]) % 360 + 360) % 360;
+			const s = clamp(parseFloat(hsl[2]), 0, 100);
+			const l = clamp(parseFloat(hsl[3]), 0, 100);
+			return format === "hsla" ? `hsla(${h}, ${s}%, ${l}%, ${roundAlpha(parseAlpha(hsl[4]))})` : `hsl(${h}, ${s}%, ${l}%)`;
+		}
 		const parsed = parseColor(input);
 		return parsed ? formatColor(parsed, format) : null;
 	}
-	//#endregion
-	//#region resources/js/utils/color-scheme.js
+	// resources/js/utils/color-scheme.js
 	var isDarkMode = () => document.documentElement.classList.contains("dark");
 	function onColorSchemeChange(callback) {
 		let dark = isDarkMode();
@@ -781,16 +879,38 @@
 		});
 		return () => observer.disconnect();
 	}
-	//#endregion
-	//#region resources/js/utils/datetime.js
+	// resources/js/utils/datetime.js
 	function padDatePart(n) {
 		return String(n).padStart(2, "0");
 	}
 	function formatIsoDate(date) {
-		return `${date.getFullYear()}-${padDatePart(date.getMonth() + 1)}-${padDatePart(date.getDate())}`;
+		return `${String(date.getFullYear()).padStart(4, "0")}-${padDatePart(date.getMonth() + 1)}-${padDatePart(date.getDate())}`;
+	}
+	function inAppTimeZone(value) {
+		const text = String(value ?? "").trim();
+		if (!/^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}.*(z|[+-]\d{2}:?\d{2})$/i.test(text)) return text;
+		const timeZone = document.querySelector("script[data-timezone]")?.dataset.timezone;
+		if (!timeZone) return text;
+		const date = new Date(text.replace(" ", "T").replace(/(\.\d{3})\d+/, "$1"));
+		if (Number.isNaN(date.getTime())) return text;
+		let parts;
+		try {
+			parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+				timeZone,
+				year: "numeric",
+				month: "2-digit",
+				day: "2-digit",
+				hour: "2-digit",
+				minute: "2-digit",
+				hourCycle: "h23"
+			}).formatToParts(date).map((part) => [part.type, part.value]));
+		} catch {
+			return text;
+		}
+		return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
 	}
 	function normalizeIsoDate(value) {
-		const match = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T\s])/.exec(String(value ?? "").trim());
+		const match = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T\s])/.exec(inAppTimeZone(value));
 		if (!match) return null;
 		const [, y, m, d] = match.map(Number);
 		const date = new Date(y, m - 1, d);
@@ -801,9 +921,7 @@
 		iso = normalizeIsoDate(iso);
 		if (!iso) return null;
 		const [y, m, d] = iso.split("-").map(Number);
-		const date = new Date(y, m - 1, d);
-		if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) return null;
-		return date;
+		return new Date(y, m - 1, d);
 	}
 	function startOfMonth(date) {
 		return new Date(date.getFullYear(), date.getMonth(), 1);
@@ -816,7 +934,7 @@
 	}
 	function startOfWeek(date, startDay = 0) {
 		const offset = (date.getDay() - startDay + 7) % 7;
-		return addDays(formatIsoDate(date), -offset);
+		return new Date(date.getFullYear(), date.getMonth(), date.getDate() - offset);
 	}
 	function addDays(iso, n) {
 		const date = parseIsoDate(iso);
@@ -838,18 +956,22 @@
 	}
 	function localeFirstDay(locale) {
 		try {
-			const info = new Intl.Locale(locale).weekInfo ?? new Intl.Locale(locale).getWeekInfo?.();
+			const intlLocale = new Intl.Locale(locale);
+			const info = intlLocale.weekInfo ?? intlLocale.getWeekInfo?.();
 			if (info?.firstDay) return info.firstDay % 7;
 		} catch {}
 		return 0;
 	}
+	var EDITABLE_DATE = {
+		year: "numeric",
+		month: "2-digit",
+		day: "2-digit",
+		calendar: "gregory",
+		numberingSystem: "latn"
+	};
 	function localeDateOrder(locale) {
 		try {
-			const order = new Intl.DateTimeFormat(locale, {
-				year: "numeric",
-				month: "2-digit",
-				day: "2-digit"
-			}).formatToParts(new Date(2e3, 0, 2)).filter((part) => [
+			const order = new Intl.DateTimeFormat(locale, EDITABLE_DATE).formatToParts(new Date(2e3, 0, 2)).filter((part) => [
 				"day",
 				"month",
 				"year"
@@ -865,11 +987,7 @@
 	function formatTypedDate(iso, locale) {
 		const date = parseIsoDate(iso);
 		if (!date) return "";
-		return new Intl.DateTimeFormat(locale, {
-			year: "numeric",
-			month: "2-digit",
-			day: "2-digit"
-		}).format(date);
+		return new Intl.DateTimeFormat(locale, EDITABLE_DATE).format(date);
 	}
 	function parseTypedDate(text, locale) {
 		if (!text) return null;
@@ -898,7 +1016,7 @@
 		return h * 60 + m;
 	}
 	function parseTypedTime(token) {
-		let text = String(token ?? "").trim().toLowerCase().replace(/\./g, "");
+		let text = inAppTimeZone(token).toLowerCase().replace(/\./g, "");
 		if (!text) return null;
 		const dateTime = /^\d{4}-\d{2}-\d{2}[t ](.+)$/.exec(text);
 		if (dateTime) text = dateTime[1].replace(/(z|[+-]\d{2}:?\d{2})$/, "");
@@ -915,28 +1033,57 @@
 		if (h > 23 || m > 59) return null;
 		return `${padDatePart(h)}:${padDatePart(m)}`;
 	}
-	//#endregion
-	//#region resources/js/utils/direction.js
+	// resources/js/utils/direction.js
 	function isRtl(el = document.documentElement) {
 		return el.dir === "rtl" || getComputedStyle(el).direction === "rtl";
 	}
-	//#endregion
-	//#region resources/js/utils/escape-key.js
-	var handled = /* @__PURE__ */ new WeakSet();
-	function markEscapeHandled(event) {
-		handled.add(event);
+	// resources/js/utils/editorjs.js
+	var KEPT_BLOCKS = ["code", "raw"];
+	function sanitizeValue(value, sanitize, key = "") {
+		if (typeof value === "string") {
+			if (["embed", "source"].includes(key)) return /^https?:/i.test(value) ? value : "";
+			if (/url$/i.test(key)) return /^(https?:|data:image\/)/i.test(value) ? value : "";
+			return sanitize(value);
+		}
+		if (Array.isArray(value)) return value.map((item) => sanitizeValue(item, sanitize));
+		if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([name, item]) => [name, sanitizeValue(item, sanitize, name)]));
+		return value;
 	}
+	function hostOf(url) {
+		try {
+			return new URL(url).hostname;
+		} catch {
+			return null;
+		}
+	}
+	function isServiceEmbed({ service, embed } = {}, services) {
+		if (!embed) return false;
+		if (!services) return true;
+		const host = hostOf(services[service]?.embedUrl);
+		return host !== null && hostOf(embed) === host;
+	}
+	function sanitizeEditorjsData(data, sanitize, services) {
+		return {
+			...data,
+			blocks: data.blocks.map((block) => KEPT_BLOCKS.includes(block?.type) ? block : {
+				...block,
+				data: sanitizeValue(block?.data, sanitize)
+			}).filter((block) => block.type !== "embed" || isServiceEmbed(block.data, services))
+		};
+	}
+	// resources/js/utils/escape-key.js
+	var handled = /* @__PURE__ */ new WeakSet();
 	function isEscapeHandled(event) {
 		return handled.has(event);
 	}
 	var layers = [];
 	function onEscape(event) {
-		if (event.key !== "Escape") return;
+		if (event.key !== "Escape" || event.isComposing) return;
 		while (layers.length && layers[layers.length - 1].popoverElement?.isConnected === false) layers.pop();
 		if (!layers.length) window.removeEventListener("keydown", onEscape, true);
 		const top = layers[layers.length - 1];
 		if (!top) return;
-		markEscapeHandled(event);
+		handled.add(event);
 		const focusWasInside = top.popoverElement?.contains(document.activeElement);
 		top.close();
 		if (focusWasInside) top.ariaTrigger?.focus?.();
@@ -951,8 +1098,7 @@
 		if (index !== -1) layers.splice(index, 1);
 		if (!layers.length) window.removeEventListener("keydown", onEscape, true);
 	}
-	//#endregion
-	//#region resources/js/utils/event.js
+	// resources/js/utils/event.js
 	function emit(el, name, detail = {}, { later = false, bubbles = false, cancelable = false } = {}) {
 		if (!el) return null;
 		const event = new CustomEvent(name, {
@@ -971,7 +1117,7 @@
 		if (!target) return () => {};
 		const controller = new AbortController();
 		target.addEventListener(type, handler, { signal: controller.signal });
-		window.Alpine?.onElRemoved?.(root, () => controller.abort());
+		window.Alpine.onElRemoved(root, () => controller.abort());
 		return () => controller.abort();
 	}
 	function onFormReset(root, form, callback) {
@@ -979,18 +1125,31 @@
 			if (root.isConnected) callback();
 		}));
 	}
-	//#endregion
-	//#region resources/js/utils/fetch.js
-	async function fetchWithRetry(fn, retries = 2) {
-		try {
-			return await fn();
+	// resources/js/utils/fetch.js
+	async function fetchWithRetry(fn, { retries = 1, delay = 500, signal = null } = {}) {
+		const failed = /* @__PURE__ */ new WeakSet();
+		const request = (...args) => fetch(...args).catch((e) => {
+			if (e instanceof TypeError) failed.add(e);
+			throw e;
+		});
+		for (let attempt = 0;; attempt++) try {
+			return await fn(request);
 		} catch (e) {
-			if (retries <= 0 || e.name === "AbortError" || e.name === "NotFoundError" || e.name === "TimeoutError") throw e;
-			return fetchWithRetry(fn, retries - 1);
+			if (attempt >= retries || signal?.aborted || !(failed.has(e) || e?.name === "TimeoutError")) throw e;
+			await new Promise((resolve, reject) => {
+				const abort = () => {
+					clearTimeout(timer);
+					reject(signal.reason);
+				};
+				const timer = setTimeout(() => {
+					signal?.removeEventListener("abort", abort);
+					resolve();
+				}, delay * (attempt + 1));
+				signal?.addEventListener("abort", abort, { once: true });
+			});
 		}
 	}
-	//#endregion
-	//#region resources/js/utils/file.js
+	// resources/js/utils/file.js
 	function formatBytes(bytes, decimals = 1) {
 		const units = [
 			"B",
@@ -999,7 +1158,8 @@
 			"GB",
 			"TB"
 		];
-		const exponent = bytes > 0 ? Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1) : 0;
+		let exponent = bytes > 0 ? Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1) : 0;
+		if (exponent < units.length - 1 && Number((bytes / 1024 ** exponent).toFixed(exponent ? decimals : 0)) >= 1024) exponent++;
 		return `${formatNumber(bytes > 0 ? bytes / Math.pow(1024, exponent) : 0, { maximumFractionDigits: exponent === 0 ? 0 : decimals })} ${units[exponent]}`;
 	}
 	function detectFileType(type, name, fileTypes = {}) {
@@ -1009,28 +1169,28 @@
 		const extension = name?.includes(".") ? name.split(".").pop().toLowerCase() : "";
 		return Object.keys(fileTypes).find((kind) => fileTypes[kind].includes(extension)) ?? "unknown";
 	}
-	//#endregion
-	//#region resources/js/utils/focus.js
-	var FOCUSABLE$1 = [
+	// resources/js/utils/focus.js
+	var FOCUSABLE = [
 		"a[href]",
 		"area[href]",
-		"button:not([disabled])",
-		"input:not([disabled]):not([type=\"hidden\"])",
-		"select:not([disabled])",
-		"textarea:not([disabled])",
+		"button:not(:disabled)",
+		"input:not(:disabled):not([type=\"hidden\"])",
+		"select:not(:disabled)",
+		"textarea:not(:disabled)",
 		"summary",
-		"[tabindex]:not([tabindex=\"-1\"])",
+		"[tabindex]",
 		"[contenteditable]:not([contenteditable=\"false\"])"
-	].join(",");
+	].map((selector) => `${selector}:not([tabindex="-1"])`).join(",");
 	function isRendered(el) {
 		return el.getClientRects().length > 0;
 	}
-	function focusTargetOutside(el) {
-		const candidates = Array.from(document.querySelectorAll(FOCUSABLE$1)).filter((node) => !el.contains(node) && !node.closest("[hidden], [inert]") && isRendered(node));
-		return candidates.find((node) => el.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) ?? candidates.reverse().find((node) => el.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_PRECEDING) ?? null;
+	function focusTargetOutside(el, { backward = false } = {}) {
+		const candidates = Array.from((el.closest("dialog:modal") ?? document).querySelectorAll(FOCUSABLE)).filter((node) => !el.contains(node) && !node.closest("[hidden], [inert]") && isRendered(node));
+		const following = () => candidates.find((node) => el.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING);
+		const preceding = () => candidates.findLast((node) => el.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_PRECEDING);
+		return (backward ? preceding() ?? following() : following() ?? preceding()) ?? null;
 	}
-	//#endregion
-	//#region resources/js/utils/field.js
+	// resources/js/utils/field.js
 	function setFieldValue(el, value) {
 		if (!el) return;
 		el.value = value?.toString() ?? "";
@@ -1070,8 +1230,7 @@
 			if (labelTargets.size === 0) document.removeEventListener("click", onLabelClick);
 		};
 	}
-	//#endregion
-	//#region resources/js/utils/livewire.js
+	// resources/js/utils/livewire.js
 	function hasLivewire() {
 		return !!window.Livewire;
 	}
@@ -1097,16 +1256,18 @@
 	function keepDismissed(el) {
 		el.hidden = true;
 		el.setAttribute(dataKey("dismissed"), "");
+		el.__tallkitDismissedText = el.textContent;
 		if (skippingDismissed || !window.Livewire) return;
 		skippingDismissed = true;
 		window.Livewire.hook("morph.updating", ({ el: target, toEl, skip }) => {
 			if (!target?.hasAttribute?.(dataKey("dismissed"))) return;
 			const html = toEl?.outerHTML ?? null;
-			target.__tallkitDismissedHtml ??= html;
+			if (target.__tallkitDismissedHtml === void 0 && toEl?.textContent === target.__tallkitDismissedText) target.__tallkitDismissedHtml = html;
 			if (html !== null && html !== target.__tallkitDismissedHtml) {
 				target.removeAttribute(dataKey("dismissed"));
 				target.hidden = false;
 				delete target.__tallkitDismissedHtml;
+				delete target.__tallkitDismissedText;
 				emit(target, "restored");
 				return;
 			}
@@ -1120,7 +1281,9 @@
 		const attributes = [
 			"aria-invalid",
 			"data-invalid",
-			"aria-describedby"
+			"aria-describedby",
+			"disabled",
+			"readonly"
 		];
 		window.Livewire.hook("morph.updating", ({ el, toEl }) => {
 			if (!el?.hasAttribute?.("wire:ignore") || !toEl?.querySelectorAll) return;
@@ -1130,14 +1293,17 @@
 				if (from) pairs.push([from, to]);
 			}
 			for (const [from, to] of pairs) for (const name of attributes) {
-				const value = to.getAttribute(name);
+				let value = to.getAttribute(name);
+				if (name === "aria-describedby") {
+					const tips = (from.getAttribute(name) ?? "").split(" ").filter((id) => id && document.getElementById(id)?.closest(dataSelector("tooltip-descriptions")));
+					if (tips.length) value = [.../* @__PURE__ */ new Set([...(value ?? "").split(" ").filter(Boolean), ...tips])].join(" ");
+				}
 				if (value === null) from.removeAttribute(name);
 				else if (from.getAttribute(name) !== value) from.setAttribute(name, value);
 			}
 		});
 	}
-	//#endregion
-	//#region resources/js/utils/model.js
+	// resources/js/utils/model.js
 	function getWireModelInfo(element) {
 		if (!element) return null;
 		for (const attr of element.attributes) if (attr.name.startsWith("wire:model")) {
@@ -1160,10 +1326,81 @@
 			onBlur();
 		});
 	}
-	//#endregion
-	//#region resources/js/utils/position.js
+	// resources/js/utils/money.js
+	function moneyFormat({ delimiter = ",", thousands = ".", precision = 2, as = "decimal" } = {}) {
+		const toDecimal = (text) => {
+			let value = String(text ?? "").trim();
+			if (thousands) value = value.split(thousands).join("");
+			if (delimiter) value = value.split(delimiter).join(".");
+			const negative = value.startsWith("-");
+			const [integer = "", fraction = ""] = value.replace(/[^0-9.]/g, "").split(".");
+			const digits = integer.replace(/^0+(?=\d)/, "");
+			if (digits === "" && fraction === "") return null;
+			const kept = fraction.slice(0, precision);
+			const decimal = kept ? `${digits || "0"}.${kept}` : digits || "0";
+			return negative ? `-${decimal}` : decimal;
+		};
+		const toValue = (text) => {
+			const decimal = toDecimal(text);
+			if (decimal === null || as !== "cents") return decimal;
+			const [integer, fraction = ""] = decimal.replace("-", "").split(".");
+			const digits = (integer + fraction.padEnd(precision, "0")).replace(/^0+(?=\d)/, "");
+			const cents = Number(digits);
+			const sign = decimal.startsWith("-") ? "-" : "";
+			return Number.isSafeInteger(cents) ? sign ? -cents : cents : sign + digits;
+		};
+		const toDisplay = (amount) => {
+			if (amount === null || amount === void 0 || amount === "") return "";
+			const text = typeof amount === "number" ? Number.isFinite(amount) ? amount.toFixed(Math.min(precision + 2, 20)) : "" : String(amount).trim();
+			const match = /^(-?)(\d*)(?:\.(\d*))?$/.exec(text);
+			if (!match || match[2] === "" && !match[3]) return "";
+			const [, minus, integer, fraction = ""] = match;
+			let scaled = BigInt((integer || "0") + fraction.slice(0, precision).padEnd(precision, "0"));
+			if ((fraction[precision] ?? "0") >= "5") scaled += 1n;
+			const digits = scaled.toString().padStart(precision + 1, "0");
+			const whole = precision ? digits.slice(0, -precision) : digits;
+			const decimals = precision ? digits.slice(-precision) : "";
+			const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, thousands ?? "");
+			return `${minus && scaled !== 0n ? "-" : ""}${grouped}${decimals ? delimiter + decimals : ""}`;
+		};
+		const fromValue = (value) => {
+			if (as !== "cents" || value === null || value === "" || value === void 0) return toDisplay(value);
+			const match = /^(-?)(\d+)$/.exec(String(value).trim());
+			if (!match) return toDisplay(Number(value) / 10 ** precision);
+			const digits = match[2].padStart(precision + 1, "0");
+			return toDisplay(`${match[1]}${precision ? `${digits.slice(0, -precision)}.${digits.slice(-precision)}` : digits}`);
+		};
+		return {
+			toValue,
+			fromValue
+		};
+	}
+	// resources/js/utils/object.js
+	var isPlainObject = (value) => value !== null && typeof value === "object" && [Object.prototype, null].includes(Object.getPrototypeOf(value));
+	function mergeOptions(base, extra) {
+		if (!isPlainObject(base) || !isPlainObject(extra)) return extra === void 0 ? base : extra;
+		const merged = { ...base };
+		for (const [key, value] of Object.entries(extra)) merged[key] = key in merged ? mergeOptions(merged[key], value) : value;
+		return merged;
+	}
+	// resources/js/utils/position.js
 	function placeNextTo(panel, rect, { position = "bottom", align = "end", margin = 4, rtl = false } = {}) {
-		if (!panel.offsetWidth && !panel.offsetHeight) return false;
+		const resolveAlign = (align, pos) => {
+			const flip = rtl && pos !== "left" && pos !== "right";
+			if (align === "start") return flip ? "right" : "left";
+			if (align === "end") return flip ? "left" : "right";
+			return align;
+		};
+		const logical = {
+			start: rtl ? "right" : "left",
+			end: rtl ? "left" : "right"
+		};
+		if (!panel.offsetWidth && !panel.offsetHeight) {
+			const side = logical[position] ?? (position || "bottom");
+			panel.dataset.position = side;
+			panel.dataset.align = align === "center" ? "center" : resolveAlign(align || "end", side);
+			return false;
+		}
 		panel.style.position = "absolute";
 		panel.style.inset = "auto";
 		panel.style.top = "0px";
@@ -1174,13 +1411,8 @@
 		const viewportHeight = document.documentElement.clientHeight || window.innerHeight;
 		const panelHeight = panel.offsetHeight;
 		const panelWidth = panel.offsetWidth;
-		const resolveAlign = (align) => {
-			if (align === "start") return rtl ? "right" : "left";
-			if (align === "end") return rtl ? "left" : "right";
-			return align;
-		};
 		const getCenterOffset = (pos, align) => {
-			align = resolveAlign(align);
+			align = resolveAlign(align, pos);
 			if (align === "left") return 0;
 			if (align === "right") return pos === "left" || pos === "right" ? rect.height - panelHeight : rect.width - panelWidth;
 			return pos === "left" || pos === "right" ? (rect.height - panelHeight) / 2 : (rect.width - panelWidth) / 2;
@@ -1224,10 +1456,7 @@
 			"right",
 			"center"
 		];
-		let computedPosition = {
-			start: rtl ? "right" : "left",
-			end: rtl ? "left" : "right"
-		}[position] ?? (position || "bottom");
+		let computedPosition = logical[position] ?? (position || "bottom");
 		let computedAlign = align || "end";
 		let coords = getCoords(computedPosition, computedAlign);
 		let found = false;
@@ -1267,13 +1496,12 @@
 		const arrowOffset = size < 24 ? size / 2 : clamp(middle, corner, size - corner);
 		panel.style.top = `${coords.top}px`;
 		panel.style.left = `${coords.left}px`;
-		panel.style.setProperty("--tk-arrow-offset", `${arrowOffset}px`);
+		panel.style.setProperty("--tallkit-arrow-offset", `${arrowOffset}px`);
 		panel.dataset.position = computedPosition;
-		panel.dataset.align = computedAlign === "center" ? "center" : resolveAlign(computedAlign);
+		panel.dataset.align = computedAlign === "center" ? "center" : resolveAlign(computedAlign, computedPosition);
 		return true;
 	}
-	//#endregion
-	//#region resources/js/utils/submit.js
+	// resources/js/utils/submit.js
 	var guarding = false;
 	function guardFormResubmit() {
 		if (guarding) return;
@@ -1283,8 +1511,8 @@
 			setTimeout(() => {
 				if (event.defaultPrevented || !(form instanceof HTMLFormElement)) return;
 				const target = event.submitter?.getAttribute("formtarget") || form.getAttribute("target");
-				if (target && target !== "_self" || form.hasAttribute("data-allow-resubmit") || event.submitter?.hasAttribute("data-allow-resubmit")) return;
-				const buttons = [...form.querySelectorAll(`button[type=submit]${dataSelector("button-loading")}:not([disabled])`)];
+				if (target && target !== "_self" || form.hasAttribute(dataKey("allow-resubmit")) || event.submitter?.hasAttribute(dataKey("allow-resubmit"))) return;
+				const buttons = [...form.elements].filter((el) => el.matches(`button[type=submit]${dataSelector("button-loading")}:not([disabled])`));
 				for (const button of buttons) {
 					button.disabled = true;
 					button.setAttribute(dataKey("submitting"), "");
@@ -1311,6 +1539,10 @@
 		if (guardingLoading) return;
 		guardingLoading = true;
 		document.addEventListener("click", (event) => {
+			if (event.target?.matches?.("input:is([type=checkbox], [type=radio])") && event.target.closest("[readonly]")) {
+				event.preventDefault();
+				return;
+			}
 			if (event.target?.closest?.(`${dataSelector("button")}[aria-disabled=true]`)) {
 				event.preventDefault();
 				event.stopImmediatePropagation();
@@ -1322,8 +1554,7 @@
 			event.stopImmediatePropagation();
 		}, true);
 	}
-	//#endregion
-	//#region resources/js/toast.js
+	// resources/js/toast.js
 	function toast$1(...args) {
 		if (args.length === 0) return {
 			success: (...props) => toast$1({
@@ -1349,12 +1580,23 @@
 				...parseArgs(...props),
 				type: "loading"
 			}),
-			promise: (promise, messages = {}) => container()?.promise(promise, messages) ?? promise,
+			promise: (promise, messages = {}) => {
+				const target = findContainer();
+				if (target) return target.promise(promise, messages);
+				(window.__tallkitToastQueue ??= []).push({
+					promise,
+					messages
+				});
+				return promise;
+			},
 			close: (id) => sendToastEvent(eventName("toast-close"), { id })
 		};
-		sendToastEvent(eventName("toast"), parseArgs(...args));
+		const detail = { ...parseArgs(...args) };
+		detail.id ??= generateId("toast");
+		sendToastEvent(eventName("toast"), detail);
+		return detail.id;
 	}
-	var container = () => {
+	var findContainer = () => {
 		const el = window.__tallkitToastReady ? window.__tallkitToastContainer : null;
 		return el?.isConnected && window.Alpine ? window.Alpine.$data(el) : null;
 	};
@@ -1381,8 +1623,7 @@
 			id
 		}).filter(([, value]) => value !== null && value !== void 0));
 	};
-	//#endregion
-	//#region resources/js/utils/upload.js
+	// resources/js/utils/upload.js
 	function readAsDataURL(file) {
 		return new Promise((resolve, reject) => {
 			const reader = new FileReader();
@@ -1395,6 +1636,13 @@
 		const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
 		return match ? decodeURIComponent(match[1]) : null;
 	}
+	function csrfHeaders(url) {
+		if (new URL(url, window.location.href).origin !== window.location.origin) return {};
+		const token = getCsrfToken();
+		if (token) return { "X-XSRF-TOKEN": token };
+		const meta = document.querySelector("meta[name=\"csrf-token\"]")?.content;
+		return meta ? { "X-CSRF-TOKEN": meta } : {};
+	}
 	function text(messages, key, replace = {}) {
 		return Object.entries(replace).reduce((result, [name, value]) => result.replaceAll(`:${name}`, value), messages?.[key] ?? {
 			tooLarge: "The file may not be larger than :size.",
@@ -1402,7 +1650,7 @@
 			failed: "The file could not be uploaded."
 		}[key]);
 	}
-	async function uploadEditorFile(file, type, upload, messages = {}) {
+	async function uploadEditorFile(file, type, upload, messages = {}, signal = null) {
 		if (!upload?.url) return readAsDataURL(file);
 		if (upload.maxSize && !(type in upload.maxSize)) throw new Error(text(messages, "invalidType"));
 		const limit = upload.maxSize?.[type];
@@ -1415,11 +1663,12 @@
 			credentials: "same-origin",
 			headers: {
 				Accept: "application/json",
-				"X-XSRF-TOKEN": getCsrfToken() ?? ""
+				...csrfHeaders(upload.url)
 			},
-			body
-		}).catch(() => {
-			throw new Error(text(messages, "failed"));
+			body,
+			signal
+		}).catch((e) => {
+			throw new Error(text(messages, "failed"), { cause: e });
 		});
 		const result = await response.json().catch(() => ({}));
 		if (!response.ok || !result.url) throw new Error(result.message || text(messages, "failed"));
@@ -1441,8 +1690,7 @@
 		else window.alert(message);
 		return message;
 	}
-	//#endregion
-	//#region resources/js/components/address-form.js
+	// resources/js/components/address-form.js
 	var address_form_exports = /* @__PURE__ */ __exportAll({ addressForm: () => addressForm });
 	var FILLABLE = [
 		"address",
@@ -1456,7 +1704,7 @@
 		return error;
 	}
 	function addressForm({ timeout = 5e3, url = null, messages = {}, ...options } = {}) {
-		const _cache = createCache("zipcode", {
+		const _cache = createCache(url ? `zipcode.${url}` : "zipcode", {
 			storage: "session",
 			...options
 		});
@@ -1482,6 +1730,7 @@
 				this.$els.loading = findInField(this.$els.address, "loading");
 				const debouncedSearch = this.debouncedSearch = debounce(this.search.bind(this));
 				bind(this.$els.zipcode, { ["@input"]() {
+					this.abort();
 					debouncedSearch(this.$el.value);
 				} });
 				this._stopMorphHook = onLivewireMorphed(({ el }) => {
@@ -1500,6 +1749,7 @@
 			},
 			syncLoading() {
 				this.$els.loading?.classList.toggle("hidden", !this.loading);
+				if (this.loading && this.blocked.some((el) => el.contains(document.activeElement))) this.$els.zipcode?.focus();
 				this.blocked.forEach((el) => {
 					el.inert = this.loading;
 					if (this.loading) el.setAttribute("aria-busy", "true");
@@ -1535,7 +1785,7 @@
 				const options = Array.from(el.options ?? []).map((option) => option.value);
 				return [data.uf, data.estado].find((value) => value && options.includes(value)) ?? "";
 			},
-			async request(input, signal) {
+			async request(input, signal, fetch = window.fetch) {
 				const controller = new AbortController();
 				const abort = () => controller.abort();
 				let timedOut = false;
@@ -1554,13 +1804,15 @@
 					signal.removeEventListener("abort", abort);
 				}
 			},
-			async viaCep(zipcode, signal) {
-				const data = await (await this.request(`https://viacep.com.br/ws/${zipcode}/json/`, signal)).json();
+			async viaCep(zipcode, signal, fetch) {
+				const res = await this.request(`https://viacep.com.br/ws/${zipcode}/json/`, signal, fetch);
+				if (!res.ok) throw failure("ViaCEP error");
+				const data = await res.json();
 				if (data.erro) throw failure("ViaCEP not found", "NotFoundError");
 				return data;
 			},
-			async brasilApi(zipcode, signal) {
-				const res = await this.request(`https://brasilapi.com.br/api/cep/v1/${zipcode}`, signal);
+			async brasilApi(zipcode, signal, fetch) {
+				const res = await this.request(`https://brasilapi.com.br/api/cep/v1/${zipcode}`, signal, fetch);
 				if (!res.ok) throw failure("BrasilAPI error", res.status === 404 ? "NotFoundError" : "Error");
 				const data = await res.json();
 				return {
@@ -1570,8 +1822,8 @@
 					uf: data.state
 				};
 			},
-			async custom(zipcode, signal) {
-				const res = await this.request(url.replace("{zipcode}", zipcode), signal);
+			async custom(zipcode, signal, fetch) {
+				const res = await this.request(url.replace("{zipcode}", zipcode), signal, fetch);
 				if (!res.ok) throw failure("Zipcode lookup error", res.status === 404 ? "NotFoundError" : "Error");
 				const data = await res.json();
 				return {
@@ -1586,7 +1838,10 @@
 				let notFound = null;
 				let last = null;
 				for (const provider of providers) try {
-					return await fetchWithRetry(() => provider.call(this, zipcode, signal));
+					return await fetchWithRetry((fetch) => provider.call(this, zipcode, signal, fetch), {
+						retries: url ? 1 : 0,
+						signal
+					});
 				} catch (e) {
 					if (e.name === "AbortError") throw e;
 					if (e.name === "NotFoundError") notFound = e;
@@ -1594,10 +1849,14 @@
 				}
 				throw notFound ?? last;
 			},
+			setFilled(el, value) {
+				setFieldValue(el, value);
+				if (hasBlurModel(el)) el.dispatchEvent(new Event("blur"));
+			},
 			clearFilled() {
 				FILLABLE.forEach((key) => {
 					const el = this.$els[key];
-					if (el && key in this.filled && el.value === this.filled[key]) setFieldValue(el, "");
+					if (el && key in this.filled && el.value === this.filled[key]) this.setFilled(el, "");
 				});
 				this.filled = {};
 			},
@@ -1612,7 +1871,7 @@
 				Object.entries(values).forEach(([key, value]) => {
 					const el = this.$els[key];
 					if (!el || !value) return;
-					setFieldValue(el, value);
+					this.setFilled(el, value);
 					this.filled[key] = el.value;
 				});
 				announce(messages.filled);
@@ -1690,8 +1949,7 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/mixins/dismissible.js
+	// resources/js/mixins/dismissible.js
 	function closestDismissible(el) {
 		for (let node = el; node; node = node.parentElement) if (node.__tallkitDismissible) return node;
 		return null;
@@ -1736,10 +1994,7 @@
 					if (hasLivewire() && this.$root.closest("[wire\\:id]")) keepDismissed(this.$root);
 					else this.$root.remove();
 				};
-				if (animation === "fade") this.cancelDismiss = fadeOut(this.$root, {
-					onDone,
-					remove: false
-				});
+				if (animation === "fade") this.cancelDismiss = fadeOut(this.$root, { onDone });
 				else if (animation === "collapse") this.cancelDismiss = collapse(this.$root, { onDone });
 				else onDone();
 				if (this._dismissTimeout) clearTimeout(this._dismissTimeout);
@@ -1759,9 +2014,11 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/alert-component.js
+	// resources/js/components/alert-component.js
 	var alert_component_exports = /* @__PURE__ */ __exportAll({ alertComponent: () => alertComponent });
+	var navigating = false;
+	document.addEventListener("livewire:navigating", () => navigating = true);
+	document.addEventListener("livewire:navigated", () => navigating = false);
 	function alertComponent({ duration: given = 0, pauseOnHover = false } = {}) {
 		const _dismissible = dismissible("collapse");
 		let duration = 0;
@@ -1777,7 +2034,10 @@
 			state: "idle",
 			init() {
 				_dismissible.init.call(this);
-				duration = given === true ? readingDuration("", this.$root.textContent.replace(/\s+/g, " ").trim()) : toMilliseconds(given);
+				const live = this.$root.getAttribute("aria-live");
+				const text = this.$root.textContent.replace(/\s+/g, " ").trim();
+				if (document.readyState === "complete" && !navigating && ["polite", "assertive"].includes(live) && this.$root.checkVisibility() && !this.$root.parentElement?.closest(dataSelector("alert"))) announce(text, live);
+				duration = given === true ? readingDuration("", text) : toMilliseconds(given);
 				this.remaining = duration;
 				this.startTimer();
 				this.visibilityHandler = this.handleVisibility.bind(this);
@@ -1785,8 +2045,8 @@
 				if (document.hidden) this.pause("visibility");
 				bind(this.$root, {
 					...pauseOnHover ? {
-						["@mouseenter"]: () => this.pause("hover"),
-						["@mouseleave"]: () => this.resume("hover")
+						["@pointerenter"]: (event) => event.pointerType === "mouse" && this.pause("hover"),
+						["@pointerleave"]: (event) => event.pointerType === "mouse" && this.resume("hover")
 					} : {},
 					["@focusin"]: () => this.pause("focus"),
 					["@focusout"]: (event) => {
@@ -1831,7 +2091,6 @@
 				this.timeoutId = null;
 				this.state = "paused";
 				this.progressAnimation?.pause();
-				this.progressValue = this.remaining / duration * 100;
 			},
 			resume(reason = "manual") {
 				if (!this.pauseReasons.delete(reason)) return;
@@ -1845,7 +2104,6 @@
 				this.remaining = duration;
 				this.state = "idle";
 				this.pauseReasons.clear();
-				this.progressValue = 100;
 				this.stopProgress();
 				this.startTimer();
 				if (document.hidden) this.pause("visibility");
@@ -1879,21 +2137,19 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/mixins/data-options.js
+	// resources/js/mixins/data-options.js
 	function dataOptions() {
-		return { getDataOptions(el = this.$el) {
+		return { getDataOptions(el) {
 			return window.Alpine.evaluate(el, el.getAttribute("data-options") || "{}");
 		} };
 	}
-	//#endregion
-	//#region resources/js/mixins/server-options.js
+	// resources/js/mixins/server-options.js
 	function serverOptions() {
 		return {
 			_serverOptionsText: null,
 			_stopServerOptions: null,
 			serverOptionsElement() {
-				const el = this.$root?.nextElementSibling;
+				const el = this.$root.nextElementSibling;
 				return el?.matches?.(`script${dataSelector("options")}`) ? el : null;
 			},
 			serverOptions() {
@@ -1924,8 +2180,7 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/loadable.js
+	// resources/js/components/loadable.js
 	var loadable_exports = /* @__PURE__ */ __exportAll({ loadable: () => loadable });
 	function loadable() {
 		return {
@@ -1936,7 +2191,7 @@
 			_pendingLoad: null,
 			_destroyed: false,
 			async load(cb, silent = false) {
-				if (!silent && !this.$el.hasAttribute("data-silent")) this.start();
+				if (!silent && !this.$root.hasAttribute("data-silent")) this.start();
 				else this._loadToken++;
 				const token = this._loadToken;
 				try {
@@ -1962,11 +2217,12 @@
 				this._clearPendingLoad();
 				this.reset();
 				this.loaded = false;
-				emit(this.$root, "started");
+				emit(this.$root, "started", {}, { later: true });
 			},
 			complete(milliseconds = 0, token) {
 				if (this._destroyed) return;
 				token ??= this._loadToken;
+				if (token !== this._loadToken) return;
 				this._clearPendingLoad();
 				this._pendingLoad = startTimeout(() => {
 					this._pendingLoad = null;
@@ -1979,6 +2235,7 @@
 			fail(error, milliseconds = 0, token) {
 				if (this._destroyed) return;
 				token ??= this._loadToken;
+				if (token !== this._loadToken) return;
 				this._clearPendingLoad();
 				this._pendingLoad = startTimeout(() => {
 					this._pendingLoad = null;
@@ -2001,10 +2258,6 @@
 			isDestroyed() {
 				return this._destroyed;
 			},
-			startAndComplete(completeOnNextTick = false) {
-				this.start();
-				if (completeOnNextTick) this.$nextTick(() => this.complete());
-			},
 			isEmpty() {
 				return this.empty === true;
 			},
@@ -2019,8 +2272,7 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/apexcharts.js
+	// resources/js/components/apexcharts.js
 	var apexcharts_exports = /* @__PURE__ */ __exportAll({ apexcharts: () => apexcharts });
 	function apexcharts() {
 		const _loadable = loadable();
@@ -2050,14 +2302,7 @@
 			},
 			render(options = {}) {
 				try {
-					source = {
-						...source,
-						...options
-					};
-					const merged = {
-						...options,
-						...this.getDataOptions(this.$refs.target)
-					};
+					const merged = mergeOptions(options, this.getDataOptions(this.$refs.target));
 					this._fixedMode ||= !!merged.theme?.mode;
 					if (!this._fixedMode) {
 						this._palette = merged.theme?.palette ?? this._palette;
@@ -2071,11 +2316,13 @@
 							...merged.chart
 						};
 					}
-					if (chart) chart.updateOptions(merged);
+					if (chart && Object.keys(source).every((key) => key in options)) chart.updateOptions(merged);
 					else {
+						chart?.destroy();
 						chart = new window.ApexCharts(this.$refs.target, merged);
 						chart.render();
 					}
+					source = options;
 					emit(this.$refs.target, "rendered", { chart }, { later: true });
 				} catch (e) {
 					this.fail(e);
@@ -2091,83 +2338,16 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/appearance.js
-	var STORAGE_KEY = storageKey("appearance");
-	var MODES = [
-		"system",
-		"light",
-		"dark"
-	];
-	var toMode = (value) => MODES.includes(value) ? value : "system";
-	var appearance = {
-		mode: toMode(getStoredText(STORAGE_KEY)),
-		init() {
-			this.apply(this.mode);
-			document.addEventListener("livewire:navigated", () => this.apply(this.mode));
-			window.addEventListener("storage", (event) => {
-				if (event.key === STORAGE_KEY || event.key === null) window.tallkit.appearance.apply(toMode(event.newValue));
-			});
-			window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-				if (this.mode === "system") this.apply("system");
-			});
-		},
-		isDark() {
-			return document.documentElement.classList.contains("dark");
-		},
-		isLight() {
-			return !this.isDark();
-		},
-		applyDark(persist = true) {
-			document.documentElement.classList.add("dark");
-			if (persist) setStoredText(STORAGE_KEY, "dark");
-			this.mode = "dark";
-		},
-		applyLight(persist = true) {
-			document.documentElement.classList.remove("dark");
-			if (persist) setStoredText(STORAGE_KEY, "light");
-			this.mode = "light";
-		},
-		apply(appearance) {
-			if (appearance === "system") {
-				const media = window.matchMedia("(prefers-color-scheme: dark)");
-				removeStored(STORAGE_KEY);
-				if (media.matches) this.applyDark(false);
-				else this.applyLight(false);
-				this.mode = "system";
-			} else if (appearance === "dark") this.applyDark();
-			else if (appearance === "light") this.applyLight();
-		},
-		toggle(event, options = {}) {
-			if (!(typeof document !== "undefined" && typeof document.startViewTransition === "function" && !prefersReducedMotion()) || !event) return this.isDark() ? this.applyLight() : this.applyDark();
-			const transition = document.startViewTransition(() => this.isDark() ? this.applyLight() : this.applyDark());
-			const rect = event.currentTarget?.getBoundingClientRect?.();
-			const fromKeyboard = !event.clientX && !event.clientY && rect;
-			const x = fromKeyboard ? rect.left + rect.width / 2 : event.clientX || 0;
-			const y = fromKeyboard ? rect.top + rect.height / 2 : event.clientY || 0;
-			const endRadius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-			transition.ready.then(() => {
-				const clipPath = [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`];
-				document.documentElement.animate({ clipPath: this.isDark() ? [...clipPath].reverse() : clipPath }, {
-					duration: 300,
-					easing: "ease-in",
-					...options || {},
-					pseudoElement: this.isDark() ? "::view-transition-old(root)" : "::view-transition-new(root)"
-				});
-			});
-		}
-	};
-	//#endregion
-	//#region resources/js/components/appearance-selector.js
+	// resources/js/components/appearance-selector.js
 	var appearance_selector_exports = /* @__PURE__ */ __exportAll({ appearanceSelector: () => appearanceSelector });
 	function appearanceSelector() {
 		return {
 			init() {
 				bind(this.$root, {
-					["@keydown.right.prevent"]: () => this.move(isRtl(this.$root) ? -1 : 1),
-					["@keydown.down.prevent"]: () => this.move(1),
-					["@keydown.left.prevent"]: () => this.move(isRtl(this.$root) ? 1 : -1),
-					["@keydown.up.prevent"]: () => this.move(-1)
+					["@keydown.right.prevent.stop"]: () => this.move(isRtl(this.$root) ? -1 : 1),
+					["@keydown.down.prevent.stop"]: () => this.move(1),
+					["@keydown.left.prevent.stop"]: () => this.move(isRtl(this.$root) ? 1 : -1),
+					["@keydown.up.prevent.stop"]: () => this.move(-1)
 				});
 				bind(this.$root.querySelectorAll("[data-mode]"), (button) => {
 					const mode = button.dataset.mode;
@@ -2179,22 +2359,20 @@
 				});
 			},
 			move(step) {
-				const next = MODES[(MODES.indexOf(this.$tallkit.appearance.mode) + step + MODES.length) % MODES.length];
-				this.$tallkit.appearance.apply(next);
-				this.$nextTick(() => this.$root.querySelector(`[data-mode='${next}']`)?.focus());
+				const buttons = [...this.$root.querySelectorAll("[data-mode]")];
+				if (!buttons.length) return;
+				const next = buttons[(buttons.findIndex((button) => button.dataset.mode === this.$tallkit.appearance.mode) + step + buttons.length) % buttons.length];
+				this.$tallkit.appearance.apply(next.dataset.mode);
+				this.$nextTick(() => next.focus());
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/mixins/stickable.js
+	// resources/js/mixins/stickable.js
 	function stickable() {
 		return {
-			_onResize: null,
 			_resizeObserver: null,
 			init() {
 				this.updateOffset();
-				this._onResize = () => this.updateOffset();
-				window.addEventListener("resize", this._onResize);
 				this._resizeObserver = new ResizeObserver(() => this.updateOffset());
 				this._resizeObserver.observe(document.body);
 			},
@@ -2206,19 +2384,16 @@
 				this.$el.style.maxHeight = `calc(100dvh - ${top}px)`;
 			},
 			destroy() {
-				window.removeEventListener("resize", this._onResize);
 				this._resizeObserver?.disconnect();
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/aside.js
+	// resources/js/components/aside.js
 	var aside_exports = /* @__PURE__ */ __exportAll({ aside: () => aside });
 	function aside() {
 		return { ...stickable() };
 	}
-	//#endregion
-	//#region resources/js/mixins/toggleable.js
+	// resources/js/mixins/toggleable.js
 	function toggleable() {
 		return {
 			opened: false,
@@ -2248,8 +2423,7 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/popover.js
+	// resources/js/components/popover.js
 	var popover_exports = /* @__PURE__ */ __exportAll({ popover: () => popover });
 	var LONG_PRESS = 500;
 	var claimedEvents = /* @__PURE__ */ new WeakSet();
@@ -2343,11 +2517,16 @@
 			releasePopoverElement() {
 				if (!this.popoverElement) return;
 				this.popoverElement.removeEventListener("beforetoggle", this._onBeforeToggle);
+				this.popoverElement.removeEventListener("focusin", this._onPanelFocusIn);
 				this._cancelPendingClose?.();
 				this.onClose();
 			},
 			adoptPopoverElement() {
+				this._onPanelFocusIn ??= (event) => {
+					this._lastFocused = event.target;
+				};
 				this.popoverElement?.addEventListener("beforetoggle", this._onBeforeToggle);
+				this.popoverElement?.addEventListener("focusin", this._onPanelFocusIn);
 			},
 			popoverRole() {
 				return this.popoverElement?.getAttribute("role") ?? this.popoverElement?.querySelector("[role=menu], [role=listbox], [role=dialog]")?.getAttribute("role") ?? null;
@@ -2362,12 +2541,16 @@
 				};
 				const role = this.popoverRole();
 				if (this.triggerTakesPopupAria()) {
-					if (!el.hasAttribute("aria-haspopup")) set("aria-haspopup", role === "listbox" || role === "dialog" ? role : "true");
+					if ([
+						"menu",
+						"listbox",
+						"dialog"
+					].includes(role) && !el.hasAttribute("aria-haspopup")) set("aria-haspopup", role === "menu" ? "true" : role);
 					set("aria-expanded", this.isOpened() ? "true" : "false");
 				}
 				const current = el.getAttribute("aria-controls");
 				if (!(current ? document.getElementById(current) : null)) set("aria-controls", popoverElement.id);
-				if (mode === "context" && !usesClick() && !this.trigger.hasAttribute("tabindex") && ![
+				if (mode === "context" && !this.trigger.hasAttribute("tabindex") && ![
 					"A",
 					"BUTTON",
 					"INPUT",
@@ -2392,9 +2575,9 @@
 					cleanups.push(() => target.removeEventListener(type, handler));
 				};
 				if (usesClick()) {
-					on(trigger, "click", (event) => this.toggle(this.popoverRole() !== "menu" || event.detail === 0));
+					on(trigger, "click", (event) => this.toggle(!isTypingIn(event.target) && (this.popoverRole() !== "menu" || event.detail === 0)));
 					on(trigger, "keydown", (event) => {
-						if (!["ArrowDown", "ArrowUp"].includes(event.key) || this.isOpened() && this.popoverRole() !== "menu") return;
+						if (!["ArrowDown", "ArrowUp"].includes(event.key) || this.isOpened() && this.popoverRole() !== "menu" && !isTypingIn(event.target)) return;
 						event.preventDefault();
 						this.open(event.key === "ArrowUp" ? "last" : true);
 					});
@@ -2489,6 +2672,10 @@
 						this._pointerOffset = null;
 						if (this.isOpened()) this.boundSetPosition();
 						else this.open();
+					});
+					if (this.popoverElement) on(this.popoverElement, "focusout", (event) => {
+						const to = event.relatedTarget;
+						if (to instanceof Element && this.isOpened() && !this.popoverElement.contains(to)) this.close();
 					});
 				}
 				on(trigger, eventName("open"), () => {
@@ -2597,7 +2784,10 @@
 						clearTimeout(fallback);
 						this._cancelPendingClose = null;
 						if (this.popoverElement?.isConnected && this.popoverElement.matches(":popover-open")) {
-							const hadFocus = this.popoverElement.contains(document.activeElement);
+							const active = document.activeElement;
+							const lost = (!active || active === document.body) && !!this._lastFocused && this.popoverElement.contains(this._lastFocused) && !isRendered(this._lastFocused);
+							const hadFocus = this.popoverElement.contains(active) || lost;
+							this._lastFocused = null;
 							this.popoverElement.hidePopover();
 							if (hadFocus) this.ariaTrigger?.focus?.();
 						}
@@ -2627,6 +2817,10 @@
 				this._onResize ??= () => this.boundSetPosition();
 				window.addEventListener("scroll", this._onScroll, true);
 				window.addEventListener("resize", this._onResize, true);
+				this._onDialogClose ??= (event) => {
+					if (event.target instanceof HTMLDialogElement && event.target.contains(this.$root)) this.close();
+				};
+				document.addEventListener("close", this._onDialogClose, true);
 				this.resizeObserver = new ResizeObserver(() => this.boundSetPosition());
 				this.resizeObserver.observe(this.trigger);
 				this.resizeObserver.observe(this.popoverElement);
@@ -2643,6 +2837,7 @@
 				this.stopOutsideClick();
 				window.removeEventListener("scroll", this._onScroll, true);
 				window.removeEventListener("resize", this._onResize, true);
+				document.removeEventListener("close", this._onDialogClose, true);
 				this.resizeObserver?.disconnect();
 				this.resizeObserver = null;
 				this.mutationObserver?.disconnect();
@@ -2686,8 +2881,7 @@
 			}
 		};
 	}
-	//#endregion
-	//#region node_modules/.pnpm/fuse.js@7.5.0/node_modules/fuse.js/dist/fuse.mjs
+	// node_modules/fuse.js/dist/fuse.mjs
 	/**
 	* Fuse.js v7.5.0 - Lightweight fuzzy-search (http://fusejs.io)
 	*
@@ -4241,10 +4435,9 @@
 		plugins.forEach((plugin) => register(plugin));
 	};
 	var entry_default = Fuse;
-	//#endregion
-	//#region resources/js/components/listbox.js
+	// resources/js/components/listbox.js
 	var listbox_exports = /* @__PURE__ */ __exportAll({ listbox: () => listbox });
-	function listbox({ hideEmpty = false, clearOnSelect = false, autoHighlight = true, tabSelects = true, ...fuseOptions } = {}) {
+	function listbox({ hideEmpty = false, clearOnSelect = false, autoHighlight = true, tabSelects = true, texts = {}, ...fuseOptions } = {}) {
 		return {
 			input: null,
 			list: null,
@@ -4257,6 +4450,7 @@
 			debouncedSearch: null,
 			listboxCommitCleanup: null,
 			_itemsByElement: null,
+			_typed: false,
 			init() {
 				this.input = queryData(this.$root, "input");
 				this.list = this.$root.querySelector("[role=listbox]");
@@ -4266,8 +4460,9 @@
 					succeed(() => {
 						if (!this.$root?.isConnected) return;
 						if (component?.el && !component.el.contains(this.$root)) return;
-						this.refreshItems();
-						this.search();
+						const shown = new Set(this.filteredItems);
+						const stale = this.items.some((item) => shown.has(item) ? item.li.hidden || item.li.dataset.index === void 0 : !item.li.hidden);
+						if (this.refreshItems() || stale) this.search();
 					});
 				});
 				this.$watch(() => this.index, (index) => {
@@ -4275,8 +4470,9 @@
 				});
 				this.debouncedSearch = debounce(() => this.search(), 150);
 				bind(this.input, {
-					["@input"]() {
+					["@input"](e) {
 						this.lastInteraction = "keyboard";
+						this._typed = e.isTrusted;
 						emit(this.$root, "searched", { query: this.input.value });
 						this.debouncedSearch();
 					},
@@ -4286,18 +4482,25 @@
 					["@blur"]() {
 						this.clear();
 					},
-					["@keydown.escape.prevent"]() {
+					["@keydown.escape"](e) {
+						if (this.index === null) return;
+						e.preventDefault();
 						this.clear();
 					},
-					["@keydown.arrow-up.prevent"]() {
+					["@keydown.arrow-up"](e) {
+						if (e.isComposing || e.keyCode === 229) return;
+						e.preventDefault();
 						this.lastInteraction = "keyboard";
 						this.prev();
 					},
-					["@keydown.arrow-down.prevent"]() {
+					["@keydown.arrow-down"](e) {
+						if (e.isComposing || e.keyCode === 229) return;
+						e.preventDefault();
 						this.lastInteraction = "keyboard";
 						this.next();
 					},
 					["@keydown.enter"](e) {
+						if (e.isComposing || e.keyCode === 229) return;
 						if (this.index === null || !this.filteredItems[this.index]) return;
 						e.preventDefault();
 						this.select(this.index);
@@ -4307,6 +4510,12 @@
 					}
 				});
 				bind(this.list, {
+					["@focus"]: () => {
+						if (this.index !== null) return;
+						const chosen = this.filteredItems.findIndex((item) => item.el.getAttribute("aria-selected") === "true");
+						if (chosen === -1) this.first();
+						else this.index = chosen;
+					},
 					["@mouseleave"]: () => this.clear(),
 					["@mousedown"]: (e) => {
 						const item = e.target.closest("[role=option]");
@@ -4321,10 +4530,12 @@
 						if (!item) return;
 						const index = toNumber(item.dataset.index);
 						if (index === null) return;
-						if (this.isDisabled(this.filteredItems[index])) return;
+						if (this.isItemDisabled(this.filteredItems[index])) return;
 						if (this.index !== index) this.index = index;
 					},
-					["@keydown.escape.prevent"]() {
+					["@keydown.escape"](e) {
+						if (this.index === null) return;
+						e.preventDefault();
 						this.clear();
 					},
 					["@keydown.arrow-up.prevent"]() {
@@ -4360,18 +4571,20 @@
 			},
 			refreshItems() {
 				const items = Array.from(this.list.querySelectorAll("[role=option]")).map((item) => {
-					item.hidden = true;
 					if (item?.firstElementChild?.hasAttribute("disabled")) item.setAttribute("aria-disabled", "true");
 					else item.removeAttribute("aria-disabled");
 					return {
-						title: normalizeText(item.querySelector("[data-item-content]")?.textContent, { removeSpaces: true }),
+						title: item.querySelector("[data-item-content]")?.textContent?.replace(/\s+/g, " ").trim(),
 						el: item.firstElementChild,
 						li: item
 					};
 				});
 				const key = (item) => `${item.title}\u0000${item.li.hasAttribute("aria-disabled")}`;
 				const previous = this._itemsByElement;
-				if (this.fuse && previous && previous.size === items.length && items.every((item) => previous.get(item.li) === key(item))) return;
+				if (this.fuse && previous && previous.size === items.length && items.every((item) => previous.get(item.li) === key(item))) return false;
+				items.forEach((item) => {
+					item.li.hidden = true;
+				});
 				this.items = items;
 				this._itemsByElement = new Map(items.map((item) => [item.li, key(item)]));
 				const fuseIndex = entry_default.createIndex(["title"], this.items);
@@ -4383,67 +4596,71 @@
 					keys: ["title"],
 					...fuseOptions
 				}, fuseIndex);
+				return true;
 			},
-			search() {
-				const query = this.input ? this.input.value.trim() : "";
+			search(query = this.input ? this.input.value.trim() : "") {
+				const typed = this._typed;
+				this._typed = false;
+				this.debouncedSearch?.cancel();
 				this.clear();
 				if (!query.length && hideEmpty) {
+					this.items.forEach((item) => {
+						item.li.hidden = true;
+					});
 					this.filteredItems = [];
+					this.toggleNoRecords();
 					return;
 				}
+				const results = query ? this.fuse.search(query).sort((a, b) => a.refIndex - b.refIndex) : this.items.map((item) => ({ item }));
+				const shown = new Set(results.map((result) => result.item));
 				this.items.forEach((item) => {
-					item.li.hidden = true;
+					item.li.hidden = !shown.has(item);
 				});
-				const fragment = document.createDocumentFragment();
-				let results = [];
-				if (query) results = this.fuse.search(query);
-				else if (!hideEmpty) results = this.items.map((item) => ({ item }));
 				this.filteredItems = results.map((result, index) => {
-					const li = result.item.li;
-					li.hidden = false;
-					li.dataset.index = String(index);
-					fragment.appendChild(li);
+					result.item.li.dataset.index = String(index);
 					return result.item;
 				});
-				this.list.appendChild(fragment);
 				emit(this.$root, "filtered", {
 					list: this.list,
 					items: this.items,
 					filteredItems: this.filteredItems
 				});
-				if (autoHighlight && this.filteredItems.length && query.length) this.$nextTick(() => {
-					this.index = 0;
-				});
+				if (autoHighlight && this.filteredItems.length && query.length) this.$nextTick(() => this.first());
+				if (typed && query.length) this.announceCount();
 				this.toggleNoRecords();
 			},
-			isDisabled(item) {
+			announceCount() {
+				const count = this.filteredItems.length;
+				announce((count === 0 ? texts.none : count === 1 ? texts.one : texts.other)?.replace(":count", count));
+			},
+			isItemDisabled(item) {
 				return !!item?.el?.hasAttribute("disabled");
 			},
 			prev() {
 				if (this.filteredItems.length === 0) return;
 				let index = this.index === null ? this.filteredItems.length - 1 : (this.index - 1 + this.filteredItems.length) % this.filteredItems.length;
-				for (let i = 0; i < this.filteredItems.length && this.isDisabled(this.filteredItems[index]); i++) index = (index - 1 + this.filteredItems.length) % this.filteredItems.length;
-				if (this.isDisabled(this.filteredItems[index])) return;
+				for (let i = 0; i < this.filteredItems.length && this.isItemDisabled(this.filteredItems[index]); i++) index = (index - 1 + this.filteredItems.length) % this.filteredItems.length;
+				if (this.isItemDisabled(this.filteredItems[index])) return;
 				this.index = index;
 			},
 			next() {
 				if (this.filteredItems.length === 0) return;
 				let index = this.index === null ? 0 : (this.index + 1) % this.filteredItems.length;
-				for (let i = 0; i < this.filteredItems.length && this.isDisabled(this.filteredItems[index]); i++) index = (index + 1) % this.filteredItems.length;
-				if (this.isDisabled(this.filteredItems[index])) return;
+				for (let i = 0; i < this.filteredItems.length && this.isItemDisabled(this.filteredItems[index]); i++) index = (index + 1) % this.filteredItems.length;
+				if (this.isItemDisabled(this.filteredItems[index])) return;
 				this.index = index;
 			},
 			first() {
 				if (this.filteredItems.length === 0) return;
 				let index = 0;
-				while (index < this.filteredItems.length && this.isDisabled(this.filteredItems[index])) index++;
+				while (index < this.filteredItems.length && this.isItemDisabled(this.filteredItems[index])) index++;
 				if (index >= this.filteredItems.length) return;
 				this.index = index;
 			},
 			last() {
 				if (this.filteredItems.length === 0) return;
 				let index = this.filteredItems.length - 1;
-				while (index >= 0 && this.isDisabled(this.filteredItems[index])) index--;
+				while (index >= 0 && this.isItemDisabled(this.filteredItems[index])) index--;
 				if (index < 0) return;
 				this.index = index;
 			},
@@ -4469,7 +4686,7 @@
 				item.el.dataset.active = "true";
 				if (!item.li.id) item.li.id = generateId("listbox-option");
 				this.list.setAttribute("aria-activedescendant", item.li.id);
-				this.input?.setAttribute("aria-activedescendant", item.li.id);
+				(this.input ?? this.combobox)?.setAttribute("aria-activedescendant", item.li.id);
 				item.li.scrollIntoView({ block: "nearest" });
 				emit(this.$root, "highlighted", {
 					index,
@@ -4481,10 +4698,9 @@
 					delete item.el.dataset.active;
 				});
 				this.list.removeAttribute("aria-activedescendant");
-				this.input?.removeAttribute("aria-activedescendant");
+				(this.input ?? this.combobox)?.removeAttribute("aria-activedescendant");
 			},
 			clear() {
-				this.debouncedSearch?.cancel();
 				this.clearActive();
 				this.index = null;
 			},
@@ -4500,10 +4716,9 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/autocomplete.js
+	// resources/js/components/autocomplete.js
 	var autocomplete_exports = /* @__PURE__ */ __exportAll({ autocomplete: () => autocomplete });
-	function autocomplete({ texts = {}, ...options } = {}) {
+	function autocomplete(options = {}) {
 		const _popover = popover({
 			mode: "manual",
 			position: "bottom",
@@ -4521,7 +4736,6 @@
 			..._popover,
 			..._listbox,
 			_chosen: false,
-			_typed: false,
 			resolvePopoverTrigger() {
 				return this.input ?? _popover.resolvePopoverTrigger.call(this);
 			},
@@ -4530,19 +4744,18 @@
 				_listbox.destroy.call(this);
 			},
 			init() {
+				this.input = queryData(this.$root, "input");
 				_popover.init.call(this);
 				_listbox.init.call(this);
-				this.trigger = this.input;
 				bind(this.input, {
 					["@input"](event) {
-						if (!event.isTrusted) return;
-						this._chosen = false;
-						this._typed = true;
+						if (event.isTrusted) this._chosen = false;
 					},
 					["@blur"]() {
 						this.close();
 					},
-					["@keydown.escape.prevent"]() {
+					["@keydown.escape"](e) {
+						if (this.isOpened()) e.preventDefault();
 						this._chosen = true;
 						this.close();
 					}
@@ -4569,15 +4782,9 @@
 			search() {
 				_listbox.search.call(this);
 				if (this._chosen) return this.close();
-				if (this._typed && this.input.value.trim()) this.announceCount();
-				this._typed = false;
 				const typing = document.activeElement === this.input && !this.input.disabled && !this.input.readOnly;
 				if (this.filteredItems.length && typing) this.open();
 				else this.close();
-			},
-			announceCount() {
-				const count = this.filteredItems.length;
-				announce((count === 0 ? texts.none : count === 1 ? texts.one : texts.other)?.replace(":count", count));
 			},
 			prev() {
 				if (!this.isOpened()) return this.reopen();
@@ -4599,14 +4806,12 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/badge.js
+	// resources/js/components/badge.js
 	var badge_exports = /* @__PURE__ */ __exportAll({ badge: () => badge });
 	function badge() {
 		return { ...dismissible("fade") };
 	}
-	//#endregion
-	//#region resources/js/mixins/bindable-field.js
+	// resources/js/mixins/bindable-field.js
 	function bindableField({ key, property = "value", serialize = function() {
 		return this[property] ?? null;
 	}, deserialize = function(raw) {
@@ -4634,17 +4839,17 @@
 				].includes(this[property]) && this.field.value !== "") this[property] = deserialize.call(this, this.field.value);
 				if (!prop) this.$nextTick(() => {
 					const model = this.field._x_model;
-					if (!model || !window.Alpine?.effect) return;
+					if (!model) return;
 					let last;
 					const effect = window.Alpine.effect(() => {
 						const value = model.get();
-						if (!this.$root.isConnected) return queueMicrotask(() => window.Alpine.release(effect));
 						const key = JSON.stringify(value ?? null);
 						if (key === last) return;
 						last = key;
 						const next = deserialize.call(this, value ?? null);
 						if (JSON.stringify(next) !== JSON.stringify(this[property] ?? null)) this[property] = next;
 					});
+					window.Alpine.onElRemoved(this.$root, () => window.Alpine.release(effect));
 				});
 				if (!prop && this.field.form) {
 					let initial = null;
@@ -4662,21 +4867,28 @@
 					if (prop && toWire) {
 						const next = toWire.call(this);
 						if (JSON.stringify(next) === JSON.stringify(this.$wire.get(prop.name) ?? null)) return;
-						const live = /\b(live|change)\b/.test(prop.modifier) && !/\bblur\b/.test(prop.modifier);
+						const mods = String(prop.modifier).split(".");
+						const live = mods.includes("live") && !mods.slice(mods.indexOf("live") + 1).includes("blur") || mods.includes("lazy");
 						this.$wire.set(prop.name, next, live);
 						return;
 					}
-					setFieldValue(this.field, serialize.call(this));
-					if (!prop && this.field._x_model) this.field._x_model.set(toWire ? toWire.call(this) : serialize.call(this));
+					const value = serialize.call(this);
+					if (prop && String(value ?? "") === String(this.$wire.get(prop.name) ?? "")) {
+						this.field.value = value?.toString() ?? "";
+						return;
+					}
+					setFieldValue(this.field, value);
+					if (!prop && this.field._x_model) this.field._x_model.set(toWire ? toWire.call(this) : value);
 				});
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/calendar.js
+	// resources/js/components/calendar.js
 	var calendar_exports = /* @__PURE__ */ __exportAll({ calendar: () => calendar });
 	function calendar({ value = null, multiple = false, range = false, months = 1, min = null, max = null, unavailable = null, minRange = null, maxRange = null, static: isStatic = false, navigation = true, today = false, selectableHeader = false, fixedWeeks = false, startDay = null, openTo = null, weekNumbers = false, locale = null } = {}) {
 		const mode = range ? "range" : null;
+		const formatters = {};
+		const formatter = (locale, key, options) => formatters[`${locale}|${key}`] ??= new Intl.DateTimeFormat(locale, options);
 		months = Math.max(1, toNumber(months, 1));
 		min = normalizeIsoDate(min);
 		max = normalizeIsoDate(max);
@@ -4688,12 +4900,20 @@
 				return this.valueString();
 			},
 			deserialize(raw) {
-				return this.parseInitialValue(raw);
+				const next = this.parseInitialValue(raw);
+				if (this.rangeAnchor && next?.start !== this.rangeAnchor) {
+					this.rangeAnchor = null;
+					this.hoverIso = null;
+				}
+				return next;
 			}
 		});
 		return {
 			..._bindableField,
+			...serverOptions(),
 			static: isStatic,
+			minDate: min,
+			maxDate: max,
 			navigation,
 			today,
 			selectableHeader,
@@ -4707,6 +4927,14 @@
 			focused: null,
 			hoverIso: null,
 			rangeAnchor: null,
+			destroy() {
+				this.stopFollowingServerOptions();
+			},
+			setLimits({ min = null, max = null, unavailable = null } = {}) {
+				this.minDate = normalizeIsoDate(min);
+				this.maxDate = normalizeIsoDate(max);
+				this.unavailable = parseCommaList(unavailable).map(normalizeIsoDate).filter(Boolean);
+			},
 			dispatchPicked(value) {
 				emit(this.$root, "picked", { value });
 			},
@@ -4714,6 +4942,7 @@
 				this.startDay = toNumber(startDay) ?? localeFirstDay(this.locale);
 				this.value = this.parseInitialValue(value);
 				_bindableField.init.call(this);
+				this.followServerOptions((next) => this.setLimits(next));
 				this.anchorMonth = startOfMonth(this.firstAnchorDate());
 				this.focused = this.firstSelectedIso() ?? formatIsoDate(/* @__PURE__ */ new Date());
 				if (!this.firstSelectedIso()) this.$nextTick(() => {
@@ -4757,8 +4986,8 @@
 				return this.value ?? null;
 			},
 			firstAnchorDate() {
-				const iso = this.firstSelectedIso();
-				if (iso && parseIsoDate(iso)) return parseIsoDate(iso);
+				const date = parseIsoDate(this.firstSelectedIso());
+				if (date) return date;
 				if (openTo) return parseIsoDate(openTo) ?? /* @__PURE__ */ new Date();
 				return /* @__PURE__ */ new Date();
 			},
@@ -4775,7 +5004,7 @@
 				return false;
 			},
 			weekdayLabels() {
-				const fmt = new Intl.DateTimeFormat(this.locale, { weekday: "short" });
+				const fmt = formatter(this.locale, "weekday", { weekday: "short" });
 				const base = new Date(1970, 0, 4);
 				return Array.from({ length: 7 }, (_, i) => {
 					const date = new Date(base);
@@ -4784,16 +5013,16 @@
 				});
 			},
 			monthLabel(monthIndex) {
-				return new Intl.DateTimeFormat(this.locale, {
+				return formatter(this.locale, "monthYear", {
 					month: "long",
 					year: "numeric"
 				}).format(this.monthAt(monthIndex));
 			},
 			dayAriaLabel(iso) {
-				return new Intl.DateTimeFormat(this.locale, { dateStyle: "full" }).format(parseIsoDate(iso));
+				return formatter(this.locale, "full", { dateStyle: "full" }).format(parseIsoDate(iso));
 			},
 			monthOptions() {
-				const fmt = new Intl.DateTimeFormat(this.locale, { month: "long" });
+				const fmt = formatter(this.locale, "month", { month: "long" });
 				return Array.from({ length: 12 }, (_, i) => ({
 					value: i,
 					label: fmt.format(new Date(2e3, i, 1))
@@ -4801,8 +5030,8 @@
 			},
 			yearOptions() {
 				const current = this.anchorMonth.getFullYear();
-				const from = Math.min(min ? Number(min.slice(0, 4)) : current - 100, current);
-				const to = Math.max(max ? Number(max.slice(0, 4)) : current + 100, current);
+				const from = Math.min(this.minDate ? Number(this.minDate.slice(0, 4)) : current - 100, current);
+				const to = Math.max(this.maxDate ? Number(this.maxDate.slice(0, 4)) : current + 100, current);
 				return Array.from({ length: to - from + 1 }, (_, i) => from + i);
 			},
 			weeksFor(monthIndex) {
@@ -4848,12 +5077,18 @@
 				if (this.static || !this.navigation) return;
 				this.anchorMonth = new Date(Number(year), this.anchorMonth.getMonth(), 1);
 			},
+			canPrev() {
+				return !this.minDate || this.monthAt(0) > startOfMonth(parseIsoDate(this.minDate));
+			},
+			canNext() {
+				return !this.maxDate || this.monthAt(months - 1) < startOfMonth(parseIsoDate(this.maxDate));
+			},
 			prevMonth() {
-				if (this.static || !this.navigation) return;
+				if (this.static || !this.navigation || !this.canPrev()) return;
 				this.anchorMonth = addMonths(this.anchorMonth, -1);
 			},
 			nextMonth() {
-				if (this.static || !this.navigation) return;
+				if (this.static || !this.navigation || !this.canNext()) return;
 				this.anchorMonth = addMonths(this.anchorMonth, 1);
 			},
 			goToToday() {
@@ -4864,12 +5099,14 @@
 					this.anchorMonth = startOfMonth(today);
 					return;
 				}
-				this.selectDate(formatIsoDate(today));
+				const iso = formatIsoDate(today);
+				if (!this.isSelected(iso)) this.selectDate(iso);
+				this.focusIso(iso);
 			},
 			isDayDisabled(iso) {
 				if (this.static) return true;
-				if (min && iso < min) return true;
-				if (max && iso > max) return true;
+				if (this.minDate && iso < this.minDate) return true;
+				if (this.maxDate && iso > this.maxDate) return true;
 				if (this.unavailable.includes(iso)) return true;
 				if (this.isOutOfRangeSpan(iso)) return true;
 				return false;
@@ -4997,11 +5234,11 @@
 				this.rangeAnchor = null;
 				this.hoverIso = null;
 				this.focused = iso || this.focused;
-				this.dispatchPicked(this.value);
+				if (next.start && next.end) this.dispatchPicked(this.value);
 			},
 			rangeAllowed(start, end) {
 				if (this.static || !start || !end) return false;
-				if (min && start < min || max && end > max) return false;
+				if (this.minDate && start < this.minDate || this.maxDate && end > this.maxDate) return false;
 				const days = diffDays(start, end) + 1;
 				if (minRange && days < minRange || maxRange && days > maxRange) return false;
 				return !this.rangeContainsUnavailable(start, end);
@@ -5012,7 +5249,7 @@
 				return false;
 			},
 			previewRange(iso) {
-				if (mode === "range" && this.rangeAnchor) this.hoverIso = iso;
+				if (mode === "range" && this.rangeAnchor) this.hoverIso = iso && !this.isDayDisabled(iso) ? iso : null;
 			},
 			clear() {
 				this.value = mode === "range" ? null : multiple ? [] : null;
@@ -5090,14 +5327,14 @@
 					this.anchorMonth = targetMonth > this.anchorMonth ? addMonths(targetMonth, -(months - 1)) : targetMonth;
 				}
 				this.focused = iso;
+				this.previewRange(iso);
 				this.$nextTick(() => {
 					root.querySelector(`[data-iso="${iso}"]:not([data-outside-month])`)?.focus();
 				});
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/carousel.js
+	// resources/js/components/carousel.js
 	var carousel_exports = /* @__PURE__ */ __exportAll({
 		carousel: () => carousel,
 		carouselControls: () => carouselControls
@@ -5121,8 +5358,12 @@
 			_autoplayId: null,
 			_paused: false,
 			_hovered: false,
-			_hidden: false,
+			_hidden: document.hidden,
 			_offscreen: false,
+			_root: null,
+			_slidesObserver: null,
+			_onVisibilityChange: null,
+			_visibilityObserver: null,
 			init() {
 				this._root = this.$root;
 				if (name) registry()[name] = this;
@@ -5154,11 +5395,11 @@
 						if (isTypingIn(event.target)) return;
 						isRtl(this._root) ? this.prev() : this.next();
 					},
-					["@mouseenter"]() {
-						this._hovered = true;
+					["@pointerenter"](event) {
+						if (event.pointerType === "mouse") this._hovered = true;
 					},
-					["@mouseleave"]() {
-						this._hovered = false;
+					["@pointerleave"](event) {
+						if (event.pointerType === "mouse") this._hovered = false;
 					},
 					["@focusin"](event) {
 						if (event.target.matches(":focus-visible")) this._paused = true;
@@ -5187,7 +5428,9 @@
 							x: event.clientX,
 							y: event.clientY,
 							dx: 0,
-							locked: false
+							locked: false,
+							track: this.track(),
+							rtl: isRtl(this._root)
 						};
 					},
 					["@pointermove"](event) {
@@ -5205,11 +5448,10 @@
 						}
 						drag.dx = dx;
 						if (fade) return;
-						const track = this.track();
-						const forward = dx < 0 !== isRtl(this._root);
+						const forward = dx < 0 !== drag.rtl;
 						const atEdge = !wrap && (forward ? this.current >= this.maxIndex() : this.current <= 0);
-						track.style.transition = "none";
-						track.style.transform = `translateX(${offset + (atEdge ? dx / 3 : dx)}px)`;
+						drag.track.style.transition = "none";
+						drag.track.style.transform = `translateX(${offset + (atEdge ? dx / 3 : dx)}px)`;
 					},
 					["@pointerup"](event) {
 						if (!drag || event.pointerId !== drag.id) return;
@@ -5270,6 +5512,9 @@
 			step() {
 				return advance === "page" ? this.visibleCount : 1;
 			},
+			advancesByPage() {
+				return advance === "page";
+			},
 			pageCount() {
 				return advance === "page" ? Math.max(1, Math.ceil(this.slideCount / this.visibleCount)) : this.maxIndex() + 1;
 			},
@@ -5325,10 +5570,10 @@
 					}
 				}
 				this.current = target;
-				this.render({ instant: wrapped });
+				if (wrapped || this.current === previous) this.render({ instant: wrapped });
 				this.resetAutoplay();
 				if (this.current !== previous) {
-					emit(queryData(this.$root, "carousel-viewport"), "changed", { index: this.current });
+					emit(queryData(this._root, "carousel-viewport"), "changed", { index: this.current });
 					this.$nextTick(() => this.revealThumbnail());
 				}
 			},
@@ -5390,7 +5635,11 @@
 					lastTick = now;
 					if (!this.isRotating() || !this.canNavigate()) return;
 					this.elapsed = Math.min(this.elapsed + delta, interval);
-					if (this.elapsed >= interval) this.next();
+					if (this.elapsed < interval) return;
+					if (!wrap && this.current >= this.maxIndex()) {
+						this.elapsed = 0;
+						this.pause();
+					} else this.next();
 				}, AUTOPLAY_TICK);
 			},
 			resetAutoplay() {
@@ -5406,6 +5655,7 @@
 				this._paused = true;
 			},
 			resume() {
+				if (this._paused && !wrap && this.current >= this.maxIndex()) this.goTo(0);
 				this._paused = false;
 			},
 			isPaused() {
@@ -5415,7 +5665,7 @@
 				return this.autoplays() && !this._paused && !this._hovered && !this._hidden && !this._offscreen;
 			},
 			togglePause() {
-				this._paused = !this._paused;
+				this._paused ? this.resume() : this.pause();
 			}
 		};
 	}
@@ -5442,6 +5692,9 @@
 			isPageActive(page) {
 				return !!this.target()?.isPageActive(page);
 			},
+			advancesByPage() {
+				return !!this.target()?.advancesByPage();
+			},
 			canNavigate() {
 				return !!this.target()?.canNavigate();
 			},
@@ -5453,8 +5706,7 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/chartjs.js
+	// resources/js/components/chartjs.js
 	var chartjs_exports = /* @__PURE__ */ __exportAll({ chartjs: () => chartjs });
 	var TEXT = {
 		light: "#666",
@@ -5504,9 +5756,10 @@
 			render(options = {}) {
 				try {
 					applyColorScheme(isDarkMode());
-					const merged = {
-						...options,
-						...this.getDataOptions(this.$refs.target)
+					const merged = mergeOptions(options, this.getDataOptions(this.$refs.target));
+					if (!chart || "options" in merged) merged.options = {
+						locale: resolveLocale(),
+						...merged.options
 					};
 					source = {
 						...source,
@@ -5538,8 +5791,7 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/mixins/check-all.js
+	// resources/js/mixins/check-all.js
 	function checkAll(type, group) {
 		return {
 			all: null,
@@ -5549,7 +5801,7 @@
 			items() {
 				const selector = group ? dataSelector(`${type}-group`, group) : `${dataSelector(type)}:not(${dataSelector(`${type}-group`)})`;
 				const scope = group ? document : this.all?.closest("form") ?? this.all?.closest("[wire\\:id]") ?? document;
-				return Array.from(scope.querySelectorAll(selector)).filter((item) => item !== this.all && !item.disabled && !item.closest("[x-data^=\"checkboxAll\"], [x-data^=\"switchAll\"]"));
+				return Array.from(scope.querySelectorAll(selector)).filter((item) => item !== this.all && !item.disabled && !item.closest(dataSelector("check-all")));
 			},
 			init() {
 				this.all = queryData(this.$root, type);
@@ -5562,11 +5814,18 @@
 				this._stopCommits = onLivewireCommit(({ succeed }) => {
 					succeed(() => this.$nextTick(() => this.updateState()));
 				});
-				this.$nextTick(() => this.updateState());
+				onFormReset(this.$root, this.all.form, () => this.updateState());
+				this.$nextTick(() => {
+					this._modelEffect = window.Alpine.effect(() => {
+						this.items().forEach((item) => item._x_model?.get());
+						this.$nextTick(() => this.updateState());
+					});
+				});
 			},
 			destroy() {
 				document.removeEventListener("change", this._onChange);
 				this._stopCommits?.();
+				if (this._modelEffect) window.Alpine.release(this._modelEffect);
 			},
 			toggleAllItems() {
 				const checked = !!this.all?.checked;
@@ -5593,20 +5852,18 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/checkbox-all.js
+	// resources/js/components/checkbox-all.js
 	var checkbox_all_exports = /* @__PURE__ */ __exportAll({ checkboxAll: () => checkboxAll });
 	function checkboxAll({ group = "" } = {}) {
 		return checkAll("checkbox", group);
 	}
-	//#endregion
-	//#region resources/js/components/clearable.js
+	// resources/js/components/clearable.js
 	var clearable_exports = /* @__PURE__ */ __exportAll({ clearable: () => clearable });
 	function clearable(action = null) {
 		return {
 			destroy() {
 				this._stopCommits?.();
-				if (this._modelEffect) window.Alpine?.release(this._modelEffect);
+				if (this._modelEffect) window.Alpine.release(this._modelEffect);
 			},
 			init() {
 				const button = this.$el;
@@ -5617,7 +5874,7 @@
 				bind(button, { ["@click"]() {
 					if (input && (input.disabled || input.readOnly)) return;
 					if (action) window.Alpine.evaluate(button, action);
-					setFieldValue(input, "");
+					else setFieldValue(input, "");
 					emit(input ?? button, "cleared", {}, { bubbles: true });
 					input?.focus();
 					this.$nextTick(sync);
@@ -5632,7 +5889,7 @@
 				onFormReset(button, input.form, sync);
 				this.$nextTick(() => {
 					const model = input._x_model;
-					if (!model || !window.Alpine?.effect) return;
+					if (!model) return;
 					this._modelEffect = window.Alpine.effect(() => {
 						model.get();
 						this.$nextTick(sync);
@@ -5645,8 +5902,7 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/color-picker.js
+	// resources/js/components/color-picker.js
 	var color_picker_exports = /* @__PURE__ */ __exportAll({ colorPicker: () => colorPicker });
 	function colorPicker({ value = null, format = null } = {}) {
 		const _bindableField = bindableField({
@@ -5687,7 +5943,7 @@
 				this.pick(this.fromNative(hex));
 			},
 			hasEyeDropper() {
-				return typeof window !== "undefined" && "EyeDropper" in window;
+				return "EyeDropper" in window;
 			},
 			isLocked() {
 				return !!(this.field?.disabled || this.field?.readOnly);
@@ -5725,13 +5981,13 @@
 			},
 			isActive(swatch) {
 				if (!this.value) return false;
-				return (normalizeColor(swatch, this.format) ?? swatch) === (normalizeColor(this.value, this.format) ?? this.value);
+				return (normalizeColor(swatch, this.format) ?? swatch) === this.value;
 			},
 			async dropColor() {
 				if (!this.hasEyeDropper() || this.isLocked()) return;
 				try {
 					const result = await new window.EyeDropper().open();
-					this.pick(result.sRGBHex);
+					this.pick(this.fromNative(result.sRGBHex));
 				} catch {}
 			},
 			clear() {
@@ -5739,10 +5995,9 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/combobox.js
+	// resources/js/components/combobox.js
 	var combobox_exports = /* @__PURE__ */ __exportAll({ combobox: () => combobox });
-	function combobox({ value = null, multiple = false, trigger = null } = {}) {
+	function combobox({ value = null, multiple = false, trigger = null, creatable = false, texts = {} } = {}) {
 		const isInputTrigger = trigger === "input";
 		const _popover = popover({
 			mode: "manual",
@@ -5753,7 +6008,8 @@
 		const _listbox = listbox({
 			hideEmpty: false,
 			clearOnSelect: !multiple,
-			tabSelects: false
+			tabSelects: false,
+			texts
 		});
 		const _bindableField = bindableField({
 			key: "combobox-field",
@@ -5770,6 +6026,8 @@
 			} : null
 		});
 		return {
+			query: "",
+			createActive: false,
 			..._popover,
 			..._listbox,
 			..._bindableField,
@@ -5779,16 +6037,13 @@
 			selectedLabel() {
 				if (multiple || this.value == null) return null;
 				const item = this.items.find((i) => String(this.getElementValue(i.el)) === String(this.value));
-				return item ? item.el.querySelector("[data-item-content]")?.textContent?.trim() : null;
-			},
-			selectedCount() {
-				return this.items.filter((item) => this.isSelected(this.getElementValue(item.el))).length;
+				return item ? item.title : null;
 			},
 			selectedValues() {
 				return multiple && Array.isArray(this.value) ? this.value : [];
 			},
 			optionLabel(v) {
-				return (this.items.find((i) => String(this.getElementValue(i.el)) === String(v))?.el ?? this.$root.querySelector(`[role=option] [value="${CSS.escape(String(v))}"]`))?.querySelector("[data-item-content]")?.textContent?.trim() || String(v);
+				return this.items.find((i) => String(this.getElementValue(i.el)) === String(v))?.title || String(v);
 			},
 			isDisabled() {
 				return this.combobox.hasAttribute("disabled");
@@ -5798,6 +6053,10 @@
 			},
 			valueString() {
 				return multiple ? (this.value ?? []).join(",") : this.value ?? null;
+			},
+			search() {
+				const all = isInputTrigger && !multiple && !!this.input.value && this.input.value === (this.selectedLabel() ?? "");
+				return _listbox.search.call(this, all ? "" : void 0);
 			},
 			syncInputDisplay() {
 				if (!isInputTrigger) return;
@@ -5813,6 +6072,21 @@
 				_listbox.init.call(this);
 				this.combobox = isInputTrigger ? this.input : queryData(this.$root, "combobox");
 				_bindableField.init.call(this);
+				if (creatable && this.list) {
+					const button = this.$root.querySelector(dataSelector("combobox-create"));
+					if (button) this.list.setAttribute("aria-owns", button.id);
+				}
+				if (creatable && this.input) bind(this.input, {
+					["@input"]() {
+						this.query = this.input.value;
+					},
+					["@keydown.enter"](event) {
+						if (this.index !== null && this.index !== void 0) return;
+						if (!this.creatableQuery()) return;
+						event.preventDefault();
+						this.create();
+					}
+				});
 				if (this.combobox && !("labels" in this.combobox)) this._stopLabelFocus = focusOnLabelClick(this.combobox, () => this.isDisabled() || this.combobox.focus());
 				if (isInputTrigger) {
 					bind(this.input, {
@@ -5822,6 +6096,15 @@
 						},
 						["@blur"]() {
 							this.syncInputDisplay();
+						},
+						["@keydown.arrow-down"]() {
+							if (!this.opened) this.open();
+						},
+						["@keydown.arrow-up"]() {
+							if (!this.opened) this.open();
+						},
+						["@input"](e) {
+							if (e.isTrusted && !this.opened) this.open();
 						},
 						["@keydown.backspace"]() {
 							if (this.isDisabled() || this.isReadonly()) return;
@@ -5870,18 +6153,21 @@
 					this.popoverElement,
 					this.input,
 					this.list
-				], { ["@keydown.escape.prevent"]() {
+				], { ["@keydown.escape"](e) {
+					if (!this.isOpened()) return;
+					e.preventDefault();
 					this.closeAndFocus();
 				} });
-				bind(this.input, {
-					["@keydown.enter.prevent"]() {},
-					["@keydown.tab"]() {
-						if (multiple || !this.opened || !this.filteredItems[this.index]) return;
-						this.value = this.getElementValue(this.filteredItems[this.index].el);
-						this.syncInputDisplay();
-						this.dispatchPicked(this.value);
-					}
-				});
+				bind(this.input, { ["@keydown.enter.prevent"]() {} });
+				bind([this.combobox, this.input], { ["@keydown.tab"](e) {
+					if (!this.opened) return;
+					if (!multiple && this.filteredItems[this.index]) this.select(this.index);
+					if (this.opened) this.close();
+					const next = focusTargetOutside(this.$root, { backward: e.shiftKey });
+					if (!next) return;
+					e.preventDefault();
+					next.focus();
+				} });
 				bind(this.$root, {
 					["@click.outside"]() {
 						this.close();
@@ -5897,7 +6183,10 @@
 						this.syncChecked();
 					}
 				});
-				this.$watch("value", () => this.syncChecked());
+				this.$watch("value", () => {
+					this.syncChecked();
+					if (document.activeElement !== this.input) this.syncInputDisplay();
+				});
 				this.$nextTick(() => this.syncChecked());
 			},
 			open() {
@@ -5929,6 +6218,72 @@
 				if (!Array.isArray(this.value) && this.value != null) this.value = [this.value];
 				return this.value.map(String).includes(String(v));
 			},
+			creatableQuery() {
+				const query = creatable ? (this.query ?? "").trim() : "";
+				if (!query || this.isSelected(query)) return "";
+				return this.items.some((item) => (item.title ?? "").toLowerCase() === query.toLowerCase()) ? "" : query;
+			},
+			next() {
+				if (this.creatableQuery()) {
+					const lastOption = this.filteredItems.findLastIndex((item) => !this.isItemDisabled(item));
+					if (this.createActive) {
+						this.setCreateActive(false);
+						if (lastOption !== -1) _listbox.first.call(this);
+						else this.setCreateActive(true);
+						return;
+					}
+					if (this.index === lastOption || lastOption === -1) {
+						this.clear();
+						this.setCreateActive(true);
+						return;
+					}
+				}
+				_listbox.next.call(this);
+			},
+			prev() {
+				if (this.creatableQuery()) {
+					const firstOption = this.filteredItems.findIndex((item) => !this.isItemDisabled(item));
+					if (this.createActive) {
+						this.setCreateActive(false);
+						if (firstOption !== -1) _listbox.last.call(this);
+						else this.setCreateActive(true);
+						return;
+					}
+					if (this.index === null || this.index === firstOption) {
+						this.clear();
+						this.setCreateActive(true);
+						return;
+					}
+				}
+				_listbox.prev.call(this);
+			},
+			clear() {
+				_listbox.clear.call(this);
+				this.setCreateActive(false);
+			},
+			setActive(index) {
+				if (index === null && this.createActive) return;
+				if (index !== null) this.setCreateActive(false);
+				_listbox.setActive.call(this, index);
+			},
+			setCreateActive(active) {
+				const button = this.$root.querySelector(dataSelector("combobox-create"));
+				this.createActive = active && !!button;
+				if (!button) return;
+				button.toggleAttribute("data-active", this.createActive);
+				if (this.createActive) {
+					[this.list, this.input].forEach((el) => el?.setAttribute("aria-activedescendant", button.id));
+					button.scrollIntoView({ block: "nearest" });
+				} else if (this.list?.getAttribute("aria-activedescendant") === button.id) [this.list, this.input].forEach((el) => el?.removeAttribute("aria-activedescendant"));
+			},
+			create() {
+				const query = this.creatableQuery();
+				if (!query || this.isDisabled() || this.isReadonly()) return;
+				emit(this.field ?? this.$root, "created", { value: query });
+				if (this.input) setFieldValue(this.input, "");
+				this.query = "";
+				this.pick(query);
+			},
 			pick(v) {
 				if (multiple) {
 					this.value = this.isSelected(v) ? this.value.filter((x) => String(x) !== String(v)) : [...this.value, v];
@@ -5956,8 +6311,10 @@
 			},
 			clearValue() {
 				if (this.isDisabled() || this.isReadonly()) return;
+				const had = multiple ? this.value?.length > 0 : this.value != null;
 				this.value = multiple ? [] : null;
 				this.syncInputDisplay();
+				if (had) this.dispatchPicked(this.value);
 			},
 			syncChecked() {
 				this.items.forEach((item) => {
@@ -5972,8 +6329,7 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/composer.js
+	// resources/js/components/composer.js
 	var composer_exports = /* @__PURE__ */ __exportAll({ composer: () => composer });
 	function composer({ submit = false } = {}) {
 		const _bindableField = bindableField({ key: "composer" });
@@ -5997,7 +6353,7 @@
 								case "ctrl+enter": return e.key === "Enter" && (e.ctrlKey || e.metaKey);
 								default: return false;
 							}
-						})) return;
+						}) || e.target.readOnly) return;
 						e.preventDefault();
 						if (!String(e.target.value ?? "").trim()) return;
 						this.$root?.closest("form")?.requestSubmit();
@@ -6006,8 +6362,7 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/tooltip.js
+	// resources/js/tooltip.js
 	var DEFAULTS = {
 		delay: 200,
 		position: "top",
@@ -6021,15 +6376,15 @@
 	var MARGIN = 4;
 	var ARROW_MARGIN = 10;
 	var INTERACTIVE = "a[href], button, input, select, textarea, summary, [role=button], [role=link]";
-	var FOCUSABLE = "a[href], button, input:not([type=hidden]), select, textarea, summary, [tabindex]:not([tabindex=\"-1\"])";
 	var HOLD = {
 		hover: 0,
 		touch: 1,
+		click: 1,
 		focus: 2,
 		manual: 3
 	};
 	var TRIGGER = dataSelector("tooltip");
-	var CSS_VARIABLES = ["--tk-tooltip-max-width", "--tk-tooltip-duration"];
+	var CSS_VARIABLES = ["--tallkit-tooltip-max-width", "--tallkit-tooltip-duration"];
 	var SCRIPT_TIP_PREFIX = `${generateId("tip-js", "")}-`;
 	var config = { ...DEFAULTS };
 	var installed$1 = false;
@@ -6096,6 +6451,11 @@
 		}
 	};
 	function tooltipDirective(Alpine) {
+		Alpine.interceptInit((el) => {
+			if (!el.hasAttribute?.(dataKey("tooltip"))) return;
+			describe(el);
+			schedulePrune();
+		});
 		Alpine.directive("tooltip", (el, { expression, modifiers }, { effect, evaluateLater, cleanup }) => {
 			const position = modifiers.find((m) => [
 				"top",
@@ -6113,14 +6473,17 @@
 			if (modifiers.includes("arrow")) el.setAttribute(dataKey("tooltip-arrow"), "true");
 			if (modifiers.includes("no-arrow")) el.setAttribute(dataKey("tooltip-arrow"), "false");
 			if (modifiers.includes("manual")) el.setAttribute(dataKey("tooltip-open"), "manual");
+			if (modifiers.includes("click")) el.setAttribute(dataKey("tooltip-open"), "click");
 			const evaluate = evaluateLater(expression);
 			effect(() => evaluate((value) => {
 				if (value === null || value === void 0 || value === false || value === "") {
 					el.removeAttribute(dataKey("tooltip"));
+					forget(el);
+					schedulePrune();
 					if (current?.trigger === el) hide();
 				} else {
 					el.setAttribute(dataKey("tooltip"), String(value));
-					el.removeAttribute(dataKey("tooltip-id"));
+					forget(el);
 					describe(el);
 					schedulePrune();
 					if (current?.trigger === el) fill(el);
@@ -6135,6 +6498,7 @@
 	var option = (trigger, name) => trigger.getAttribute(dataKey(`tooltip-${name}`));
 	var triggerOf = (el) => el?.closest?.(TRIGGER) ?? null;
 	var isManual = (trigger) => option(trigger, "open") === "manual";
+	var isClick = (trigger) => option(trigger, "open") === "click";
 	var holds = (el) => !!el && !!current && (current.trigger.contains(el) || panel?.contains(el));
 	function hasArrow(trigger) {
 		const arrow = option(trigger, "arrow");
@@ -6153,7 +6517,7 @@
 		}
 		if (suppressed && !suppressed.contains(target)) suppressed = null;
 		const trigger = triggerOf(target);
-		if (!trigger || isManual(trigger) || trigger === suppressed) {
+		if (!trigger || isManual(trigger) || isClick(trigger) || trigger === suppressed) {
 			scheduleClose();
 			return;
 		}
@@ -6167,27 +6531,33 @@
 	}
 	function onPointerDown(event) {
 		lastPointerType = event.pointerType;
+		if (current?.via === "click" && !holds(event.target)) hide();
 		if (event.pointerType === "touch") {
 			if (current && !current.trigger.contains(event.target)) hide();
 			return;
 		}
 		const trigger = triggerOf(event.target);
-		if (!trigger || isManual(trigger)) return;
+		if (!trigger || isManual(trigger) || isClick(trigger)) return;
 		suppressed = trigger;
 		cancelOpen();
 		if (current?.trigger === trigger) hide();
 	}
 	function onClick(event) {
-		if (lastPointerType !== "touch") return;
 		const trigger = triggerOf(event.target);
 		if (!trigger || isManual(trigger)) return;
+		if (isClick(trigger)) {
+			if (current?.trigger === trigger) hide();
+			else show(trigger, "click");
+			return;
+		}
+		if (lastPointerType !== "touch") return;
 		if (trigger.matches(INTERACTIVE) || trigger.querySelector(INTERACTIVE)) return;
 		if (current?.trigger === trigger) hide();
 		else show(trigger, "touch");
 	}
 	function onFocusIn(event) {
 		const trigger = triggerOf(event.target);
-		if (trigger && !isManual(trigger) && event.target.matches?.(":focus-visible")) show(trigger, "focus");
+		if (trigger && !isManual(trigger) && !isClick(trigger) && event.target.matches?.(":focus-visible")) show(trigger, "focus");
 	}
 	function onFocusOut(event) {
 		if (current?.via === "focus" && !holds(event.relatedTarget)) hide();
@@ -6239,11 +6609,15 @@
 		}
 		return panel;
 	}
+	function kbdText(trigger) {
+		const kbd = option(trigger, "kbd");
+		return isShortcut(kbd) ? formatShortcut(kbd) : kbd;
+	}
 	function fill(trigger) {
 		const text = queryData(panel, "tooltip-panel-text");
 		const kbd = queryData(panel, "tooltip-panel-kbd");
 		const template = trigger.querySelector(`:scope > template${dataSelector("tooltip-content")}`);
-		const shortcut = option(trigger, "kbd");
+		const shortcut = kbdText(trigger);
 		const color = option(trigger, "color");
 		if (template) text.replaceChildren(template.content.cloneNode(true));
 		else text.textContent = textOf(trigger) ?? "";
@@ -6254,7 +6628,7 @@
 		panel.dataset.color = color ?? "";
 		panel.dataset.size = option(trigger, "size") ?? config.size ?? "";
 		panel.toggleAttribute("data-arrow", hasArrow(trigger));
-		if (color) panel.classList.add(`tk-color-${color}`);
+		if (color) panel.classList.add(`tallkit-color-${color}`);
 		const style = getComputedStyle(trigger);
 		for (const name of CSS_VARIABLES) {
 			const value = style.getPropertyValue(name).trim();
@@ -6345,7 +6719,7 @@
 	function describe(trigger) {
 		if (isManual(trigger)) return;
 		const name = textOf(trigger);
-		const text = [name, option(trigger, "kbd")].filter(Boolean).join(" ");
+		const text = [name, kbdText(trigger)].filter(Boolean).join(" ");
 		if (!text) return;
 		let id = option(trigger, "id");
 		if (!id) {
@@ -6362,6 +6736,15 @@
 			span.textContent = text;
 			descriptionsHost().appendChild(span);
 		}
+	}
+	function forget(trigger) {
+		const id = option(trigger, "id");
+		trigger.removeAttribute(dataKey("tooltip-id"));
+		if (!id) return;
+		const control = controlOf(trigger);
+		const ids = (control.getAttribute("aria-describedby") ?? "").split(" ").filter((other) => other && other !== id);
+		if (ids.length) control.setAttribute("aria-describedby", ids.join(" "));
+		else control.removeAttribute("aria-describedby");
 	}
 	function descriptionsHost() {
 		if (!descriptions?.isConnected) {
@@ -6401,14 +6784,15 @@
 		}
 		return generateId("tip-js", (hash >>> 0).toString(36));
 	}
-	//#endregion
-	//#region resources/js/components/copyable.js
+	// resources/js/components/copyable.js
 	var copyable_exports = /* @__PURE__ */ __exportAll({ copyable: () => copyable });
-	function copyable({ targetId = null, content = null, failedText = null } = {}) {
+	function copyable({ failedText = null } = {}) {
 		return {
 			copied: false,
 			timeout: null,
+			_stopMorphHook: null,
 			findTarget() {
+				const targetId = this.$root.getAttribute(dataKey("copyable-target"));
 				if (targetId) {
 					const target = document.getElementById(targetId);
 					if (target) return target;
@@ -6416,16 +6800,18 @@
 				return queryData(this.$el.closest(dataSelector("field-control")), "control") ?? queryData(this.$el.previousElementSibling, "control") ?? queryData(this.$el.parentElement?.previousElementSibling, "control");
 			},
 			init() {
-				if (!this.findTarget() && !content) {
+				if (!this.findTarget() && !this.$el.hasAttribute(dataKey("copyable-content"))) {
 					this.$el.remove();
 					return;
 				}
+				this._stopMorphHook = keepAttributesOnMorph((el) => el === this.$el && this.timeout !== null, [dataKey("tooltip")]);
 				bind(this.$el, { async ["@click"]() {
 					clearTimeout(this.timeout);
 					tooltip.hide(this.$el);
 					this.copied = false;
-					const currentTarget = content ? null : this.findTarget();
-					const text = content ?? (currentTarget ? "value" in currentTarget ? currentTarget.value : currentTarget.innerText : null);
+					const content = this.$root.getAttribute(dataKey("copyable-content"));
+					const currentTarget = content !== null ? null : this.findTarget();
+					const text = content !== null ? content : currentTarget ? "value" in currentTarget ? currentTarget.value : currentTarget.innerText : null;
 					const eventTarget = currentTarget ?? this.$root;
 					if (text === null || text === "" || !await copyText(text, this.$el)) {
 						emit(eventTarget, "failed", {}, { bubbles: true });
@@ -6453,52 +6839,17 @@
 				}, 1500);
 			},
 			destroy() {
+				this._stopMorphHook?.();
 				clearTimeout(this.timeout);
 				tooltip.hide(this.$el);
 			}
 		};
 	}
-	async function copyText(value, anchor) {
-		const text = String(value);
-		try {
-			if (navigator.clipboard?.writeText) {
-				await navigator.clipboard.writeText(text);
-				return true;
-			}
-		} catch {}
-		const active = document.activeElement;
-		const area = document.createElement("textarea");
-		area.value = text;
-		area.setAttribute("readonly", "");
-		area.setAttribute("aria-hidden", "true");
-		area.tabIndex = -1;
-		Object.assign(area.style, {
-			position: "fixed",
-			top: "0",
-			left: "0",
-			opacity: "0",
-			pointerEvents: "none"
-		});
-		(anchor?.parentElement ?? document.body).appendChild(area);
-		area.focus({ preventScroll: true });
-		area.select();
-		area.setSelectionRange(0, text.length);
-		try {
-			return document.execCommand("copy");
-		} catch {
-			return false;
-		} finally {
-			area.remove();
-			active?.focus?.({ preventScroll: true });
-		}
-	}
-	//#endregion
-	//#region resources/js/components/credit-card.js
-	var credit_card_exports = /* @__PURE__ */ __exportAll({
-		creditCard: () => creditCard,
-		detectCardBrand: () => detectCardBrand
-	});
+	// resources/js/components/credit-card.js
+	var credit_card_exports = /* @__PURE__ */ __exportAll({ creditCard: () => creditCard });
 	var BRANDS = [
+		["elo", /^(4011(78|79)|43(1274|8935)|45(1416|7393|763[12])|50(4175|6699|67[0-7]\d|9000)|627780|63(6297|6368)|650(03[^4]|04\d|05[01]|4(0[5-9]|3\d|8[5-9]|9\d)|5([0-2]\d|3[0-8])|9([2-6]\d|7[0-8])|541|700|720|901)|651652|655000|655021)/],
+		["hipercard", /^(606282|3841[046]0)/],
 		["americanexpress", /^3[47]/],
 		["diners", /^3(0[0-5]|[68])/],
 		["jcb", /^35(2[89]|[3-8])/],
@@ -6552,6 +6903,8 @@
 			},
 			_container: null,
 			_stopCommits: null,
+			_width: 0,
+			_resizeObserver: null,
 			init() {
 				const label = this.$root.getAttribute("aria-label");
 				bind(this.$root, {
@@ -6568,14 +6921,23 @@
 				bind(queryData(this.$root, "credit-card-flip"), { [":aria-pressed"]() {
 					return String(this.back);
 				} });
+				this._resizeObserver = new ResizeObserver(([entry]) => this._width = entry.contentRect.width);
+				this._resizeObserver.observe(this.$root);
 				this.connectFields();
 			},
 			destroy() {
 				this._stopCommits?.();
+				this._resizeObserver?.disconnect();
 			},
 			connectFields() {
 				const target = options?.for;
-				this._container = target ? document.getElementById(target) ?? document.querySelector(target) : this.$root.closest("form");
+				this._container = target ? document.getElementById(target) ?? (() => {
+					try {
+						return document.querySelector(target);
+					} catch {
+						return null;
+					}
+				})() : this.$root.closest("form");
 				if (!this._container) return;
 				this.readFields();
 				const read = (e) => {
@@ -6618,7 +6980,7 @@
 				const number = String(this.values.number ?? "");
 				if (!number) return groups.map((size) => "0".repeat(size)).join(" ");
 				if (/[^\d\s]/.test(number)) return number;
-				const digits = number.replace(/\D/g, "");
+				const digits = number.replace(/\D/g, "").slice(0, 19);
 				const parts = [];
 				let start = 0;
 				for (const size of groups) {
@@ -6629,11 +6991,17 @@
 				if (start < digits.length) parts.push(digits.slice(start));
 				return parts.join(" ");
 			},
-			fit(el, max) {
+			fit(el, max, value, truncate = false) {
+				if (!this._width) return;
 				this.$nextTick(() => {
 					el.removeAttribute("textLength");
 					el.removeAttribute("lengthAdjust");
 					if (el.getComputedTextLength() <= max) return;
+					if (truncate) {
+						const text = el.textContent.trim();
+						for (let end = text.length - 1; end > 0 && el.getComputedTextLength() > max; end--) el.textContent = `${text.slice(0, end).trimEnd()}…`;
+						return;
+					}
 					el.setAttribute("textLength", max);
 					el.setAttribute("lengthAdjust", "spacingAndGlyphs");
 				});
@@ -6651,8 +7019,7 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/date-picker.js
+	// resources/js/components/date-picker.js
 	var date_picker_exports = /* @__PURE__ */ __exportAll({ datePicker: () => datePicker });
 	var startOfQuarter = (date) => new Date(date.getFullYear(), Math.floor(date.getMonth() / 3) * 3, 1);
 	var endOfQuarter = (date) => new Date(date.getFullYear(), Math.floor(date.getMonth() / 3) * 3 + 3, 0);
@@ -6669,6 +7036,8 @@
 			format = DEFAULT_FORMAT;
 		}
 		const mode = range ? "range" : null;
+		let formatter = null;
+		let formatterLocale = null;
 		const _popover = popover({
 			mode: "dropdown",
 			position: "bottom",
@@ -6702,6 +7071,10 @@
 			preset: null,
 			typed: "",
 			typing: false,
+			destroy() {
+				_popover.destroy.call(this);
+				_calendar.destroy.call(this);
+			},
 			init() {
 				_popover.init.call(this);
 				_calendar.init.call(this);
@@ -6712,9 +7085,10 @@
 				this.$watch("value", () => {
 					this.syncTyped();
 					if (confirm) return;
+					if (mode === "range" && this.value && !(this.value.start && this.value.end)) return;
 					this.committed = this.value;
 					if (multiple) return;
-					if (mode === "range" && !(this.value?.start && this.value?.end)) return;
+					if (mode === "range" && !this.value) return;
 					if (this.typing) return;
 					this.close();
 				});
@@ -6743,15 +7117,20 @@
 				_popover.onOpen.call(this);
 			},
 			close() {
-				if (confirm) this.value = this.committed;
+				if (confirm || mode === "range" && this.value && !(this.value.start && this.value.end)) this.revert();
 				_popover.close.call(this);
+			},
+			revert() {
+				this.value = this.committed;
+				this.rangeAnchor = null;
+				this.hoverIso = null;
 			},
 			apply() {
 				this.committed = this.value;
 				this.close();
 			},
 			cancel() {
-				this.value = this.committed;
+				this.revert();
 				this.close();
 			},
 			setSingleValue(iso) {
@@ -6764,25 +7143,27 @@
 			},
 			formatted() {
 				if (!this.value) return null;
-				let fmt;
-				try {
-					fmt = new Intl.DateTimeFormat(this.locale, { dateStyle: format ?? DEFAULT_FORMAT });
-				} catch {
-					fmt = new Intl.DateTimeFormat(void 0, { dateStyle: DEFAULT_FORMAT });
+				if (formatterLocale !== this.locale) {
+					try {
+						formatter = new Intl.DateTimeFormat(this.locale, { dateStyle: format ?? DEFAULT_FORMAT });
+					} catch {
+						formatter = new Intl.DateTimeFormat(void 0, { dateStyle: DEFAULT_FORMAT });
+					}
+					formatterLocale = this.locale;
 				}
 				if (mode === "range") {
 					if (!this.value.start || !this.value.end) return null;
 					const start = parseIsoDate(this.value.start);
 					const end = parseIsoDate(this.value.end);
 					if (!start || !end) return null;
-					return fmt.formatRange ? fmt.formatRange(start, end) : `${fmt.format(start)} – ${fmt.format(end)}`;
+					return formatter.formatRange ? formatter.formatRange(start, end) : `${formatter.format(start)} – ${formatter.format(end)}`;
 				}
 				if (multiple) {
 					const dates = (this.value ?? []).map(parseIsoDate).filter(Boolean);
-					return dates.length ? dates.map((date) => fmt.format(date)).join(", ") : null;
+					return dates.length ? dates.map((date) => formatter.format(date)).join(", ") : null;
 				}
 				const date = parseIsoDate(this.value);
-				return date ? fmt.format(date) : null;
+				return date ? formatter.format(date) : null;
 			},
 			committedRange() {
 				if (!this.committed?.start) return null;
@@ -6806,7 +7187,7 @@
 				return trigger === "input" && !multiple;
 			},
 			maskPattern() {
-				const single = localeDateOrder(this.locale).map((part) => part === "year" ? "9999" : "99").join("/");
+				const single = formatTypedDate("2000-01-02", this.locale).replace(/\d/g, "9");
 				return mode === "range" ? `${single} – ${single}` : single;
 			},
 			requiredDigitCount() {
@@ -6825,22 +7206,33 @@
 				}
 				return this.value ? formatTypedDate(this.value, this.locale) : "";
 			},
-			commitTyped() {
+			commitTyped(final = false) {
 				if (this.isDisabled()) return;
 				if (!this.typable()) return;
+				if (final && !this.typed.trim()) {
+					if (this.firstSelectedIso()) {
+						this.clear();
+						this.dispatchPicked(this.value);
+					}
+					return;
+				}
 				if ((this.typed.match(/\d/g) ?? []).length < this.requiredDigitCount()) return;
 				if (mode === "range") {
 					const [rawStart, rawEnd] = this.typed.split(/\s*[–—]\s*/);
 					const start = parseTypedDate(rawStart, this.locale);
 					const end = parseTypedDate(rawEnd, this.locale);
-					if (start) {
-						this.setRangeBound("start", start);
-						this.anchorMonth = startOfMonth(parseIsoDate(start));
-					}
-					if (end) {
-						this.setRangeBound("end", end);
-						this.anchorMonth = startOfMonth(parseIsoDate(end));
-					}
+					if (!start || !end) return;
+					const [lo, hi] = start <= end ? [start, end] : [end, start];
+					this.rangeAnchor = null;
+					if (!this.rangeAllowed(lo, hi) || this.value?.start === lo && this.value?.end === hi) return;
+					this.value = {
+						start: lo,
+						end: hi
+					};
+					this.hoverIso = null;
+					this.focused = hi;
+					this.anchorMonth = startOfMonth(parseIsoDate(hi));
+					this.dispatchPicked(this.value);
 				} else {
 					const iso = parseTypedDate(this.typed, this.locale);
 					if (iso && !this.isDayDisabled(iso)) {
@@ -6852,7 +7244,7 @@
 				}
 			},
 			confirmTyped() {
-				this.commitTyped();
+				this.commitTyped(true);
 				this.typing = false;
 				this.syncTyped();
 				if (!confirm) this.close();
@@ -6862,7 +7254,7 @@
 					this.confirmTyped();
 					return;
 				}
-				this.commitTyped();
+				this.commitTyped(true);
 				this.typing = false;
 				this.syncTyped();
 			},
@@ -6871,7 +7263,7 @@
 				const today = formatIsoDate(/* @__PURE__ */ new Date());
 				const todayDate = parseIsoDate(today);
 				const week = (iso) => {
-					const start = startOfWeek(parseIsoDate(iso), this.startDay);
+					const start = formatIsoDate(startOfWeek(parseIsoDate(iso), this.startDay));
 					return {
 						start,
 						end: addDays(start, 6)
@@ -6890,6 +7282,10 @@
 						start: formatIsoDate(startOfQuarter(date)),
 						end: formatIsoDate(endOfQuarter(date))
 					};
+				};
+				const months = (count) => {
+					const end = this.shiftMonth(today, count);
+					return parseIsoDate(end).getDate() < todayDate.getDate() ? end : addDays(end, -1);
 				};
 				const year = (offset) => ({
 					start: `${todayDate.getFullYear() + offset}-01-01`,
@@ -6958,11 +7354,11 @@
 					};
 					case "next3Months": return {
 						start: today,
-						end: this.shiftMonth(addDays(today, -1), 3)
+						end: months(3)
 					};
 					case "next6Months": return {
 						start: today,
-						end: this.shiftMonth(addDays(today, -1), 6)
+						end: months(6)
 					};
 					default: return null;
 				}
@@ -6989,8 +7385,52 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/disclosure.js
+	// resources/js/components/datetime-picker.js
+	var datetime_picker_exports = /* @__PURE__ */ __exportAll({ datetimePicker: () => datetimePicker });
+	var MOMENT = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/;
+	function datetimePicker({ value = null, defaultTime = null, range = false } = {}) {
+		return {
+			date: null,
+			time: null,
+			endTime: null,
+			value,
+			init() {
+				this.read(this.value);
+				this.$watch("value", (next) => {
+					if (next !== this.compose()) this.read(next);
+				});
+				this.$watch("date", () => {
+					if (this.date && defaultTime) {
+						this.time ||= defaultTime;
+						if (range) this.endTime ||= defaultTime;
+					}
+					this.value = this.compose();
+				});
+				this.$watch("time", () => this.value = this.compose());
+				this.$watch("endTime", () => this.value = this.compose());
+			},
+			compose() {
+				const at = (date, time) => `${date} ${time || defaultTime || "00:00"}`;
+				if (!range) return this.date ? at(this.date, this.time) : null;
+				const [start, end] = String(this.date ?? "").split("/");
+				return start && end ? `${at(start, this.time)}/${at(end, this.endTime)}` : null;
+			},
+			read(full) {
+				const [first, second] = String(full ?? "").split("/");
+				const start = first?.match(MOMENT);
+				const end = second?.match(MOMENT);
+				if (!range) {
+					this.date = start ? start[1] : null;
+					this.time = start ? start[2] ?? null : null;
+					return;
+				}
+				this.date = start && end ? `${start[1]}/${end[1]}` : null;
+				this.time = start ? start[2] ?? null : null;
+				this.endTime = end ? end[2] ?? null : null;
+			}
+		};
+	}
+	// resources/js/components/disclosure.js
 	var disclosure_exports = /* @__PURE__ */ __exportAll({
 		TRIGGER_SELECTOR: () => TRIGGER_SELECTOR,
 		disclosure: () => disclosure
@@ -7058,8 +7498,7 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/disclosure-group.js
+	// resources/js/components/disclosure-group.js
 	var disclosure_group_exports = /* @__PURE__ */ __exportAll({ disclosureGroup: () => disclosureGroup });
 	function disclosureGroup({ exclusive = false } = {}) {
 		return {
@@ -7067,7 +7506,7 @@
 			value: exclusive ? null : [],
 			init() {
 				const selector = dataSelector("disclosure-item");
-				const own = (el) => el.matches?.(selector) && el.closest("[x-data^=\"disclosureGroup\"]") === this.$root;
+				const own = (el) => el.matches?.(selector) && el.closest(dataSelector("disclosure-group")) === this.$root;
 				const getItems = () => queryAllData(this.$root, "disclosure-item").filter(own);
 				const itemsIn = (node) => node instanceof Element ? [node, ...queryAllData(node, "disclosure-item")].filter((el) => el.matches(selector)) : [];
 				const isOpen = (item) => item.hasAttribute("data-open");
@@ -7146,8 +7585,7 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/echarts.js
+	// resources/js/components/echarts.js
 	var echarts_exports = /* @__PURE__ */ __exportAll({ echarts: () => echarts });
 	function echarts() {
 		const _loadable = loadable();
@@ -7163,37 +7601,32 @@
 				return chart;
 			},
 			init() {
-				this.load(() => loadRemoteAssets(() => !!window.echarts, "https://cdn.jsdelivr.net/npm/echarts@6"));
+				this.load(() => loadRemoteAssets(() => typeof window.echarts?.init === "function", "https://cdn.jsdelivr.net/npm/echarts@6"));
 				this.followServerOptions((next) => {
 					if (this.isCompleted() && this.$refs.target) this.render(next);
 				});
-				this._stopColorScheme = onColorSchemeChange(() => {
-					if (!chart || !source) return;
-					this._resizeObserver?.disconnect();
-					this._resizeObserver = null;
-					chart.dispose();
-					chart = null;
-					this.render(source);
+				this._stopColorScheme = onColorSchemeChange((dark) => {
+					if (!chart) return;
+					chart.setTheme(dark ? "dark" : null);
+					if (source) chart.setOption(source, { notMerge: true });
 				});
 			},
 			render(options = {}) {
 				try {
-					source = {
-						...source,
-						...options
-					};
 					if (!chart) {
 						chart = window.echarts.init(this.$refs.target, isDarkMode() ? "dark" : null);
-						if (isDarkMode()) chart.setOption({ backgroundColor: "transparent" });
 						const resize = debounce(() => chart?.resize(), 100);
 						this._resizeObserver = new ResizeObserver(resize);
 						this._resizeObserver.observe(this.$refs.target);
 					}
 					const option = {
-						...options,
-						...this.getDataOptions(this.$refs.target)
+						backgroundColor: "transparent",
+						...mergeOptions(options, this.getDataOptions(this.$refs.target))
 					};
-					chart.setOption(option, "series" in option ? { replaceMerge: ["series"] } : {});
+					const replaceMerge = Object.keys(source ?? {}).filter((key) => !(key in option));
+					if ("series" in option) replaceMerge.push("series");
+					chart.setOption(option, { replaceMerge });
+					source = option;
 					emit(this.$refs.target, "rendered", { chart }, { later: true });
 				} catch (e) {
 					this.fail(e);
@@ -7211,8 +7644,7 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/mixins/editor.js
+	// resources/js/mixins/editor.js
 	var EDITOR_GROUP_ORDER = [
 		"text",
 		"heading",
@@ -7242,23 +7674,32 @@
 			initField() {
 				this.input = queryData(this.$root, "control");
 				if (hasBlurModel(this.input)) blurOnFocusLeave(this.$root, this.input);
-				if (!getWireModelInfo(this.input)) onFormReset(this.$root, this.input?.form, () => {
+				const prop = getWireModelInfo(this.input);
+				if (!prop) onFormReset(this.$root, this.input?.form, () => {
 					if (this.isCompleted()) this.applyExternalValue(this.input.value);
 				});
-				if (this.$wire) {
-					const prop = getWireModelInfo(this.input);
-					if (prop) this.$wire.$watch(prop.name, (value) => {
+				if (this.$wire && prop) {
+					this.$wire.$watch(prop.name, (value) => {
 						if (value === this._lastSynced || !this.isCompleted()) return;
 						this.applyExternalValue(value);
 					});
+					return;
 				}
+				this.$nextTick(() => {
+					const model = this.input?._x_model;
+					if (!model) return;
+					this._modelEffect = window.Alpine.effect(() => {
+						const value = model.get();
+						if (value !== this._lastSynced && this.isCompleted()) this.applyExternalValue(value);
+					});
+				});
 			},
 			sync(value) {
 				this._lastSynced = value;
 				setFieldValue(this.input, value);
 			},
 			lockState() {
-				if (this.input?.disabled) return "disabled";
+				if (this.input?.matches(":disabled")) return "disabled";
 				if (this.input?.readOnly) return "readonly";
 				return null;
 			},
@@ -7278,14 +7719,35 @@
 					attributeFilter: ["disabled", "readonly"]
 				});
 			},
-			stopFollowingLockState() {
+			stopFollowingField() {
 				this._lockObserver?.disconnect();
 				this._lockObserver = null;
+				this._ariaObserver?.disconnect();
+				this._ariaObserver = null;
+				if (this._modelEffect) window.Alpine.release(this._modelEffect);
+				this._modelEffect = null;
+			},
+			followFieldAria(target) {
+				const copy = () => {
+					const el = target();
+					if (!el) return;
+					["aria-describedby", "aria-invalid"].forEach((name) => {
+						const value = this.input.getAttribute(name);
+						if (value === null) el.removeAttribute(name);
+						else if (el.getAttribute(name) !== value) el.setAttribute(name, value);
+					});
+				};
+				copy();
+				this._ariaObserver?.disconnect();
+				this._ariaObserver = new MutationObserver(copy);
+				this._ariaObserver.observe(this.input, {
+					attributes: true,
+					attributeFilter: ["aria-describedby", "aria-invalid"]
+				});
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/editorjs.js
+	// resources/js/components/editorjs.js
 	var editorjs_exports = /* @__PURE__ */ __exportAll({ editorjs: () => editorjs });
 	var GROUPS$3 = {
 		text: {
@@ -7360,7 +7822,7 @@
 		if (!value) return void 0;
 		try {
 			const data = typeof value === "string" ? JSON.parse(value) : value;
-			if (data && Array.isArray(data.blocks)) return data;
+			if (data && Array.isArray(data.blocks)) return sanitizeEditorjsData(data, (html) => window.DOMPurify.sanitize(html), window.Embed?.services);
 		} catch {}
 		console.warn("[tallkit] The Editor.js value is not Editor.js data (JSON with \"blocks\"): it starts empty.", value);
 	}
@@ -7378,55 +7840,64 @@
 			init() {
 				this.initField();
 				const groups = parseToolbar(toolbar, EDITOR_GROUP_ORDER) ?? EDITOR_GROUP_ORDER;
-				this.load(() => loadRemoteAssets(() => !!window.EditorJS, [
+				this.load(() => loadRemoteAssets(() => !!window.EditorJS && !!window.DOMPurify, [
+					"https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js",
 					"https://cdn.jsdelivr.net/npm/@editorjs/editorjs@2",
-					...groups.flatMap((group) => GROUPS$3[group]?.scripts ?? []),
-					...scripts
-				], styles).then(() => this.mount(groups)));
+					...groups.flatMap((group) => GROUPS$3[group]?.scripts ?? [])
+				], null, {
+					scripts,
+					styles
+				}).then(() => this.mount(groups)));
 			},
 			applyExternalValue(value) {
 				editor.render(parseData(value) ?? { blocks: [] });
 			},
 			mount(groups) {
 				if (this.isDestroyed()) return;
+				const extra = mergeOptions(options, this.getDataOptions(this.input));
 				editor = new window.EditorJS({
-					holder: this.$refs.root,
-					tools: groups.reduce((tools, group) => ({
-						...tools,
-						...GROUPS$3[group]?.tools()
-					}), {}),
-					inlineToolbar: groups.flatMap((group) => GROUPS$3[group]?.inline ?? []),
-					...i18n ? { i18n: { messages: i18n } } : {},
-					data: parseData(this.input.value),
-					readOnly: this.lockState() !== null,
-					onChange: async (api) => {
+					...mergeOptions({
+						holder: this.$refs.root,
+						tools: groups.reduce((tools, group) => ({
+							...tools,
+							...GROUPS$3[group]?.tools()
+						}), {}),
+						inlineToolbar: groups.flatMap((group) => GROUPS$3[group]?.inline ?? []),
+						...i18n ? { i18n: { messages: i18n } } : {},
+						data: parseData(this.input.value),
+						readOnly: this.lockState() !== null
+					}, extra),
+					onChange: async (api, event) => {
+						extra.onChange?.(api, event);
 						const token = ++this._saveToken;
 						const output = await api.saver.save();
 						if (token !== this._saveToken) return;
 						this.sync(output.blocks?.length ? JSON.stringify(output) : "");
-					},
-					...options,
-					...this.getDataOptions(this.$refs.root)
+					}
 				});
+				const instance = editor;
 				return editor.isReady.then(() => {
-					const instance = editor;
+					if (this.isDestroyed()) {
+						instance.destroy?.();
+						return;
+					}
 					this.followLockState((locked) => {
 						if (instance?.readOnly && instance.readOnly.isEnabled !== locked) instance.readOnly.toggle(locked);
 					});
+					this.followFieldAria(() => this.$refs.root);
 					emit(this.input, "rendered", { editor }, { later: true });
 				});
 			},
 			async destroy() {
 				_loadable.destroy.call(this);
-				this.stopFollowingLockState();
+				this.stopFollowingField();
 				const instance = editor;
 				editor = null;
 				await instance?.destroy();
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/fetchable.js
+	// resources/js/components/fetchable.js
 	var fetchable_exports = /* @__PURE__ */ __exportAll({ fetchable: () => fetchable });
 	function fetchable({ url = null, data = null, auto = null, options = {} } = {}) {
 		const _loadable = loadable();
@@ -7447,7 +7918,7 @@
 					responseType: "json",
 					...options
 				};
-				if (this.url && auto !== false) this.fetch();
+				if (this.url && auto !== false) this.$nextTick(() => this.fetch());
 				if (!this.url && this.data) this.complete();
 			},
 			async fetch(url = null, options = {}, silent = false) {
@@ -7466,19 +7937,16 @@
 				this._controller?.abort();
 				const controller = new AbortController();
 				this._controller = controller;
-				const method = String(_options.method ?? "get").toUpperCase();
-				const sameOrigin = new URL(_url, window.location.href).origin === window.location.origin;
-				const csrf = getCsrfToken();
-				const csrfMeta = document.querySelector("meta[name=\"csrf-token\"]")?.content;
-				const headers = ![
-					"GET",
-					"HEAD",
-					"OPTIONS"
-				].includes(method) && sameOrigin ? {
-					...csrf ? { "X-XSRF-TOKEN": csrf } : csrfMeta ? { "X-CSRF-TOKEN": csrfMeta } : {},
-					..._options.headers
-				} : _options.headers;
-				this.load(async () => {
+				return this.load(async () => {
+					const method = String(_options.method ?? "get").toUpperCase();
+					const headers = [
+						"GET",
+						"HEAD",
+						"OPTIONS"
+					].includes(method) ? _options.headers : {
+						...csrfHeaders(_url),
+						..._options.headers
+					};
 					this.response = await window.fetch(_url, {
 						..._options,
 						headers,
@@ -7501,8 +7969,7 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/form.js
+	// resources/js/components/form.js
 	var form_exports = /* @__PURE__ */ __exportAll({ form: () => form });
 	function form({ action = null, focusError = null, clearErrorsOnSubmit = null, toast = null, errorMessage = null, successMessage = null } = {}) {
 		return {
@@ -7514,9 +7981,7 @@
 			watchLivewireCommits() {
 				this.livewireCommitCleanup = onLivewireCommit(({ component, commit, succeed }) => {
 					if (component?.el !== this.$el && !component?.el?.contains(this.$el)) return;
-					const calls = commit?.calls ?? [];
-					const method = action ?? this.submitMethod();
-					if (method ? !calls.some((call) => call.method === method) : calls.length === 0) return;
+					if (!action || !(commit?.calls ?? []).some((call) => call.method === action)) return;
 					if (clearErrorsOnSubmit) this.clearErrors();
 					succeed(({ snapshot }) => {
 						if (!this.$el?.isConnected) return;
@@ -7541,16 +8006,14 @@
 					});
 				});
 			},
-			submitMethod() {
-				const form = this.$el.matches("form") ? this.$el : this.$el.querySelector("form");
-				return Array.from(form?.attributes ?? []).find((attr) => attr.name.startsWith("wire:submit"))?.value.trim().split("(")[0].trim() || null;
-			},
 			clearErrors() {
 				this.$el.querySelectorAll("[data-invalid], [aria-invalid=\"true\"]").forEach((field) => {
 					field.removeAttribute("data-invalid");
 					field.removeAttribute("aria-invalid");
 				});
-				this.$el.querySelectorAll(`${dataSelector("error")}, ${dataSelector("error-group")}`).forEach((el) => el.remove());
+				this.$el.querySelectorAll(`${dataSelector("error")}, ${dataSelector("error-group")}`).forEach((el) => {
+					el.hidden = true;
+				});
 			},
 			focusFirstInvalidField() {
 				const focusable = "input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [contenteditable=\"true\"], [tabindex]:not([tabindex=\"-1\"])";
@@ -7567,8 +8030,7 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/frappe-charts.js
+	// resources/js/components/frappe-charts.js
 	var frappe_charts_exports = /* @__PURE__ */ __exportAll({ frappeCharts: () => frappeCharts });
 	function frappeCharts() {
 		const _loadable = loadable();
@@ -7590,10 +8052,7 @@
 			render(options = {}) {
 				try {
 					chart?.destroy?.();
-					chart = new window.frappe.Chart(this.$refs.target, {
-						...options,
-						...this.getDataOptions(this.$refs.target)
-					});
+					chart = new window.frappe.Chart(this.$refs.target, mergeOptions(options, this.getDataOptions(this.$refs.target)));
 					if (chart.boundDrawFn) {
 						chart.resizeObserver?.disconnect();
 						window.removeEventListener("resize", chart.boundDrawFn);
@@ -7627,18 +8086,19 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/full-calendar.js
+	// resources/js/components/full-calendar.js
 	var full_calendar_exports = /* @__PURE__ */ __exportAll({ fullCalendar: () => fullCalendar });
 	function fullCalendar({ locale = null, theme = null, palette = null, options = {} } = {}) {
 		const _loadable = loadable();
 		let calendar = null;
-		const calendarLocale = () => locale ? String(locale).replace("_", "-").toLowerCase() : null;
+		let keys = [];
+		const calendarLocale = () => locale ? String(locale).replaceAll("_", "-").toLowerCase() : null;
 		return {
 			..._loadable,
 			...dataOptions(),
 			...serverOptions(),
 			_stopColorScheme: null,
+			_calendarEl: null,
 			getCalendar() {
 				return calendar;
 			},
@@ -7667,18 +8127,24 @@
 			render() {
 				try {
 					this._calendarEl ??= this.$el;
-					const current = calendar && {
-						initialDate: calendar.getDate(),
-						initialView: calendar.view.type
-					};
-					calendar?.destroy();
-					calendar = new window.FullCalendar.Calendar(this._calendarEl, {
+					const config = mergeOptions({
 						locale: calendarLocale() || void 0,
-						...options,
-						...this.getDataOptions(this._calendarEl),
-						...current
-					});
-					calendar.render();
+						...options
+					}, this.getDataOptions(this._calendarEl));
+					if (calendar && keys.every((key) => key in config)) calendar.resetOptions(config, Object.keys(config));
+					else {
+						const current = calendar ? {
+							initialDate: calendar.getDate(),
+							initialView: calendar.view.type
+						} : {};
+						calendar?.destroy();
+						calendar = new window.FullCalendar.Calendar(this._calendarEl, {
+							...config,
+							...current
+						});
+						calendar.render();
+					}
+					keys = Object.keys(config);
 					emit(this._calendarEl, "rendered", { fullCalendar: calendar }, { later: true });
 				} catch (e) {
 					this.fail(e);
@@ -7690,22 +8156,21 @@
 				this._stopColorScheme?.();
 				calendar?.destroy();
 				calendar = null;
+				keys = [];
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/header.js
+	// resources/js/components/header.js
 	var header_exports = /* @__PURE__ */ __exportAll({ header: () => header });
 	function header() {
 		return { ...stickable() };
 	}
-	//#endregion
-	//#region resources/js/components/highlightjs.js
+	// resources/js/components/highlightjs.js
 	var highlightjs_exports = /* @__PURE__ */ __exportAll({ highlightjs: () => highlightjs });
-	var CDN = "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build";
+	var CDN$1 = "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build";
 	var THEMES = {
-		light: `${CDN}/styles/github.min.css`,
-		dark: `${CDN}/styles/github-dark.min.css`
+		light: `${CDN$1}/styles/github.min.css`,
+		dark: `${CDN$1}/styles/github-dark.min.css`
 	};
 	var followingTheme = false;
 	function syncTheme() {
@@ -7715,6 +8180,7 @@
 			link = document.createElement("link");
 			link.rel = "stylesheet";
 			link.setAttribute(dataKey("highlightjs-theme"), "");
+			if (pageNonce()) link.nonce = pageNonce();
 			document.head.appendChild(link);
 		}
 		if (link.getAttribute("href") !== href) link.setAttribute("href", href);
@@ -7728,23 +8194,19 @@
 	function highlightjs() {
 		return {
 			...loadable(),
-			language: null,
 			init() {
-				this.load(() => loadRemoteAssets(() => !!window.hljs, `${CDN}/highlight.min.js`).then(() => followTheme()));
+				this.load(() => loadRemoteAssets(() => !!window.hljs, `${CDN$1}/highlight.min.js`).then(() => followTheme()));
 			},
 			render(code, language = null) {
 				try {
-					const result = language ? window.hljs.highlight(code, { language }) : window.hljs.highlightAuto(code);
-					this.language = result.language ?? null;
-					return result.value;
+					return (language ? window.hljs.highlight(code, { language }) : window.hljs.highlightAuto(code)).value;
 				} catch (e) {
 					return escapeHtml(code) ?? "";
 				}
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/input-viewable.js
+	// resources/js/components/input-viewable.js
 	var input_viewable_exports = /* @__PURE__ */ __exportAll({ inputViewable: () => inputViewable });
 	function inputViewable() {
 		return {
@@ -7755,14 +8217,18 @@
 				const input = findFieldInput(this.$el);
 				if (!input) return;
 				if (input.type) this.originalType = input.type;
-				input.setAttribute("type", this.viewed ? "text" : this.originalType);
+				input.setAttribute("type", this.originalType);
 				bind(this.$el, { ["@click"]() {
 					this.viewed = !this.viewed;
 					input.setAttribute("type", this.viewed ? "text" : this.originalType);
-					emit(input, "viewed", {}, { bubbles: true });
+					emit(input, "viewed", { viewed: this.viewed }, { bubbles: true });
 				} });
+				listenWhileConnected(this.$root, input.form, "submit", () => {
+					this.viewed = false;
+					input.setAttribute("type", this.originalType);
+				});
 				this.inputObserver = new MutationObserver(() => {
-					this.viewed = input?.getAttribute("type") !== "password";
+					this.viewed = input.getAttribute("type") !== "password";
 				});
 				this.inputObserver.observe(input, {
 					attributes: true,
@@ -7776,16 +8242,29 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/label.js
+	// resources/js/components/kanban.js
+	var kanban_exports = /* @__PURE__ */ __exportAll({ kanban: () => kanban });
+	function kanban({ group = "kanban" } = {}) {
+		return {
+			group,
+			moved(card, position, column) {
+				emit(this.$root, "moved", {
+					card,
+					column,
+					position
+				});
+			}
+		};
+	}
+	// resources/js/components/label.js
 	var label_exports = /* @__PURE__ */ __exportAll({ label: () => label });
 	function label() {
 		return { init() {
-			if (this.$el.tagName.toLowerCase() === "label" && this.$el.hasAttribute("for") && !!document.getElementById(this.$el.getAttribute("for"))) return;
-			let control = findInField(this.$el.parentElement, "control");
-			if (control && !control.matches("input, select, textarea, [contenteditable=\"\"], [contenteditable=\"true\"], [role=\"textbox\"]")) control = control.querySelector("input, select, textarea, [contenteditable=\"\"], [contenteditable=\"true\"], [role=\"textbox\"]");
-			if (!control) return;
 			bind(this.$el, { ["@click"]() {
+				if (this.$el.tagName.toLowerCase() === "label" && this.$el.hasAttribute("for") && document.getElementById(this.$el.getAttribute("for"))) return;
+				let control = findInField(this.$el.parentElement, "control");
+				if (control && !control.matches("input, select, textarea, [contenteditable=\"\"], [contenteditable=\"true\"], [role=\"textbox\"]")) control = control.querySelector("input, select, textarea, [contenteditable=\"\"], [contenteditable=\"true\"], [role=\"textbox\"]");
+				if (!control) return;
 				const tag = control.tagName.toLowerCase();
 				const type = control.getAttribute("type")?.toLowerCase();
 				const isEditable = control.hasAttribute("contenteditable") || control.getAttribute("role") === "textbox";
@@ -7807,8 +8286,7 @@
 			} });
 		} };
 	}
-	//#endregion
-	//#region resources/js/mixins/menu-item.js
+	// resources/js/mixins/menu-item.js
 	function menuItem(checked, type) {
 		return {
 			checked,
@@ -7832,7 +8310,7 @@
 			},
 			toggle() {
 				if (!this.isControlled()) {
-					this.checked = !this.checked;
+					this.checked = type === "radio" || !this.checked;
 					return;
 				}
 				if (this.isArray()) {
@@ -7847,20 +8325,17 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/menu-checkbox.js
+	// resources/js/components/menu-checkbox.js
 	var menu_checkbox_exports = /* @__PURE__ */ __exportAll({ menuCheckbox: () => menuCheckbox });
 	function menuCheckbox(checked) {
 		return menuItem(checked, "checkbox");
 	}
-	//#endregion
-	//#region resources/js/components/menu-radio.js
+	// resources/js/components/menu-radio.js
 	var menu_radio_exports = /* @__PURE__ */ __exportAll({ menuRadio: () => menuRadio });
 	function menuRadio(checked) {
 		return menuItem(checked, "radio");
 	}
-	//#endregion
-	//#region resources/js/components/menu.js
+	// resources/js/components/menu.js
 	var menu_exports = /* @__PURE__ */ __exportAll({ menu: () => menu });
 	function menu() {
 		return {
@@ -7870,6 +8345,7 @@
 			typedTimeout: null,
 			init() {
 				const menu = this.$el;
+				const owned = !!this.popoverElement && this.popoverElement === menu.closest("[popover]");
 				const itemOf = (event) => {
 					const item = event.target instanceof Element ? event.target.closest(dataSelector("menu-item")) : null;
 					return item && item.closest(dataSelector("menu")) === menu && !item.disabled ? item : null;
@@ -7902,32 +8378,36 @@
 						const item = event.target instanceof Element ? event.target.closest(dataSelector("menu-item")) : null;
 						if (item && item.closest(dataSelector("menu")) === menu) item.removeAttribute("data-active");
 						const to = event.relatedTarget;
-						if (to instanceof Element && !menu.contains(to) && typeof this.close === "function" && this.isOpened?.()) this.close();
+						if (owned && to instanceof Element && !menu.contains(to) && this.isOpened()) this.close();
 					},
-					["@keydown.arrow-down.prevent"](event) {
+					["@keydown.arrow-down"](event) {
 						if (event.target.closest(dataSelector("menu")) !== menu) return;
+						event.preventDefault();
 						this.focusItem(this.menuItems(), 1);
 					},
-					["@keydown.arrow-up.prevent"](event) {
+					["@keydown.arrow-up"](event) {
 						if (event.target.closest(dataSelector("menu")) !== menu) return;
+						event.preventDefault();
 						this.focusItem(this.menuItems(), -1);
 					},
-					["@keydown.home.prevent"](event) {
-						if (event.target.closest(dataSelector("menu")) !== menu) return;
+					["@keydown.home"](event) {
+						if (event.target.closest(dataSelector("menu")) !== menu || isTypingIn(event.target)) return;
+						event.preventDefault();
 						this.focusItem(this.menuItems(), "first");
 					},
-					["@keydown.end.prevent"](event) {
-						if (event.target.closest(dataSelector("menu")) !== menu) return;
+					["@keydown.end"](event) {
+						if (event.target.closest(dataSelector("menu")) !== menu || isTypingIn(event.target)) return;
+						event.preventDefault();
 						this.focusItem(this.menuItems(), "last");
 					},
 					["@keydown"](event) {
 						if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey || event.key === " ") return;
-						if (event.target.closest?.("input, textarea, select, [contenteditable]")) return;
+						if (isTypingIn(event.target)) return;
 						if (event.target.closest(dataSelector("menu")) !== menu) return;
 						this.typeAhead(event.key);
 					}
 				});
-				if (typeof this.isOpened !== "function") menu.closest("[popover]")?.removeAttribute("popover");
+				if (!owned) menu.closest("[popover]")?.removeAttribute("popover");
 				this.syncTabindex();
 				this.observer = new MutationObserver(() => this.syncTabindex());
 				this.observer.observe(menu, {
@@ -7978,8 +8458,7 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/modal-trigger.js
+	// resources/js/components/modal-trigger.js
 	var modal_trigger_exports = /* @__PURE__ */ __exportAll({ modalTrigger: () => modalTrigger });
 	function modalTrigger({ name = null, shortcut = null } = {}) {
 		return {
@@ -7990,44 +8469,31 @@
 				if (shortcut) bindShortcut(this.$el, shortcut, () => this.show());
 			},
 			show() {
-				if (this.$root.querySelector("button[disabled]")) return false;
+				if (this.$root.querySelector("button:disabled, [aria-disabled=\"true\"]")) return false;
 				this.$dispatch(eventName("modal-show"), { name });
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/modal.js
+	// resources/js/components/modal.js
 	var modal_exports = /* @__PURE__ */ __exportAll({ modal: () => modal });
 	function modal({ name = null, dismissible = null, persist = null, shortcut = null, open = false } = {}) {
 		return {
 			init() {
 				const dialog = this.$el;
 				const gutter = dataKey("modal-gutter");
+				let opener = null;
 				const showModal = () => {
 					const root = document.documentElement;
+					opener = document.activeElement;
 					root.toggleAttribute(gutter, root.scrollHeight > root.clientHeight);
 					dialog.showModal();
 				};
 				bind(dialog, {
 					[`@${eventName("modal-show")}.document`](event) {
-						if (event.detail.name === name && !event.detail.scope) {
-							showModal();
-							return;
-						}
-						if (event.detail.name === name && event.detail.scope === this.$wire?.id) {
-							showModal();
-							return;
-						}
+						if (event.detail.name === name && (!event.detail.scope || event.detail.scope === this.$wire?.id)) showModal();
 					},
 					[`@${eventName("modal-close")}.document`](event) {
-						if (!event.detail.name || event.detail.name === name && !event.detail.scope) {
-							dialog.close();
-							return;
-						}
-						if (event.detail.name === name && event.detail.scope === this.$wire?.id) {
-							dialog.close();
-							return;
-						}
+						if (!event.detail.name || event.detail.name === name && (!event.detail.scope || event.detail.scope === this.$wire?.id)) dialog.close();
 					}
 				});
 				const fromInnerModal = (event) => event.target instanceof Element && event.target.closest("dialog") !== dialog;
@@ -8041,9 +8507,9 @@
 					}
 					event.preventDefault();
 					if (persist) {
-						const persistAnimation = typeof persist === "string" ? persist : "tilt-shaking";
+						const persistAnimation = typeof persist === "string" ? persist : "tallkit-tilt-shaking";
 						dialog.classList.remove(persistAnimation);
-						dialog.focus();
+						if (!dialog.contains(document.activeElement)) dialog.focus();
 						this.$nextTick(() => dialog.classList.add(persistAnimation));
 						return;
 					}
@@ -8067,6 +8533,16 @@
 							if (!document.querySelector("dialog[open]:modal")) document.documentElement.removeAttribute(gutter);
 							emit(dialog, "closed", { name });
 						}
+					},
+					["@close"]() {
+						if (opener && !isRendered(opener) && (!document.activeElement || document.activeElement === document.body || dialog.contains(document.activeElement))) for (let owner = opener.closest(dataSelector("dropdown")); owner; owner = owner.parentElement?.closest(dataSelector("dropdown"))) {
+							const trigger = window.Alpine.$data(owner).ariaTrigger;
+							if (trigger && isRendered(trigger)) {
+								trigger.focus();
+								break;
+							}
+						}
+						opener = null;
 					},
 					["@pointerdown"](event) {
 						pressedOn = event.target;
@@ -8099,52 +8575,15 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/money.js
+	// resources/js/components/money.js
 	var money_exports = /* @__PURE__ */ __exportAll({ money: () => money });
 	function money({ delimiter = ",", thousands = ".", precision = 2, as = "decimal", model = null, modifiers = "" } = {}) {
-		const toDecimal = (text) => {
-			let value = String(text ?? "").trim();
-			if (thousands) value = value.split(thousands).join("");
-			if (delimiter) value = value.split(delimiter).join(".");
-			const negative = value.startsWith("-");
-			const [integer = "", fraction = ""] = value.replace(/[^0-9.]/g, "").split(".");
-			const digits = integer.replace(/^0+(?=\d)/, "");
-			if (digits === "" && fraction === "") return null;
-			const kept = fraction.slice(0, precision);
-			const decimal = kept ? `${digits || "0"}.${kept}` : digits || "0";
-			return negative ? `-${decimal}` : decimal;
-		};
-		const toValue = (text) => {
-			const decimal = toDecimal(text);
-			if (decimal === null || as !== "cents") return decimal;
-			const [integer, fraction = ""] = decimal.replace("-", "").split(".");
-			const digits = (integer + fraction.padEnd(precision, "0")).replace(/^0+(?=\d)/, "");
-			const cents = Number(digits);
-			const sign = decimal.startsWith("-") ? "-" : "";
-			return Number.isSafeInteger(cents) ? sign ? -cents : cents : sign + digits;
-		};
-		const toDisplay = (amount) => {
-			if (amount === null || amount === void 0 || amount === "") return "";
-			const text = typeof amount === "number" ? Number.isFinite(amount) ? amount.toFixed(Math.min(precision + 2, 20)) : "" : String(amount).trim();
-			const match = /^(-?)(\d*)(?:\.(\d*))?$/.exec(text);
-			if (!match || match[2] === "" && !match[3]) return "";
-			const [, minus, integer, fraction = ""] = match;
-			let scaled = BigInt((integer || "0") + fraction.slice(0, precision).padEnd(precision, "0"));
-			if ((fraction[precision] ?? "0") >= "5") scaled += 1n;
-			const digits = scaled.toString().padStart(precision + 1, "0");
-			const whole = precision ? digits.slice(0, -precision) : digits;
-			const decimals = precision ? digits.slice(-precision) : "";
-			const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, thousands ?? "");
-			return `${minus && scaled !== 0n ? "-" : ""}${grouped}${decimals ? delimiter + decimals : ""}`;
-		};
-		const fromValue = (value) => {
-			if (as !== "cents" || value === null || value === "" || value === void 0) return toDisplay(value);
-			const match = /^(-?)(\d+)$/.exec(String(value).trim());
-			if (!match) return toDisplay(Number(value) / 10 ** precision);
-			const digits = match[2].padStart(precision + 1, "0");
-			return toDisplay(`${match[1]}${precision ? `${digits.slice(0, -precision)}.${digits.slice(-precision)}` : digits}`);
-		};
+		const { toValue, fromValue } = moneyFormat({
+			delimiter,
+			thousands,
+			precision,
+			as
+		});
 		const same = (a, b) => a === null || a === "" || a === void 0 ? b === null || b === "" || b === void 0 : Number(a) === Number(b);
 		return { init() {
 			const input = this.$el;
@@ -8156,47 +8595,78 @@
 			this.$wire.$watch(model, (value) => {
 				if (!same(toValue(input.value), value)) input.value = fromValue(value);
 			});
-			const live = /\b(live|change)\b/.test(modifiers);
-			const event = /\bblur\b/.test(modifiers) ? "blur" : /\bchange\b/.test(modifiers) ? "change" : "input";
-			const send = () => {
+			const mods = String(modifiers).split(".").filter(Boolean);
+			const liveAt = mods.indexOf("live");
+			const lazy = liveAt === -1 && mods.includes("lazy");
+			const local = liveAt === -1 ? mods : mods.slice(0, liveAt);
+			const network = liveAt === -1 ? lazy ? ["change"] : [] : mods.slice(liveAt + 1);
+			const syncOn = local.includes("blur") ? "blur" : local.includes("change") || local.includes("lazy") ? "change" : "input";
+			const commitOn = network.includes("blur") ? "blur" : network.includes("change") ? "change" : null;
+			const wait = Number(/^(\d+)ms$/.exec(network[network.indexOf("debounce") + 1] ?? "")?.[1] ?? 150);
+			input.addEventListener(syncOn, () => {
 				const value = toValue(input.value);
-				if (!same(value, this.$wire.get(model))) this.$wire.set(model, value, live);
-			};
-			input.addEventListener(event, live && event === "input" ? debounce(send, 150) : send);
+				if (!same(value, this.$wire.get(model))) this.$wire.set(model, value, false);
+			});
+			if (liveAt !== -1 || lazy) {
+				const commit = () => this.$wire.$commit();
+				input.addEventListener(commitOn ?? syncOn, commitOn ? commit : debounce(commit, wait));
+			}
 		} };
 	}
-	//#endregion
-	//#region resources/js/components/nav-indicator.js
+	// resources/js/components/nav-indicator.js
 	var nav_indicator_exports = /* @__PURE__ */ __exportAll({ navIndicator: () => navIndicator });
 	function navIndicator({ mode = null } = {}) {
 		return {
 			_visibilityTimeout: null,
 			_frame: null,
+			_nav: null,
+			_onMove: null,
+			_onNavigated: null,
+			_resizeObserver: null,
+			_mutationObserver: null,
+			_link: null,
 			init() {
+				this.unnestPersist();
 				this._onMove = this.move.bind(this);
-				document.addEventListener("livewire:navigated", this._onMove);
+				this._onNavigated = () => {
+					this.observe();
+					this.move();
+				};
+				document.addEventListener("livewire:navigated", this._onNavigated);
 				window.addEventListener("resize", this._onMove);
-				const nav = this.findNav(this.$el);
-				if (nav) {
-					this._resizeObserver = new ResizeObserver(this._onMove);
-					this._resizeObserver.observe(nav);
-					nav.querySelectorAll("a").forEach((link) => this._resizeObserver.observe(link));
-					this._mutationObserver = new MutationObserver(this._onMove);
-					this._mutationObserver.observe(nav, {
-						subtree: true,
-						childList: true,
-						attributeFilter: ["data-current"]
-					});
-					nav.addEventListener("scroll", this._onMove, { passive: true });
-				}
+				this.observe();
 				this.$nextTick(() => this.move());
 			},
-			destroy() {
-				document.removeEventListener("livewire:navigated", this._onMove);
-				window.removeEventListener("resize", this._onMove);
+			unnestPersist() {
+				const wrapper = this.$el.parentElement;
+				if (wrapper?.hasAttribute("x-persist") && wrapper.parentElement?.closest("[x-persist]")) wrapper.removeAttribute("x-persist");
+			},
+			observe() {
+				const nav = this.findNav(this.$el);
+				if (nav === this._nav) return;
+				this.unobserve();
+				this._nav = nav;
+				if (!nav) return;
+				this._resizeObserver = new ResizeObserver(this._onMove);
+				this._resizeObserver.observe(nav);
+				nav.querySelectorAll("a").forEach((link) => this._resizeObserver.observe(link));
+				this._mutationObserver = new MutationObserver(this._onMove);
+				this._mutationObserver.observe(nav, {
+					subtree: true,
+					childList: true,
+					attributeFilter: ["data-current"]
+				});
+				nav.addEventListener("scroll", this._onMove, { passive: true });
+			},
+			unobserve() {
 				this._resizeObserver?.disconnect();
 				this._mutationObserver?.disconnect();
-				this.findNav(this.$el)?.removeEventListener("scroll", this._onMove);
+				this._nav?.removeEventListener("scroll", this._onMove);
+			},
+			destroy() {
+				document.removeEventListener("livewire:navigated", this._onNavigated);
+				window.removeEventListener("resize", this._onMove);
+				this.unobserve();
 				cancelAnimationFrame(this._frame);
 				clearTimeout(this._visibilityTimeout);
 			},
@@ -8214,20 +8684,25 @@
 				this._frame = requestAnimationFrame(() => {
 					this._frame = null;
 					const indicator = this.$el;
-					const nav = this.findNav(indicator);
+					const nav = this._nav;
 					const link = nav?.querySelector("a[data-current]");
 					if (!link) return;
-					const indicatorRect = indicator.getBoundingClientRect();
 					const linkRect = link.getBoundingClientRect();
+					const sameLink = link === this._link;
+					this._link = link;
+					indicator.style.transition = sameLink ? "none" : "";
 					const navRect = nav.getBoundingClientRect();
-					const x = link.offsetLeft + nav.offsetLeft - nav.scrollLeft;
-					const y = link.offsetTop + nav.offsetTop - nav.scrollTop;
+					const parent = indicator.offsetParent ?? document.body;
+					const parentRect = parent.getBoundingClientRect();
+					const x = linkRect.left - parentRect.left - parent.clientLeft + parent.scrollLeft + nav.scrollLeft;
+					const y = linkRect.top - parentRect.top - parent.clientTop + parent.scrollTop + nav.scrollTop;
+					indicator.style.translate = `${-nav.scrollLeft}px ${-nav.scrollTop}px`;
 					if (linkRect.width <= 0 || linkRect.height <= 0 || linkRect.right <= navRect.left || linkRect.left >= navRect.right || linkRect.bottom <= navRect.top || linkRect.top >= navRect.bottom) {
 						indicator.style.opacity = "0";
 						return;
 					}
 					indicator.style.opacity = "1";
-					if (indicatorRect.width <= 0 || indicatorRect.height <= 0 || indicatorRect.top <= 0 || indicatorRect.left <= 0) {
+					if (!indicator.style.transform) {
 						indicator.style.visibility = "hidden";
 						clearTimeout(this._visibilityTimeout);
 						this._visibilityTimeout = setTimeout(() => {
@@ -8254,14 +8729,12 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/notification-item.js
+	// resources/js/components/notification-item.js
 	var notification_item_exports = /* @__PURE__ */ __exportAll({ notificationItem: () => notificationItem });
 	function notificationItem() {
 		return { ...dismissible("collapse") };
 	}
-	//#endregion
-	//#region resources/js/components/notification.js
+	// resources/js/components/notification.js
 	var notification_exports = /* @__PURE__ */ __exportAll({ notification: () => notification });
 	var NOTIFICATION_EVENT = ".Illuminate\\Notifications\\Events\\BroadcastNotificationCreated";
 	var listening = /* @__PURE__ */ new Map();
@@ -8269,10 +8742,25 @@
 	function notification({ channel = null } = {}) {
 		return {
 			_onNotification: null,
+			_unreadObserver: null,
 			init() {
-				bind(queryAllData(this.$el, "notification-mark-all"), { ["@click"](e) {
-					queryAllData(e.currentTarget.closest("[role=tabpanel]") ?? this.$el, "notification-item").forEach((el) => emit(el, eventName("dismiss")));
+				const root = this.$el;
+				bind(root, { ["@click"](e) {
+					const button = e.target.closest(dataSelector("notification-mark-all"));
+					if (!button) return;
+					queryAllData(button.closest("[role=tabpanel]") ?? root, "notification-item").forEach((el) => emit(el, eventName("dismiss")));
 				} });
+				const unreadKey = dataKey("notification-unread");
+				let unread = toNumber(root.getAttribute(unreadKey), 0);
+				this._unreadObserver = new MutationObserver(() => {
+					const next = toNumber(root.getAttribute(unreadKey), 0);
+					if (next > unread) announce(root.getAttribute(dataKey("notification-announce")));
+					unread = next;
+				});
+				this._unreadObserver.observe(root, {
+					attributes: true,
+					attributeFilter: [unreadKey]
+				});
 				if (!channel || !this.$wire) return;
 				if (!window.Echo) {
 					if (!warned) console.warn("[tallkit] <tk:notification echo> needs Laravel Echo on the page (window.Echo).");
@@ -8284,6 +8772,7 @@
 				listening.set(channel, (listening.get(channel) ?? 0) + 1);
 			},
 			destroy() {
+				this._unreadObserver?.disconnect();
 				if (!this._onNotification || !window.Echo) return;
 				const subscription = window.Echo.private(channel);
 				subscription.stopListeningForNotification ? subscription.stopListeningForNotification(this._onNotification) : subscription.stopListening(NOTIFICATION_EVENT, this._onNotification);
@@ -8297,10 +8786,9 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/otp.js
+	// resources/js/components/otp.js
 	var otp_exports = /* @__PURE__ */ __exportAll({ otp: () => otp });
-	function otp(submit) {
+	function otp(submit, digitLabel = "Digit :n of :total") {
 		const _bindableField = bindableField({
 			key: "otp-field",
 			deserialize(raw) {
@@ -8317,6 +8805,7 @@
 			init() {
 				this.inputs = Array.from(this.$root.querySelectorAll("input[data-charset]"));
 				_bindableField.init.call(this);
+				onFormReset(this.$root, this.field?.form, () => this.syncFromModel());
 				this.$nextTick(() => {
 					this.syncFromModel();
 					this.updateModel(false);
@@ -8327,8 +8816,13 @@
 					this.updateModel(false);
 				});
 				this.inputs.forEach((input, index) => {
+					if (!input.hasAttribute("aria-label")) input.setAttribute("aria-label", digitLabel.replace(":n", index + 1).replace(":total", this.inputs.length));
 					bind(input, this.bindings(input, index, this.inputs));
 				});
+				if (this.inputs.length && !this.inputs.some((input) => input.autocomplete === "one-time-code")) {
+					this.inputs[0].autocomplete = "one-time-code";
+					this.inputs[0].maxLength = this.inputs.length;
+				}
 				this._stopLabelFocus = focusOnLabelClick(this.$root, () => this.inputs[0]?.focus());
 			},
 			destroy() {
@@ -8372,7 +8866,7 @@
 				const pasted = e.clipboardData?.getData("text") ?? "";
 				this._syncing = true;
 				try {
-					spreadValue(pasted, index, inputs);
+					spreadValue(pasted, filterValue(pasted, inputs[0]?.dataset.charset).length >= inputs.length ? 0 : index, inputs);
 				} finally {
 					this._syncing = false;
 				}
@@ -8403,8 +8897,8 @@
 					this._syncing = true;
 					setFieldValue(input, "");
 					this._syncing = false;
+					this.updateModel();
 				} else inputs[index - 1]?.select();
-				this.updateModel();
 			},
 			syncFromModel(val) {
 				val ??= this.value;
@@ -8480,8 +8974,60 @@
 		}
 		inputs[Math.min(box, inputs.length - 1)]?.focus();
 	}
-	//#endregion
-	//#region resources/js/components/pretty-print-json.js
+	// resources/js/components/phone.js
+	var phone_exports = /* @__PURE__ */ __exportAll({ phone: () => phone });
+	var KEEPS_ZERO = [
+		"it",
+		"sm",
+		"va"
+	];
+	function phone({ dials = {}, country = "us", value = null } = {}) {
+		return {
+			dials,
+			country,
+			local: "",
+			value,
+			init() {
+				const input = this.$root.querySelector("input[type=tel]");
+				if (!this.value && input?.value.trim().startsWith("+")) this.value = input.value.trim();
+				this.read(this.value);
+				this.$watch("value", (next) => {
+					if (next !== this.compose()) this.read(next);
+				});
+				this.$watch("country", () => this.value = this.compose());
+				this.$watch("local", () => this.value = this.compose());
+				listenWhileConnected(this.$root, input?.form, "formdata", (event) => {
+					if (input.name && !input.matches(":disabled")) event.formData.set(input.name, this.value ?? "");
+				});
+			},
+			label() {
+				const code = this.country ?? "";
+				return `${code.length === 2 ? String.fromCodePoint(...[...code.toUpperCase()].map((c) => 127462 + c.charCodeAt(0) - 65)) : ""} +${this.dials[code] ?? ""}`;
+			},
+			compose() {
+				const digits = String(this.local ?? "").replace(/\D/g, "");
+				if (!digits || !this.dials[this.country]) return null;
+				return `+${this.dials[this.country]}${KEEPS_ZERO.includes(this.country) ? digits : digits.replace(/^0+/, "")}`;
+			},
+			read(full) {
+				const text = String(full ?? "").trim();
+				if (!text) {
+					this.local = "";
+					return;
+				}
+				const digits = text.replace(/\D/g, "");
+				if (!text.startsWith("+")) {
+					this.local = digits;
+					return;
+				}
+				const codes = Object.keys(this.dials);
+				const match = digits.startsWith(this.dials[this.country]) && this.country || codes.filter((code) => digits.startsWith(this.dials[code])).sort((a, b) => this.dials[b].length - this.dials[a].length)[0];
+				if (match) this.country = match;
+				this.local = match ? digits.slice(this.dials[match].length) : digits;
+			}
+		};
+	}
+	// resources/js/components/pretty-print-json.js
 	var pretty_print_json_exports = /* @__PURE__ */ __exportAll({ prettyPrintJson: () => prettyPrintJson });
 	function prettyPrintJson() {
 		const _loadable = loadable();
@@ -8508,26 +9054,9 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/progress.js
-	var progress_exports = /* @__PURE__ */ __exportAll({
-		progress: () => progress,
-		progressBar: () => progressBar
-	});
-	function progress(percentage = null) {
-		return {
-			value: 0,
-			init() {
-				this.updateValue(percentage ?? 0);
-			},
-			updateValue(n) {
-				const num = toNumber(n);
-				if (num === null) return;
-				this.value = clamp(num, 0, 100);
-			}
-		};
-	}
-	function progressBar() {
+	// resources/js/components/progress.js
+	var progress_exports = /* @__PURE__ */ __exportAll({ progress: () => progress });
+	function progress() {
 		return { paint(value) {
 			const percent = clamp(toNumber(value, 0), 0, 100);
 			const bar = this.$root;
@@ -8536,8 +9065,7 @@
 			bar.dataset.value = percent;
 		} };
 	}
-	//#endregion
-	//#region resources/js/components/quill.js
+	// resources/js/components/quill.js
 	var quill_exports = /* @__PURE__ */ __exportAll({ quill: () => quill });
 	var GROUPS$2 = {
 		text: [[
@@ -8611,6 +9139,7 @@
 		].filter(([, text]) => text);
 		const style = document.createElement("style");
 		style.setAttribute(dataKey("quill-i18n"), "");
+		if (pageNonce()) style.nonce = pageNonce();
 		style.textContent = rules.map(([selector, text]) => `${selector} { content: ${q(text)}; }`).join("\n");
 		document.head.appendChild(style);
 	}
@@ -8626,11 +9155,10 @@
 			},
 			init() {
 				this.initField();
-				this.load(() => loadRemoteAssets(() => !!window.Quill && !!window.DOMPurify, [
-					"https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js",
-					"https://cdn.jsdelivr.net/npm/quill@2/dist/quill.js",
-					...scripts
-				], ["https://cdn.jsdelivr.net/npm/quill@2/dist/quill.snow.css", ...styles]).then(() => this.mount()));
+				this.load(() => loadRemoteAssets(() => !!window.Quill && !!window.DOMPurify, ["https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js", "https://cdn.jsdelivr.net/npm/quill@2/dist/quill.js"], "https://cdn.jsdelivr.net/npm/quill@2/dist/quill.snow.css", {
+					scripts,
+					styles
+				}).then(() => this.mount()));
 			},
 			applyExternalValue(value) {
 				this.setHtml(value);
@@ -8643,7 +9171,7 @@
 			},
 			mount() {
 				if (this.isDestroyed()) return;
-				const { modules = {}, ...rest } = options;
+				const { modules = {}, ...rest } = mergeOptions(options, this.getDataOptions(this.input));
 				editor = new window.Quill(this.$refs.root, {
 					theme: "snow",
 					...rest,
@@ -8669,14 +9197,12 @@
 								...modules.keyboard?.bindings ?? {}
 							}
 						}
-					},
-					...this.getDataOptions(this.$refs.root)
+					}
 				});
 				editor.root.setAttribute("role", "textbox");
 				editor.root.setAttribute("aria-multiline", "true");
 				if (labelledBy) editor.root.setAttribute("aria-labelledby", labelledBy);
-				if (this.input.hasAttribute("aria-describedby")) editor.root.setAttribute("aria-describedby", this.input.getAttribute("aria-describedby"));
-				if (this.input.hasAttribute("aria-invalid")) editor.root.setAttribute("aria-invalid", "true");
+				this.followFieldAria(() => editor?.root);
 				if (this.input.value) this.setHtml(this.input.value);
 				editor.on("text-change", () => {
 					this.sync(this.html());
@@ -8707,24 +9233,90 @@
 			},
 			destroy() {
 				_loadable.destroy.call(this);
-				this.stopFollowingLockState();
+				this.stopFollowingField();
 				editor?.off("text-change");
 				editor = null;
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/sidebar.js
+	// resources/js/components/range.js
+	var range_exports = /* @__PURE__ */ __exportAll({ range: () => range });
+	function range({ message = "" } = {}) {
+		return {
+			invalid: false,
+			message,
+			stopMorphed: null,
+			init() {
+				this.$root.addEventListener("input", () => this.check());
+				this.stopMorphed = onLivewireMorphed(({ component }) => {
+					if (component?.el?.contains(this.$root)) this.$nextTick(() => this.check());
+				});
+				this.check();
+			},
+			destroy() {
+				this.stopMorphed?.();
+			},
+			check() {
+				const [from, to] = this.$root.querySelectorAll("input[type=number]");
+				if (!from || !to) return;
+				this.invalid = from.value !== "" && to.value !== "" && Number(from.value) > Number(to.value);
+				to.setCustomValidity(this.invalid ? message : "");
+				for (const input of [from, to]) {
+					if (this.invalid) {
+						input.setAttribute("aria-invalid", "true");
+						input.setAttribute("data-invalid", "");
+					} else if (input.hasAttribute(dataKey("range-invalid"))) {
+						input.removeAttribute("aria-invalid");
+						input.removeAttribute("data-invalid");
+					}
+					input.toggleAttribute(dataKey("range-invalid"), this.invalid);
+				}
+			}
+		};
+	}
+	// resources/js/components/rating.js
+	var rating_exports = /* @__PURE__ */ __exportAll({ rating: () => rating });
+	function rating({ clearable = false } = {}) {
+		return { init() {
+			if (!clearable) return;
+			let wasChecked = false;
+			this.$root.addEventListener("pointerdown", (event) => {
+				wasChecked = !!event.target.closest("label")?.querySelector("input:checked");
+			});
+			this.$root.addEventListener("click", (event) => {
+				const input = event.target.closest("input[type=radio]");
+				if (!input || !wasChecked) return;
+				wasChecked = false;
+				input.checked = false;
+				if (input._x_model) input._x_model.set(null);
+				else input.dispatchEvent(new Event("change", { bubbles: true }));
+			});
+		} };
+	}
+	// resources/js/components/sidebar.js
 	var sidebar_exports = /* @__PURE__ */ __exportAll({ sidebar: () => sidebar });
-	function sidebar({ name = null, sticky = false, stashable = false } = {}) {
+	function sidebar({ name = null, sticky = false, stashable = false, collapsible = false, scrollToCurrent = true } = {}) {
 		const _toggleable = toggleable();
 		const _sticky = stickable();
 		return {
 			..._toggleable,
 			..._sticky,
+			_onNavigating: null,
+			_returnFocus: null,
+			collapsed: false,
+			wide: false,
 			init() {
 				_toggleable.init.call(this);
 				if (sticky) _sticky.init.call(this);
+				if (scrollToCurrent) this.$nextTick(() => this.scrollToCurrent());
+				if (this.$el.parentElement?.closest("[x-persist]")) {
+					this._onNavigating = (event) => {
+						const saved = this._saveScroll();
+						event.detail?.onSwap?.(() => this._restoreScroll(saved));
+					};
+					document.addEventListener("livewire:navigating", this._onNavigating);
+				}
+				if (collapsible) this._initCollapse();
 				if (stashable) {
 					this.$el.removeAttribute("data-mobile-cloak");
 					this.screenLg = window.innerWidth >= 1024;
@@ -8741,11 +9333,24 @@
 						[`@${eventName("sidebar-close")}.window`](event) {
 							if ((event.detail?.name ?? null) === (name ?? null)) this.close();
 						},
+						["@livewire:navigate.document"]() {
+							this.close();
+						},
 						[`@${eventName("sidebar-toggle")}.window`](event) {
 							if ((event.detail?.name ?? null) === (name ?? null)) this.toggle();
 						},
 						["@keydown.escape.window"](event) {
-							if (this.isOpened() && !isEscapeHandled(event)) this.close();
+							if (this.isOpened() && !event.defaultPrevented && !isEscapeHandled(event)) this.close();
+						},
+						["@keydown.tab"](event) {
+							if (this.screenLg || !this.isOpened()) return;
+							const focusable = Array.from(this.$el.querySelectorAll(FOCUSABLE)).filter(isRendered);
+							const [edge, target] = event.shiftKey ? [focusable[0], focusable.at(-1)] : [focusable.at(-1), focusable[0]];
+							const active = document.activeElement;
+							if (target && (active === edge || edge.type === "radio" && edge.name && active.type === "radio" && active.name === edge.name)) {
+								event.preventDefault();
+								(target.type === "radio" && target.name && this.$el.querySelector(`input[type=radio][name="${CSS.escape(target.name)}"]:checked`) || target).focus();
+							}
 						}
 					});
 					this._dispatchState();
@@ -8756,7 +9361,57 @@
 				this.$el.setAttribute("data-show-stashed-sidebar", "");
 				_toggleable.open.call(this);
 				this._dispatchState();
-				if (!wasOpened) this._focusInside();
+				if (!wasOpened) {
+					this._focusInside();
+					if (scrollToCurrent) this.$nextTick(() => this.scrollToCurrent());
+				}
+			},
+			_initCollapse() {
+				const key = storageKey("sidebar-collapsed", name ?? "main");
+				this.collapsed = getStoredText(key) === "1";
+				this.wide = window.innerWidth >= 1024;
+				bind(this.$el, {
+					[":data-collapsed"]() {
+						return this.collapsed && this.wide || null;
+					},
+					["x-resize.document"]() {
+						this.wide = window.innerWidth >= 1024;
+					},
+					[`@${eventName("sidebar-collapse")}.window`](event) {
+						if ((event.detail?.name ?? null) !== (name ?? null)) return;
+						this.collapsed = !this.collapsed;
+						setStoredText(key, this.collapsed ? "1" : "0");
+						this._collapseTooltips();
+						emit(window, eventName("sidebar-collapsed"), {
+							name: name ?? null,
+							collapsed: this.collapsed
+						});
+					}
+				});
+				this.$nextTick(() => {
+					this._collapseTooltips();
+					emit(window, eventName("sidebar-collapsed"), {
+						name: name ?? null,
+						collapsed: this.collapsed
+					});
+				});
+			},
+			_collapseTooltips() {
+				for (const item of this.$el.querySelectorAll(dataSelector("nav-item"))) {
+					const own = item.hasAttribute(dataKey("sidebar-tooltip"));
+					if (this.collapsed && !item.hasAttribute(dataKey("tooltip"))) {
+						const label = item.getAttribute("aria-label") ?? item.textContent.trim();
+						if (label) {
+							item.setAttribute(dataKey("tooltip"), label);
+							item.setAttribute(dataKey("tooltip-position"), "right");
+							item.setAttribute(dataKey("sidebar-tooltip"), "");
+						}
+					} else if (!this.collapsed && own) {
+						item.removeAttribute(dataKey("tooltip"));
+						item.removeAttribute(dataKey("tooltip-position"));
+						item.removeAttribute(dataKey("sidebar-tooltip"));
+					}
+				}
 			},
 			close() {
 				const wasOpened = this.isOpened();
@@ -8765,13 +9420,32 @@
 				this._dispatchState();
 				if (wasOpened) this._focusBack();
 			},
+			scrollToCurrent() {
+				const link = this.$el.querySelector("[data-current], [aria-current=\"page\"]");
+				let box = link?.parentElement;
+				while (box && box !== this.$el && !this._scrolls(box)) box = box.parentElement;
+				if (!link || !box || !this._scrolls(box)) return;
+				const area = box.getBoundingClientRect();
+				const rect = link.getBoundingClientRect();
+				if (rect.top >= area.top && rect.bottom <= area.bottom) return;
+				box.scrollTop += rect.top - area.top - (box.clientHeight - rect.height) / 2;
+			},
+			_scrolls(el) {
+				return el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY);
+			},
+			_saveScroll() {
+				return [this.$el, ...this.$el.querySelectorAll("*")].filter((el) => el.scrollTop > 0).map((el) => [el, el.scrollTop]);
+			},
+			_restoreScroll(saved) {
+				saved.forEach(([el, top]) => el.scrollTop = top);
+			},
 			_focusInside() {
 				if (!stashable || this.screenLg) return;
 				this._returnFocus = document.activeElement;
 				this.$nextTick(() => {
-					const first = Array.from(this.$el.querySelectorAll(FOCUSABLE$1)).find(isRendered);
+					const first = Array.from(this.$el.querySelectorAll(FOCUSABLE)).find((el) => isRendered(el) && (el.type !== "radio" || el.checked || !el.name));
 					if (first) {
-						first.focus();
+						first.focus({ preventScroll: true });
 						return;
 					}
 					if (!this.$el.hasAttribute("tabindex")) this.$el.setAttribute("tabindex", "-1");
@@ -8782,7 +9456,7 @@
 				if (!stashable || this.screenLg) return;
 				const active = document.activeElement;
 				if (active && active !== document.body && !this.$el.contains(active)) return;
-				const target = this._returnFocus?.isConnected && this._returnFocus !== document.body ? this._returnFocus : document.querySelector(`${dataSelector("sidebar-toggle", name ?? "")} button, ${dataSelector("sidebar-toggle", name ?? "")}`);
+				const target = this._returnFocus?.isConnected && this._returnFocus !== document.body ? this._returnFocus : Array.from(document.querySelectorAll(`${dataSelector("sidebar-toggle", name ?? dataKey("sidebar-toggle"))} button, ${dataSelector("sidebar-toggle", name ?? dataKey("sidebar-toggle"))}`)).find((el) => !this.$el.contains(el) && isRendered(el));
 				this._returnFocus = null;
 				target?.focus?.();
 			},
@@ -8794,11 +9468,11 @@
 			},
 			destroy() {
 				if (sticky) _sticky.destroy.call(this);
+				document.removeEventListener("livewire:navigating", this._onNavigating);
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/slider.js
+	// resources/js/components/slider.js
 	var slider_exports = /* @__PURE__ */ __exportAll({ slider: () => slider });
 	function slider() {
 		return {
@@ -8811,7 +9485,17 @@
 					const prop = getWireModelInfo(this.input);
 					if (prop) this.$wire.$watch(prop.name, () => this.updateRange());
 				}
-				if (this.isReadonly()) this.input.setAttribute("aria-readonly", "true");
+				this._stopMorphHooks = [
+					keepAttributesOnMorph((el) => el === this.input, [
+						"style",
+						"data-low",
+						"aria-valuetext"
+					]),
+					keepAttributesOnMorph((el) => this.$root.contains(el) && (el.hasAttribute(dataKey("slider-ticks")) || el.hasAttribute(dataKey("slider-tick"))), ["style", "data-positioned"]),
+					onLivewireMorphed(({ el }) => {
+						if (el?.contains?.(this.$root)) this.$nextTick(() => this.updateRange());
+					})
+				];
 				onFormReset(this.$root, this.input.form, () => this.updateRange());
 				bind(this.input, {
 					["@input"]: () => this.updateRange(),
@@ -8851,11 +9535,15 @@
 					}
 				} });
 			},
+			destroy() {
+				this._stopMorphHooks?.forEach((off) => off());
+			},
 			isReadonly() {
 				return this.input.hasAttribute("readonly");
 			},
 			setValue(value) {
 				if (this.input.disabled || this.isReadonly()) return;
+				if (String(value) === this.input.value) return;
 				setFieldValue(this.input, value);
 			},
 			updateRange() {
@@ -8869,11 +9557,24 @@
 				});
 				this.input.style.setProperty("--range-percent", `${p}%`);
 				this.input.toggleAttribute("data-low", p < 50);
+				this.updateTicks(min, max, val);
+			},
+			updateTicks(min, max, val) {
+				const ticks = queryAllData(this.$root, "slider-tick");
+				const values = ticks.map((tick) => toNumber(tick.getAttribute("data-value")) ?? toNumber(tick.textContent));
+				const byValue = values.every((value) => value !== null);
+				ticks.forEach((tick, index) => {
+					const percent = byValue ? max === min ? 0 : (values[index] - min) * 100 / (max - min) : ticks.length > 1 ? index * 100 / (ticks.length - 1) : 0;
+					tick.style.setProperty("--tallkit-tick-percent", `${Math.min(100, Math.max(0, percent))}%`);
+				});
+				queryData(this.$root, "slider-ticks")?.toggleAttribute("data-positioned", ticks.length > 0);
+				const text = ticks[values.indexOf(val)]?.textContent.trim();
+				if (text && text !== String(this.input.value)) this.input.setAttribute("aria-valuetext", text);
+				else this.input.removeAttribute("aria-valuetext");
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/submenu.js
+	// resources/js/components/submenu.js
 	var submenu_exports = /* @__PURE__ */ __exportAll({ submenu: () => submenu });
 	function submenu() {
 		const _popover = popover({
@@ -8886,9 +9587,6 @@
 			..._popover,
 			_i: null,
 			inside: false,
-			init() {
-				_popover.init.call(this);
-			},
 			bindPopoverTrigger() {
 				_popover.bindPopoverTrigger.call(this);
 				const trigger = this.trigger;
@@ -8906,7 +9604,7 @@
 					this.inside = false;
 					this.timerToClose();
 				});
-				on(trigger, "click", (event) => this.toggle(event.detail === 0));
+				on(trigger, "click", (event) => this.open(event.detail === 0));
 				on(trigger, "keydown", (event) => {
 					if (event.key !== (isRtl(trigger) ? "ArrowLeft" : "ArrowRight")) return;
 					event.preventDefault();
@@ -8920,6 +9618,7 @@
 					trigger.focus();
 				});
 				on(trigger, "mouseenter", () => {
+					if (trigger.disabled) return;
 					clearTimeout(this._i);
 					this.open(false);
 				});
@@ -8945,14 +9644,12 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/switch-all.js
+	// resources/js/components/switch-all.js
 	var switch_all_exports = /* @__PURE__ */ __exportAll({ switchAll: () => switchAll });
 	function switchAll({ group = null } = {}) {
-		return checkAll("switch", group ?? "");
+		return checkAll("switch", group);
 	}
-	//#endregion
-	//#region resources/js/components/tab.js
+	// resources/js/components/tab.js
 	var tab_exports = /* @__PURE__ */ __exportAll({ tab: () => tab });
 	function tab({ selectFirst = null, orientation = null } = {}) {
 		return {
@@ -8971,7 +9668,7 @@
 				const selected = this.own("[data-selected]")[0]?.dataset.name;
 				const tabs = this.tabs();
 				if (selected || selectFirst && tabs.length) this.$nextTick(() => {
-					this.selected ??= selected ?? tabs[0]?.dataset.name;
+					if (this.selected == null || this.selected === "") this.selected = selected ?? tabs[0]?.dataset.name;
 				});
 				const nextKey = orientation === "vertical" ? "arrow-down" : "arrow-right";
 				const previousKey = orientation === "vertical" ? "arrow-up" : "arrow-left";
@@ -9010,22 +9707,26 @@
 			focusTab(direction, current) {
 				const tabs = this.tabs();
 				if (!tabs.length) return;
-				const currentIndex = tabs.indexOf(current);
-				let index;
-				if (direction === "first") index = 0;
-				else if (direction === "last") index = tabs.length - 1;
-				else index = (currentIndex + direction + tabs.length) % tabs.length;
-				const next = tabs[index];
+				let next;
+				if (direction === "first") next = tabs[0];
+				else if (direction === "last") next = tabs.at(-1);
+				else {
+					const all = this.own("[role=\"tab\"]");
+					let index = all.indexOf(current);
+					do
+						index = (index + direction + all.length) % all.length;
+					while (!tabs.includes(all[index]));
+					next = all[index];
+				}
 				next.focus();
 				if (next.dataset.name) this.select(next.dataset.name);
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/table.js
+	// resources/js/components/table.js
 	var table_exports = /* @__PURE__ */ __exportAll({ table: () => table });
 	function columnVar(side, name) {
-		return `--tk-column-${side}-${String(name).replace(/[^\w-]/g, "-")}`;
+		return `--tallkit-column-${side}-${String(name).replace(/[^\w-]/g, "-")}`;
 	}
 	function table({ draggable = false, resizable = false, toggleable = false, pinnable = false, persist = null, minColumnWidth = 80, maxMinColumnWidth = 400 } = {}) {
 		const tableKey = storageKey("table", persist);
@@ -9067,16 +9768,28 @@
 			},
 			init() {
 				this.resetSelection();
+				bind(this.$root, { [`@${eventName("table-reset")}.window`](event) {
+					if (!event.detail?.id || event.detail.id === this.$root.querySelector("table")?.id) this.resetSelection();
+				} });
 				const tbody = this.$root.querySelector("table > tbody");
 				if (tbody) {
-					this.observer = new MutationObserver(() => this.update());
+					const controls = "[data-role=row-selection], [data-role=row-expanded], [data-role=row-tree]";
+					const touchesRows = (record) => record.target === tbody || [...record.addedNodes, ...record.removedNodes].some((node) => node.nodeType === 1 && (node.matches(controls) || node.querySelector(controls)));
+					this.observer = new MutationObserver((records) => {
+						if (records.some(touchesRows)) this.update();
+					});
 					this.observer.observe(tbody, {
 						childList: true,
 						subtree: true
 					});
 					const inBody = (el, selector) => el.matches(selector) && el.closest("tbody") === tbody;
 					const stops = [
-						keepAttributesOnMorph((el) => inBody(el, "tr[role=row]"), ["data-state", "data-expanded"]),
+						keepAttributesOnMorph((el) => inBody(el, "tr[role=row]"), [
+							"data-state",
+							"data-expanded",
+							dataKey("tree-open")
+						]),
+						keepAttributesOnMorph((el) => inBody(el, `tr${dataSelector("tree-parent")}`), ["id"]),
 						keepAttributesOnMorph((el) => inBody(el, "button[data-role=row-expanded]"), ["aria-expanded", "aria-controls"]),
 						keepAttributesOnMorph((el) => inBody(el, "tr[data-role=row-expanded]"), ["id"])
 					];
@@ -9101,12 +9814,21 @@
 				this.rows = trs.map((tr) => {
 					const selection = tr.querySelector("[data-role=row-selection]");
 					const expanded = tr.querySelectorAll("[data-role=row-expanded]");
+					const tree = tr.querySelector("[data-role=row-tree]");
 					const row = {
 						el: tr,
 						id: tr.dataset.id,
 						selection,
-						expanded
+						expanded,
+						tree
 					};
+					if (tree && !this.boundElements.has(tree)) {
+						this.boundElements.add(tree);
+						bind(tree, { ["@click"]: () => {
+							tr.toggleAttribute(dataKey("tree-open"));
+							this._applyTree();
+						} });
+					}
 					if (selection && !this.boundElements.has(selection)) {
 						this.boundElements.add(selection);
 						bind(selection, { ["@click"]() {
@@ -9128,7 +9850,27 @@
 					if (row.selection && row.id !== void 0) setFieldChecked(row.selection, this.selectedIds.includes(row.id));
 					this._updateRowState(row);
 				});
+				this._applyTree();
 				this._syncSelect();
+			},
+			_applyTree() {
+				const shown = /* @__PURE__ */ new Map();
+				this.rows.forEach((row) => {
+					const parent = row.el.getAttribute(dataKey("tree-parent"));
+					if (parent !== null) {
+						const parentRow = this.rows.find((other) => other.id === parent);
+						row.el.hidden = !(shown.get(parent) && parentRow?.el.hasAttribute(dataKey("tree-open")));
+					}
+					shown.set(row.id, !row.el.hidden);
+					if (row.tree) {
+						row.tree.setAttribute("aria-expanded", String(row.el.hasAttribute(dataKey("tree-open"))));
+						const children = this.rows.filter((other) => other.el.getAttribute(dataKey("tree-parent")) === row.id);
+						children.forEach((child) => {
+							if (!child.el.id) child.el.id = generateId("table-row");
+						});
+						row.tree.setAttribute("aria-controls", children.map((child) => child.el.id).join(" "));
+					}
+				});
 			},
 			_pickableRows() {
 				return this.rows.filter((row) => row.selection && !row.selection.disabled);
@@ -9148,6 +9890,15 @@
 			},
 			_updateRowState(row) {
 				if (row.selection) row.el.dataset.state = row.selection.checked ? "checked" : "unchecked";
+				const first = row.el.querySelector(`td${dataSelector("column-key")}`);
+				if (first && (row.selection || row.expanded.length || row.tree)) {
+					if (!first.id) first.id = generateId("table-row-name");
+					[
+						row.selection,
+						...row.expanded,
+						row.tree
+					].forEach((el) => el?.setAttribute("aria-describedby", first.id));
+				}
 				if (row.expanded.length && !row.el.dataset.expanded) row.el.dataset.expanded = "close";
 				if (row.expanded.length) {
 					const details = row.el.nextElementSibling?.matches("[data-role=\"row-expanded\"]") ? row.el.nextElementSibling : null;
@@ -9165,7 +9916,7 @@
 				this.selectAllChecked = allChecked(this._pickableRows(), (row) => row.selection.checked);
 			},
 			columnHeaderRow() {
-				return this.$root.querySelector("table thead th[data-column-key]")?.parentElement ?? null;
+				return this.$root.querySelector(`table thead th${dataSelector("column-key")}`)?.parentElement ?? null;
 			},
 			columnsInit() {
 				const header = this.columnHeaderRow();
@@ -9177,17 +9928,17 @@
 				this.$nextTick(() => emit(this.tableElement(), "ready"));
 			},
 			columnsRead(header) {
-				const cells = Array.from(header.children).filter((th) => th.dataset.columnKey !== void 0);
-				const names = (attribute) => cells.filter((th) => th.hasAttribute(attribute)).map((th) => th.dataset.columnKey);
-				const draggableNames = names("data-column-draggable");
-				this.columnNames = cells.map((th) => th.dataset.columnKey);
+				const cells = Array.from(header.children).filter((th) => th.hasAttribute(dataKey("column-key")));
+				const names = (attribute) => cells.filter((th) => th.hasAttribute(attribute)).map((th) => th.getAttribute(dataKey("column-key")));
+				const draggableNames = names(dataKey("column-draggable"));
+				this.columnNames = cells.map((th) => th.getAttribute(dataKey("column-key")));
 				this.columnOrder = [...this.columnNames];
-				this.columnVisibilityDefault = Object.fromEntries(cells.map((th) => [th.dataset.columnKey, !th.hasAttribute("data-column-hidden")]));
+				this.columnVisibilityDefault = Object.fromEntries(cells.map((th) => [th.getAttribute(dataKey("column-key")), !th.hasAttribute(dataKey("column-hidden"))]));
 				this.columnVisibility = { ...this.columnVisibilityDefault };
 				this.columnLocked = this.columnNames.filter((name) => !draggableNames.includes(name));
-				this.columnResizableNames = names("data-column-resizable");
-				this.columnPinnable = names("data-column-pinnable");
-				this.columnPinnedDefault = Object.fromEntries(cells.map((th) => [th.dataset.columnKey, th.dataset.columnSticky === "left"]));
+				this.columnResizableNames = names(dataKey("column-resizable"));
+				this.columnPinnable = names(dataKey("column-pinnable"));
+				this.columnPinnedDefault = Object.fromEntries(cells.map((th) => [th.getAttribute(dataKey("column-key")), th.getAttribute(dataKey("column-sticky")) === "left"]));
 				this.columnPinned = { ...this.columnPinnedDefault };
 				this.columnFixedCount = header.children.length - cells.length;
 				this.columnsDraggable = draggable && draggableNames.length > 1;
@@ -9257,10 +10008,10 @@
 			},
 			columnSortConfig() {
 				return {
-					onMove: (event) => event.related.hasAttribute("data-column-key") && !this.columnAnchored.includes(event.related.dataset.columnKey),
+					onMove: (event) => event.related.hasAttribute(dataKey("column-key")) && !this.columnAnchored.includes(event.related.getAttribute(dataKey("column-key"))),
 					onStart: (event) => {
 						document.body.classList.add("sorting");
-						this.columnDragging(event.item.dataset.columnKey);
+						this.columnDragging(event.item.getAttribute(dataKey("column-key")));
 						this.columnMeasured = this.columnsResizable && this.columnResizeActive() ? this.columnMeasure().data : {};
 					},
 					onChange: (event) => {
@@ -9280,32 +10031,32 @@
 			},
 			columnDragging(key) {
 				const table = this.tableElement();
-				table?.querySelectorAll("[data-column-key]").forEach((cell) => {
+				table?.querySelectorAll(dataSelector("column-key")).forEach((cell) => {
 					if (cell.matches("col") || cell.closest("table") !== table) return;
-					cell.toggleAttribute("data-column-dragging", key !== null && cell.dataset.columnKey === key);
+					cell.toggleAttribute(dataKey("column-dragging"), key !== null && cell.getAttribute(dataKey("column-key")) === key);
 				});
 			},
 			columnMovable(name) {
 				return this.columnVisibility[name] && !this.columnAnchored.includes(name);
 			},
 			columnResolveOrder(row) {
-				const movable = Array.from(row.children).map((cell) => cell.dataset.columnKey).filter((name) => name !== void 0 && this.columnMovable(name));
+				const movable = Array.from(row.children).map((cell) => cell.getAttribute(dataKey("column-key"))).filter((name) => name !== null && this.columnMovable(name));
 				if (movable.length !== this.columnOrder.filter((name) => this.columnMovable(name)).length) return null;
 				return this.columnOrder.map((name) => this.columnMovable(name) ? movable.shift() : name);
 			},
 			columnHold(row, order) {
 				order.forEach((name, index) => {
 					if (this.columnMovable(name)) return;
-					const cells = Array.from(row.children).filter((cell) => cell.hasAttribute("data-column-key"));
-					const cell = cells.find((candidate) => candidate.dataset.columnKey === name);
+					const cells = Array.from(row.children).filter((cell) => cell.hasAttribute(dataKey("column-key")));
+					const cell = cells.find((candidate) => candidate.getAttribute(dataKey("column-key")) === name);
 					const others = cells.filter((candidate) => candidate !== cell);
 					if (!cell || cells.indexOf(cell) === index) return;
 					index < others.length ? others[index].before(cell) : others[others.length - 1].after(cell);
 				});
 			},
 			columnSorted(row, key) {
-				const cells = Array.from(row.children).filter((cell) => cell.hasAttribute("data-column-key"));
-				const item = cells.find((cell) => cell.dataset.columnKey === key);
+				const cells = Array.from(row.children).filter((cell) => cell.hasAttribute(dataKey("column-key")));
+				const item = cells.find((cell) => cell.getAttribute(dataKey("column-key")) === key);
 				const others = cells.filter((cell) => cell !== item);
 				if (item && others.length) {
 					const index = cells.indexOf(item);
@@ -9327,12 +10078,12 @@
 				if (!table) return;
 				const rank = (name) => order.indexOf(name);
 				const rows = Array.from(table.querySelectorAll("tr, colgroup")).filter((row) => row !== skip && row.closest("table") === table);
-				const dataCells = (row) => Array.from(row.children).filter((cell) => cell.hasAttribute("data-column-key"));
+				const dataCells = (row) => Array.from(row.children).filter((cell) => cell.hasAttribute(dataKey("column-key")));
 				const moving = animate && !prefersReducedMotion() ? rows.flatMap(dataCells).filter((cell) => !cell.hidden && !cell.matches("col")) : [];
 				const before = new Map(moving.map((cell) => [cell, cell.offsetLeft]));
 				rows.forEach((row) => {
 					const cells = dataCells(row);
-					const sorted = [...cells].sort((a, b) => rank(a.dataset.columnKey) - rank(b.dataset.columnKey));
+					const sorted = [...cells].sort((a, b) => rank(a.getAttribute(dataKey("column-key"))) - rank(b.getAttribute(dataKey("column-key"))));
 					if (sorted.every((cell, index) => cell === cells[index])) return;
 					cells.map((cell) => {
 						const slot = document.createComment("");
@@ -9420,8 +10171,8 @@
 					const col = cols[index];
 					if (!col || th.hidden) return;
 					const width = Math.round(th.getBoundingClientRect().width);
-					if (col.dataset.columnFixed) measured.fixed[col.dataset.columnFixed] = width;
-					else measured.data[col.dataset.columnKey] = width;
+					if (col.hasAttribute(dataKey("column-fixed"))) measured.fixed[col.getAttribute(dataKey("column-fixed"))] = width;
+					else measured.data[col.getAttribute(dataKey("column-key"))] = width;
 				});
 				return measured;
 			},
@@ -9451,7 +10202,7 @@
 				cols.forEach((col) => col.style.cssText = "");
 				aside.forEach((tr) => tr.style.display = "none");
 				Array.from(row.children).forEach((th, index) => {
-					const name = cols[index]?.dataset.columnKey;
+					const name = cols[index]?.getAttribute(dataKey("column-key"));
 					if (name && !th.hidden) min[name] = Math.ceil(th.getBoundingClientRect().width);
 				});
 				table.style.cssText = saved.table;
@@ -9584,8 +10335,8 @@
 				let left = 0;
 				const offsets = {};
 				Array.from(row.children).forEach((th) => {
-					const name = th.dataset.columnKey;
-					if (name === void 0 || !this.columnPinned[name]) return;
+					const name = th.getAttribute(dataKey("column-key"));
+					if (name === null || !this.columnPinned[name]) return;
 					offsets[name] = Math.round(left * 100) / 100;
 					if (!th.hidden) left += th.getBoundingClientRect().width;
 				});
@@ -9596,13 +10347,12 @@
 				this.columnStickyObserver?.disconnect();
 				if (!row) return;
 				this.columnStickyObserver = new ResizeObserver(() => this.columnStickyRefresh());
-				Array.from(row.children).filter((th) => this.columnPinnable.includes(th.dataset.columnKey) || this.columnPinnedDefault[th.dataset.columnKey]).forEach((th) => this.columnStickyObserver.observe(th));
+				Array.from(row.children).filter((th) => this.columnPinnable.includes(th.getAttribute(dataKey("column-key"))) || this.columnPinnedDefault[th.getAttribute(dataKey("column-key"))]).forEach((th) => this.columnStickyObserver.observe(th));
 				this.columnStickyRefresh();
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/textarea.js
+	// resources/js/components/textarea.js
 	var textarea_exports = /* @__PURE__ */ __exportAll({ textarea: () => textarea });
 	function textarea({ maxRows = null, counter = null, length = 0 } = {}) {
 		return {
@@ -9618,6 +10368,22 @@
 				sync();
 				bind(el, { ["@input"]: sync });
 				onFormReset(this.$root, el.form, sync);
+				if (autoRows) {
+					let width = 0;
+					this._resize = new ResizeObserver(([entry]) => {
+						if (entry.contentRect.width === width) return;
+						width = entry.contentRect.width;
+						this.resizeRows(el, minRows, maxRows);
+					});
+					this._resize.observe(el);
+				}
+				this.$nextTick(() => {
+					if (!el._x_model) return;
+					this._modelEffect = window.Alpine.effect(() => {
+						el._x_model.get();
+						this.$nextTick(sync);
+					});
+				});
 				this._stopCommits = onLivewireCommit(({ component, succeed }) => {
 					if (!component?.el?.contains(el)) return;
 					succeed(() => this.$nextTick(sync));
@@ -9625,6 +10391,8 @@
 			},
 			destroy() {
 				this._stopCommits?.();
+				this._resize?.disconnect();
+				if (this._modelEffect) window.Alpine.release(this._modelEffect);
 			},
 			resizeRows(el, minRows, maxRows) {
 				el.rows = minRows;
@@ -9635,8 +10403,7 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/time-picker.js
+	// resources/js/components/time-picker.js
 	var time_picker_exports = /* @__PURE__ */ __exportAll({ timePicker: () => timePicker });
 	var FORMATS = ["12-hour", "24-hour"];
 	var MINUTES_IN_DAY = 1440;
@@ -9646,11 +10413,11 @@
 			format = null;
 		}
 		interval = Math.max(1, toNumber(interval) || 30);
-		min = min ? parseTypedTime(min) : null;
-		max = max ? parseTypedTime(max) : null;
 		openTo = openTo ? parseTypedTime(openTo) : null;
 		multiple = Boolean(multiple);
-		const unavailableRanges = parseCommaList(unavailable).map((token) => {
+		let formatter = null;
+		let formatterLocale = null;
+		const parseRanges = (list) => parseCommaList(list).map((token) => {
 			if (token.includes("-")) {
 				const [start, end] = token.split("-").map((part) => parseTypedTime(part));
 				return start && end ? [start, end] : null;
@@ -9676,12 +10443,26 @@
 		return {
 			..._popover,
 			..._bindableField,
+			...serverOptions(),
+			minTime: min ? parseTypedTime(min) : null,
+			maxTime: max ? parseTypedTime(max) : null,
+			unavailableRanges: parseRanges(unavailable),
 			value: null,
 			typed: "",
 			typing: false,
 			locale: resolveLocale(locale),
+			destroy() {
+				_popover.destroy.call(this);
+				this.stopFollowingServerOptions();
+			},
+			setLimits({ min = null, max = null, unavailable = null } = {}) {
+				this.minTime = min ? parseTypedTime(min) : null;
+				this.maxTime = max ? parseTypedTime(max) : null;
+				this.unavailableRanges = parseRanges(unavailable);
+			},
 			init() {
 				_popover.init.call(this);
+				this.followServerOptions((next) => this.setLimits(next));
 				this.value = this.parseInitialValue(value);
 				_bindableField.init.call(this);
 				this.syncTyped();
@@ -9698,7 +10479,19 @@
 			},
 			open(focus = true) {
 				if (this.isDisabled()) return;
-				_popover.open.call(this, focus);
+				_popover.open.call(this, false);
+				if (focus) this.$nextTick(() => requestAnimationFrame(() => this.focusSlot(focus)));
+			},
+			focusSlot(focus) {
+				if (!this.isOpened()) return;
+				const options = [...this.$root.querySelectorAll("[role=option]")].filter((option) => !option.disabled);
+				const target = this.slotTarget();
+				(focus === "last" ? options.at(-1) : target && !target.disabled ? target : options[0])?.focus();
+			},
+			slotTarget() {
+				const selected = this.$root.querySelector("[role=option][aria-selected=\"true\"]");
+				const time = selected ? null : !multiple && this.value || openTo;
+				return selected ?? (time ? this.$root.querySelector(`[data-slot="${this.nearestSlot(time)}"]`) : null);
 			},
 			onOpen() {
 				_popover.onOpen.call(this);
@@ -9719,9 +10512,13 @@
 				return values;
 			},
 			isTimeDisabled(hhmm) {
-				if (min && hhmm < min) return true;
-				if (max && hhmm > max) return true;
-				return unavailableRanges.some(([start, end]) => hhmm >= start && hhmm <= end);
+				if (this.minTime && this.maxTime && this.minTime > this.maxTime) {
+					if (hhmm > this.maxTime && hhmm < this.minTime) return true;
+				} else {
+					if (this.minTime && hhmm < this.minTime) return true;
+					if (this.maxTime && hhmm > this.maxTime) return true;
+				}
+				return this.unavailableRanges.some(([start, end]) => hhmm >= start && hhmm <= end);
 			},
 			isSelected(hhmm) {
 				if (multiple) return (this.value ?? []).includes(hhmm);
@@ -9753,16 +10550,19 @@
 				}
 			},
 			formatter() {
+				if (formatter && formatterLocale === this.locale) return formatter;
 				const options = {
 					hour: "numeric",
 					minute: "2-digit",
 					hour12: format === "12-hour" ? true : format === "24-hour" ? false : void 0
 				};
 				try {
-					return new Intl.DateTimeFormat(this.locale, options);
+					formatter = new Intl.DateTimeFormat(this.locale, options);
 				} catch {
-					return new Intl.DateTimeFormat(void 0, options);
+					formatter = new Intl.DateTimeFormat(void 0, options);
 				}
+				formatterLocale = this.locale;
+				return formatter;
 			},
 			formatSlot(hhmm) {
 				const [h, m] = hhmm.split(":").map(Number);
@@ -9787,10 +10587,18 @@
 				if (!this.typable()) return;
 				this.typed = this.editable(this.value);
 			},
-			commitTyped() {
+			commitTyped(final = false) {
 				if (this.isDisabled()) return;
 				if (!this.typable()) return;
+				if (final && !this.typed.trim()) {
+					if (this.value) {
+						this.clear();
+						this.dispatchPicked(this.value);
+					}
+					return;
+				}
 				if ((this.typed.match(/\d/g) ?? []).length < 4) return;
+				if (!final && this.usesHour12() && !/[ap]m?\s*$/i.test(this.typed)) return;
 				const parsed = parseTypedTime(this.typed);
 				if (parsed && !this.isTimeDisabled(parsed) && parsed !== this.value) {
 					this.value = parsed;
@@ -9798,7 +10606,7 @@
 				}
 			},
 			confirmTyped() {
-				this.commitTyped();
+				this.commitTyped(true);
 				this.typing = false;
 				this.syncTyped();
 				this.close();
@@ -9808,7 +10616,7 @@
 					this.confirmTyped();
 					return;
 				}
-				this.commitTyped();
+				this.commitTyped(true);
 				this.typing = false;
 				this.syncTyped();
 			},
@@ -9841,12 +10649,11 @@
 				options[index === -1 ? 0 : next].focus();
 			},
 			scrollToSelected() {
-				(this.$root.querySelector("[data-active=\"true\"]") ?? (openTo ? this.$root.querySelector(`[data-slot="${this.nearestSlot(openTo)}"]`) : null))?.scrollIntoView({ block: "nearest" });
+				this.slotTarget()?.scrollIntoView({ block: "nearest" });
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/tinymce.js
+	// resources/js/components/tinymce.js
 	var tinymce_exports = /* @__PURE__ */ __exportAll({ tinymce: () => tinymce });
 	var GROUPS$1 = {
 		text: { toolbar: "bold italic underline strikethrough | removeformat" },
@@ -9877,7 +10684,6 @@
 			toolbar: "code codesample"
 		}
 	};
-	var isDark = () => document.documentElement.classList.contains("dark");
 	function resolveConfig(toolbar) {
 		const groups = parseToolbar(toolbar, EDITOR_GROUP_ORDER) ?? EDITOR_GROUP_ORDER;
 		if (!groups.length) return {
@@ -9890,9 +10696,10 @@
 		};
 	}
 	var LANGUAGES = "https://cdn.jsdelivr.net/npm/tinymce-i18n@26/langs8";
+	var CDN = "https://cdn.jsdelivr.net/npm/tinymce@8";
 	async function loadLanguage(locale) {
 		if (!locale) return null;
-		const [language, region] = String(locale).replace("_", "-").split("-");
+		const [language, region] = String(locale).replaceAll("_", "-").split("-");
 		if (language.toLowerCase() === "en") return null;
 		const candidates = [...new Set([
 			region ? `${language.toLowerCase()}-${region.toUpperCase()}` : null,
@@ -9912,39 +10719,41 @@
 			..._loadable,
 			...dataOptions(),
 			...editorField(),
-			_appearanceObserver: null,
+			_stopColorScheme: null,
 			getEditor() {
 				return editor;
 			},
 			init() {
 				this.initField();
-				this.load(() => loadRemoteAssets(() => !!window.tinymce, ["https://cdn.jsdelivr.net/npm/tinymce@8/tinymce.min.js", ...scripts], styles).then(() => this.mount()));
-				let dark = isDark();
-				this._appearanceObserver = new MutationObserver(() => {
-					if (isDark() === dark) return;
-					dark = isDark();
-					if (!editor || this.isDestroyed()) return;
-					editor.remove();
-					editor = null;
-					this.mount().catch((e) => this.fail(e));
-				});
-				this._appearanceObserver.observe(document.documentElement, {
-					attributes: true,
-					attributeFilter: ["class"]
-				});
+				this.load(() => loadRemoteAssets(() => typeof window.tinymce?.init === "function", `${CDN}/tinymce.min.js`, null, {
+					scripts,
+					styles
+				}).then(() => this.mount()));
+				this._stopColorScheme = onColorSchemeChange(() => this.remount());
+			},
+			remount() {
+				if (!editor || this.isDestroyed()) return;
+				editor.remove();
+				editor = null;
+				this.mount().catch((e) => this.fail(e));
 			},
 			applyExternalValue(value) {
-				editor.setContent(value ?? "");
+				editor?.setContent(value ?? "");
 			},
 			async mount() {
 				if (this.isDestroyed()) return;
 				const { plugins, toolbar: buttons } = resolveConfig(toolbar);
-				const dark = isDark();
+				const dark = isDarkMode();
+				const extra = mergeOptions(options, this.getDataOptions(this.input));
 				const language = await loadLanguage(locale);
 				const [created] = await window.tinymce.init({
 					...language ? { language } : {},
 					target: this.input,
 					license_key: "gpl",
+					...document.querySelector(`script[src="${CDN}/tinymce.min.js"]`) ? {
+						base_url: CDN,
+						suffix: ".min"
+					} : {},
 					menubar: false,
 					plugins,
 					toolbar: buttons,
@@ -9952,16 +10761,17 @@
 					branding: false,
 					skin: dark ? "oxide-dark" : "oxide",
 					content_css: dark ? "dark" : "default",
+					...dark ? { content_style: ":root { color-scheme: dark; } html, body { background: transparent; }" } : {},
 					...upload?.url ? { images_upload_handler: (blobInfo) => this.uploadImage(blobInfo) } : {},
 					convert_urls: false,
 					...title ? { iframe_aria_text: title } : {},
+					...extra,
 					setup: (instance) => {
 						instance.on("change input undo redo", () => {
 							this.sync(instance.getContent());
 						});
-					},
-					...options,
-					...this.getDataOptions(this.input)
+						extra.setup?.(instance);
+					}
 				});
 				if (this.isDestroyed()) {
 					created?.remove();
@@ -9970,7 +10780,9 @@
 				editor = created;
 				editor.iframeElement?.setAttribute("title", title || editor.options?.get?.("iframe_aria_text") || "Rich Text Area");
 				this.followLockState((locked) => editor?.mode.set(locked ? "readonly" : "design"));
+				this.followFieldAria(() => editor?.iframeElement);
 				emit(this.input, "rendered", { editor }, { later: true });
+				if (dark !== isDarkMode()) this.remount();
 			},
 			async uploadImage(blobInfo) {
 				const blob = blobInfo.blob();
@@ -9986,15 +10798,14 @@
 			},
 			destroy() {
 				_loadable.destroy.call(this);
-				this.stopFollowingLockState();
-				this._appearanceObserver?.disconnect();
+				this.stopFollowingField();
+				this._stopColorScheme?.();
 				editor?.remove();
 				editor = null;
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/tiptap.js
+	// resources/js/components/tiptap.js
 	var tiptap_exports = /* @__PURE__ */ __exportAll({ tiptap: () => tiptap });
 	var DEFAULT_TIPTAP_VERSION = "3.30.3";
 	var esm = (pkg, version) => {
@@ -10023,10 +10834,13 @@
 		list: {},
 		media: {
 			scripts: (v) => [esm("@tiptap/extension-image", v), esm("@tiptap/core", v)],
-			extensions: ([image, core]) => [image.default.configure({ resize: {
-				enabled: true,
-				alwaysPreserveAspectRatio: true
-			} }), core.Node.create({
+			extensions: ([image, core]) => [image.default.configure({
+				allowBase64: true,
+				resize: {
+					enabled: true,
+					alwaysPreserveAspectRatio: true
+				}
+			}), core.Node.create({
 				name: "video",
 				group: "block",
 				atom: true,
@@ -10063,7 +10877,7 @@
 	};
 	function tiptap({ options = {}, scripts = [], styles = [], toolbar = null, upload = {}, version = null, messages = {}, labelledBy = null } = {}) {
 		const _loadable = loadable();
-		let resolvedVersion = version || DEFAULT_TIPTAP_VERSION;
+		const resolvedVersion = version || DEFAULT_TIPTAP_VERSION;
 		let editor = null;
 		const message = (key, replace = {}) => Object.entries(replace).reduce((text, [name, value]) => text.replaceAll(`:${name}`, value), messages[key] ?? { linkUrl: "Link URL" }[key]);
 		return {
@@ -10099,7 +10913,7 @@
 				});
 			},
 			applyExternalValue(value) {
-				editor.commands.setContent(value ?? "");
+				editor.commands.setContent(value ?? "", { emitUpdate: false });
 			},
 			run(command) {
 				const chain = editor.chain().focus();
@@ -10131,6 +10945,7 @@
 				if (!file) return;
 				try {
 					const src = await this.handleUpload(file, "image");
+					if (!editor) return;
 					editor.chain().focus().setImage({
 						src,
 						alt: file.name
@@ -10146,6 +10961,7 @@
 				if (!file) return;
 				try {
 					const src = await this.handleUpload(file, "video");
+					if (!editor) return;
 					editor.chain().focus().setVideo({ src }).run();
 				} catch (e) {
 					this.uploadFailed(e, file, "video");
@@ -10178,34 +10994,33 @@
 			},
 			mount(EditorClass, extensions) {
 				if (this.isDestroyed()) return;
+				const extra = mergeOptions(options, this.getDataOptions(this.input));
 				editor = new EditorClass({
-					element: this.$refs.root,
-					extensions,
-					content: this.input.value ?? "",
-					editorProps: { attributes: {
-						class: "tiptap-content",
-						[dataKey("control")]: "",
-						role: "textbox",
-						"aria-multiline": "true",
-						...labelledBy ? { "aria-labelledby": labelledBy } : {},
-						...this.input.hasAttribute("aria-describedby") ? { "aria-describedby": this.input.getAttribute("aria-describedby") } : {},
-						...this.input.hasAttribute("aria-invalid") ? { "aria-invalid": "true" } : {}
-					} },
-					onUpdate: ({ editor }) => {
-						this.sync(editor.isEmpty ? "" : editor.getHTML());
+					...mergeOptions({
+						element: this.$refs.root,
+						content: this.input.value ?? "",
+						editorProps: { attributes: {
+							class: "tallkit-tiptap-content",
+							[dataKey("control")]: "",
+							role: "textbox",
+							"aria-multiline": "true",
+							...labelledBy ? { "aria-labelledby": labelledBy } : {}
+						} }
+					}, extra),
+					extensions: [...extensions, ...extra.extensions ?? []],
+					onUpdate: (props) => {
+						this.sync(props.editor.isEmpty ? "" : props.editor.getHTML());
+						extra.onUpdate?.(props);
 					},
-					onSelectionUpdate: () => {
+					onTransaction: (props) => {
 						this.tick++;
-					},
-					onTransaction: () => {
-						this.tick++;
-					},
-					...options,
-					...this.getDataOptions(this.$refs.root)
+						extra.onTransaction?.(props);
+					}
 				});
 				this.followLockState((locked) => {
 					if (editor && editor.isEditable === locked) editor.setEditable(!locked);
 				}, () => queryData(this.$root, "editor-toolbar"));
+				this.followFieldAria(() => editor?.view.dom);
 				this.initToolbarKeys();
 				emit(this.input, "rendered", { editor }, { later: true });
 			},
@@ -10250,14 +11065,13 @@
 			},
 			destroy() {
 				_loadable.destroy.call(this);
-				this.stopFollowingLockState();
+				this.stopFollowingField();
 				editor?.destroy();
 				editor = null;
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/toast.js
+	// resources/js/components/toast.js
 	var toast_exports = /* @__PURE__ */ __exportAll({ toast: () => toast });
 	function toast({ flashed = [], texts = {} } = {}) {
 		texts = {
@@ -10266,13 +11080,12 @@
 			error: "Error!",
 			...texts
 		};
+		let pageVisible = true;
+		let userActive = true;
+		let idleTimer = null;
+		const listeners = [];
 		return {
 			toasts: [],
-			isPageVisible: false,
-			isUserActive: false,
-			idleTimeout: null,
-			idleDelay: 0,
-			_listeners: [],
 			init() {
 				const active = window.__tallkitToastContainer;
 				if (active && active !== this.$el && active.isConnected) {
@@ -10290,7 +11103,8 @@
 					}
 				});
 				window.__tallkitToastReady = true;
-				(window.__tallkitToastQueue ?? []).forEach(({ event, detail }) => {
+				(window.__tallkitToastQueue ?? []).forEach(({ event, detail, promise, messages }) => {
+					if (promise) this.promise(promise, messages);
 					if (event === eventName("toast")) this.addToast(detail);
 					if (event === eventName("toast-close")) this.removeToast(detail.id);
 				});
@@ -10299,71 +11113,78 @@
 				this.initAttentionListeners();
 			},
 			initAttentionListeners() {
-				this.isPageVisible = !document.hidden;
-				this.isUserActive = true;
-				this.idleTimeout = null;
-				this.idleDelay = 1e4;
-				this._listeners = [];
+				pageVisible = !document.hidden;
 				let ticking = false;
+				const resetIdleTimer = () => {
+					clearTimeout(idleTimer);
+					idleTimer = setTimeout(() => {
+						userActive = false;
+						this.syncAttention();
+					}, 1e4);
+				};
 				const markActive = () => {
 					if (ticking) return;
 					ticking = true;
 					requestAnimationFrame(() => {
-						this.isUserActive = true;
-						this.resetIdleTimer();
+						userActive = true;
+						resetIdleTimer();
 						this.syncAttention();
 						ticking = false;
 					});
 				};
-				const markIdle = () => {
-					this.isUserActive = false;
-					this.syncAttention();
-				};
 				const add = (target, event, handler, options) => {
 					target.addEventListener(event, handler, options);
-					this._listeners.push(() => target.removeEventListener(event, handler, options));
+					listeners.push(() => target.removeEventListener(event, handler, options));
 				};
 				add(document, "visibilitychange", () => {
-					this.isPageVisible = !document.hidden;
+					pageVisible = !document.hidden;
 					this.syncAttention();
 				});
 				[
-					"mousemove",
-					"mousedown",
+					"pointermove",
+					"pointerdown",
 					"keydown",
-					"touchstart"
+					"wheel"
 				].forEach((event) => {
 					add(window, event, markActive, { passive: true });
 				});
-				this.resetIdleTimer = () => {
-					if (this.idleTimeout) clearTimeout(this.idleTimeout);
-					this.idleTimeout = setTimeout(markIdle, this.idleDelay);
-				};
-				this.resetIdleTimer();
+				resetIdleTimer();
 			},
 			destroy() {
-				this._listeners.forEach((off) => off());
-				clearTimeout(this.idleTimeout);
+				listeners.forEach((off) => off());
+				clearTimeout(idleTimer);
 				if (window.__tallkitToastContainer === this.$el) {
 					window.__tallkitToastContainer = null;
 					window.__tallkitToastReady = false;
 				}
 			},
 			syncAttention() {
-				const shouldRun = this.isPageVisible && this.isUserActive;
+				const shouldRun = pageVisible && userActive;
 				this.toasts.forEach((toast) => {
 					if (!toast.duration || !toast.attentionAware) return;
-					if (shouldRun && toast.pausedAt) toast.resume("attention");
-					if (!shouldRun && !toast.pausedAt) toast.pause("attention");
+					if (shouldRun && toast.pausedByAttention) toast.resume("attention");
+					if (!shouldRun && !toast.pausedByAttention) toast.pause("attention");
 				});
 			},
 			addToast(props) {
 				const currentToast = props.id ? this.toasts.find((t) => t.id === props.id) : null;
-				if (currentToast) return this.updateToast(currentToast.id, props);
+				if (currentToast) {
+					if (currentToast.closing) {
+						clearTimeout(currentToast.removal);
+						Object.assign(currentToast, {
+							closing: false,
+							visible: true
+						});
+						this.updateToast(currentToast.id, props);
+						currentToast.restart();
+						return currentToast;
+					}
+					return this.updateToast(currentToast.id, props);
+				}
 				const position = normalizePosition(props.position);
 				const maxStack = props.maxStack ?? 5;
 				if (maxStack !== false) {
-					const sameSlot = this.toasts.filter((t) => t.position === position);
+					const sameSlot = this.toasts.filter((t) => t.position === position && !t.closing);
 					if (sameSlot.length >= maxStack) {
 						const oldest = sameSlot.slice().sort((a, b) => a.createdAt - b.createdAt)[0];
 						if (oldest) this.removeToast(oldest.id);
@@ -10398,7 +11219,7 @@
 				];
 				for (const key in data) {
 					if (!allowed.includes(key) || key === "duration") continue;
-					toast[key] = key === "actions" ? normalizeActions(data[key]) : data[key];
+					toast[key] = key === "actions" ? normalizeActions(data[key]) : key === "position" ? normalizePosition(data[key]) : data[key];
 				}
 				if ("title" in data || "message" in data) toast.html = data.html === true;
 				toast.resetSwipe();
@@ -10410,16 +11231,8 @@
 				return toast;
 			},
 			announce(toast) {
-				const region = toast.type === "error" ? this.$refs.assertiveRegion : this.$refs.politeRegion;
-				if (!region) return;
 				const text = (value) => toast.html ? new DOMParser().parseFromString(String(value ?? ""), "text/html").body.textContent : String(value ?? "");
-				const words = [text(toast.title), text(toast.message)].map((part) => part.trim()).filter(Boolean).join(". ");
-				if (!words) return;
-				region.textContent = "";
-				clearTimeout(region._tallkitAnnounce);
-				region._tallkitAnnounce = setTimeout(() => {
-					region.textContent = words;
-				}, 100);
+				announce([text(toast.title), text(toast.message)].map((part) => part.trim()).filter(Boolean).join(". "), ["error", "warning"].includes(toast.type) ? "assertive" : "polite");
 			},
 			showContent(el, value, html) {
 				if (html) el.innerHTML = value ?? "";
@@ -10428,11 +11241,14 @@
 			removeToast(id) {
 				const toast = this.toasts.find((t) => t.id === id);
 				if (!toast) return;
+				const el = queryData(document, "toast-id", id);
+				const focusTarget = el?.contains(document.activeElement) ? focusTargetOutside(el) : null;
 				toast.stop();
-				toast.raf = null;
 				toast.visible = false;
-				setTimeout(() => {
-					this.toasts = this.toasts.filter((t) => t.id !== id);
+				toast.closing = true;
+				focusTarget?.focus({ preventScroll: true });
+				toast.removal = setTimeout(() => {
+					this.toasts = this.toasts.filter((t) => t !== toast);
 				}, 300);
 			},
 			getToastsByPosition(position) {
@@ -10480,7 +11296,7 @@
 				});
 			},
 			group(props, key) {
-				const existing = this.toasts.find((t) => t.groupKey === key);
+				const existing = this.toasts.find((t) => t.groupKey === key && !t.closing);
 				if (existing) {
 					existing.count = (existing.count || 1) + 1;
 					existing.meta = {
@@ -10533,12 +11349,9 @@
 			},
 			dedupe(props, windowMs = 2e3) {
 				const now = Date.now();
-				const exists = this.toasts.find((t) => t.title === props.title && t.type === props.type && now - t.createdAt < windowMs);
+				const exists = this.toasts.find((t) => !t.closing && t.title === props.title && t.type === props.type && now - t.createdAt < windowMs);
 				if (exists) return exists;
-				return this.addToast({
-					...props,
-					createdAt: now
-				});
+				return this.addToast(props);
 			}
 		};
 	}
@@ -10567,68 +11380,62 @@
 		attention: "pausedByAttention"
 	};
 	function toastCountdown(duration, manager) {
+		let remaining = duration;
+		let startedAt = 0;
+		let pausedAt = null;
+		let timer = null;
+		let animation = null;
+		const bar = (id) => queryData(document, "toast-id", id)?.querySelector(dataSelector("toast-progress"));
 		return {
-			progressValue: 1,
-			startTime: 0,
 			total: duration,
-			elapsedBeforePause: 0,
-			raf: null,
-			pausedAt: null,
 			pausedByHover: false,
 			pausedByFocus: false,
 			pausedByAttention: false,
 			start() {
 				if (!this.duration) return;
-				this.startTime = performance.now();
-				const loop = (time) => {
-					if (!manager.toasts.find((t) => t.id === this.id)) {
-						this.stop();
-						return;
-					}
-					if (this.pausedAt) return;
-					const elapsed = this.elapsedBeforePause + (time - this.startTime);
-					const linear = Math.min(elapsed / this.total, 1);
-					if (this.progress) this.progressValue = 1 - linear;
-					if (linear >= 1) {
-						manager.removeToast(this.id);
-						return;
-					}
-					this.raf = requestAnimationFrame(loop);
-				};
-				this.raf = requestAnimationFrame(loop);
+				startedAt = performance.now();
+				timer = setTimeout(() => manager.removeToast(this.id), remaining);
+				if (animation?.playState === "paused") {
+					animation.play();
+					return;
+				}
+				animation = bar(this.id)?.animate?.([{ transform: `scaleX(${remaining / this.total})` }, { transform: "scaleX(0)" }], {
+					duration: remaining,
+					easing: "linear",
+					fill: "forwards"
+				}) ?? null;
 			},
 			pause(reason = "attention") {
-				if (!this.duration) return;
 				this[PAUSED_BY[reason] ?? PAUSED_BY.attention] = true;
-				if (this.pausedAt) return;
-				this.pausedAt = performance.now();
-				this.elapsedBeforePause += this.pausedAt - this.startTime;
+				if (!this.duration || pausedAt) return;
+				pausedAt = performance.now();
+				if (timer) remaining = Math.max(remaining - (pausedAt - startedAt), 0);
 				this.stop();
 			},
 			resume(reason = "attention") {
 				this[PAUSED_BY[reason] ?? PAUSED_BY.attention] = false;
 				if (this.pausedByHover || this.pausedByFocus || this.pausedByAttention) return;
-				if (!this.pausedAt) return;
-				this.pausedAt = null;
+				if (!pausedAt) return;
+				pausedAt = null;
 				this.start();
 			},
 			stop() {
-				if (this.raf) {
-					cancelAnimationFrame(this.raf);
-					this.raf = null;
-				}
+				clearTimeout(timer);
+				timer = null;
+				animation?.pause();
 			},
 			restart() {
 				this.stop();
-				this.pausedAt = null;
-				this.elapsedBeforePause = 0;
-				this.total = this.duration;
-				this.progressValue = 1;
+				animation?.cancel();
+				animation = null;
+				pausedAt = null;
+				remaining = this.total = this.duration;
 				if (!this.visible || !this.duration) return;
 				this.start();
 				if (this.pausedByHover) this.pause("hover");
 				if (this.pausedByFocus) this.pause("focus");
 				if (this.pausedByAttention) this.pause("attention");
+				manager.syncAttention();
 			}
 		};
 	}
@@ -10726,8 +11533,198 @@
 		if (position === "bottom") return "bottom-right";
 		return position;
 	}
-	//#endregion
-	//#region resources/js/components/toggle.js
+	// resources/js/components/toc.js
+	var toc_exports = /* @__PURE__ */ __exportAll({ toc: () => toc });
+	function scrollerOf(el) {
+		for (let node = el.parentElement; node && node !== document.body && node !== document.documentElement; node = node.parentElement) if (node.scrollHeight > node.clientHeight && /auto|scroll|overlay/.test(getComputedStyle(node).overflowY)) return node;
+		return window;
+	}
+	function viewOf(scroller) {
+		if (scroller === window) {
+			const html = document.documentElement;
+			return {
+				top: 0,
+				bottom: window.innerHeight,
+				padding: parseFloat(getComputedStyle(html).scrollPaddingTop) || 0,
+				scrolls: html.scrollHeight > window.innerHeight + 1,
+				atStart: window.scrollY <= 0,
+				atEnd: window.scrollY + window.innerHeight >= html.scrollHeight - 1
+			};
+		}
+		const top = scroller.getBoundingClientRect().top + scroller.clientTop;
+		return {
+			top,
+			bottom: top + scroller.clientHeight,
+			padding: parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0,
+			scrolls: true,
+			atStart: scroller.scrollTop <= 0,
+			atEnd: scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1
+		};
+	}
+	function marginOf(el) {
+		return parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+	}
+	function toc({ target = "main", levels = [2, 3] } = {}) {
+		return {
+			items: [],
+			current: null,
+			_observed: null,
+			_headings: [],
+			_key: "",
+			_frame: null,
+			_buildFrame: null,
+			_locked: false,
+			_lockTimeout: null,
+			_observer: null,
+			_onScroll: null,
+			_onScrollEnd: null,
+			_onNavigated: null,
+			init() {
+				this._onScroll = () => this.schedule();
+				this._onScrollEnd = () => this.unlock();
+				this._onNavigated = () => this.build();
+				document.addEventListener("scroll", this._onScroll, {
+					capture: true,
+					passive: true
+				});
+				document.addEventListener("scrollend", this._onScrollEnd, {
+					capture: true,
+					passive: true
+				});
+				document.addEventListener("livewire:navigated", this._onNavigated);
+				window.addEventListener("resize", this._onScroll, { passive: true });
+				this.build();
+			},
+			destroy() {
+				document.removeEventListener("scroll", this._onScroll, { capture: true });
+				document.removeEventListener("scrollend", this._onScrollEnd, { capture: true });
+				document.removeEventListener("livewire:navigated", this._onNavigated);
+				window.removeEventListener("resize", this._onScroll);
+				this._observer?.disconnect();
+				cancelAnimationFrame(this._frame);
+				cancelAnimationFrame(this._buildFrame);
+				clearTimeout(this._lockTimeout);
+			},
+			build() {
+				const root = target && document.querySelector(target) || document;
+				const observed = root === document ? document.body : root;
+				if (observed !== this._observed) {
+					this._observed = observed;
+					this.observe(observed);
+				}
+				const selector = levels.map((level) => `h${level}[id]`).join(", ");
+				const skipped = (el) => {
+					const skip = el.closest("[data-toc-skip]");
+					return skip !== null && skip !== root && root.contains(skip);
+				};
+				this._headings = Array.from(root.querySelectorAll(selector)).filter((el) => el.id !== "" && !skipped(el) && !this.$root.contains(el));
+				const items = this._headings.map((el) => {
+					const level = Number(el.tagName.slice(1));
+					const copy = el.cloneNode(true);
+					copy.querySelector(`a[href="#${CSS.escape(el.id)}"]`)?.remove();
+					return {
+						id: el.id,
+						label: (el.dataset.tocLabel?.trim() || copy.textContent).replace(/\s+/g, " ").trim(),
+						level,
+						depth: levels.indexOf(level)
+					};
+				});
+				const key = JSON.stringify(items);
+				if (key !== this._key) {
+					this._key = key;
+					this.items = items;
+				}
+				this.spy();
+			},
+			observe(el) {
+				this._observer?.disconnect();
+				this._observer = new MutationObserver((records) => {
+					if (records.every((record) => this.$root.contains(record.target))) return;
+					cancelAnimationFrame(this._buildFrame);
+					this._buildFrame = requestAnimationFrame(() => this.build());
+				});
+				this._observer.observe(el, {
+					subtree: true,
+					childList: true,
+					characterData: true,
+					attributeFilter: [
+						"id",
+						"data-toc-label",
+						"data-toc-skip"
+					]
+				});
+			},
+			schedule() {
+				if (this._frame) return;
+				this._frame = requestAnimationFrame(() => {
+					this._frame = null;
+					this.spy();
+				});
+			},
+			spy() {
+				if (this._locked) return;
+				const headings = this._headings.filter((el) => el.isConnected && el.getClientRects().length);
+				if (!headings.length) {
+					this.select(null);
+					return;
+				}
+				const view = viewOf(scrollerOf(headings[0]));
+				let current = headings[0];
+				for (const el of headings) {
+					if (el.getBoundingClientRect().top - view.top > view.padding + marginOf(el) + 1) break;
+					current = el;
+				}
+				if (view.scrolls && !view.atStart && view.atEnd) {
+					const visible = headings.filter((el) => {
+						const top = el.getBoundingClientRect().top;
+						return top >= view.top && top < view.bottom;
+					});
+					if (visible.length) current = visible.at(-1);
+				}
+				this.select(current.id);
+			},
+			select(id) {
+				if (this.current === id) return;
+				this.current = id;
+				emit(this.$root, "changed", { id }, { later: true });
+			},
+			go(event, id) {
+				if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+				const heading = this._headings.find((el) => el.id === id);
+				if (!heading?.isConnected) return;
+				event.preventDefault();
+				this.lock();
+				this.select(id);
+				const behavior = prefersReducedMotion() ? "auto" : "smooth";
+				const scroller = scrollerOf(heading);
+				if (scroller === window) heading.scrollIntoView({
+					behavior,
+					block: "start"
+				});
+				else {
+					const view = viewOf(scroller);
+					scroller.scrollTo({
+						top: scroller.scrollTop + heading.getBoundingClientRect().top - view.top - view.padding - marginOf(heading),
+						behavior
+					});
+				}
+				history.replaceState(history.state, "", `#${encodeURIComponent(id)}`);
+				if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
+				heading.focus({ preventScroll: true });
+			},
+			lock() {
+				this._locked = true;
+				clearTimeout(this._lockTimeout);
+				this._lockTimeout = setTimeout(() => this.unlock(), 1e3);
+			},
+			unlock() {
+				if (!this._locked) return;
+				this._locked = false;
+				clearTimeout(this._lockTimeout);
+			}
+		};
+	}
+	// resources/js/components/toggle.js
 	var toggle_exports = /* @__PURE__ */ __exportAll({ toggle: () => toggle });
 	function toggle({ action = null, model = null, delay = null, minDuration = null } = {}) {
 		return {
@@ -10736,15 +11733,13 @@
 			busyShownAt: null,
 			delayTimeout: null,
 			minDurationTimeout: null,
-			originalDisabled: false,
 			livewireCommitCleanup: null,
 			init() {
 				const input = this.$root.querySelector("input[type=\"checkbox\"]");
-				this.originalDisabled = !!input?.disabled;
 				if (hasLivewire()) this.watchLivewireCommits();
 				bind(input, {
 					[":aria-busy"]: () => this.blocking ? "true" : null,
-					[":aria-disabled"]: () => this.blocking || this.originalDisabled ? "true" : null,
+					[":aria-disabled"]: () => this.blocking && !input.disabled ? "true" : null,
 					["@click"](event) {
 						if (this.blocking) event.preventDefault();
 					}
@@ -10784,8 +11779,7 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/components/upload.js
+	// resources/js/components/upload.js
 	var upload_exports = /* @__PURE__ */ __exportAll({ upload: () => upload });
 	var PREVIEWABLE_TYPES = [
 		"image",
@@ -10793,7 +11787,13 @@
 		"audio",
 		"pdf"
 	];
-	function upload({ wireModel = false, multiple = false, droppable = true, maxSize = null, maxSizes = {}, maxFiles = null, sortable = false, invalid = false, files = [], tooLargeMessage = "The file may not be larger than :size.", invalidTypeMessage = "This file type is not allowed.", tooManyFilesMessage = "Too many files selected.", uploadFailedMessage = "The file could not be uploaded.", movedMessage = "Moved to position :position of :total.", sortHint = "Drag, or press Alt and an arrow key, to move it.", sortHintId = null, previewName = null, fileTypes = {} } = {}) {
+	var draggingFiles = (event) => !!event?.dataTransfer?.types?.includes("Files");
+	function droppedFiles(event) {
+		const items = Array.from(event.dataTransfer?.items ?? []).filter((item) => item.kind === "file");
+		if (!items.length) return Array.from(event.dataTransfer?.files ?? []);
+		return items.filter((item) => !item.webkitGetAsEntry?.()?.isDirectory).map((item) => item.getAsFile()).filter(Boolean);
+	}
+	function upload({ wireModel = false, multiple = false, droppable = true, maxSize = null, maxSizes = {}, maxFiles = null, sortable = false, invalid = false, files = [], tooLargeMessage = "The file may not be larger than :size.", invalidTypeMessage = "This file type is not allowed.", tooManyFilesMessage = "Too many files selected.", uploadFailedMessage = "The file could not be uploaded.", movedMessage = "Moved to position :position of :total.", addedMessage = ":name added.", removedMessage = ":name removed.", sortHint = "Drag, or press Alt and an arrow key, to move it.", sortHintId = null, previewName = null, fileTypes = {} } = {}) {
 		const fromServer = (file) => ({
 			id: file.id ?? generateId("upload-file"),
 			raw: null,
@@ -10816,7 +11816,6 @@
 			dragOverIndex: null,
 			sortable,
 			previewId: null,
-			announcement: "",
 			sortHint,
 			sortHintId,
 			files: files.map(fromServer),
@@ -10824,6 +11823,7 @@
 			batchIds: [],
 			activeId: null,
 			needsValueSync: false,
+			_root: null,
 			_stopCommits: null,
 			wired() {
 				return !!(this.$wire && wireModel);
@@ -10838,7 +11838,7 @@
 				return this.files.filter((file) => file.status === "uploading" || file.status === "queued");
 			},
 			hasPendingUploads() {
-				return this.files.some((file) => file.status === "uploading" || file.status === "queued");
+				return this.activeFiles().length > 0;
 			},
 			aggregateProgress() {
 				if (!this.batchIds.length) return 100;
@@ -10848,9 +11848,6 @@
 					return sum + file.progress;
 				}, 0);
 				return Math.round(total / this.batchIds.length);
-			},
-			isUploading() {
-				return this.activeFiles().length > 0;
 			},
 			hasError() {
 				return this.files.some((file) => file.status === "error");
@@ -10862,6 +11859,7 @@
 				return this.find(this.previewId);
 			},
 			init() {
+				this._root = this.$root;
 				bind(this.$refs.fileInput, { ["@change"](e) {
 					const target = e.target;
 					const picked = Array.from(target.files ?? []);
@@ -10886,8 +11884,8 @@
 				}
 				if (!droppable) return;
 				bind(queryData(this.$root, "upload-dropzone"), {
-					["@dragover.prevent"]() {
-						if (this.dragIndex !== null) return;
+					["@dragover.prevent"](e) {
+						if (this.dragIndex !== null || !draggingFiles(e) || this.$refs.fileInput?.matches(":disabled")) return;
 						this.dragOver = true;
 					},
 					["@dragleave.prevent"](e) {
@@ -10896,7 +11894,7 @@
 					},
 					["@drop.prevent"](e) {
 						this.dragOver = false;
-						this.addFiles(e.dataTransfer?.files ?? null);
+						this.addFiles(droppedFiles(e));
 					}
 				});
 			},
@@ -10918,7 +11916,7 @@
 				const shown = this.files.filter((file) => file.status === "done");
 				const holds = (file, value) => file.value !== null && file.value === value || !!file.tmpFilename && typeof value === "string" && value.endsWith(`:${file.tmpFilename}`);
 				if (server.length === shown.length && server.every((value) => shown.some((file) => holds(file, value)))) return;
-				let state = this.$root.nextElementSibling;
+				let state = this._root.nextElementSibling;
 				while (state && !state.matches(dataSelector("upload-state"))) state = state.nextElementSibling;
 				if (!state) return;
 				try {
@@ -10945,7 +11943,7 @@
 					this.previewId = null;
 					return;
 				}
-				if (this.previewFile().previewLoaded) {
+				if (previewName && PREVIEWABLE_TYPES.includes(this.previewFile().type) && !this.previewFile().previewFailed) {
 					this.$dispatch(eventName("modal-show"), { name: previewName });
 					return;
 				}
@@ -10957,8 +11955,16 @@
 				window.open(url, "_blank", "noopener");
 			},
 			addFiles(fileList) {
-				if (!fileList?.length) return;
+				if (!fileList?.length || this.$refs.fileInput?.matches(":disabled")) return;
 				if (!this.multiple()) {
+					const error = this.validate(fileList[0]);
+					if (error) {
+						this.files = this.files.filter((file) => !file.clientError);
+						this.files.push(this.createFileEntry(fileList[0], error));
+						this.syncInput();
+						this.syncFieldError();
+						return;
+					}
 					if (this.activeId) this.cancelUpload(this.activeId);
 					this.files.forEach((file) => {
 						this.revoke(file);
@@ -10979,34 +11985,17 @@
 					if (!entry.error) {
 						this.queue.push(entry.id);
 						this.batchIds.push(entry.id);
+						announce(addedMessage.replace(":name", entry.name));
 					}
 				});
-				rejected.forEach((raw) => {
-					const entry = {
-						id: generateId("upload-file"),
-						raw,
-						name: raw.name,
-						size: raw.size,
-						url: null,
-						value: null,
-						type: detectFileType(raw.type, raw.name, fileTypes),
-						status: "error",
-						progress: 0,
-						error: tooManyFilesMessage,
-						clientError: true,
-						tmpFilename: null
-					};
-					this.files.push(entry);
-				});
+				rejected.forEach((raw) => this.files.push(this.createFileEntry(raw, tooManyFilesMessage)));
 				this.processQueue();
 				this.syncInput();
 				this.syncFieldError();
 			},
-			createFileEntry(raw) {
+			createFileEntry(raw, error = this.validate(raw)) {
 				const type = detectFileType(raw.type, raw.name, fileTypes);
-				const previewable = PREVIEWABLE_TYPES.includes(type);
-				const error = this.validate(raw);
-				const url = previewable && !error ? URL.createObjectURL(raw) : null;
+				const url = PREVIEWABLE_TYPES.includes(type) && !error ? URL.createObjectURL(raw) : null;
 				return {
 					id: generateId("upload-file"),
 					raw,
@@ -11031,13 +12020,14 @@
 				return null;
 			},
 			matchesAccept(file, accept) {
+				const type = file.type.toLowerCase();
 				return accept.split(",").some((rule) => {
-					rule = rule.trim();
+					rule = rule.trim().toLowerCase();
 					if (!rule) return false;
 					if (rule === "*/*") return true;
-					if (rule.startsWith(".")) return file.name.toLowerCase().endsWith(rule.toLowerCase());
-					if (rule.endsWith("/*")) return file.type.startsWith(rule.slice(0, -1));
-					return file.type === rule;
+					if (rule.startsWith(".")) return file.name.toLowerCase().endsWith(rule);
+					if (rule.endsWith("/*")) return type.startsWith(rule.slice(0, -1));
+					return type === rule;
 				});
 			},
 			processQueue() {
@@ -11058,6 +12048,7 @@
 				}
 				if (this.multiple() && !Array.isArray(this.$wire.get(wireModel))) this.$wire.set(wireModel, [], false);
 				this.$wire.upload(wireModel, entry.raw, (tmpFilename) => {
+					this.keepFocus(entry.id);
 					entry.status = "done";
 					entry.progress = 100;
 					entry.tmpFilename = tmpFilename;
@@ -11065,18 +12056,20 @@
 					this.processQueue();
 					this.syncValues();
 				}, (message) => {
+					this.keepFocus(entry.id);
 					entry.status = "error";
 					entry.error = message || uploadFailedMessage;
 					this.activeId = null;
 					this.processQueue();
 					this.syncValues();
 					this.$nextTick(() => {
-						const rendered = findInField(this.$root, "error")?.textContent?.trim();
+						const rendered = findInField(this._root, "error")?.textContent?.trim();
 						if (rendered) entry.error = rendered;
 					});
 				}, (e) => {
 					entry.progress = e.detail.progress;
 				}, () => {
+					this.keepFocus(entry.id);
 					entry.status = "cancelled";
 					this.activeId = null;
 					this.processQueue();
@@ -11106,7 +12099,7 @@
 				this.syncFieldError();
 			},
 			cancelUpload(id) {
-				if (id !== this.activeId || !this.$wire || !wireModel) return;
+				if (id !== this.activeId || !this.wired()) return;
 				this.$wire.cancelUpload(wireModel);
 				setTimeout(() => {
 					if (this.activeId === id) {
@@ -11121,32 +12114,30 @@
 				const entry = this.files[index];
 				if (entry.id === this.activeId) this.cancelUpload(id);
 				else this.queue = this.queue.filter((queuedId) => queuedId !== id);
+				const hadFocus = this._root.contains(document.activeElement);
 				this.revoke(entry);
 				this.files.splice(index, 1);
 				this.detachFromWire(entry);
 				this.syncInput();
 				this.syncFieldError();
+				announce(removedMessage.replace(":name", entry.name));
+				if (hadFocus) this.$nextTick(() => {
+					const items = queryAllData(this._root, "upload-item");
+					this.focusIn(items[index] ?? items[index - 1]);
+				});
 			},
-			replaceFile(index, fileList) {
-				const raw = fileList?.[0];
-				const entry = this.files[index];
-				if (!raw || !entry) return;
-				if (entry.id === this.activeId) this.cancelUpload(entry.id);
-				else this.queue = this.queue.filter((queuedId) => queuedId !== entry.id);
-				this.revoke(entry);
-				const next = this.createFileEntry(raw);
-				this.files.splice(index, 1, next);
-				this.detachFromWire(entry);
-				if (!next.error) {
-					this.queue.push(next.id);
-					this.batchIds.push(next.id);
-					this.processQueue();
-				}
-				this.syncInput();
-				this.syncFieldError();
+			keepFocus(id) {
+				const item = queryData(this._root, "upload-item", id) ?? this._root;
+				if (!item.contains(document.activeElement)) return;
+				this.$nextTick(() => {
+					if (!item.contains(document.activeElement) || !isRendered(document.activeElement)) this.focusIn(item);
+				});
+			},
+			focusIn(item) {
+				(Array.from(item?.querySelectorAll("button") ?? []).find((el) => isRendered(el) && !el.disabled) ?? this.$refs.fileInput)?.focus();
 			},
 			detachFromWire(entry) {
-				if (!this.$wire || !wireModel) return;
+				if (!this.wired()) return;
 				if (entry.tmpFilename) {
 					const first = [].concat(this.$wire.get(wireModel) ?? [])[0];
 					if (!this.multiple() || typeof first === "string" && first.startsWith("livewire-file:")) {
@@ -11166,7 +12157,7 @@
 				this.syncValues();
 			},
 			syncValues() {
-				if (!this.needsValueSync || !this.$wire || !wireModel || this.hasPendingUploads()) return;
+				if (!this.needsValueSync || !this.wired() || this.hasPendingUploads()) return;
 				this.needsValueSync = false;
 				const held = [].concat(this.$wire.get(wireModel) ?? []);
 				const signed = (tmpFilename) => held.find((value) => typeof value === "string" && value.startsWith("livewire-file:") && value.endsWith(`:${tmpFilename}`)) ?? null;
@@ -11174,7 +12165,7 @@
 			},
 			syncFieldError() {
 				if (this.isInvalid()) return;
-				findInField(this.$root, "error")?.remove();
+				findInField(this._root, "error")?.remove();
 			},
 			revoke(entry) {
 				if (entry.raw && entry.url) URL.revokeObjectURL(entry.url);
@@ -11183,12 +12174,13 @@
 				return this.files.find((file) => file.id === id) ?? null;
 			},
 			dragStart(index, e) {
+				if (!this.sortable) return;
 				this.dragIndex = index;
 				e.dataTransfer?.setData("text/plain", String(index));
 			},
-			dragOverTile(index) {
+			dragOverTile(index, e) {
 				if (this.dragIndex === index) return;
-				if (this.dragIndex === null && !droppable) return;
+				if (this.dragIndex === null && (!droppable || !draggingFiles(e) || this.$refs.fileInput?.matches(":disabled"))) return;
 				this.dragOverIndex = index;
 			},
 			dragLeaveTile(index, e) {
@@ -11199,17 +12191,15 @@
 			dropOnTile(index, e) {
 				this.dragOverIndex = null;
 				this.dragOver = false;
-				const fileList = Array.from(e.dataTransfer?.files ?? []);
+				const fileList = droppedFiles(e);
 				if (fileList.length) {
-					if (!droppable) return;
-					this.replaceFile(index, fileList);
-					if (this.multiple() && fileList.length > 1) this.addFiles(fileList.slice(1));
+					if (droppable) this.addFiles(fileList);
 					return;
 				}
 				this.drop(index);
 			},
 			drop(index) {
-				if (this.dragIndex === null || this.dragIndex === index) return;
+				if (!this.sortable || this.dragIndex === null || this.dragIndex === index) return;
 				this.move(this.dragIndex, index);
 				this.dragIndex = null;
 			},
@@ -11224,17 +12214,14 @@
 			},
 			moveByKey(index, key) {
 				if (!this.sortable) return;
-				const rtl = isRtl(this.$root);
+				const rtl = isRtl(this._root);
 				const to = index + (key === "up" || key === (rtl ? "right" : "left") ? -1 : 1);
 				if (to < 0 || to >= this.files.length) return;
 				const focused = document.activeElement;
 				this.move(index, to);
 				this.$nextTick(() => {
 					if (focused?.isConnected && document.activeElement !== focused) focused.focus();
-					this.announcement = "";
-					this.$nextTick(() => {
-						this.announcement = movedMessage.replaceAll(":position", String(to + 1)).replaceAll(":total", String(this.files.length));
-					});
+					announce(movedMessage.replaceAll(":position", String(to + 1)).replaceAll(":total", String(this.files.length)));
 				});
 			},
 			dragEnd() {
@@ -11246,9 +12233,8 @@
 			}
 		};
 	}
-	//#endregion
-	//#region resources/js/alpine.js
-	var ALPINE_VERSION = "3.17.4";
+	// resources/js/alpine.js
+	var ALPINE_VERSION = "3";
 	var ALPINE_URL = (name) => `https://unpkg.com/${name}@${ALPINE_VERSION}/dist/cdn.min.js`;
 	var ALPINE_PLUGINS = [
 		"@alpinejs/collapse",
@@ -11258,13 +12244,15 @@
 		"@alpinejs/mask",
 		"@alpinejs/sort"
 	];
+	var loadFromUnpkg = (name) => loadScript(ALPINE_URL(name));
 	function loadAlpine() {
-		return Promise.all(ALPINE_PLUGINS.map((name) => loadScript(ALPINE_URL(name)))).then(() => loadScript(ALPINE_URL("alpinejs")));
+		return Promise.allSettled(ALPINE_PLUGINS.map(loadFromUnpkg)).then(() => loadFromUnpkg("alpinejs"));
 	}
 	var installed = /* @__PURE__ */ new WeakSet();
 	function install(Alpine, tallkit) {
 		if (!Alpine || installed.has(Alpine)) return;
 		installed.add(Alpine);
+		window.Alpine ??= Alpine;
 		registerAlpineComponents(Alpine);
 		syncIgnoredFieldState();
 		guardFormResubmit();
@@ -11272,8 +12260,8 @@
 		installTooltips();
 		tooltipDirective(Alpine);
 		tallkit.appearance = Alpine.reactive(tallkit.appearance);
-		Alpine.store("tallkit", tallkit);
-		Alpine.magic("tallkit", () => tallkit);
+		Alpine.store(PREFIX, tallkit);
+		Alpine.magic(PREFIX, () => tallkit);
 		Alpine.magic("tk", () => tallkit);
 	}
 	function bootAlpine(tallkit, { load = true } = {}) {
@@ -11300,7 +12288,7 @@
 			loadAlpine().catch((e) => console.error("[tallkit] Alpine could not be loaded.", e));
 		});
 	}
-	function registerAlpineComponents(Alpine = window.Alpine) {
+	function registerAlpineComponents(Alpine) {
 		const components = Object.fromEntries(Object.values([
 			address_form_exports,
 			alert_component_exports,
@@ -11320,6 +12308,7 @@
 			copyable_exports,
 			credit_card_exports,
 			date_picker_exports,
+			datetime_picker_exports,
 			disclosure_group_exports,
 			disclosure_exports,
 			echarts_exports,
@@ -11331,6 +12320,7 @@
 			header_exports,
 			highlightjs_exports,
 			input_viewable_exports,
+			kanban_exports,
 			label_exports,
 			listbox_exports,
 			loadable_exports,
@@ -11344,10 +12334,13 @@
 			notification_item_exports,
 			notification_exports,
 			otp_exports,
+			phone_exports,
 			popover_exports,
 			pretty_print_json_exports,
 			progress_exports,
 			quill_exports,
+			range_exports,
+			rating_exports,
 			sidebar_exports,
 			slider_exports,
 			submenu_exports,
@@ -11359,6 +12352,7 @@
 			tinymce_exports,
 			tiptap_exports,
 			toast_exports,
+			toc_exports,
 			toggle_exports,
 			upload_exports
 		]).flatMap((module) => Object.entries(module).filter(([, v]) => typeof v === "function")));
@@ -11371,8 +12365,74 @@
 		if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", callback, { once: true });
 		else callback();
 	}
-	//#endregion
-	//#region resources/js/consent.js
+	// resources/js/appearance.js
+	var STORAGE_KEY = storageKey("appearance");
+	var MODES = [
+		"system",
+		"light",
+		"dark"
+	];
+	var toMode = (value) => MODES.includes(value) ? value : "system";
+	var systemDark = () => window.matchMedia("(prefers-color-scheme: dark)");
+	var appearance = {
+		mode: toMode(getStoredText(STORAGE_KEY)),
+		init() {
+			this.apply(this.mode);
+			document.addEventListener("livewire:navigated", () => window.tallkit.appearance.apply(window.tallkit.appearance.mode));
+			window.addEventListener("storage", (event) => {
+				if (event.key === STORAGE_KEY || event.key === null) window.tallkit.appearance.apply(toMode(event.newValue));
+			});
+			systemDark().addEventListener("change", () => {
+				if (window.tallkit.appearance.mode === "system") window.tallkit.appearance.apply("system");
+			});
+		},
+		isDark() {
+			return isDarkMode();
+		},
+		isLight() {
+			return !this.isDark();
+		},
+		applyDark(persist = true) {
+			document.documentElement.classList.add("dark");
+			if (persist) setStoredText(STORAGE_KEY, "dark");
+			this.mode = "dark";
+		},
+		applyLight(persist = true) {
+			document.documentElement.classList.remove("dark");
+			if (persist) setStoredText(STORAGE_KEY, "light");
+			this.mode = "light";
+		},
+		apply(mode) {
+			if (mode === "system") {
+				removeStored(STORAGE_KEY);
+				if (systemDark().matches) this.applyDark(false);
+				else this.applyLight(false);
+				this.mode = "system";
+			} else if (mode === "dark") this.applyDark();
+			else if (mode === "light") this.applyLight();
+		},
+		toggle(event, options = {}) {
+			if (!(typeof document.startViewTransition === "function" && !prefersReducedMotion()) || !event) return this.isDark() ? this.applyLight() : this.applyDark();
+			document.documentElement.classList.add("tallkit-appearance-transition");
+			const transition = document.startViewTransition(() => this.isDark() ? this.applyLight() : this.applyDark());
+			transition.finished.finally(() => document.documentElement.classList.remove("tallkit-appearance-transition"));
+			const rect = event.currentTarget?.getBoundingClientRect?.();
+			const fromKeyboard = !event.clientX && !event.clientY && rect;
+			const x = fromKeyboard ? rect.left + rect.width / 2 : event.clientX || 0;
+			const y = fromKeyboard ? rect.top + rect.height / 2 : event.clientY || 0;
+			const endRadius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+			transition.ready.then(() => {
+				const clipPath = [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`];
+				document.documentElement.animate({ clipPath: this.isDark() ? [...clipPath].reverse() : clipPath }, {
+					duration: 300,
+					easing: "ease-in",
+					...options || {},
+					pseudoElement: this.isDark() ? "::view-transition-old(root)" : "::view-transition-new(root)"
+				});
+			}).catch(() => {});
+		}
+	};
+	// resources/js/consent.js
 	function consent(state = "granted") {
 		const value = state === "granted" ? "granted" : "denied";
 		window.dataLayer = window.dataLayer || [];
@@ -11389,9 +12449,15 @@
 		setStoredText(storageKey("consent"), value);
 		emit(document, eventName("consent"), { state: value });
 	}
-	//#endregion
-	//#region resources/js/core.js
+	consent.state = () => {
+		const value = getStoredText(storageKey("consent"));
+		return value === "granted" || value === "denied" ? value : null;
+	};
+	// resources/js/core.js
 	var tallkit = {
+		announce,
+		copy: (text) => copyText(text),
+		plugin,
 		appearance,
 		consent,
 		toast: toast$1,
@@ -11416,20 +12482,28 @@
 	};
 	function exposeGlobals() {
 		if (window.tallkit) return;
-		window.TALLKit = window.TK = window.tk = window.tallkit = tallkit;
+		window.TALLKit = window.tallkit = tallkit;
+		markPlatform();
+		document.addEventListener("livewire:navigated", () => markPlatform());
 		emit(document, eventName("init"));
 	}
-	//#endregion
-	//#region resources/js/tallkit.js
+	function plugin(Alpine) {
+		if (window.tallkit && window.tallkit !== tallkit) return window.tallkit.plugin?.(Alpine);
+		exposeGlobals();
+		install(Alpine, tallkit);
+	}
+	// resources/js/tallkit.js
 	var script = document.currentScript;
 	var load = script?.dataset.loadAlpine !== "false";
+	var isFirstCopy = !window.tallkit;
 	exposeGlobals();
-	try {
-		if (script?.dataset.tooltip) tallkit.tooltip.configure(JSON.parse(script.dataset.tooltip));
-	} catch {
-		console.warn("[tallkit] The tooltip defaults on the script tag are not valid JSON.");
+	if (isFirstCopy) {
+		try {
+			if (script?.dataset.tooltip) tallkit.tooltip.configure(JSON.parse(script.dataset.tooltip));
+		} catch {
+			console.warn("[tallkit] The tooltip defaults on the script tag are not valid JSON.");
+		}
+		bootAlpine(tallkit, { load });
 	}
-	bootAlpine(tallkit, { load });
-	//#endregion
 	exports.tallkit = tallkit;
 });

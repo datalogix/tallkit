@@ -12,8 +12,14 @@ tk:form.section
 
 ```blade
 <tk:form wire:submit="save">
-    <tk:input wire:model="name" label="Name" />
-    <tk:input wire:model="email" label="Email" />
+    <tk:input
+        wire:model="name"
+        label="Name"
+    />
+    <tk:input
+        wire:model="email"
+        label="Email"
+    />
 </tk:form>
 ```
 
@@ -35,8 +41,14 @@ Two fields and a full-width "Send" button under them. Submitting with empty fiel
 ### Success message
 
 ```blade
-<tk:form wire:submit="save" success-message="Profile saved.">
-    <tk:input wire:model="name" label="Name" />
+<tk:form
+    wire:submit="save"
+    success-message="Profile saved."
+>
+    <tk:input
+        wire:model="name"
+        label="Name"
+    />
 
     <tk:submit label="Save" />
 </tk:form>
@@ -47,8 +59,14 @@ After a submit without validation errors a success toast says "Profile saved.". 
 ### A classic form, without Livewire
 
 ```blade
-<tk:form route="profile.update" method="put">
-    <tk:input name="name" label="Name" />
+<tk:form
+    route="profile.update"
+    method="put"
+>
+    <tk:input
+        name="name"
+        label="Name"
+    />
     <tk:upload name="avatar" />
 </tk:form>
 ```
@@ -63,15 +81,69 @@ A `<form method="POST">` to the `profile.update` route, with the CSRF token and 
     title="Profile"
     description="How others see you on the site."
 >
-    <tk:input wire:model="name" label="Name" />
+    <tk:input
+        wire:model="name"
+        label="Name"
+    />
 </tk:form.section>
 
-<tk:form.card wire:submit="save" title="Password">
-    <tk:input type="password" wire:model="password" label="New password" />
+<tk:form.card
+    wire:submit="save"
+    title="Password"
+>
+    <tk:input
+        type="password"
+        wire:model="password"
+        label="New password"
+    />
 </tk:form.card>
 ```
 
 The first is a section with the title and description beside the fields (above them on small screens); the second, the fields inside a card with the title in its header. Both behave as `tk:form`.
+
+### A filter bar
+
+```blade
+<tk:form
+    inline
+    wire:submit="$refresh"
+>
+    <tk:input
+        wire:model="search"
+        label="Search"
+    />
+    <tk:select
+        wire:model="status"
+        label="Status"
+        :options="$statuses"
+    />
+    <tk:submit label="Filter" />
+</tk:form>
+```
+
+The fields side by side, each at least 12rem wide and sharing the line, wrapping on narrow screens; the button keeps its own width and lines up with the bottom of the fields.
+
+### View mode
+
+```blade
+<tk:form.section
+    :readonly="! $editing"
+    wire:submit="save"
+    title="Order"
+>
+    <tk:input
+        wire:model="number"
+        label="Number"
+    />
+    <tk:select
+        wire:model="status"
+        label="Status"
+        :options="$statuses"
+    />
+</tk:form.section>
+```
+
+With `readonly` the same form shows the values without letting them change: every control is locked, at full opacity and with the normal cursor, and the submit buttons are hidden (the added one is not rendered). Turning `$editing` on gives back the editable form.
 
 ## Props
 
@@ -81,8 +153,10 @@ The first is a section with the title and description beside the fields (above t
 |------|------|---------|-------------|
 | `action` | string | from `wire:submit` | Inside Livewire, the method called on submit (`wire:submit` is set for you, `submit` when there is neither). Outside it, the URL or route name the form posts to; the current URL by default. |
 | `route` | string | `null` | A route name for the URL, outside Livewire. |
-| `method` | string | `post` | `get`, `post`, `put`, `patch` or `delete`, outside Livewire. The last three are sent as `POST` with a `_method` field. |
-| `enctype` | string | auto | The encoding. Set to `multipart/form-data` when the form holds a file input. |
+| `method` | string | `post` | `get`, `post`, `put`, `patch` or `delete`. Outside Livewire, the last three are sent as `POST` with a `_method` field; inside it the form is `GET` or `POST`. |
+| `enctype` | string | auto | The encoding, outside Livewire. Set to `multipart/form-data` when the form holds a file input. |
+| `readonly` | bool | `false` | Locks every control inside in a disabled `<fieldset>`, keeps them readable (full opacity, normal cursor), hides the submit buttons and adds none. Disabled controls are not sent with the form. |
+| `inline` | bool | `false` | Lays the fields and buttons out in a row that wraps, for a filter bar. The session alert and the error summary keep a line of their own, and the added submit button is not full width. |
 | `submit` | bool | `true` | Adds a full-width "Send" button at the end when the form has no submit button of its own. `false` never adds it. |
 | `alert` | bool \| slot | `true` | Shows the flashed session message (`status`) as an alert at the top. `false` removes it; a slot is the alert's body. |
 | `errorGroup` | bool \| string | `false` | Shows a summary of all validation errors at the top. `only` shows only the summary, hiding the messages under the fields. |
@@ -118,15 +192,24 @@ Classes and attributes on `tk:form` go to the `<form>`. To reach the parts, pref
 
 | Prefix | Tag | Goes to |
 |--------|-----|---------|
-| `submit:` | `tk:form` | The added submit button (`submit:label="Save"`). |
+| `submit:` | `tk:form`, `tk:form.card`, `tk:form.section` | The added submit button (`submit:label="Save"`). |
 | `alert:` | `tk:form`, `tk:form.card`, `tk:form.section` | The session alert (`alert:name="billing"` reads another key). |
-| `error-group:` | `tk:form` | The error summary. |
-| `card:` | `tk:form.card` | The card, and its own prefixes (`card:title:`...). |
+| `error-group:` | `tk:form`, `tk:form.card`, `tk:form.section` | The error summary. |
+| `card:` | `tk:form.card` | The card, and its own prefixes (`card:title:`...); `icon`, `badge`, `image` and the card's prefixes (`title:`, `actions:`...) also reach it written as they are. |
 | `section:` | `tk:form.section` | The section, and its own prefixes. |
 
 ```blade
-<tk:form wire:submit="save" class="max-w-lg" submit:label="Save" submit:variant="primary" alert:name="profile">
-    <tk:input wire:model="name" label="Name" />
+<tk:form
+    wire:submit="save"
+    class="max-w-lg"
+    submit:label="Save"
+    submit:variant="primary"
+    alert:name="profile"
+>
+    <tk:input
+        wire:model="name"
+        label="Name"
+    />
 </tk:form>
 ```
 
@@ -138,12 +221,14 @@ A native `<form>` with a native submit button, so Enter in a field submits it. A
 
 - Inside Livewire, the error and success toasts follow the submit action only: other requests made by the page do not show them.
 - A submit counts as failed when the response has validation errors or any field inside is marked invalid.
-- The "Send" button is added only when the form has an action and no element with `type="submit"` in its content.
+- The "Send" button is added only when no element with `type="submit"` is in its content.
 - Outside Livewire, `GET` forms carry no CSRF token.
+- Inside Livewire the form still has a method (`POST` unless `get`), so a submit before Livewire loads does not put the fields in the URL.
+- Outside Livewire, the submit buttons are disabled while the page posts; see [Submit](submit.md#behavior-notes).
 
 ## Related
 
-- `tk:submit`: the submit button the form adds, to place it yourself.
+- [Submit](submit.md): the submit button the form adds, to place it yourself.
 - [Alert](alert.md): `tk:alert.session` is the flash message at the top.
 - [Error](error.md): `tk:error.group` is the summary shown with `errorGroup`.
 - [Fieldset](fieldset.md): groups fields under a title inside a form.

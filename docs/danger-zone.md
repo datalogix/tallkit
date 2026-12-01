@@ -26,7 +26,7 @@ A red box titled "Danger Zone", with a message saying the record and its data wi
     title="Delete project"
     message="The project, its tasks and its files are removed for everyone."
     trigger:label="Delete project"
-    trigger:icon="trash"
+    trigger:icon="mdi:trash"
     modal:title="Delete this project?"
     modal:subtitle="Its 12 tasks go with it."
     modal:confirm:label="Delete project"
@@ -39,10 +39,18 @@ A red box titled "Danger Zone", with a message saying the record and its data wi
 ### Your own content
 
 ```blade
-<tk:danger-zone title="Close account" message="You can export your data before closing the account.">
+<tk:danger-zone
+    title="Close account"
+    message="You can export your data before closing the account."
+>
     <div class="mt-4 flex gap-2">
         <tk:button href="/export">Export data</tk:button>
-        <tk:button variant="danger" wire:click="closeAccount">Close account</tk:button>
+        <tk:button
+            variant="danger"
+            wire:click="closeAccount"
+        >
+            Close account
+        </tk:button>
     </div>
 </tk:danger-zone>
 ```
@@ -79,7 +87,7 @@ One box per project, each with its own dialog. Confirming in the second box call
 | `prepend` | slot | `null` | Content before the title. |
 | `actions` | slot | `null` | Controls at the end of the row. |
 
-The box is a `tk:alert`, and the other [alert props](alert.md#props) pass to it (`variant`, `icon`, `border`, `closable`, `size`...), except `type`, which is always `danger`.
+The box is a `tk:alert`, and the other [alert props](alert.md#props) pass to it (`type`, `variant`, `icon`, `border`, `closable`, `size`...); `type` defaults to `danger`.
 
 ## Slots
 
@@ -154,7 +162,7 @@ The dialog follows the WAI-ARIA alert dialog pattern: `role="alertdialog"`, name
 
 ## Behavior notes
 
-- `type` is ignored: the box is always red. So is `trigger:variant`: the Delete button is always `danger`.
+- The box and the Delete button are red by default; `type` and `trigger:variant` change them.
 - `title` and `message` take only strings. A `title` or `message` slot is ignored, and the default text shows in its place.
 - `modal:` and `trigger:` attributes do nothing when the default slot has content, since there is no dialog or button to receive them.
 - The confirm button is red, but its label is "Confirm" (translated); pass `modal:confirm:label` for a label that names the action.
@@ -164,4 +172,4 @@ The dialog follows the WAI-ARIA alert dialog pattern: `role="alertdialog"`, name
 ## Related
 
 - [Alert](alert.md): a message box with no destructive action attached.
-- `tk:modal.confirm`: the same confirmation dialog around any trigger, for a destructive action that does not need a section of its own.
+- [Modal](modal.md): `tk:modal.confirm`, the same confirmation dialog around any trigger, for a destructive action that does not need a section of its own.

@@ -33,7 +33,10 @@ The name is written as in the input's `name` attribute and converted to the erro
     <tk:error.group title="Please fix the following" />
 
     <tk:input name="email" />
-    <tk:input name="password" type="password" />
+    <tk:input
+        name="password"
+        type="password"
+    />
 </form>
 ```
 
@@ -42,10 +45,19 @@ Nothing while the bag is empty. After a failed validation, a red alert with the 
 ### A message of your own
 
 ```blade
-<tk:error message="The file is too large." icon="file-alert-outline" />
+<tk:error
+    message="The file is too large."
+    icon="mdi:file-alert-outline"
+/>
 
 <tk:error>
-    Your session expired. <a href="/login" class="underline">Sign in again</a>.
+    Your session expired.
+    <a
+        href="/login"
+        class="underline"
+    >
+        Sign in again
+    </a>.
 </tk:error>
 ```
 
@@ -60,14 +72,14 @@ Without `name`, the message is the `message` prop or the slot content, shown in 
 | `name` | string | `null` | The field whose first validation message is shown. `field[key]` and `field[]` are converted to dot keys. |
 | `message` | string | from the bag | The message. When given, the bag is not read. |
 | `bag` | string | `default` | The error bag to read. Inside a `tk:form` with `errorBag`, that bag. |
-| `icon` | string \| false | `alert-outline` | The icon before the message. `false` removes it. |
+| `icon` | string \| false | `mdi:alert-outline` | The icon before the message. `false` removes it. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets the font and icon size. |
 
 ### `tk:error.group`
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `bag` | string | `default` | The error bag to list. |
+| `bag` | string | `default` | The error bag to list. Inside a `tk:form` with `errorBag`, that bag. |
 | `title` | string \| slot | `null` | The heading of the alert. |
 | `prepend` | slot | `null` | Content before the title. |
 | `append` | slot | `null` | Content after the list. |
@@ -90,12 +102,16 @@ Classes and attributes on `tk:error` go to its `<div>`; the icon takes them thro
 | `icon:` | `tk:error` | The icon. |
 
 ```blade
-<tk:error name="email" class="mt-1" icon:class="text-red-700" />
+<tk:error
+    name="email"
+    class="mt-1"
+    icon:class="text-red-700"
+/>
 ```
 
 ## Accessibility
 
-`tk:error` is a polite live region (`role="status"`, `aria-live="polite"`); `tk:error.group` is an alert (`role="alert"`). The fields link their own message to the control with `aria-describedby` and set `aria-invalid`; a `tk:error` placed by hand is not linked to anything, so give it an `id` and point the control's `aria-describedby` to it.
+`tk:error` is a polite live region (`role="status"`, `aria-live="polite"`), and one that appears after the page has loaded, like a Livewire validation error, is also read through a shared hidden live region, with the errors of one submit read together; `tk:error.group` is an alert (`role="alert"`). The fields link their own message to the control with `aria-describedby` and set `aria-invalid`; a `tk:error` placed by hand is not linked to anything, so give it an `id` and point the control's `aria-describedby` to it.
 
 ## Behavior notes
 
@@ -106,5 +122,5 @@ Classes and attributes on `tk:error` go to its `<div>`; the icon takes them thro
 ## Related
 
 - [Alert](alert.md): the box `tk:error.group` is built on, for messages that are not validation errors.
-- `tk:form`: shows the summary for you with `errorGroup`.
-- `tk:field`: the wrapper that gives each form control its label, help text and error.
+- [Form](form.md): shows the summary for you with `errorGroup`.
+- [Field](field.md): the wrapper that gives each form control its label, help text and error.

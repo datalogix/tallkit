@@ -44,6 +44,9 @@ Collect, per tag (`tk:<component>` and each sub-component):
   `fieldControlProps()` are not repeated per component. Name the group in one line under the
   table and link to `docs/shared-props.md`. If that file does not cover the group yet, add the
   group to it (create the file if missing), read from the method in `src/Concerns/`.
+- **Config keys**: each `config('tallkit.*')` the component reads. Say in a sentence what the
+  key changes for the component and link to `docs/configuration.md`; the key itself is
+  described there, not repeated here.
 - **Prefixed attributes**: each `$attributes->prefixed('x:')` forwards `x:*` attributes to an
   inner element; note which, for the Customization section.
 - **Model binding**: `x-modelable`, `wire:model` and `x-model` support and the shape of the
@@ -88,6 +91,17 @@ entirely: no "None", no empty table.
 9. `## Related`: one line per similar component, saying when to use that one instead. Link to
    its doc when `docs/<other>.md` exists; otherwise name the tag without a link
 
+Blade blocks are written as `pint --blade` formats them, with each attribute of a tag with two or
+more on its own line (`scripts/format-views.php`, run by `composer format`, does it in `docs/*.md`
+and `composer lint` checks it); when unsure, run the block through `vendor/bin/pint --blade` on a
+copy in the scratchpad, then `composer format`. Undo by hand what Pint does to text
+and JavaScript: remove the spaces it adds around short inline text (`<tk:badge>New</tk:badge>`),
+except the `> ... <` content placeholder and `> {{ $slot }} <`, and keep JavaScript in
+attributes as written, without the `;` or `! x` Pint adds. Icon names carry their collection
+(`icon="mdi:check"`, never `icon="check"`). Tables are compact: cells are not padded to align
+columns, and each separator cell has as many dashes as its header cell is wide, spaces included
+(`| Prop | Type |` → `|------|------|`).
+
 Descriptions say what the prop does for the person using it, in a sentence. Defaults are
 written as the developer would pass them (`false`, `2`, `md`), and a `null` default that means
 "off" or "inherited" is written as that behavior when it is clearer.
@@ -102,11 +116,13 @@ behavior notes that are still true as they are; do not rewrite text that is corr
 
 - **Completeness**: every key of every `@props` appears in a table or in a shared group, and
   nothing in the tables is absent from the code.
-- **Examples**: from `../app`, run
-  `XDEBUG_MODE=off php ../tallkit/.claude/skills/document-component/render-examples.php ../tallkit/docs/<component>.md`
+- **Examples**: from the package root, run
+  `XDEBUG_MODE=off php .claude/skills/document-component/render-examples.php docs/<component>.md`
   It renders each `blade` block and fails on the ones that throw. An example that needs data
-  from outside (the `@foreach` one) is reported as skipped: put it on the component's demo page
-  in `../app` with real data and check it there.
+  from outside (the `@foreach` one) is reported as skipped: write a PHP file in the scratchpad
+  that returns the variables (`return ['users' => new LengthAwarePaginator(...)];`) and pass it
+  as a second argument; an example that uses `$this` (Livewire) is checked on a workbench page
+  instead (see `browser-test`).
 - **Behavior**: every statement about keyboard, focus, events and behavior notes is checked in
   the browser, following the `browser-test` skill (`.claude/skills/browser-test/SKILL.md`). A
   statement that cannot be checked is removed, or kept only if the code leaves no doubt.
@@ -117,14 +133,34 @@ This step is part of every run, including the ones that only update an existing 
 is not finished until `README.md` has been checked against `docs/`.
 
 `README.md` has a `## Components` section with one line per documented component, in
-alphabetical order: `- [Accordion](docs/accordion.md)`. Add the component if it is not there,
+alphabetical order: `- [Accordion](https://github.com/datalogix/tallkit/blob/main/docs/accordion.md)`
+(absolute links, like the rest of the README). Add the component if it is not there,
 and fix its line if the name or the path no longer matches the file. Do not put component
 documentation in the README itself.
 
-## 5. Report
+## 5. Update the site
 
-Say which file was written or what changed in it, and what changed in `README.md` (the line
-added or fixed, or that it was already up to date). Then list the statements left unverified,
+The TALLKit site (`datalogix/tallkit-site`, cloned next to the package as `../tallkit-site`)
+reads `docs/<component>.md` for each page's reference, so that part follows by itself. Its
+examples are written by hand, and this step keeps them in step with the doc:
+
+- A component with no page: create `resources/views/pages/<component>.blade.php` in the site,
+  a Livewire single-file component holding `<x-showcase.page slug="<component>">` with one
+  `<x-showcase.example>` per notable example (the first is the demo; `php="..."` shows the
+  state a Livewire example uses), and add the slug to a category in
+  `app/Support/Showcase.php` (`CATEGORIES`).
+- A page that exists: add or adjust the examples for what changed (a new prop, slot, default
+  or behavior); leave the others as they are.
+- Then build the site's CSS (`pnpm build`), open the page in the browser (clean console,
+  Livewire examples work) and run the site's `visual-test` skill on it
+  (`VISUAL_ONLY=<component>`).
+
+If the site is not cloned there, skip this step and say so in the report.
+
+## 6. Report
+
+Say which file was written or what changed in it, what changed in `README.md` (the line
+added or fixed, or that it was already up to date) and on the site's page. Then list the statements left unverified,
 and why. Do not list problems found in the component: components are reviewed with the
 `review-component` skill, not here.
 

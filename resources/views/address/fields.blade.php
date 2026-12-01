@@ -4,74 +4,68 @@
     'name' => null,
 ])
 @php
-
-$field = fn (string $key) => filled($name) ? $name.'['.$key.']' : $key;
-$busy = 'has-[[inert]]:opacity-disabled';
-
+    $field = fn (string $key) => filled($name) ? $name.'['.$key.']' : $key;
+    $busy = 'has-[[inert]]:opacity-disabled';
 @endphp
-<div class="grid gap-6 grid-cols-4 lg:grid-cols-5 mb-6">
+<div class="mb-6 grid grid-cols-4 gap-6 lg:grid-cols-5">
     <tk:input
         :name="$field('zipcode')"
         autocomplete="postal-code"
-        field:class="col-span-2 sm:col-span-1"
-        :attributes="$attributes->prefixed('zipcode:')->dataKey('address-form-zipcode')"
+        :field:class="TALLKit::classes('col-span-2 sm:col-span-1', $attributes->get('zipcode:field:class'))"
+        :attributes="$attributes->prefixed('zipcode:')->except('field:class')->dataKey('address-form-zipcode')"
         :$required
         :$size
     />
     <tk:input
         :name="$field('address')"
         autocomplete="address-line1"
-        field:class="col-span-4 sm:col-span-3 lg:col-span-2 {{ $busy }}"
-        :attributes="$attributes->prefixed('address:')->dataKey('address-form-address')->merge([
-            'loading:wire:loading.class.remove' => false,
-            'loading:wire:target' => false,
-        ])"
+        :field:class="TALLKit::classes('col-span-4 sm:col-span-3 lg:col-span-2', $busy, $attributes->get('address:field:class'))"
+        :attributes="$attributes->prefixed('address:')->except('field:class')->dataKey('address-form-address')"
+        :loading:wire:loading.class.remove="false"
+        :loading:wire:target="false"
         :$required
         :$size
         loading="address"
     />
     <tk:input
         :name="$field('number')"
-        field:class="col-span-2 lg:col-span-1"
-        :attributes="$attributes->prefixed('number:')->dataKey('address-form-number')"
+        :field:class="TALLKit::classes('col-span-2 lg:col-span-1', $attributes->get('number:field:class'))"
+        :attributes="$attributes->prefixed('number:')->except('field:class')->dataKey('address-form-number')"
         :$required
         :$size
     />
     <tk:input
         :name="$field('complement')"
         autocomplete="address-line2"
-        field:class="col-span-2 lg:col-span-1"
-        :attributes="$attributes->prefixed('complement:')->dataKey('address-form-complement')"
+        :field:class="TALLKit::classes('col-span-2 lg:col-span-1', $attributes->get('complement:field:class'))"
+        :attributes="$attributes->prefixed('complement:')->except('field:class')->dataKey('address-form-complement')"
         :$size
     />
     <tk:error
         :attributes="$attributes
             ->prefixed('error:')
             ->dataKey('address-form-error')
-                ->merge([
-                'id' => TALLKit::stableId('address-form', $name, 'error'),
-                'hidden' => true,
-            ])
-            ->classes('col-span-full -mt-4')
-        "
+            ->classes('col-span-full -mt-4')"
+        :id="TALLKit::stableId('address-form', $name, 'error')"
+        hidden
         :message="__('Zipcode not found.')"
         :$size
     />
 </div>
-<div class="grid grid-cols-2 lg:grid-cols-3 gap-6">
+<div class="grid grid-cols-2 gap-6 lg:grid-cols-3">
     <tk:input
         :name="$field('neighborhood')"
         autocomplete="address-level3"
-        field:class="{{ $busy }}"
-        :attributes="$attributes->prefixed('neighborhood:')->dataKey('address-form-neighborhood')"
+        :field:class="TALLKit::classes($busy, $attributes->get('neighborhood:field:class'))"
+        :attributes="$attributes->prefixed('neighborhood:')->except('field:class')->dataKey('address-form-neighborhood')"
         :$required
         :$size
     />
     <tk:input
         :name="$field('city')"
         autocomplete="address-level2"
-        field:class="{{ $busy }}"
-        :attributes="$attributes->prefixed('city:')->dataKey('address-form-city')"
+        :field:class="TALLKit::classes($busy, $attributes->get('city:field:class'))"
+        :attributes="$attributes->prefixed('city:')->except('field:class')->dataKey('address-form-city')"
         :$required
         :$size
     />
@@ -79,8 +73,8 @@ $busy = 'has-[[inert]]:opacity-disabled';
         <tk:select
             :name="$field('state')"
             autocomplete="address-level1"
-            field:class="col-span-2 lg:col-span-1 {{ $busy }}"
-            :attributes="$attributes->prefixed('state:')->dataKey('address-form-state')"
+            :field:class="TALLKit::classes('col-span-2 lg:col-span-1', $busy, $attributes->get('state:field:class'))"
+            :attributes="$attributes->prefixed('state:')->except('field:class')->dataKey('address-form-state')"
             :$required
             :$size
             :options="function_exists('statesBR') ? statesBR() : []"
@@ -89,8 +83,8 @@ $busy = 'has-[[inert]]:opacity-disabled';
         <tk:input
             :name="$field('state')"
             autocomplete="address-level1"
-            field:class="col-span-2 lg:col-span-1 {{ $busy }}"
-            :attributes="$attributes->prefixed('state:')->dataKey('address-form-state')"
+            :field:class="TALLKit::classes('col-span-2 lg:col-span-1', $busy, $attributes->get('state:field:class'))"
+            :attributes="$attributes->prefixed('state:')->except('field:class')->dataKey('address-form-state')"
             :$required
             :$size
         />

@@ -10,9 +10,11 @@ use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\View\Compilers\BladeCompiler;
 use Illuminate\View\ComponentAttributeBag;
 use Livewire\Livewire;
 use TALLKit\Assets\AssetManager;
+use TALLKit\Http\Controllers\AssetController;
 use TALLKit\Http\Controllers\UploadController;
 use TALLKit\Livewire\ComponentMixins;
 use TALLKit\Livewire\DateRangeSynth;
@@ -20,6 +22,7 @@ use TALLKit\Livewire\NotificationActions;
 use TALLKit\Livewire\ToastRedirects;
 use TALLKit\View\BladeDirectives;
 use TALLKit\View\Compilers\ComponentTagCompiler;
+use TALLKit\View\Compilers\PreviewSourceCompiler;
 use TALLKit\View\Compilers\PropsCompiler;
 use TALLKit\View\ComponentAttributeBagMixin;
 
@@ -27,16 +30,14 @@ class TALLKitServiceProvider extends ServiceProvider
 {
     public function register()
     {
+        // In register, not boot: tk: tags must compile before Livewire's wire:key precompiler (added in its boot)
+        // reads them, or it puts PHP inside the tag and a literal wire:key breaks it.
+        $this->callAfterResolving('blade.compiler', fn (BladeCompiler $blade) => $this->registerTagCompiler($blade));
+
         $this->app->alias(TALLKit::class, 'tallkit');
         $this->app->singleton(TALLKit::class);
 
-        $this->app->scoped('tallkit.ids', fn () => new \ArrayObject);
-        $this->app->scoped('tallkit.field-bags', fn () => new \ArrayObject);
-        $this->app->scoped('tallkit.uploads', fn () => new \ArrayObject);
-        $this->app->scoped('tallkit.icons', fn () => new \ArrayObject);
-        $this->app->scoped('tallkit.avatar-lookups', fn () => new \ArrayObject);
-        $this->app->scoped('tallkit.avatars', fn () => new \ArrayObject);
-        $this->app->scoped('tallkit.found-images', fn () => new \ArrayObject);
+        $this->app->scoped('tallkit.state', fn () => new \ArrayObject);
 
         AliasLoader::getInstance()->alias('TALLKit', Facades\TALLKit::class);
 
@@ -45,27 +46,29 @@ class TALLKitServiceProvider extends ServiceProvider
 
     public function boot()
     {
-        if ($this->app->make(TALLKit::class)->livewireInstalled()) {
+        if ($this->app->make(TALLKit::class)->isLivewireInstalled()) {
             ComponentMixins::register();
 
             Livewire::propertySynthesizer(DateRangeSynth::class);
 
             NotificationActions::register();
             ToastRedirects::register();
+
+            $this->bootLivewireUploads();
         }
 
         BladeDirectives::register();
 
+        $this->bootBlaze();
+
         $this->loadJsonTranslationsFrom(__DIR__.'/../lang');
 
         $this->bootComponentPath();
-        $this->bootTagCompiler();
         $this->bootCompiledViews();
         $this->bootMacros();
         $this->bootRoutes();
-        $this->bootLivewireUploads();
 
-        AssetManager::boot();
+        AssetManager::register();
 
         if ($this->app->runningInConsole()) {
             $this->commands([Console\IconsCommand::class, Console\PruneUploadsCommand::class]);
@@ -81,32 +84,47 @@ class TALLKitServiceProvider extends ServiceProvider
     protected function bootComponentPath()
     {
         if (file_exists(resource_path('views/tallkit'))) {
-            Blade::anonymousComponentPath(resource_path('views/tallkit'), 'tallkit');
+            Blade::anonymousComponentPath(resource_path('views/tallkit'), TALLKit::PREFIX);
         }
 
-        Blade::anonymousComponentPath(__DIR__.'/../resources/views', 'tallkit');
+        Blade::anonymousComponentPath(__DIR__.'/../resources/views', TALLKit::PREFIX);
     }
 
-    protected function bootTagCompiler()
+    protected function bootBlaze()
     {
-        $bladeCompiler = app('blade.compiler');
+        if (! $this->app->bound('blaze') || ! config('tallkit.blaze', true)) {
+            return;
+        }
 
-        app()->bind('tallkit.compiler', fn () => new ComponentTagCompiler(
-            $bladeCompiler->getClassComponentAliases(),
-            $bladeCompiler->getClassComponentNamespaces(),
-            $bladeCompiler,
-        ));
+        // Steppers and field groups are found by their children in Blade's component stack, which Blaze doesn't fill.
+        $this->app->make('blaze')->optimize()
+            ->in(__DIR__.'/../resources/views')
+            ->in(__DIR__.'/../resources/views/stepper', compile: false)
+            ->in(__DIR__.'/../resources/views/field/group', compile: false);
+    }
 
-        $bladeCompiler->precompiler(fn ($value) => app('tallkit.compiler')->compile($value));
+    protected function registerTagCompiler(BladeCompiler $bladeCompiler)
+    {
+        // Before Blade stores the @php blocks and compiles the tags, and before Blaze's own hook (added once booted):
+        // the source shown by <tk:preview>, then the tags, then @props.
+        $bladeCompiler->prepareStringsForCompilationUsing(fn ($value) => PreviewSourceCompiler::compile($value));
+        $bladeCompiler->prepareStringsForCompilationUsing(fn ($value) => ComponentTagCompiler::compile($value));
 
         $packageViews = array_filter([realpath(__DIR__.'/../resources/views'), realpath(resource_path('views/tallkit'))]);
 
-        $bladeCompiler->precompiler(function ($value) use ($bladeCompiler, $packageViews) {
+        $bladeCompiler->prepareStringsForCompilationUsing(function ($value) use ($bladeCompiler, $packageViews) {
             $path = realpath((string) $bladeCompiler->getPath());
 
             foreach ($path ? $packageViews : [] as $directory) {
                 if (str_starts_with($path, $directory.DIRECTORY_SEPARATOR)) {
-                    return PropsCompiler::compile($value);
+                    // tallkit.defaults keys: button for button/button.blade.php, table.column for table/column/column.blade.php.
+                    $parts = explode(DIRECTORY_SEPARATOR, substr($path, strlen($directory) + 1, -strlen('.blade.php')));
+
+                    if (count($parts) > 1 && end($parts) === $parts[count($parts) - 2]) {
+                        array_pop($parts);
+                    }
+
+                    return PropsCompiler::compile($value, implode('.', $parts));
                 }
             }
 
@@ -122,8 +140,12 @@ class TALLKitServiceProvider extends ServiceProvider
             return;
         }
 
-        $version = InstalledVersions::getPrettyVersion('datalogix/tallkit').'@'.InstalledVersions::getReference('datalogix/tallkit');
-        $stamp = storage_path('framework/tallkit-version');
+        // Turning Blaze on or off changes how the package views compile.
+        $version = InstalledVersions::getPrettyVersion('datalogix/tallkit').'@'.InstalledVersions::getReference('datalogix/tallkit')
+            .($this->app->bound('blaze') && config('tallkit.blaze', true) ? '+blaze' : '');
+        // In the compiled path, not storage/: a storage/ shared by containers with their own views would skip a clear.
+        // A dotfile, so the glob below and view:clear keep it; without the dot, every boot would clear the views again.
+        $stamp = $path.'/.tallkit-version';
 
         if (@file_get_contents($stamp) === $version || @file_put_contents($stamp, $version) === false) {
             return;
@@ -141,34 +163,43 @@ class TALLKitServiceProvider extends ServiceProvider
         ComponentAttributeBag::mixin(new ComponentAttributeBagMixin);
 
         $this->app->terminating(fn () => View\ClassCache::persist());
+        // A stopping Octane worker writes what the ten-second limit kept back.
+        $this->app['events']->listen('Laravel\Octane\Events\WorkerStopping', fn () => View\ClassCache::persist(force: true));
     }
 
     protected function bootLivewireUploads()
     {
-        if (! config('tallkit.upload.livewire_max_size', true)
-            || ! class_exists(Livewire::class)
-            || config('livewire.temporary_file_upload.rules') !== null) {
+        if (! config('tallkit.upload.livewire_max_size', true) || config('livewire.temporary_file_upload.rules') !== null) {
             return;
         }
 
         $sizes = config('tallkit.upload.max_size', 20480);
-        $largest = max(array_map('intval', (array) $sizes) ?: [20480]);
+        $largest = max(array_map(intval(...), (array) $sizes) ?: [20480]);
 
         config(['livewire.temporary_file_upload.rules' => ['required', 'file', 'max:'.max($largest, 12288)]]);
     }
 
     protected function bootRoutes()
     {
-        if (! config('tallkit.upload.enabled', true)) {
+        $uploads = config('tallkit.upload.enabled', true);
+
+        // Before the cached-routes return: cached routes keep throttle:tallkit.uploads, which throws without it.
+        if ($uploads) {
+            RateLimiter::for('tallkit.uploads', fn ($request) => Limit::perMinute(60)->by(
+                ($id = $request->user(config('tallkit.upload.guard'))?->getAuthIdentifier()) !== null ? 'user:'.$id : 'ip:'.$request->ip()
+            ));
+        }
+
+        if ($this->app->routesAreCached()) {
             return;
         }
 
-        RateLimiter::for('tallkit.uploads', fn ($request) => Limit::perMinute(60)->by(
-            ($id = $request->user(config('tallkit.upload.guard'))?->getAuthIdentifier()) !== null ? 'user:'.$id : 'ip:'.$request->ip()
-        ));
+        Route::get('/tallkit/tallkit.js', [AssetController::class, 'script'])->name('tallkit.script');
 
-        Route::middleware(config('tallkit.upload.middleware', ['web', 'throttle:tallkit.uploads']))
-            ->post(config('tallkit.upload.route', '/tallkit/upload'), [UploadController::class, 'store'])
-            ->name('tallkit.upload');
+        if ($uploads) {
+            Route::middleware(config('tallkit.upload.middleware', ['web', 'throttle:tallkit.uploads']))
+                ->post(config('tallkit.upload.route', '/tallkit/upload'), [UploadController::class, 'store'])
+                ->name('tallkit.upload');
+        }
     }
 }

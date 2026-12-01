@@ -5,7 +5,10 @@ A rich text editor built on [Quill](https://quilljs.com) 2, as a form field: lab
 ## Usage
 
 ```blade
-<tk:quill name="body" label="Body" />
+<tk:quill
+    name="body"
+    label="Body"
+/>
 ```
 
 A bordered box under the "Body" label, with a toolbar on top: bold, italic, underline, strike, headings, text and background colors, size, sub and superscript, alignment and indentation, link, lists, image and video, quote, code block and a button to clear formatting. Each change is saved as HTML in a hidden field named `body`, sent with the form; an empty editor sends `''`.
@@ -13,7 +16,11 @@ A bordered box under the "Body" label, with a toolbar on top: bold, italic, unde
 ### Bound to Livewire
 
 ```blade
-<tk:quill wire:model="body" label="Body" toolbar="text heading list link" />
+<tk:quill
+    wire:model="body"
+    label="Body"
+    toolbar="text heading list link"
+/>
 ```
 
 ```php
@@ -25,11 +32,17 @@ The editor opens with the HTML of `$body`, and each change sets it, e.g. `'<p>He
 ### Uploads
 
 ```blade
-<tk:quill wire:model="body" :upload="['directory' => 'posts', 'maxSize' => ['image' => 4096]]" />
-<tk:quill wire:model="note" :upload="false" />
+<tk:quill
+    wire:model="body"
+    :upload="['directory' => 'posts', 'maxSize' => ['image' => 4096]]"
+/>
+<tk:quill
+    wire:model="note"
+    :upload="false"
+/>
 ```
 
-Images go through TALLKit's upload route to the `public` disk, by default under `tallkit-uploads/`, and only their URL is stored in the HTML. The first editor stores them under `posts/` and accepts images up to 4 MB. With `:upload="false"` images stay in the HTML as data URLs.
+Images go through TALLKit's upload route to the `public` disk, by default under `tallkit-uploads/`, and only their URL is stored in the HTML. The first editor stores them under `posts/` and accepts images up to 4 MB. With `:upload="false"` images stay in the HTML as data URLs. Saving the HTML and removing the images it no longer uses is covered in [Storing and pruning uploads](upload.md#storing-and-pruning-uploads).
 
 ## Props
 
@@ -37,38 +50,60 @@ Images go through TALLKit's upload route to the `public` disk, by default under 
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `toolbar` | string | all groups | The toolbar groups, separated by spaces: `text`, `heading`, `color`, `size`, `script`, `align` (alignment, indentation, direction), `link`, `list`, `media` (image and video), `quote`, `code`. `full` turns on all of them, `none` none. A "clear formatting" button is always added. |
-| `upload` | array \| false | on | How images are uploaded: `disk`, `directory`, `types` (`image`, `video`), `maxSize` in KB (one number, or one per type), `guest` for pages without a signed-in user. `false` keeps images inline. |
+| `toolbar` | string | all groups | The toolbar groups, separated by spaces: `text`, `heading`, `color`, `size`, `script`, `align` (alignment, indentation, direction), `link`, `list`, `media` (image and video), `quote`, `code`. `full` turns on all of them, `none` hides the toolbar. Otherwise a "clear formatting" button is always added. |
+| `upload` | array \| false | on | How images are uploaded: `disk` (one of `tallkit.upload.allowed_disks`), `directory`, `types` (`image`, `video`; a string or a list), `maxSize` in KB (one number, or one per type; a type left out of the map keeps its configured limit, and neither can raise it), `guest` for pages without a signed-in user, limited to `tallkit.upload.guest_types` and `guest_max_size`. `url` sends the files to an endpoint of your own, which receives `file` and answers `{ "url": "..." }`. `false` keeps images inline. |
 | `options` | array | `[]` | Quill configuration, merged over the one the component builds (`placeholder`, `formats`, `modules`...). |
 | `scripts` | array | `[]` | URLs of scripts loaded before the editor starts, for Quill modules. |
-| `styles` | array | `[]` | URLs of stylesheets loaded with Quill's. |
+| `styles` | array | `[]` | URLs of stylesheets loaded after Quill's. |
 
 Also accepts the [field props](shared-props.md#field-props) and the [field control props](shared-props.md#field-control-props). `wire:model` and `x-model` bind the HTML as a string. `data-options` is an attribute: a JavaScript expression merged over the configuration, for options that are functions.
 
 ## Slots
 
+| Tag | Slot | Description |
+|-----|------|-------------|
+| `tk:quill` | default | The initial HTML, in place of `value`. |
+
 The [field props](shared-props.md#field-props) that take a slot (`label`, `help`...).
 
 ## Events
 
-`rendered` is dispatched on the hidden field, the element the tag's attributes go to, and does not bubble: listen on the tag itself. `completed` and `failed` are dispatched on the editor box and are listened to with the `editor:` prefix.
+`rendered` is dispatched on the hidden field, the element the tag's attributes go to, and does not bubble: listen on the tag itself. `started`, `completed` and `failed` are dispatched on the editor box and are listened to with the `editor:` prefix. `upload-failed` is dispatched on the hidden field and bubbles.
 
 | Tag | Event | Detail | When |
 |-----|-------|--------|------|
 | `tk:quill` | `rendered` | `{ editor }`, the Quill instance | The editor is ready. |
+| `tk:quill` | `started` | | Quill starts loading. |
 | `tk:quill` | `completed` | | Quill and its stylesheet are loaded. |
 | `tk:quill` | `failed` | | A script could not be loaded, or Quill threw while starting. |
+| `tk:quill` | `upload-failed` | `{ error, file, type, message }` | An image could not be uploaded. Cancelable: without `preventDefault()` the `message` is shown in a toast, or in `window.alert` when the page has no toast area. |
 
 ```blade
-<tk:quill name="body" @rendered="editor = $event.detail.editor" />
+<tk:quill
+    name="body"
+    @rendered="editor = $event.detail.editor"
+/>
 ```
+
+```blade
+<tk:quill
+    wire:model="body"
+    @upload-failed="$event.preventDefault(); $wire.reportUpload($event.detail.message)"
+/>
+```
+
+The second editor handles the failed upload itself: no toast is shown, and the message goes to a Livewire action.
 
 ## Customization
 
 Classes on the tag go to the field control; other attributes go to the hidden field. The editor box, with its border and focus ring, takes the `editor:` prefix; the parts around the field take the prefixes of the [field props](shared-props.md#field-props).
 
 ```blade
-<tk:quill name="body" editor:class="[&_.ql-editor]:min-h-64" help="Paste images straight into the text." />
+<tk:quill
+    name="body"
+    editor:class="[&_.ql-editor]:min-h-64"
+    help="Paste images straight into the text."
+/>
 ```
 
 ## Accessibility
@@ -77,15 +112,17 @@ The editing area is a `role="textbox"` with `aria-multiline`, named by the label
 
 ## Behavior notes
 
-- Quill, its stylesheet and DOMPurify are loaded from jsDelivr when the first editor needs them. When `window.Quill` already exists, as when the app bundles it, it is not requested again.
+- Quill, its stylesheet and DOMPurify are loaded from jsDelivr when the first editor needs them. When the app already puts both `window.Quill` and `window.DOMPurify` on the page, Quill and its stylesheet (`quill.snow.css`) are not loaded; the `scripts` and `styles` of the tag still are, after it.
 - HTML set from outside (the initial value, a Livewire update, a form reset) is sanitized with DOMPurify before it is shown.
 - `disabled` and `readonly` lock the editor and the toolbar, and toggling either later switches them.
 - `wire:model.blur` sends the value when the focus leaves the whole editor, toolbar included.
 - Inside a Livewire component, `value` and the slot are ignored: the bound property is the value.
-- The upload route is reached through a signed link that expires after a day (`tallkit.upload.url_ttl`). `php artisan tallkit:prune-uploads` deletes uploaded files that nothing uses anymore.
+- The HTML the field sends comes from the browser and can hold anything: sanitize it on the server before showing it to other users.
+- The upload route, its signed link (who can use it and for how long) and the guest limits are described in [Storing and pruning uploads](upload.md#storing-and-pruning-uploads). `php artisan tallkit:prune-uploads` deletes uploaded files that nothing uses anymore.
+- The upload request carries the CSRF token (`X-XSRF-TOKEN` from the cookie, or `X-CSRF-TOKEN` from the `csrf-token` meta tag) only when the upload URL is on the page's origin.
 
 ## Related
 
-- `tk:tiptap`, `tk:tinymce`: other HTML editors, with their own toolbars.
+- [Tiptap](tiptap.md), [TinyMCE](tinymce.md): other HTML editors, with their own toolbars.
 - [Editor.js](editorjs.md): a block editor that stores JSON.
-- `tk:textarea`: plain text with no formatting.
+- [Textarea](textarea.md): plain text with no formatting.

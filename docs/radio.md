@@ -11,7 +11,11 @@ tk:radio.group
 ## Usage
 
 ```blade
-<tk:radio.group wire:model="plan" label="Plan" :options="['free' => 'Free', 'pro' => 'Pro', 'team' => 'Team']" />
+<tk:radio.group
+    wire:model="plan"
+    label="Plan"
+    :options="['free' => 'Free', 'pro' => 'Pro', 'team' => 'Team']"
+/>
 ```
 
 ```php
@@ -23,8 +27,19 @@ A fieldset with "Plan" as its legend and three radio buttons, Pro selected. Choo
 ### Written one by one
 
 ```blade
-<tk:radio name="shipping" value="standard" label="Standard" description="5 to 7 days" checked />
-<tk:radio name="shipping" value="express" label="Express" description="Next business day" />
+<tk:radio
+    name="shipping"
+    value="standard"
+    label="Standard"
+    description="5 to 7 days"
+    checked
+/>
+<tk:radio
+    name="shipping"
+    value="express"
+    label="Express"
+    description="Next business day"
+/>
 ```
 
 Two radios sharing the `shipping` name, Standard selected, each with a description under its label. The form sends the value of the selected one.
@@ -57,12 +72,14 @@ Also accepts the [field props](shared-props.md#field-props) (`label`, `descripti
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `options` | array \| Collection \| enum \| query | `null` | One radio per option, value as the key and label as the value. A nested array renders a heading followed by its options. `option-value` and `option-label` name the attributes to read when the options are arrays or models. |
-| `value` | string | `null` | The value selected on the first render. |
+| `options` | array \| Collection \| LazyCollection \| enum class \| enum case \| model class \| model \| query | `null` | One radio per option: value as the key and label as the value; in a list, each item is both. Keyed nested arrays render a heading followed by their options. |
+| `value` | string \| enum case | `null` | The value selected on the first render. |
 | `label` | string \| slot | from the name | The legend of the group. |
 | `description` | string \| slot | `null` | Text under the legend. |
 | `size` | string | `md` | Passed to every radio, the legend and the headings. |
 | `align` | string | `left` | Passed to every radio. |
+
+The attributes `option-value`, `option-label`, `option-group-label`, `option-group-children`, `option-group-children-value` and `option-group-children-label` tell how to read options that are arrays or models, as on [`tk:select`](select.md#props). A keyed array of arrays without `option-value`, `option-label` or `option-group-children` is read as groups, so records indexed by id need `option-label`.
 
 `name`, `wire:model`, `x-model` and `required` are given to every radio. Without a `name`, the radios share a generated one, so they still form one group. Other props for the radios go through the `radio:` prefix (`radio:color="blue"`).
 
@@ -80,17 +97,25 @@ Classes and attributes on `tk:radio` go to the `<input>`; the parts take the pre
 | Prefix | Tag | Goes to |
 |--------|-----|---------|
 | `control:` | `tk:radio` | The box around the input. |
+| `icon-area:` | `tk:radio` | The layer over the input that holds the dot. |
+| `icon:` | `tk:radio` | The dot shown when it is checked. |
 | `radio:` | `tk:radio.group` | Every radio of the group. |
 | `heading:` | `tk:radio.group` | The headings of nested options. |
 | `error:` | `tk:radio.group` | The validation message under the group. |
 
 ```blade
-<tk:radio.group name="plan" :options="$plans" radio:color="blue" radio:align="justify-right" class="max-w-sm" />
+<tk:radio.group
+    name="plan"
+    :options="$plans"
+    radio:color="blue"
+    radio:align="justify-right"
+    class="max-w-sm"
+/>
 ```
 
 ## Accessibility
 
-Native `<input type="radio">` elements with labels, grouped in a `<fieldset>` named by its legend. The validation message of the group is linked to the fieldset with `aria-describedby`, once, not under each radio. Arrow keys move the selection inside the group and Tab leaves it, as browsers do for radios with one name.
+Native `<input type="radio">` elements with labels, grouped in a `<fieldset>` named by its legend. The validation message of the group is linked to the fieldset with `aria-describedby`, once, not under each radio. Arrow keys move the selection inside the group and Tab leaves it, as browsers do for radios with one name. Each radio gets `aria-invalid` while the group has an error.
 
 ## Behavior notes
 
@@ -100,5 +125,5 @@ Native `<input type="radio">` elements with labels, grouped in a `<fieldset>` na
 ## Related
 
 - [Checkbox](checkbox.md): picking any number of values.
-- `tk:select`, [Combobox](combobox.md): picking one value from a longer list.
-- `tk:toggle`: a segmented control for a few options.
+- [Select](select.md), [Combobox](combobox.md): picking one value from a longer list.
+- [Toggle](toggle.md): a button that stays pressed, for one on/off choice.

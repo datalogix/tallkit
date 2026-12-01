@@ -1,7 +1,7 @@
 @props([
     ...TALLKit::elementProps(),
     'label' => 'Theme',
-    'icon' => 'palette-outline',
+    'icon' => 'mdi:palette-outline',
 ])
 <tk:menu.item
     :attributes="$attributes->withElementProps(get_defined_vars())->whereDoesntStartWith(['selector:'])->classes('data-active:bg-transparent!')"

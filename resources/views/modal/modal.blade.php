@@ -20,31 +20,29 @@
     'content' => null,
 ])
 @php
+    $name ??= TALLKit::stableId('modal');
+    $closable ??= $variant === 'bare' ? false : true;
 
-$name ??= TALLKit::stableId('modal');
-$closable ??= $variant === 'bare' ? false : true;
-
-$titleId = TALLKit::generateId(prefix: 'modal', name: $name, suffix: 'title');
-$subtitleId = TALLKit::generateId(prefix: 'modal', name: $name, suffix: 'subtitle');
-
+    $titleId = TALLKit::generateId(prefix: 'modal', name: $name, suffix: 'title');
+    $subtitleId = TALLKit::generateId(prefix: 'modal', name: $name, suffix: 'subtitle');
 @endphp
-@isset ($trigger)
+@isset($trigger)
     <tk:modal.trigger
         :attributes="$attributes->prefixed('trigger:')"
         :$name
-    >
-        {{ $trigger }}
-    </tk:modal.trigger>
+    > {{ $trigger }} </tk:modal.trigger>
 @endisset
 <dialog
     wire:ignore.self
-    x-data="modal({{ Js::from([
-        'name' => $name,
-        'dismissible' => $dismissible,
-        'persist' => $persist,
-        'shortcut' => $shortcut,
-        'open' => TALLKit::modalFlashed($name),
-    ]) }})"
+    x-data="modal({{
+        Js::from([
+            'name' => $name,
+            'dismissible' => $dismissible,
+            'persist' => $persist,
+            'shortcut' => $shortcut,
+            'open' => TALLKit::isModalFlashed($name),
+        ])
+    }})"
     closedby="none"
     {{
         $attributes->whereDoesntStartWith([
@@ -91,10 +89,10 @@ $subtitleId = TALLKit::generateId(prefix: 'modal', name: $name, suffix: 'subtitl
                     'bottom' => 'fixed m-2 min-w-[calc(100vw-1rem)]',
                     default => 'fixed m-2 max-h-[calc(100dvh-1rem)] min-h-[calc(100dvh-1rem)]',
                 },
-                'bare' => '',
+                'bare' => 'fixed m-auto',
             },
             match ($variant) {
-                 default => 'starting:transform-[scale(0.95)]',
+                default => 'starting:transform-[scale(0.95)]',
                 'flyout', 'floating' => match ($position) {
                     'top' => '
                         overflow-y-auto
@@ -110,7 +108,7 @@ $subtitleId = TALLKit::generateId(prefix: 'modal', name: $name, suffix: 'subtitl
                         md:[:where(&)]:min-w-[25rem]
                         overflow-y-auto
                         mr-auto
-                        [&:open]:starting:translate-x-1/2
+                        [&:open]:starting:-translate-x-1/2
                         rtl:mr-0
                         rtl:ml-auto
                         rtl:[&:open]:starting:translate-x-1/2
@@ -121,7 +119,7 @@ $subtitleId = TALLKit::generateId(prefix: 'modal', name: $name, suffix: 'subtitl
                         [&:open]:starting:translate-x-1/2
                         rtl:ml-0
                         rtl:mr-auto
-                        rtl:[&:open]:starting:translate-x-1/2
+                        rtl:[&:open]:starting:-translate-x-1/2
                     ',
                 },
             },
@@ -139,11 +137,11 @@ $subtitleId = TALLKit::generateId(prefix: 'modal', name: $name, suffix: 'subtitl
                 'flyout', 'bare' => '',
             },
         )
-        ->merge([
-            TALLKit::dataKey(name: 'modal') => $name,
-            'aria-labelledby' => $title ? $titleId : null,
-            'aria-describedby' => $subtitle ? $subtitleId : null,
-        ])
+            ->merge([
+                TALLKit::dataKey(name: 'modal') => $name,
+                'aria-labelledby' => has_content($title) ? $titleId : null,
+                'aria-describedby' => has_content($subtitle) ? $subtitleId : null,
+            ])
     }}
 >
     <tk:section
@@ -175,12 +173,11 @@ $subtitleId = TALLKit::generateId(prefix: 'modal', name: $name, suffix: 'subtitl
             @elseif ($closable !== false)
                 <tk:modal.close
                     :attributes="$attributes->prefixed('close:')
-                        ->classes('absolute top-0 end-0 mt-4 me-4')
-                        ->merge(['size' => TALLKit::adjustSize(size: $size)])
-                        ->merge(['tooltip' => 'Close'])
-                    "
+                        ->classes('absolute top-0 end-0 mt-4 me-4')"
+                    :size="TALLKit::adjustSize(size: $size)"
+                    tooltip="Close"
                     variant="ghost"
-                    icon="close"
+                    icon="mdi:close"
                 />
             @endif
         </x-slot:actions>

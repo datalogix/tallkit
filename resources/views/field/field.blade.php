@@ -9,34 +9,15 @@
             ->classes('min-w-0')
             ->when(
                 $inline,
-                fn ($attrs) => $attrs->classes(
-                    '
-                        grid gap-x-3
-                        [&:has([data-tallkit-control][disabled])>[data-tallkit-label]]:opacity-disabled
-                    ',
-                    match ($align) {
-                        'justify-right', 'justify-left' => 'grid-cols-[1fr_auto]',
-                        default => 'grid-cols-[auto_1fr]',
-                    },
-                    match (true) {
-                        $align === 'right' || $align === 'justify-right' => '
-                            [&>[data-tallkit-control]]:col-start-2
-                            [&>[data-tallkit-control]]:row-span-2
-                            [&>[data-tallkit-label]]:col-start-1
-                            [&>[data-tallkit-label]]:row-start-1
-                            [&>[data-tallkit-text]]:col-start-1
-                            [&>[data-tallkit-text]]:row-start-2
-                        ',
-                        default => '
-                            [&>[data-tallkit-control]]:col-start-1
-                            [&>[data-tallkit-control]]:row-start-1
-                            [&>[data-tallkit-label]]:col-start-2
-                            [&>[data-tallkit-label]]:row-start-1
-                            [&>[data-tallkit-text]]:col-start-2
-                            [&>[data-tallkit-text]]:row-start-2
-                        ',
-                    },
-                ),
+                fn ($attrs) => $attrs
+                    ->dataKey('field-inline', $align ?? '')
+                    ->classes(
+                        'grid gap-x-3',
+                        match ($align) {
+                            'justify-right', 'justify-left' => 'grid-cols-[1fr_auto]',
+                            default => 'grid-cols-[auto_1fr]',
+                        },
+                    ),
                 fn ($attrs) => $attrs->classes(
                     '
                         [&>[data-tallkit-label]]:mb-2 [&>[data-tallkit-label]:has(+[data-tallkit-text])]:mb-1.5

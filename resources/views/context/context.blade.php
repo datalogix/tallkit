@@ -1,6 +1,4 @@
 <tk:dropdown
     :$attributes
     open="context"
->
-    {{ $slot }}
-</tk:dropdown>
+> {{ $slot }} </tk:dropdown>

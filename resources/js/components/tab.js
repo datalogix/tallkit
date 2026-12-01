@@ -1,16 +1,13 @@
 import { dataSelector, bind, isRtl, emit } from '../utils'
 
-export function tab(
-  {
-    selectFirst = null,
-    orientation = null
-  } = {}
-) {
+export function tab({ selectFirst = null, orientation = null } = {}) {
   return {
     selected: null,
 
     own(selector) {
-      return Array.from(this.$root.querySelectorAll(selector)).filter((el) => el.closest(dataSelector('tab-group')) === this.$root)
+      return Array.from(this.$root.querySelectorAll(selector)).filter(
+        (el) => el.closest(dataSelector('tab-group')) === this.$root
+      )
     },
 
     isOwnTab(target) {
@@ -20,8 +17,7 @@ export function tab(
     },
 
     tabs() {
-      return this.own('[role="tab"]')
-        .filter((el) => !el.disabled && el.getAttribute('aria-disabled') !== 'true')
+      return this.own('[role="tab"]').filter((el) => !el.disabled && el.getAttribute('aria-disabled') !== 'true')
     },
 
     init() {
@@ -30,14 +26,14 @@ export function tab(
 
       if (selected || (selectFirst && tabs.length)) {
         this.$nextTick(() => {
-          this.selected ??= selected ?? tabs[0]?.dataset.name
+          if (this.selected == null || this.selected === '') this.selected = selected ?? tabs[0]?.dataset.name
         })
       }
 
       const nextKey = orientation === 'vertical' ? 'arrow-down' : 'arrow-right'
       const previousKey = orientation === 'vertical' ? 'arrow-up' : 'arrow-left'
 
-      const step = (forward) => orientation !== 'vertical' && isRtl(this.$root) ? -forward : forward
+      const step = (forward) => (orientation !== 'vertical' && isRtl(this.$root) ? -forward : forward)
 
       bind(this.$root, {
         [`@keydown.${nextKey}`](event) {
@@ -62,7 +58,7 @@ export function tab(
           if (!this.isOwnTab(event.target)) return
           event.preventDefault()
           this.focusTab('last', event.target)
-        },
+        }
       })
     },
 
@@ -81,17 +77,24 @@ export function tab(
       const tabs = this.tabs()
       if (!tabs.length) return
 
-      const currentIndex = tabs.indexOf(current)
-      let index
+      let next
 
-      if (direction === 'first') index = 0
-      else if (direction === 'last') index = tabs.length - 1
-      else index = (currentIndex + direction + tabs.length) % tabs.length
+      if (direction === 'first') next = tabs[0]
+      else if (direction === 'last') next = tabs.at(-1)
+      else {
+        const all = this.own('[role="tab"]')
+        let index = all.indexOf(current)
 
-      const next = tabs[index]
+        do {
+          index = (index + direction + all.length) % all.length
+        } while (!tabs.includes(all[index]))
+
+        next = all[index]
+      }
+
       next.focus()
 
       if (next.dataset.name) this.select(next.dataset.name)
-    },
+    }
   }
 }

@@ -22,10 +22,31 @@ export function textarea({ maxRows = null, counter = null, length = 0 } = {}) {
       sync()
 
       bind(el, {
-        ['@input']: sync,
+        ['@input']: sync
       })
 
       onFormReset(this.$root, el.form, sync)
+
+      if (autoRows) {
+        let width = 0
+
+        this._resize = new ResizeObserver(([entry]) => {
+          if (entry.contentRect.width === width) return
+
+          width = entry.contentRect.width
+          this.resizeRows(el, minRows, maxRows)
+        })
+        this._resize.observe(el)
+      }
+
+      this.$nextTick(() => {
+        if (!el._x_model) return
+
+        this._modelEffect = window.Alpine.effect(() => {
+          el._x_model.get()
+          this.$nextTick(sync)
+        })
+      })
 
       this._stopCommits = onLivewireCommit(({ component, succeed }) => {
         if (!component?.el?.contains(el)) return
@@ -36,6 +57,9 @@ export function textarea({ maxRows = null, counter = null, length = 0 } = {}) {
 
     destroy() {
       this._stopCommits?.()
+      this._resize?.disconnect()
+
+      if (this._modelEffect) window.Alpine.release(this._modelEffect)
     },
 
     resizeRows(el, minRows, maxRows) {

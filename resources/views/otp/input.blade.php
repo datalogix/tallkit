@@ -10,7 +10,7 @@
     'total' => 1,
 ])
 <tk:input
-    :attributes="$attributes->withFieldProps(get_defined_vars(), TALLKit::fieldControlProps())->except('input:class')"
+    :attributes="$attributes->withFieldProps(get_defined_vars(), TALLKit::fieldControlProps())->except(['input:class', 'type', 'icon', 'iconTrailing', 'showError', 'mask', 'loading', 'clearable', 'kbd', 'copyable', 'viewable'])"
     :$size
     :$color
     :input:class="TALLKit::classes(
@@ -30,6 +30,6 @@
     :viewable="false"
     :maxlength="$first ? $total : 1"
     :autocomplete="$first ? 'one-time-code' : 'off'"
-    data-charset="{{ $charset ?? 'alphanumeric' }}"
+    data-charset="{{ $charset ?? 'numeric' }}"
     inputmode="{{ $charset === null || $charset === 'numeric' ? 'numeric' : 'text' }}"
 />

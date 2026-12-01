@@ -3,15 +3,16 @@
     'color' => null,
 ])
 <div
+    x-bind:{{ TALLKit::dataKey('upload-item') }}="file.id"
     {{
         $attributes->whereDoesntStartWith([
             'icon:', 'view:', 'retry:', 'cancel:', 'remove:',
             'progress:', 'file-name:', 'file-size:', 'error-message:',
         ])->classes(
             '
-                group/row
-                flex max-w-full items-center rounded-lg
-                border border-zinc-300 dark:border-white/10',
+        group/row
+        flex max-w-full items-center rounded-lg
+        border border-zinc-300 dark:border-white/10',
             TALLKit::gap(size: $size),
             TALLKit::paddingInline(size: $size),
             TALLKit::paddingBlock(size: $size, mode: 'small'),
@@ -24,7 +25,7 @@
     }"
     :draggable="sortable"
     @dragstart="dragStart(index, $event)"
-    @dragover.prevent="dragOverTile(index)"
+    @dragover.prevent="dragOverTile(index, $event)"
     @dragleave.prevent="dragLeaveTile(index, $event)"
     @drop.prevent.stop="dropOnTile(index, $event)"
     @dragend="dragEnd"
@@ -53,7 +54,7 @@
                 :attributes="$attributes->prefixed('progress:')"
                 :size="TALLKit::adjustSize(size: $size)"
                 position="none"
-                color="blue"
+                :color="$color ?: 'blue'"
                 variable="file.progress"
             />
         </template>
@@ -69,8 +70,13 @@
                         )
                 }}
                 role="alert"
-                x-text="file.error"
-            ></span>
+            >
+                <span
+                    class="sr-only"
+                    x-text="file.name + ': '"
+                ></span>
+                <span x-text="file.error"></span>
+            </span>
         </template>
 
         <template x-if="file.status !== 'uploading' && file.status !== 'error'">
@@ -88,38 +94,46 @@
     </div>
 
     <tk:button
-        :attributes="$attributes->prefixed('view:')->merge(['tooltip' => 'View'])"
+        :attributes="$attributes->prefixed('view:')"
+        tooltip="View"
+        ::aria-label="{{ Js::from(__('View :name')) }}.replace(':name', file.name)"
         :size="TALLKit::adjustSize(size: $size)"
         x-show="file.url"
         variant="none"
-        icon="eye"
+        icon="mdi:eye"
         @click="viewFile(file.id)"
     />
 
     <tk:button
-        :attributes="$attributes->prefixed('retry:')->merge(['tooltip' => 'Retry'])"
+        :attributes="$attributes->prefixed('retry:')"
+        tooltip="Retry"
+        ::aria-label="{{ Js::from(__('Retry upload of :name')) }}.replace(':name', file.name)"
         :size="TALLKit::adjustSize(size: $size)"
         x-show="canRetry(file)"
         variant="none"
-        icon="refresh"
+        icon="mdi:refresh"
         @click="retryUpload(file.id)"
     />
 
     <tk:button
-        :attributes="$attributes->prefixed('cancel:')->merge(['tooltip' => 'Cancel'])"
+        :attributes="$attributes->prefixed('cancel:')"
+        tooltip="Cancel"
+        ::aria-label="{{ Js::from(__('Cancel upload of :name')) }}.replace(':name', file.name)"
         :size="TALLKit::adjustSize(size: $size)"
         x-show="file.status === 'uploading'"
         variant="none"
-        icon="close"
+        icon="mdi:close"
         @click="cancelUpload(file.id)"
     />
 
     <tk:button
-        :attributes="$attributes->prefixed('remove:')->merge(['tooltip' => 'Remove'])"
+        :attributes="$attributes->prefixed('remove:')"
+        tooltip="Remove"
+        ::aria-label="{{ Js::from(__('Remove :name')) }}.replace(':name', file.name)"
         :size="TALLKit::adjustSize(size: $size)"
         x-show="file.status !== 'uploading'"
         variant="none"
-        icon="trash"
+        icon="mdi:trash"
         ::aria-describedby="sortable ? sortHintId : null"
         @click="removeFile(file.id)"
     />

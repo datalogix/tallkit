@@ -9,40 +9,34 @@
     'srOnly' => null,
 ])
 @php
-
-$hasPrepend = has_content($labelPrepend);
-$hasAppend = has_content($labelAppend);
-$hasPrependOrAppend = $hasPrepend || $hasAppend;
-$tag = $as ?? ($for ? 'label' : 'span');
-
+    $hasPrepend = has_content($labelPrepend);
+    $hasAppend = has_content($labelAppend);
+    $hasPrependOrAppend = $hasPrepend || $hasAppend;
+    $tag = $as ?? ($for ? 'label' : 'span');
 @endphp
 @if ($slot->hasActualContent() || has_content($label))
     @if ($hasPrependOrAppend)
-        <div
-            {{
-                $attributes->prefixed('area:')
-                    ->dataKey('label')
-                    ->classes(
-                        'flex items-center gap-4',
-                        TALLKit::textNeutral(variant: 'strong', prefix: '[:where(&)]:'),
-                        TALLKit::fontSize(size: $size, weight: true),
-                        ['sr-only' => $srOnly],
-                    )
-            }}
-        >
+        <div {{
+            $attributes->prefixed('area:')
+                ->dataKey('label')
+                ->classes(
+                    'flex items-center gap-4',
+                    TALLKit::textNeutral(variant: 'strong', prefix: '[:where(&)]:'),
+                    TALLKit::fontSize(size: $size, weight: true),
+                    ['sr-only' => $srOnly],
+                )
+        }}>
     @endif
 
     @if ($hasPrepend)
-        <div {{ $attributes->prefixed('label-prepend:')->classes('me-auto') }}>
-            {{ $labelPrepend }}
-        </div>
+        <div {{ $attributes->prefixed('label-prepend:')->classes('me-auto') }}>{{ $labelPrepend }}</div>
     @endif
 
     <{{ $tag }}
         x-data="label"
         {{
             $attributes->prefixed('container:')
-                ->mergeDefined([
+                ->merge([
                     'id' => $for ? $for.'-label' : null,
                     'for' => $for && $tag === 'label' ? $for : null,
                 ])
@@ -74,9 +68,7 @@ $tag = $as ?? ($for ? 'label' : 'span');
     </{{ $tag }}>
 
     @if ($hasAppend)
-        <div {{ $attributes->prefixed('label-append:')->classes('ms-auto') }}>
-            {{ $labelAppend }}
-        </div>
+        <div {{ $attributes->prefixed('label-append:')->classes('ms-auto') }}>{{ $labelAppend }}</div>
     @endif
 
     @if ($hasPrependOrAppend)

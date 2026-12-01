@@ -13,9 +13,21 @@ A `<p>` in the base size and the default text color (lighter in dark mode). The 
 ### Sizes, weights and colors
 
 ```blade
-<tk:text size="sm" variant="subtle" label="Last updated 5 minutes ago" />
-<tk:text weight label="Total: R$ 120,00" variant="strong" />
-<tk:text color="red" icon="alert-circle" label="Payment failed." />
+<tk:text
+    size="sm"
+    variant="subtle"
+    label="Last updated 5 minutes ago"
+/>
+<tk:text
+    weight
+    label="Total: R$ 120,00"
+    variant="strong"
+/>
+<tk:text
+    color="red"
+    icon="mdi:alert-circle"
+    label="Payment failed."
+/>
 ```
 
 Small muted text; bold, darker text; red text with an icon before it.
@@ -23,7 +35,12 @@ Small muted text; bold, darker text; red text with an icon before it.
 ### Inside other markup
 
 ```blade
-<tk:text as="span" size="xs">{{ $user->email }}</tk:text>
+<tk:text
+    as="span"
+    size="xs"
+>
+    {{ $user->email }}
+</tk:text>
 ```
 
 `as` renders another element, here a `<span>` inside a line; the slot takes the place of `label` and is not translated.
@@ -40,6 +57,7 @@ Small muted text; bold, darker text; red text with an icon before it.
 | `weight` | bool | `false` | Uses the heavier weight of the size. |
 | `variant` | string | default | `strong` (darker), `subtle` (muted), `accent` (the accent color), `none` (no color class), or the default body color. |
 | `color` | string | `null` | A color name (`red`, `green`...). Takes precedence over `variant`. |
+| `info` | string | `null` | A help icon at the end, with this text as its tooltip (`info:` reaches the icon). |
 
 Also accepts the [element props](shared-props.md#element-props) (`icon`, `badge`, `suffix`...) and `as` for the element to render (`p` by default; `href` makes it a link).
 
@@ -54,7 +72,12 @@ Also accepts the [element props](shared-props.md#element-props) (`icon`, `badge`
 Classes and attributes go to the element; the parts take the prefixes of the element props (`icon:`, `badge:`...).
 
 ```blade
-<tk:text label="Draft" icon="pencil" class="italic" icon:class="text-amber-500" />
+<tk:text
+    label="Draft"
+    icon="mdi:pencil"
+    class="italic"
+    icon:class="text-amber-500"
+/>
 ```
 
 ## Accessibility

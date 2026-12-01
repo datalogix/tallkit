@@ -8,7 +8,12 @@
     'label' => null,
     'level' => 2,
 ])
-@if ($level)<div role="heading" aria-level="{{ $level }}">@endif
+@if ($level)
+    <div
+        role="heading"
+        aria-level="{{ $level }}"
+    >
+@endif
 <tk:button
     :attributes="$attributes->classes(
         TALLKit::paddingInline(size: $border ? $size : 'none', mode: 'largest'),
@@ -20,12 +25,14 @@
     :$label
     variant="none"
     content:class="flex-1 justify-start"
-    :icon="$reversed ? 'chevron-right' : false"
+    :icon="$reversed ? 'mdi:chevron-right' : false"
     icon:class="rtl:-scale-x-100"
     icon::class="{ 'transition': {{ $collapse !== false ? 'true' : 'false' }}, 'rotate-90 rtl:-rotate-90': opened }"
-    :iconTrailing="$reversed ? false : 'chevron-down'"
+    :iconTrailing="$reversed ? false : 'mdi:chevron-down'"
     icon-trailing::class="{ 'transition': {{ $collapse !== false ? 'true' : 'false' }}, 'rotate-180': opened }"
 >
     {{ $slot }}
 </tk:button>
-@if ($level)</div>@endif
+@if ($level)
+    </div>
+@endif

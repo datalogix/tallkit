@@ -1,11 +1,19 @@
-import { bind, emit, findFieldInput, setFieldValue, onLivewireCommit, onFormReset, listenWhileConnected } from '../utils'
+import {
+  bind,
+  emit,
+  findFieldInput,
+  setFieldValue,
+  onLivewireCommit,
+  onFormReset,
+  listenWhileConnected
+} from '../utils'
 
 export function clearable(action = null) {
   return {
     destroy() {
       this._stopCommits?.()
 
-      if (this._modelEffect) window.Alpine?.release(this._modelEffect)
+      if (this._modelEffect) window.Alpine.release(this._modelEffect)
     },
 
     init() {
@@ -21,8 +29,7 @@ export function clearable(action = null) {
           if (input && (input.disabled || input.readOnly)) return
 
           if (action) window.Alpine.evaluate(button, action)
-
-          setFieldValue(input, '')
+          else setFieldValue(input, '')
 
           emit(input ?? button, 'cleared', {}, { bubbles: true })
           input?.focus()
@@ -48,7 +55,7 @@ export function clearable(action = null) {
 
       this.$nextTick(() => {
         const model = input._x_model
-        if (!model || !window.Alpine?.effect) return
+        if (!model) return
 
         this._modelEffect = window.Alpine.effect(() => {
           model.get()

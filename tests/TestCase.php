@@ -23,9 +23,11 @@ abstract class TestCase extends BaseTestCase
 
     protected function getPackageProviders($app)
     {
-        return [
+        // livewire/blaze is not a dependency: the CI job that installs it runs the suite through it.
+        return array_filter([
             LivewireServiceProvider::class,
+            class_exists('Livewire\Blaze\BlazeServiceProvider') ? 'Livewire\Blaze\BlazeServiceProvider' : null,
             TALLKitServiceProvider::class,
-        ];
+        ]);
     }
 }

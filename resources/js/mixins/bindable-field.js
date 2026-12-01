@@ -3,9 +3,13 @@ import { queryData, getWireModelInfo, setFieldValue, hasBlurModel, blurOnFocusLe
 export function bindableField({
   key,
   property = 'value',
-  serialize = function () { return this[property] ?? null },
-  deserialize = function (raw) { return raw || null },
-  toWire = null,
+  serialize = function () {
+    return this[property] ?? null
+  },
+  deserialize = function (raw) {
+    return raw || null
+  },
+  toWire = null
 } = {}) {
   return {
     field: null,
@@ -38,15 +42,12 @@ export function bindableField({
       if (!prop) {
         this.$nextTick(() => {
           const model = this.field._x_model
-          if (!model || !window.Alpine?.effect) return
+          if (!model) return
 
           let last
 
           const effect = window.Alpine.effect(() => {
             const value = model.get()
-
-            if (!this.$root.isConnected) return queueMicrotask(() => window.Alpine.release(effect))
-
             const key = JSON.stringify(value ?? null)
             if (key === last) return
             last = key
@@ -55,13 +56,17 @@ export function bindableField({
 
             if (JSON.stringify(next) !== JSON.stringify(this[property] ?? null)) this[property] = next
           })
+
+          window.Alpine.onElRemoved(this.$root, () => window.Alpine.release(effect))
         })
       }
 
       if (!prop && this.field.form) {
         let initial = null
 
-        this.$nextTick(() => { initial = JSON.stringify(this[property] ?? null) })
+        this.$nextTick(() => {
+          initial = JSON.stringify(this[property] ?? null)
+        })
 
         onFormReset(this.$root, this.field.form, () => {
           if (initial !== null) this[property] = deserialize.call(this, JSON.parse(initial))
@@ -69,9 +74,15 @@ export function bindableField({
       }
 
       if (hasBlurModel(this.field)) {
-        blurOnFocusLeave(this.$root, this.field, prop && toWire
-          ? () => { if (/\blive\b/.test(prop.modifier)) this.$wire.$commit() }
-          : undefined)
+        blurOnFocusLeave(
+          this.$root,
+          this.field,
+          prop && toWire
+            ? () => {
+                if (/\blive\b/.test(prop.modifier)) this.$wire.$commit()
+              }
+            : undefined
+        )
       }
 
       this.$watch(property, () => {
@@ -80,17 +91,26 @@ export function bindableField({
 
           if (JSON.stringify(next) === JSON.stringify(this.$wire.get(prop.name) ?? null)) return
 
-          const live = /\b(live|change)\b/.test(prop.modifier) && !/\bblur\b/.test(prop.modifier)
+          const mods = String(prop.modifier).split('.')
+          const live =
+            (mods.includes('live') && !mods.slice(mods.indexOf('live') + 1).includes('blur')) || mods.includes('lazy')
 
           this.$wire.set(prop.name, next, live)
 
           return
         }
 
-        setFieldValue(this.field, serialize.call(this))
+        const value = serialize.call(this)
 
-        if (!prop && this.field._x_model) this.field._x_model.set(toWire ? toWire.call(this) : serialize.call(this))
+        if (prop && String(value ?? '') === String(this.$wire.get(prop.name) ?? '')) {
+          this.field.value = value?.toString() ?? ''
+          return
+        }
+
+        setFieldValue(this.field, value)
+
+        if (!prop && this.field._x_model) this.field._x_model.set(toWire ? toWire.call(this) : value)
       })
-    },
+    }
   }
 }

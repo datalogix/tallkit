@@ -2,9 +2,12 @@
     'livewire' => null,
 ])
 <tk:html :appearance="false">
-    <div class="grid grid-cols-2 h-dvh">
-        <div class="p-6 space-y-4 dark bg-zinc-900 text-white/70">
-            <tk:heading as="h2" label="Dark" />
+    <div class="grid h-dvh grid-cols-2">
+        <div class="dark space-y-4 bg-zinc-900 p-6 text-white/70">
+            <tk:heading
+                as="h2"
+                label="Dark"
+            />
             <div>
                 {{ $slot }}
 
@@ -13,8 +16,11 @@
                 @endif
             </div>
         </div>
-        <div class="p-6 space-y-4 bg-white text-zinc-700">
-            <tk:heading as="h2" label="Light" />
+        <div class="space-y-4 bg-white p-6 text-zinc-700">
+            <tk:heading
+                as="h2"
+                label="Light"
+            />
             <div>
                 {{ $slot }}
 

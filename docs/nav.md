@@ -14,11 +14,14 @@ tk:nav
 ## Usage
 
 ```blade
-<tk:nav label="Main menu" :items="[
-    ['label' => 'Dashboard', 'href' => '/dashboard', 'icon' => 'view-dashboard'],
-    ['label' => 'Orders', 'href' => '/orders', 'icon' => 'cart', 'badge' => 3],
-    ['label' => 'Customers', 'href' => '/customers', 'icon' => 'account-group'],
-]" />
+<tk:nav
+    label="Main menu"
+    :items="[
+        ['label' => 'Dashboard', 'href' => '/dashboard', 'icon' => 'mdi:view-dashboard'],
+        ['label' => 'Orders', 'href' => '/orders', 'icon' => 'mdi:cart', 'badge' => 3],
+        ['label' => 'Customers', 'href' => '/customers', 'icon' => 'mdi:account-group'],
+    ]"
+/>
 ```
 
 Three links in a row, each with its icon; Orders has a "3" badge. The link to the current page (or a page under it) has `aria-current="page"` and a light background that slides to the clicked link when the user navigates with `wire:navigate`.
@@ -26,17 +29,40 @@ Three links in a row, each with its icon; Orders has a "3" badge. The link to th
 ### In a sidebar
 
 ```blade
-<tk:nav list label="Main menu">
-    <tk:nav.item href="/dashboard" icon="view-dashboard" label="Dashboard" />
+<tk:nav
+    list
+    label="Main menu"
+>
+    <tk:nav.item
+        href="/dashboard"
+        icon="mdi:view-dashboard"
+        label="Dashboard"
+    />
 
     <tk:nav.group label="Sales">
-        <tk:nav.item href="/orders" label="Orders" />
-        <tk:nav.item href="/invoices" label="Invoices" />
+        <tk:nav.item
+            href="/orders"
+            label="Orders"
+        />
+        <tk:nav.item
+            href="/invoices"
+            label="Invoices"
+        />
     </tk:nav.group>
 
-    <tk:nav.group label="Settings" expandable :expanded="request()->is('settings/*')">
-        <tk:nav.item href="/settings/profile" label="Profile" />
-        <tk:nav.item href="/settings/team" label="Team" />
+    <tk:nav.group
+        label="Settings"
+        expandable
+        :expanded="request()->is('settings/*')"
+    >
+        <tk:nav.item
+            href="/settings/profile"
+            label="Profile"
+        />
+        <tk:nav.item
+            href="/settings/team"
+            label="Team"
+        />
     </tk:nav.group>
 </tk:nav>
 ```
@@ -46,9 +72,19 @@ A vertical list. "Sales" is a muted heading over its links. "Settings" is a butt
 ### Indicator styles
 
 ```blade
-<tk:nav indicator="line-bottom" :items="$tabs" />
-<tk:nav list indicator="line-left" :items="$links" />
-<tk:nav :items="$links" :indicator="false" />
+<tk:nav
+    indicator="line-bottom"
+    :items="$tabs"
+/>
+<tk:nav
+    list
+    indicator="line-left"
+    :items="$links"
+/>
+<tk:nav
+    :items="$links"
+    :indicator="false"
+/>
 ```
 
 A line under the current item, as in tabs; a line beside it in a vertical list; and no sliding indicator, only a background on the current item.
@@ -57,12 +93,18 @@ A line under the current item, as in tabs; a line beside it in a vertical list; 
 
 ```blade
 <tk:nav>
-    <tk:nav.item href="/" label="Home" />
+    <tk:nav.item
+        href="/"
+        label="Home"
+    />
 
-    <tk:nav.menu label="Products" :items="[
-        ['label' => 'Analytics', 'href' => '/products/analytics'],
-        ['label' => 'Automation', 'href' => '/products/automation'],
-    ]" />
+    <tk:nav.menu
+        label="Products"
+        :items="[
+            ['label' => 'Analytics', 'href' => '/products/analytics'],
+            ['label' => 'Automation', 'href' => '/products/automation'],
+        ]"
+    />
 </tk:nav>
 ```
 
@@ -78,6 +120,7 @@ A line under the current item, as in tabs; a line beside it in a vertical list; 
 | `label` | string | `null` | The accessible name of the `<nav>`, translated. Give one when the page has more than one nav. |
 | `list` | bool | `false` | Lays the items out in a column, for sidebars. |
 | `indicator` | string \| false | `bg` | The highlight of the current item: `bg` (a sliding background), `line-top` or `line-bottom` (in a row), `line-left` or `line-right` (in a list). `false` highlights with a fixed background, without animation. |
+| `persist` | bool | `null` | With Livewire (any value but `false`), keeps the indicator across `wire:navigate` page changes (it is `@persist`ed), so it slides to the new page's item. `false` leaves it out. Inside an element you persist yourself (a persisted `tk:sidebar`, an `@persist` block) it is not needed: the indicator drops its own `@persist` there by itself. Ignored when `indicator` is `false`. |
 | `variant` | string | `null` | `accent` colors the current item with the accent color. |
 | `scrollable` | bool | `false` | In a row, scrolls horizontally when the items do not fit. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Inherited by the items. |
@@ -103,7 +146,7 @@ Also accepts the [element props](shared-props.md#element-props) (`icon`, `badge`
 
 ### `tk:nav.menu`
 
-Takes the props of `tk:nav.item` for its button, and `items`, `keepOpen` and `animation` for the [`tk:menu`](menu.md) it opens. `animate="false"` keeps the chevron still.
+Takes the props of `tk:nav.item` for its button, and `items`, `keepOpen` and `animation` for the [`tk:menu`](menu.md) it opens. `:animate="false"` keeps the chevron still.
 
 ## Slots
 
@@ -114,20 +157,46 @@ Takes the props of `tk:nav.item` for its button, and `items`, `keepOpen` and `an
 | `tk:nav.group` | default | The items of the group. |
 | `tk:nav.menu` | default | The menu items, after those from `items`. |
 
+## Events
+
+An expandable `tk:nav.group` dispatches these on its own element; they do not bubble.
+
+| Tag | Event | Detail | When |
+|-----|-------|--------|------|
+| `tk:nav.group` | `opened` | | The group was expanded. |
+| `tk:nav.group` | `closed` | | The group was collapsed. |
+
+```blade
+<tk:nav.group
+    label="Reports"
+    expandable
+    @opened="$wire.loadReports()"
+>
+    ...
+</tk:nav.group>
+```
+
 ## Customization
 
 Classes and attributes on `tk:nav` go to the `<nav>`. To reach the parts, prefix the attribute:
 
 | Prefix | Tag | Goes to |
 |--------|-----|---------|
-| `item:` | `tk:nav` | Each item rendered from `items`. |
+| `item:` | `tk:nav` | Each item rendered from `items`. A value set in the item itself wins; classes are added. |
 | `indicator:` | `tk:nav` | The sliding indicator. |
-| `trigger:`, `container:`, `line:` | `tk:nav.group` | The expand button, the element around the items, the guide line. |
-| `heading:` | `tk:nav.group` | The heading of a group that is not expandable. |
+| `trigger:`, `line:` | `tk:nav.group` | With `expandable`, the expand button and the guide line. |
+| `container:` | `tk:nav.group` | The element around the items, in a group with a `label`. |
+| `heading:` | `tk:nav.group` | The heading of a group with a `label` that is not expandable. |
 | `dropdown:`, `menu:` | `tk:nav.menu` | The dropdown and the menu. |
 
 ```blade
-<tk:nav list :items="$links" class="gap-1" item:class="rounded-full" indicator:class="bg-blue-500/10" />
+<tk:nav
+    list
+    :items="$links"
+    class="gap-1"
+    item:class="rounded-full"
+    indicator:class="bg-blue-500/10"
+/>
 ```
 
 ## Accessibility
@@ -136,7 +205,8 @@ A native `<nav>` landmark, named by `label`, with real links. The current page's
 
 ## Behavior notes
 
-- The indicator is kept across `wire:navigate` page changes (it is `@persist`ed), so it slides from the old page's item to the new one. It does not animate when the user prefers reduced motion.
+- With Livewire installed, the indicator is kept across `wire:navigate` page changes (it is `@persist`ed), so it slides from the old page's item to the new one. In a nav you persist yourself (a persisted sidebar), the indicator drops its own `@persist` when it starts, because Livewire cannot put back a persisted element nested in another; it then travels with your persisted element and still slides when the current link changes. No `:persist="false"` is needed there. The nav is matched between pages by its `id`, or by its order among the navs of the page when it has none: give it an `id` when the pages render a different number of navs before it, and always when the nav is inside a Livewire component, whose id is part of the generated key and changes on every page. It does not animate when the user prefers reduced motion.
+- The indicator moves when the nav or its links change size, the nav scrolls, the window is resized, the current link changes or the page changes with `wire:navigate`. Content inserted above the nav that does not change the nav's size (a banner shown by a Livewire update, for instance) leaves the indicator out of place until one of these happens.
 - An expandable group keeps the state the user left it in across Livewire updates.
 - A slot that starts with a `<nav>` is rendered as it is, without a second `<nav>` around it.
 
@@ -144,5 +214,5 @@ A native `<nav>` landmark, named by `label`, with real links. The current page's
 
 - [Layout](layout.md): sidebar and header layouts with the nav already in place.
 - [Breadcrumb](breadcrumb.md): the path to the current page.
-- `tk:tab`: tabs that switch content on the same page instead of navigating.
+- [Tab](tab.md): tabs that switch content on the same page instead of navigating.
 - [Menu](menu.md): the dropdown `tk:nav.menu` opens.

@@ -1,5 +1,18 @@
-import { eventName, startTimeout, toMilliseconds, readingDuration, bind, queryData } from '../utils'
+import {
+  announce,
+  eventName,
+  startTimeout,
+  toMilliseconds,
+  readingDuration,
+  bind,
+  queryData,
+  dataSelector
+} from '../utils'
 import { dismissible } from '../mixins/dismissible'
+
+let navigating = false
+document.addEventListener('livewire:navigating', () => (navigating = true))
+document.addEventListener('livewire:navigated', () => (navigating = false))
 
 export function alertComponent({ duration: given = 0, pauseOnHover = false } = {}) {
   const _dismissible = dismissible('collapse')
@@ -24,9 +37,20 @@ export function alertComponent({ duration: given = 0, pauseOnHover = false } = {
     init() {
       _dismissible.init.call(this)
 
-      duration = given === true
-        ? readingDuration('', this.$root.textContent.replace(/\s+/g, ' ').trim())
-        : toMilliseconds(given)
+      const live = this.$root.getAttribute('aria-live')
+      const text = this.$root.textContent.replace(/\s+/g, ' ').trim()
+
+      if (
+        document.readyState === 'complete' &&
+        !navigating &&
+        ['polite', 'assertive'].includes(live) &&
+        this.$root.checkVisibility() &&
+        !this.$root.parentElement?.closest(dataSelector('alert'))
+      ) {
+        announce(text, live)
+      }
+
+      duration = given === true ? readingDuration('', text) : toMilliseconds(given)
 
       this.remaining = duration
 
@@ -38,10 +62,12 @@ export function alertComponent({ duration: given = 0, pauseOnHover = false } = {
       if (document.hidden) this.pause('visibility')
 
       bind(this.$root, {
-        ...(pauseOnHover ? {
-          ['@mouseenter']: () => this.pause('hover'),
-          ['@mouseleave']: () => this.resume('hover'),
-        } : {}),
+        ...(pauseOnHover
+          ? {
+              ['@pointerenter']: (event) => event.pointerType === 'mouse' && this.pause('hover'),
+              ['@pointerleave']: (event) => event.pointerType === 'mouse' && this.resume('hover')
+            }
+          : {}),
 
         ['@focusin']: () => this.pause('focus'),
         ['@focusout']: (event) => {
@@ -51,7 +77,7 @@ export function alertComponent({ duration: given = 0, pauseOnHover = false } = {
         [`@${eventName('pause')}`]: () => this.pause('external'),
         [`@${eventName('resume')}`]: () => this.resume('external'),
 
-        ['@restored.self']: () => this.$nextTick(() => this.restart()),
+        ['@restored.self']: () => this.$nextTick(() => this.restart())
       })
     },
 
@@ -61,11 +87,7 @@ export function alertComponent({ duration: given = 0, pauseOnHover = false } = {
       this.state = 'running'
       this.startedAt = Date.now()
 
-      this.timeoutId = startTimeout(
-        () => this.dismiss('timeout'),
-        this.remaining,
-        duration
-      )
+      this.timeoutId = startTimeout(() => this.dismiss('timeout'), this.remaining, duration)
 
       this.trackProgress()
     },
@@ -82,10 +104,11 @@ export function alertComponent({ duration: given = 0, pauseOnHover = false } = {
 
       this.stopProgress()
 
-      this.progressAnimation = bar.animate(
-        [{ width: `${(this.remaining / duration) * 100}%` }, { width: '0%' }],
-        { duration: this.remaining, easing: 'linear', fill: 'forwards' }
-      )
+      this.progressAnimation = bar.animate([{ width: `${(this.remaining / duration) * 100}%` }, { width: '0%' }], {
+        duration: this.remaining,
+        easing: 'linear',
+        fill: 'forwards'
+      })
     },
 
     stopProgress() {
@@ -107,7 +130,6 @@ export function alertComponent({ duration: given = 0, pauseOnHover = false } = {
       this.state = 'paused'
 
       this.progressAnimation?.pause()
-      this.progressValue = (this.remaining / duration) * 100
     },
 
     resume(reason = 'manual') {
@@ -126,7 +148,6 @@ export function alertComponent({ duration: given = 0, pauseOnHover = false } = {
       this.remaining = duration
       this.state = 'idle'
       this.pauseReasons.clear()
-      this.progressValue = 100
       this.stopProgress()
 
       this.startTimer()
@@ -171,6 +192,6 @@ export function alertComponent({ duration: given = 0, pauseOnHover = false } = {
 
       this.pauseReasons.clear()
       this.state = 'idle'
-    },
+    }
   }
 }

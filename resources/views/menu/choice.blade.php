@@ -8,10 +8,9 @@
     'iconOff' => null,
 ])
 @php
-
-$iconOn ??= 'check';
-
+    $iconOn ??= 'mdi:check';
 @endphp
+{{-- Written whole: Tailwind only finds complete class names. --}}
 <tk:menu.item
     wire:ignore
     x-data="{{ $type === 'radio' ? 'menuRadio' : 'menuCheckbox' }}({{ Js::from($checked) }})"

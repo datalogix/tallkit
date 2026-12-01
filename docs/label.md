@@ -5,18 +5,30 @@ The label of a form field: the text above the control, with optional icon, badge
 ## Usage
 
 ```blade
-<tk:label for="nickname" label="Nickname" />
-<input id="nickname" name="nickname">
+<tk:label
+    for="nickname"
+    label="Nickname"
+/>
+<input
+    id="nickname"
+    name="nickname"
+/>
 ```
 
-A `<label for="nickname">` with "Nickname" in medium weight, in the strong text color. Clicking it focuses the input, as a native label does. The label gets the id `nickname-label`, for an `aria-labelledby` elsewhere.
+A `<label for="nickname">` with "Nickname" in semibold, in the strong text color. Clicking it focuses the input, as a native label does. The label gets the id `nickname-label`, for an `aria-labelledby` elsewhere.
 
 ### Content beside the label
 
 ```blade
-<tk:input name="password" type="password">
+<tk:input
+    name="password"
+    type="password"
+>
     <x-slot:label-append>
-        <tk:link href="/forgot-password" label="Forgot password?" />
+        <tk:link
+            href="/forgot-password"
+            label="Forgot password?"
+        />
     </x-slot:label-append>
 </tk:input>
 ```
@@ -26,7 +38,11 @@ A `<label for="nickname">` with "Nickname" in medium weight, in the strong text 
 ### Badge and help icon
 
 ```blade
-<tk:input name="company" badge="Optional" info="Shown on your invoices." />
+<tk:input
+    name="company"
+    badge="Optional"
+    info="Shown on your invoices."
+/>
 ```
 
 The label is followed by an "Optional" badge and a help icon whose tooltip shows the text. Both are props of the field, passed on to its label.
@@ -34,7 +50,12 @@ The label is followed by an "Optional" badge and a help icon whose tooltip shows
 ### Visible only to screen readers
 
 ```blade
-<tk:input name="search" label="Search" label:sr-only icon="magnify" />
+<tk:input
+    name="search"
+    label="Search"
+    label:sr-only
+    icon="mdi:magnify"
+/>
 ```
 
 The label is not shown, but screen readers still announce the input as "Search".
@@ -90,4 +111,4 @@ With `for`, a native `<label>` linked to the control. Without it (a `<span>`), c
 
 - [Field](field.md): the layout of label, control, help and error that renders it.
 - [Input](input.md): the `label`, `badge`, `info`, `labelPrepend` and `labelAppend` props pass through to this tag.
-- `tk:legend`: the title of a fieldset.
+- [Legend](legend.md): the title of a fieldset.

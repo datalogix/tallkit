@@ -1,5 +1,22 @@
-import { isRtl, formatIsoDate, parseIsoDate, startOfMonth, addMonths, addDays, isSameMonth, diffDays, isoWeekNumber, localeFirstDay, parseCommaList, normalizeIsoDate, emit, resolveLocale, toNumber } from '../utils'
+import {
+  isRtl,
+  formatIsoDate,
+  parseIsoDate,
+  startOfMonth,
+  addMonths,
+  addDays,
+  isSameMonth,
+  diffDays,
+  isoWeekNumber,
+  localeFirstDay,
+  parseCommaList,
+  normalizeIsoDate,
+  emit,
+  resolveLocale,
+  toNumber
+} from '../utils'
 import { bindableField } from '../mixins/bindable-field'
+import { serverOptions } from '../mixins/server-options'
 
 export function calendar({
   value = null,
@@ -19,9 +36,12 @@ export function calendar({
   startDay = null,
   openTo = null,
   weekNumbers = false,
-  locale = null,
+  locale = null
 } = {}) {
   const mode = range ? 'range' : null
+  const formatters = {}
+  const formatter = (locale, key, options) =>
+    (formatters[`${locale}|${key}`] ??= new Intl.DateTimeFormat(locale, options))
   months = Math.max(1, toNumber(months, 1))
   min = normalizeIsoDate(min)
   max = normalizeIsoDate(max)
@@ -30,14 +50,28 @@ export function calendar({
 
   const _bindableField = bindableField({
     key: 'calendar-field',
-    serialize() { return this.valueString() },
-    deserialize(raw) { return this.parseInitialValue(raw) },
+    serialize() {
+      return this.valueString()
+    },
+    deserialize(raw) {
+      const next = this.parseInitialValue(raw)
+
+      if (this.rangeAnchor && next?.start !== this.rangeAnchor) {
+        this.rangeAnchor = null
+        this.hoverIso = null
+      }
+
+      return next
+    }
   })
 
   return {
     ..._bindableField,
+    ...serverOptions(),
 
     static: isStatic,
+    minDate: min,
+    maxDate: max,
     navigation,
     today,
     selectableHeader,
@@ -56,6 +90,16 @@ export function calendar({
     hoverIso: null,
     rangeAnchor: null,
 
+    destroy() {
+      this.stopFollowingServerOptions()
+    },
+
+    setLimits({ min = null, max = null, unavailable = null } = {}) {
+      this.minDate = normalizeIsoDate(min)
+      this.maxDate = normalizeIsoDate(max)
+      this.unavailable = parseCommaList(unavailable).map(normalizeIsoDate).filter(Boolean)
+    },
+
     dispatchPicked(value) {
       emit(this.$root, 'picked', { value })
     },
@@ -66,11 +110,15 @@ export function calendar({
 
       _bindableField.init.call(this)
 
+      this.followServerOptions((next) => this.setLimits(next))
+
       this.anchorMonth = startOfMonth(this.firstAnchorDate())
       this.focused = this.firstSelectedIso() ?? formatIsoDate(new Date())
 
-      // An x-model value only reaches the hidden field after this init.
-      if (!this.firstSelectedIso()) this.$nextTick(() => { this.anchorMonth = startOfMonth(this.firstAnchorDate()) })
+      if (!this.firstSelectedIso())
+        this.$nextTick(() => {
+          this.anchorMonth = startOfMonth(this.firstAnchorDate())
+        })
     },
 
     parseInitialValue(raw) {
@@ -125,8 +173,8 @@ export function calendar({
     },
 
     firstAnchorDate() {
-      const iso = this.firstSelectedIso()
-      if (iso && parseIsoDate(iso)) return parseIsoDate(iso)
+      const date = parseIsoDate(this.firstSelectedIso())
+      if (date) return date
       if (openTo) return parseIsoDate(openTo) ?? new Date()
 
       return new Date()
@@ -152,7 +200,7 @@ export function calendar({
     },
 
     weekdayLabels() {
-      const fmt = new Intl.DateTimeFormat(this.locale, { weekday: 'short' })
+      const fmt = formatter(this.locale, 'weekday', { weekday: 'short' })
       const base = new Date(1970, 0, 4) // a Sunday
 
       return Array.from({ length: 7 }, (_, i) => {
@@ -164,23 +212,23 @@ export function calendar({
     },
 
     monthLabel(monthIndex) {
-      return new Intl.DateTimeFormat(this.locale, { month: 'long', year: 'numeric' }).format(this.monthAt(monthIndex))
+      return formatter(this.locale, 'monthYear', { month: 'long', year: 'numeric' }).format(this.monthAt(monthIndex))
     },
 
     dayAriaLabel(iso) {
-      return new Intl.DateTimeFormat(this.locale, { dateStyle: 'full' }).format(parseIsoDate(iso))
+      return formatter(this.locale, 'full', { dateStyle: 'full' }).format(parseIsoDate(iso))
     },
 
     monthOptions() {
-      const fmt = new Intl.DateTimeFormat(this.locale, { month: 'long' })
+      const fmt = formatter(this.locale, 'month', { month: 'long' })
 
       return Array.from({ length: 12 }, (_, i) => ({ value: i, label: fmt.format(new Date(2000, i, 1)) }))
     },
 
     yearOptions() {
       const current = this.anchorMonth.getFullYear()
-      const from = Math.min(min ? Number(min.slice(0, 4)) : current - 100, current)
-      const to = Math.max(max ? Number(max.slice(0, 4)) : current + 100, current)
+      const from = Math.min(this.minDate ? Number(this.minDate.slice(0, 4)) : current - 100, current)
+      const to = Math.max(this.maxDate ? Number(this.maxDate.slice(0, 4)) : current + 100, current)
 
       return Array.from({ length: to - from + 1 }, (_, i) => from + i)
     },
@@ -212,7 +260,7 @@ export function calendar({
         weeks.push({
           key: weekDays[0].iso,
           weekNumber: this.weekNumbers ? isoWeekNumber(parseIsoDate(thursday.iso)) : null,
-          days: weekDays,
+          days: weekDays
         })
       }
 
@@ -237,13 +285,21 @@ export function calendar({
       this.anchorMonth = new Date(Number(year), this.anchorMonth.getMonth(), 1)
     },
 
+    canPrev() {
+      return !this.minDate || this.monthAt(0) > startOfMonth(parseIsoDate(this.minDate))
+    },
+
+    canNext() {
+      return !this.maxDate || this.monthAt(months - 1) < startOfMonth(parseIsoDate(this.maxDate))
+    },
+
     prevMonth() {
-      if (this.static || !this.navigation) return
+      if (this.static || !this.navigation || !this.canPrev()) return
       this.anchorMonth = addMonths(this.anchorMonth, -1)
     },
 
     nextMonth() {
-      if (this.static || !this.navigation) return
+      if (this.static || !this.navigation || !this.canNext()) return
       this.anchorMonth = addMonths(this.anchorMonth, 1)
     },
 
@@ -258,13 +314,17 @@ export function calendar({
         return
       }
 
-      this.selectDate(formatIsoDate(today))
+      const iso = formatIsoDate(today)
+
+      if (!this.isSelected(iso)) this.selectDate(iso)
+
+      this.focusIso(iso)
     },
 
     isDayDisabled(iso) {
       if (this.static) return true
-      if (min && iso < min) return true
-      if (max && iso > max) return true
+      if (this.minDate && iso < this.minDate) return true
+      if (this.maxDate && iso > this.maxDate) return true
       if (this.unavailable.includes(iso)) return true
       if (this.isOutOfRangeSpan(iso)) return true
 
@@ -352,9 +412,7 @@ export function calendar({
     toggleMultiple(iso) {
       const current = this.value ?? []
 
-      this.value = current.includes(iso)
-        ? current.filter((d) => d !== iso)
-        : [...current, iso].sort()
+      this.value = current.includes(iso) ? current.filter((d) => d !== iso) : [...current, iso].sort()
 
       this.focused = iso
       this.dispatchPicked(this.value)
@@ -402,7 +460,11 @@ export function calendar({
       if (next.start && next.end) {
         const days = diffDays(next.start, next.end) + 1
 
-        if ((minRange && days < minRange) || (maxRange && days > maxRange) || this.rangeContainsUnavailable(next.start, next.end)) {
+        if (
+          (minRange && days < minRange) ||
+          (maxRange && days > maxRange) ||
+          this.rangeContainsUnavailable(next.start, next.end)
+        ) {
           return
         }
       }
@@ -411,12 +473,13 @@ export function calendar({
       this.rangeAnchor = null
       this.hoverIso = null
       this.focused = iso || this.focused
-      this.dispatchPicked(this.value)
+
+      if (next.start && next.end) this.dispatchPicked(this.value)
     },
 
     rangeAllowed(start, end) {
       if (this.static || !start || !end) return false
-      if ((min && start < min) || (max && end > max)) return false
+      if ((this.minDate && start < this.minDate) || (this.maxDate && end > this.maxDate)) return false
 
       const days = diffDays(start, end) + 1
 
@@ -436,11 +499,11 @@ export function calendar({
     },
 
     previewRange(iso) {
-      if (mode === 'range' && this.rangeAnchor) this.hoverIso = iso
+      if (mode === 'range' && this.rangeAnchor) this.hoverIso = iso && !this.isDayDisabled(iso) ? iso : null
     },
 
     clear() {
-      this.value = mode === 'range' ? null : (multiple ? [] : null)
+      this.value = mode === 'range' ? null : multiple ? [] : null
       this.rangeAnchor = null
       this.hoverIso = null
     },
@@ -534,10 +597,11 @@ export function calendar({
       }
 
       this.focused = iso
+      this.previewRange(iso)
 
       this.$nextTick(() => {
         root.querySelector(`[data-iso="${iso}"]:not([data-outside-month])`)?.focus()
       })
-    },
+    }
   }
 }

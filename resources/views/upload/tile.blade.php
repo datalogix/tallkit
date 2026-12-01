@@ -5,6 +5,7 @@
     'color' => null,
 ])
 <div
+    x-bind:{{ TALLKit::dataKey('upload-item') }}="file.id"
     {{
         $attributes->whereDoesntStartWith([
             'actions:',
@@ -18,7 +19,15 @@
             ',
             'border border-zinc-300 dark:border-white/10' => $variant !== 'gallery',
             'bg-zinc-100 dark:bg-white/5' => $variant === 'gallery',
-            'size-full' => ! $multiple,
+            match ($size) {
+                'xs' => 'h-40 w-40',
+                'sm' => 'h-44 w-44',
+                'lg' => 'h-52 w-52',
+                'xl' => 'h-56 w-56',
+                '2xl' => 'h-60 w-60',
+                '3xl' => 'h-64 w-64',
+                default => 'h-48 w-48',
+            } => ! $multiple,
             match ($variant) {
                 'gallery' => match ($size) {
                     'xs' => 'h-44 w-44',
@@ -47,7 +56,7 @@
     }"
     :draggable="sortable"
     @dragstart="dragStart(index, $event)"
-    @dragover.prevent="dragOverTile(index)"
+    @dragover.prevent="dragOverTile(index, $event)"
     @dragleave.prevent="dragLeaveTile(index, $event)"
     @drop.prevent.stop="dropOnTile(index, $event)"
     @dragend="dragEnd"
@@ -78,47 +87,57 @@
         }}
     >
         <tk:button
-            :attributes="$attributes->prefixed('view:')->merge(['tooltip' => 'View'])"
+            :attributes="$attributes->prefixed('view:')"
+            tooltip="View"
+            ::aria-label="{{ Js::from(__('View :name')) }}.replace(':name', file.name)"
             :size="TALLKit::adjustSize(size: $size)"
             x-show="file.url"
             variant="none"
-            icon="eye"
-            @click="$event.currentTarget.blur(); viewFile(file.id)"
+            icon="mdi:eye"
+            @click="viewFile(file.id)"
         />
 
         <tk:button
-            :attributes="$attributes->prefixed('edit:')->merge(['tooltip' => 'Edit'])"
+            :attributes="$attributes->prefixed('edit:')"
+            tooltip="Replace"
+            ::aria-label="{{ Js::from(__('Replace :name')) }}.replace(':name', file.name)"
             :size="TALLKit::adjustSize(size: $size)"
-            x-show="!multiple() && file.status === 'done'"
+            x-show="! multiple() && file.status === 'done'"
             variant="none"
-            icon="pencil"
+            icon="mdi:pencil"
             @click="selectFile"
         />
 
         <tk:button
-            :attributes="$attributes->prefixed('cancel:')->merge(['tooltip' => 'Cancel'])"
+            :attributes="$attributes->prefixed('cancel:')"
+            tooltip="Cancel"
+            ::aria-label="{{ Js::from(__('Cancel upload of :name')) }}.replace(':name', file.name)"
             :size="TALLKit::adjustSize(size: $size)"
             x-show="file.status === 'uploading'"
             variant="none"
-            icon="close"
+            icon="mdi:close"
             @click="cancelUpload(file.id)"
         />
 
         <tk:button
-            :attributes="$attributes->prefixed('retry:')->merge(['tooltip' => 'Retry'])"
+            :attributes="$attributes->prefixed('retry:')"
+            tooltip="Retry"
+            ::aria-label="{{ Js::from(__('Retry upload of :name')) }}.replace(':name', file.name)"
             :size="TALLKit::adjustSize(size: $size)"
             x-show="canRetry(file)"
             variant="none"
-            icon="refresh"
+            icon="mdi:refresh"
             @click="retryUpload(file.id)"
         />
 
         <tk:button
-            :attributes="$attributes->prefixed('remove:')->merge(['tooltip' => 'Remove'])"
+            :attributes="$attributes->prefixed('remove:')"
+            tooltip="Remove"
+            ::aria-label="{{ Js::from(__('Remove :name')) }}.replace(':name', file.name)"
             :size="TALLKit::adjustSize(size: $size)"
             x-show="file.status !== 'uploading'"
             variant="none"
-            icon="trash"
+            icon="mdi:trash"
             ::aria-describedby="sortable ? sortHintId : null"
             @click="removeFile(file.id)"
         />
@@ -127,23 +146,22 @@
     <tk:upload.preview
         :attributes="$attributes->prefixed('preview:')"
         :$size
+        :embed-pdf="false"
     />
 
-    <div
-        {{
-            $attributes->prefixed('info:')
-                ->classes([
-                    'flex flex-col',
-                    'absolute inset-x-0 bottom-0 z-10' => $variant === 'gallery',
-                ])
-        }}
-    >
+    <div {{
+        $attributes->prefixed('info:')
+            ->classes([
+                'flex flex-col',
+                'absolute inset-x-0 bottom-0 z-10' => $variant === 'gallery',
+            ])
+    }}>
         <tk:progress
             x-show="file.status === 'uploading'"
             :attributes="$attributes->prefixed('progress:')"
             :$size
             position="none"
-            color="blue"
+            :color="$color ?: 'blue'"
             variable="file.progress"
             square
         />

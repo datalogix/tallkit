@@ -14,11 +14,13 @@ export function prettyPrintJson() {
       syncScheme(isDarkMode())
       this._stopColorScheme = onColorSchemeChange(syncScheme)
 
-      this.load(() => loadRemoteAssets(
-        () => !!window.prettyPrintJson,
-        'https://cdn.jsdelivr.net/npm/pretty-print-json@3/dist/pretty-print-json.min.js',
-        'https://cdn.jsdelivr.net/npm/pretty-print-json@3/dist/css/pretty-print-json.min.css'
-      ))
+      this.load(() =>
+        loadRemoteAssets(
+          () => !!window.prettyPrintJson,
+          'https://cdn.jsdelivr.net/npm/pretty-print-json@3/dist/pretty-print-json.min.js',
+          'https://cdn.jsdelivr.net/npm/pretty-print-json@3/dist/css/pretty-print-json.min.css'
+        )
+      )
     },
 
     destroy() {
@@ -36,6 +38,6 @@ export function prettyPrintJson() {
       } catch (e) {
         return escapeHtml(typeof data === 'string' ? data : JSON.stringify(data, null, 2)) ?? ''
       }
-    },
+    }
   }
 }

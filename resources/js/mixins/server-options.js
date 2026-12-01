@@ -6,7 +6,7 @@ export function serverOptions() {
     _stopServerOptions: null,
 
     serverOptionsElement() {
-      const el = this.$root?.nextElementSibling
+      const el = this.$root.nextElementSibling
 
       return el?.matches?.(`script${dataSelector('options')}`) ? el : null
     },
@@ -31,21 +31,23 @@ export function serverOptions() {
       this._stopServerOptions = onLivewireCommit(({ component, succeed }) => {
         if (component?.el && !component.el.contains(this.$root)) return
 
-        succeed(() => this.$nextTick(() => {
-          const el = this.serverOptionsElement()
+        succeed(() =>
+          this.$nextTick(() => {
+            const el = this.serverOptionsElement()
 
-          if (!el || el.textContent === this._serverOptionsText) return
+            if (!el || el.textContent === this._serverOptionsText) return
 
-          const next = this.serverOptions()
+            const next = this.serverOptions()
 
-          if (next) apply(next)
-        }))
+            if (next) apply(next)
+          })
+        )
       })
     },
 
     stopFollowingServerOptions() {
       this._stopServerOptions?.()
       this._stopServerOptions = null
-    },
+    }
   }
 }

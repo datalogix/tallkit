@@ -1,7 +1,24 @@
-import { bind, setFieldChecked, allChecked, storageKey, getStoredPart, setStoredPart, removeStoredPart, isRtl, generateId, emit, clamp, prefersReducedMotion, keepAttributesOnMorph } from '../utils'
+import {
+  bind,
+  dataKey,
+  dataSelector,
+  eventName,
+  setFieldChecked,
+  allChecked,
+  storageKey,
+  getStoredPart,
+  setStoredPart,
+  removeStoredPart,
+  isRtl,
+  generateId,
+  emit,
+  clamp,
+  prefersReducedMotion,
+  keepAttributesOnMorph
+} from '../utils'
 
 function columnVar(side, name) {
-  return `--tk-column-${side}-${String(name).replace(/[^\w-]/g, '-')}`
+  return `--tallkit-column-${side}-${String(name).replace(/[^\w-]/g, '-')}`
 }
 
 export function table({
@@ -11,7 +28,7 @@ export function table({
   pinnable = false,
   persist = null,
   minColumnWidth = 80,
-  maxMinColumnWidth = 400,
+  maxMinColumnWidth = 400
 } = {}) {
   const tableKey = storageKey('table', persist)
 
@@ -59,17 +76,39 @@ export function table({
     init() {
       this.resetSelection()
 
+      bind(this.$root, {
+        [`@${eventName('table-reset')}.window`](event) {
+          if (!event.detail?.id || event.detail.id === this.$root.querySelector('table')?.id) this.resetSelection()
+        }
+      })
+
       const tbody = this.$root.querySelector('table > tbody')
 
       if (tbody) {
-        this.observer = new MutationObserver(() => this.update())
+        const controls = '[data-role=row-selection], [data-role=row-expanded], [data-role=row-tree]'
+        const touchesRows = (record) =>
+          record.target === tbody ||
+          [...record.addedNodes, ...record.removedNodes].some(
+            (node) => node.nodeType === 1 && (node.matches(controls) || node.querySelector(controls))
+          )
+
+        this.observer = new MutationObserver((records) => {
+          if (records.some(touchesRows)) this.update()
+        })
         this.observer.observe(tbody, { childList: true, subtree: true })
 
         const inBody = (el, selector) => el.matches(selector) && el.closest('tbody') === tbody
         const stops = [
-          keepAttributesOnMorph((el) => inBody(el, 'tr[role=row]'), ['data-state', 'data-expanded']),
-          keepAttributesOnMorph((el) => inBody(el, 'button[data-role=row-expanded]'), ['aria-expanded', 'aria-controls']),
-          keepAttributesOnMorph((el) => inBody(el, 'tr[data-role=row-expanded]'), ['id']),
+          keepAttributesOnMorph(
+            (el) => inBody(el, 'tr[role=row]'),
+            ['data-state', 'data-expanded', dataKey('tree-open')]
+          ),
+          keepAttributesOnMorph((el) => inBody(el, `tr${dataSelector('tree-parent')}`), ['id']),
+          keepAttributesOnMorph(
+            (el) => inBody(el, 'button[data-role=row-expanded]'),
+            ['aria-expanded', 'aria-controls']
+          ),
+          keepAttributesOnMorph((el) => inBody(el, 'tr[data-role=row-expanded]'), ['id'])
         ]
 
         this._stopMorphHook = () => stops.forEach((stop) => stop())
@@ -95,15 +134,28 @@ export function table({
       const tbody = this.$root.querySelector('table > tbody')
       const trs = tbody ? Array.from(tbody.querySelectorAll(':scope > tr[role="row"]')) : []
 
-      this.rows = trs.map(tr => {
+      this.rows = trs.map((tr) => {
         const selection = tr.querySelector('[data-role=row-selection]')
         const expanded = tr.querySelectorAll('[data-role=row-expanded]')
+        const tree = tr.querySelector('[data-role=row-tree]')
 
         const row = {
           el: tr,
           id: tr.dataset.id,
           selection,
           expanded,
+          tree
+        }
+
+        if (tree && !this.boundElements.has(tree)) {
+          this.boundElements.add(tree)
+
+          bind(tree, {
+            ['@click']: () => {
+              tr.toggleAttribute(dataKey('tree-open'))
+              this._applyTree()
+            }
+          })
         }
 
         if (selection && !this.boundElements.has(selection)) {
@@ -141,7 +193,35 @@ export function table({
         this._updateRowState(row)
       })
 
+      this._applyTree()
       this._syncSelect()
+    },
+
+    _applyTree() {
+      const shown = new Map()
+
+      // Parents come before their children, so each child reads its parent's final state.
+      this.rows.forEach((row) => {
+        const parent = row.el.getAttribute(dataKey('tree-parent'))
+
+        if (parent !== null) {
+          const parentRow = this.rows.find((other) => other.id === parent)
+          row.el.hidden = !(shown.get(parent) && parentRow?.el.hasAttribute(dataKey('tree-open')))
+        }
+
+        shown.set(row.id, !row.el.hidden)
+
+        if (row.tree) {
+          row.tree.setAttribute('aria-expanded', String(row.el.hasAttribute(dataKey('tree-open'))))
+
+          const children = this.rows.filter((other) => other.el.getAttribute(dataKey('tree-parent')) === row.id)
+
+          children.forEach((child) => {
+            if (!child.el.id) child.el.id = generateId('table-row')
+          })
+          row.tree.setAttribute('aria-controls', children.map((child) => child.el.id).join(' '))
+        }
+      })
     },
 
     _pickableRows() {
@@ -168,12 +248,22 @@ export function table({
         row.el.dataset.state = row.selection.checked ? 'checked' : 'unchecked'
       }
 
+      const first = row.el.querySelector(`td${dataSelector('column-key')}`)
+
+      if (first && (row.selection || row.expanded.length || row.tree)) {
+        if (!first.id) first.id = generateId('table-row-name')
+
+        ;[row.selection, ...row.expanded, row.tree].forEach((el) => el?.setAttribute('aria-describedby', first.id))
+      }
+
       if (row.expanded.length && !row.el.dataset.expanded) {
         row.el.dataset.expanded = 'close'
       }
 
       if (row.expanded.length) {
-        const details = row.el.nextElementSibling?.matches('[data-role="row-expanded"]') ? row.el.nextElementSibling : null
+        const details = row.el.nextElementSibling?.matches('[data-role="row-expanded"]')
+          ? row.el.nextElementSibling
+          : null
 
         if (details && !details.id) details.id = generateId('table-row-details')
 
@@ -190,13 +280,13 @@ export function table({
       this.selected = this.rows.filter((row) => row.selection?.checked)
       this.selectedIds = [
         ...this.selectedIds.filter((id) => !shownIds.includes(id)),
-        ...this.selected.map((row) => row.id).filter((id) => id !== undefined),
+        ...this.selected.map((row) => row.id).filter((id) => id !== undefined)
       ]
       this.selectAllChecked = allChecked(this._pickableRows(), (row) => row.selection.checked)
     },
 
     columnHeaderRow() {
-      return this.$root.querySelector('table thead th[data-column-key]')?.parentElement ?? null
+      return this.$root.querySelector(`table thead th${dataSelector('column-key')}`)?.parentElement ?? null
     },
 
     columnsInit() {
@@ -215,18 +305,26 @@ export function table({
     },
 
     columnsRead(header) {
-      const cells = Array.from(header.children).filter((th) => th.dataset.columnKey !== undefined)
-      const names = (attribute) => cells.filter((th) => th.hasAttribute(attribute)).map((th) => th.dataset.columnKey)
-      const draggableNames = names('data-column-draggable')
+      const cells = Array.from(header.children).filter((th) => th.hasAttribute(dataKey('column-key')))
+      const names = (attribute) =>
+        cells.filter((th) => th.hasAttribute(attribute)).map((th) => th.getAttribute(dataKey('column-key')))
+      const draggableNames = names(dataKey('column-draggable'))
 
-      this.columnNames = cells.map((th) => th.dataset.columnKey)
+      this.columnNames = cells.map((th) => th.getAttribute(dataKey('column-key')))
       this.columnOrder = [...this.columnNames]
-      this.columnVisibilityDefault = Object.fromEntries(cells.map((th) => [th.dataset.columnKey, !th.hasAttribute('data-column-hidden')]))
+      this.columnVisibilityDefault = Object.fromEntries(
+        cells.map((th) => [th.getAttribute(dataKey('column-key')), !th.hasAttribute(dataKey('column-hidden'))])
+      )
       this.columnVisibility = { ...this.columnVisibilityDefault }
       this.columnLocked = this.columnNames.filter((name) => !draggableNames.includes(name))
-      this.columnResizableNames = names('data-column-resizable')
-      this.columnPinnable = names('data-column-pinnable')
-      this.columnPinnedDefault = Object.fromEntries(cells.map((th) => [th.dataset.columnKey, th.dataset.columnSticky === 'left']))
+      this.columnResizableNames = names(dataKey('column-resizable'))
+      this.columnPinnable = names(dataKey('column-pinnable'))
+      this.columnPinnedDefault = Object.fromEntries(
+        cells.map((th) => [
+          th.getAttribute(dataKey('column-key')),
+          th.getAttribute(dataKey('column-sticky')) === 'left'
+        ])
+      )
       this.columnPinned = { ...this.columnPinnedDefault }
       this.columnFixedCount = header.children.length - cells.length
       this.columnsDraggable = draggable && draggableNames.length > 1
@@ -259,7 +357,8 @@ export function table({
         if (toggleable) setStoredPart(tableKey, 'visibility', value)
 
         Object.keys(value).forEach((name) => {
-          if (value[name] !== this.columnShown[name]) emit(this.tableElement(), 'column-toggled', { name, visible: value[name] })
+          if (value[name] !== this.columnShown[name])
+            emit(this.tableElement(), 'column-toggled', { name, visible: value[name] })
         })
 
         this.columnShown = { ...value }
@@ -313,10 +412,12 @@ export function table({
 
     columnSortConfig() {
       return {
-        onMove: (event) => event.related.hasAttribute('data-column-key') && !this.columnAnchored.includes(event.related.dataset.columnKey),
+        onMove: (event) =>
+          event.related.hasAttribute(dataKey('column-key')) &&
+          !this.columnAnchored.includes(event.related.getAttribute(dataKey('column-key'))),
         onStart: (event) => {
           document.body.classList.add('sorting')
-          this.columnDragging(event.item.dataset.columnKey)
+          this.columnDragging(event.item.getAttribute(dataKey('column-key')))
           this.columnMeasured = this.columnsResizable && this.columnResizeActive() ? this.columnMeasure().data : {}
         },
         onChange: (event) => {
@@ -330,17 +431,20 @@ export function table({
         onEnd: () => {
           document.body.classList.remove('sorting')
           this.columnDragging(null)
-        },
+        }
       }
     },
 
     columnDragging(key) {
       const table = this.tableElement()
 
-      table?.querySelectorAll('[data-column-key]').forEach((cell) => {
+      table?.querySelectorAll(dataSelector('column-key')).forEach((cell) => {
         if (cell.matches('col') || cell.closest('table') !== table) return
 
-        cell.toggleAttribute('data-column-dragging', key !== null && cell.dataset.columnKey === key)
+        cell.toggleAttribute(
+          dataKey('column-dragging'),
+          key !== null && cell.getAttribute(dataKey('column-key')) === key
+        )
       })
     },
 
@@ -350,20 +454,20 @@ export function table({
 
     columnResolveOrder(row) {
       const movable = Array.from(row.children)
-        .map((cell) => cell.dataset.columnKey)
-        .filter((name) => name !== undefined && this.columnMovable(name))
+        .map((cell) => cell.getAttribute(dataKey('column-key')))
+        .filter((name) => name !== null && this.columnMovable(name))
 
       if (movable.length !== this.columnOrder.filter((name) => this.columnMovable(name)).length) return null
 
-      return this.columnOrder.map((name) => this.columnMovable(name) ? movable.shift() : name)
+      return this.columnOrder.map((name) => (this.columnMovable(name) ? movable.shift() : name))
     },
 
     columnHold(row, order) {
       order.forEach((name, index) => {
         if (this.columnMovable(name)) return
 
-        const cells = Array.from(row.children).filter((cell) => cell.hasAttribute('data-column-key'))
-        const cell = cells.find((candidate) => candidate.dataset.columnKey === name)
+        const cells = Array.from(row.children).filter((cell) => cell.hasAttribute(dataKey('column-key')))
+        const cell = cells.find((candidate) => candidate.getAttribute(dataKey('column-key')) === name)
         const others = cells.filter((candidate) => candidate !== cell)
 
         if (!cell || cells.indexOf(cell) === index) return
@@ -373,8 +477,8 @@ export function table({
     },
 
     columnSorted(row, key) {
-      const cells = Array.from(row.children).filter((cell) => cell.hasAttribute('data-column-key'))
-      const item = cells.find((cell) => cell.dataset.columnKey === key)
+      const cells = Array.from(row.children).filter((cell) => cell.hasAttribute(dataKey('column-key')))
+      const item = cells.find((cell) => cell.getAttribute(dataKey('column-key')) === key)
       const others = cells.filter((cell) => cell !== item)
 
       if (item && others.length) {
@@ -393,7 +497,12 @@ export function table({
         const flexible = this.columnFlexible()
 
         this.columnNames.forEach((name) => {
-          if (name !== flexible && this.columnResizableNames.includes(name) && this.columnVisibility[name] && this.columnWidths[name] === undefined) {
+          if (
+            name !== flexible &&
+            this.columnResizableNames.includes(name) &&
+            this.columnVisibility[name] &&
+            this.columnWidths[name] === undefined
+          ) {
             this.columnWidths[name] = this.columnMeasured[name] ?? this.columnDefaultWidth
           }
         })
@@ -408,17 +517,22 @@ export function table({
       if (!table) return
 
       const rank = (name) => order.indexOf(name)
-      const rows = Array.from(table.querySelectorAll('tr, colgroup')).filter((row) => row !== skip && row.closest('table') === table)
-      const dataCells = (row) => Array.from(row.children).filter((cell) => cell.hasAttribute('data-column-key'))
+      const rows = Array.from(table.querySelectorAll('tr, colgroup')).filter(
+        (row) => row !== skip && row.closest('table') === table
+      )
+      const dataCells = (row) => Array.from(row.children).filter((cell) => cell.hasAttribute(dataKey('column-key')))
 
-      const moving = animate && !prefersReducedMotion()
-        ? rows.flatMap(dataCells).filter((cell) => !cell.hidden && !cell.matches('col'))
-        : []
+      const moving =
+        animate && !prefersReducedMotion()
+          ? rows.flatMap(dataCells).filter((cell) => !cell.hidden && !cell.matches('col'))
+          : []
       const before = new Map(moving.map((cell) => [cell, cell.offsetLeft]))
 
       rows.forEach((row) => {
         const cells = dataCells(row)
-        const sorted = [...cells].sort((a, b) => rank(a.dataset.columnKey) - rank(b.dataset.columnKey))
+        const sorted = [...cells].sort(
+          (a, b) => rank(a.getAttribute(dataKey('column-key'))) - rank(b.getAttribute(dataKey('column-key')))
+        )
 
         if (sorted.every((cell, index) => cell === cells[index])) return
 
@@ -436,7 +550,8 @@ export function table({
       moving.forEach((cell) => {
         const distance = before.get(cell) - cell.offsetLeft
 
-        if (distance) cell.animate({ transform: [`translateX(${distance}px)`, 'none'] }, { duration: 150, easing: 'ease' })
+        if (distance)
+          cell.animate({ transform: [`translateX(${distance}px)`, 'none'] }, { duration: 150, easing: 'ease' })
       })
     },
 
@@ -461,7 +576,8 @@ export function table({
 
       if (stored && typeof stored === 'object' && !Array.isArray(stored)) {
         this.columnResizableNames.forEach((name) => {
-          if (typeof stored[name] === 'number' && Number.isFinite(stored[name])) widths[name] = clamp(Math.round(stored[name]), this.columnMinWidth, 10000)
+          if (typeof stored[name] === 'number' && Number.isFinite(stored[name]))
+            widths[name] = clamp(Math.round(stored[name]), this.columnMinWidth, 10000)
         })
       }
 
@@ -492,7 +608,10 @@ export function table({
     columnEffective(name, flexible = this.columnFlexible()) {
       if (!this.columnResizableNames.includes(name)) return this.columnFitFor(name)
 
-      return Math.max(this.columnWidths[name] ?? (name === flexible ? 0 : this.columnDefaultWidth), this.columnMinFor(name))
+      return Math.max(
+        this.columnWidths[name] ?? (name === flexible ? 0 : this.columnDefaultWidth),
+        this.columnMinFor(name)
+      )
     },
 
     columnStyle(name) {
@@ -518,10 +637,9 @@ export function table({
     },
 
     columnTableStyle() {
-      return [
-        this.columnsResizable ? this.columnResizeStyle() : '',
-        this.columnStickyStyle(),
-      ].filter(Boolean).join('; ')
+      return [this.columnsResizable ? this.columnResizeStyle() : '', this.columnStickyStyle()]
+        .filter(Boolean)
+        .join('; ')
     },
 
     columnColspan() {
@@ -543,8 +661,8 @@ export function table({
 
         const width = Math.round(th.getBoundingClientRect().width)
 
-        if (col.dataset.columnFixed) measured.fixed[col.dataset.columnFixed] = width
-        else measured.data[col.dataset.columnKey] = width
+        if (col.hasAttribute(dataKey('column-fixed'))) measured.fixed[col.getAttribute(dataKey('column-fixed'))] = width
+        else measured.data[col.getAttribute(dataKey('column-key'))] = width
       })
 
       return measured
@@ -555,7 +673,8 @@ export function table({
       const flexible = this.columnFlexible()
 
       Object.entries(measured.data).forEach(([name, width]) => {
-        if (name !== flexible && this.columnResizableNames.includes(name) && this.columnWidths[name] === undefined) this.columnWidths[name] = width
+        if (name !== flexible && this.columnResizableNames.includes(name) && this.columnWidths[name] === undefined)
+          this.columnWidths[name] = width
       })
 
       Object.entries(measured.fixed).forEach(([role, width]) => {
@@ -571,22 +690,28 @@ export function table({
 
       if (!row || !cols.length) return min
 
-      const aside = Array.from(table.querySelectorAll('tr')).filter((tr) => tr.closest('table') === table && tr !== row && !tr.hasAttribute('data-id'))
-      const saved = { table: table.style.cssText, cols: cols.map((col) => col.style.cssText), rows: aside.map((tr) => tr.style.cssText) }
+      const aside = Array.from(table.querySelectorAll('tr')).filter(
+        (tr) => tr.closest('table') === table && tr !== row && !tr.hasAttribute('data-id')
+      )
+      const saved = {
+        table: table.style.cssText,
+        cols: cols.map((col) => col.style.cssText),
+        rows: aside.map((tr) => tr.style.cssText)
+      }
 
       table.style.cssText = 'table-layout: auto; width: auto; min-width: 0'
-      cols.forEach((col) => col.style.cssText = '')
-      aside.forEach((tr) => tr.style.display = 'none')
+      cols.forEach((col) => (col.style.cssText = ''))
+      aside.forEach((tr) => (tr.style.display = 'none'))
 
       Array.from(row.children).forEach((th, index) => {
-        const name = cols[index]?.dataset.columnKey
+        const name = cols[index]?.getAttribute(dataKey('column-key'))
 
         if (name && !th.hidden) min[name] = Math.ceil(th.getBoundingClientRect().width)
       })
 
       table.style.cssText = saved.table
-      cols.forEach((col, index) => col.style.cssText = saved.cols[index])
-      aside.forEach((tr, index) => tr.style.cssText = saved.rows[index])
+      cols.forEach((col, index) => (col.style.cssText = saved.cols[index]))
+      aside.forEach((tr, index) => (tr.style.cssText = saved.rows[index]))
 
       return min
     },
@@ -745,7 +870,9 @@ export function table({
     },
 
     columnStickyStyle() {
-      return Object.entries(this.columnStickyOffsets).map(([name, left]) => `${columnVar('left', name)}: ${left}px`).join('; ')
+      return Object.entries(this.columnStickyOffsets)
+        .map(([name, left]) => `${columnVar('left', name)}: ${left}px`)
+        .join('; ')
     },
 
     columnStickyRefresh() {
@@ -757,9 +884,9 @@ export function table({
       const offsets = {}
 
       Array.from(row.children).forEach((th) => {
-        const name = th.dataset.columnKey
+        const name = th.getAttribute(dataKey('column-key'))
 
-        if (name === undefined || !this.columnPinned[name]) return
+        if (name === null || !this.columnPinned[name]) return
 
         offsets[name] = Math.round(left * 100) / 100
 
@@ -779,10 +906,14 @@ export function table({
       this.columnStickyObserver = new ResizeObserver(() => this.columnStickyRefresh())
 
       Array.from(row.children)
-        .filter((th) => this.columnPinnable.includes(th.dataset.columnKey) || this.columnPinnedDefault[th.dataset.columnKey])
+        .filter(
+          (th) =>
+            this.columnPinnable.includes(th.getAttribute(dataKey('column-key'))) ||
+            this.columnPinnedDefault[th.getAttribute(dataKey('column-key'))]
+        )
         .forEach((th) => this.columnStickyObserver.observe(th))
 
       this.columnStickyRefresh()
-    },
+    }
   }
 }

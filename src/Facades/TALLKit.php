@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Facade;
 
 class TALLKit extends Facade
 {
-    public static function getFacadeAccessor()
+    protected static function getFacadeAccessor(): string
     {
         return 'tallkit';
     }

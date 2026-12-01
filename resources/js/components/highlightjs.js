@@ -1,11 +1,19 @@
-import { dataKey, dataSelector, loadRemoteAssets, escapeHtml, isDarkMode, onColorSchemeChange } from '../utils'
+import {
+  dataKey,
+  dataSelector,
+  loadRemoteAssets,
+  escapeHtml,
+  isDarkMode,
+  onColorSchemeChange,
+  pageNonce
+} from '../utils'
 import { loadable } from './loadable'
 
 const CDN = 'https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build'
 
 const THEMES = {
   light: `${CDN}/styles/github.min.css`,
-  dark: `${CDN}/styles/github-dark.min.css`,
+  dark: `${CDN}/styles/github-dark.min.css`
 }
 
 let followingTheme = false
@@ -18,6 +26,7 @@ function syncTheme() {
     link = document.createElement('link')
     link.rel = 'stylesheet'
     link.setAttribute(dataKey('highlightjs-theme'), '')
+    if (pageNonce()) link.nonce = pageNonce()
     document.head.appendChild(link)
   }
 
@@ -37,27 +46,16 @@ export function highlightjs() {
   return {
     ...loadable(),
 
-    language: null,
-
     init() {
-      this.load(() => loadRemoteAssets(
-        () => !!window.hljs,
-        `${CDN}/highlight.min.js`,
-      ).then(() => followTheme()))
+      this.load(() => loadRemoteAssets(() => !!window.hljs, `${CDN}/highlight.min.js`).then(() => followTheme()))
     },
 
     render(code, language = null) {
       try {
-        const result = language
-          ? window.hljs.highlight(code, { language })
-          : window.hljs.highlightAuto(code)
-
-        this.language = result.language ?? null
-
-        return result.value
+        return (language ? window.hljs.highlight(code, { language }) : window.hljs.highlightAuto(code)).value
       } catch (e) {
         return escapeHtml(code) ?? ''
       }
-    },
+    }
   }
 }

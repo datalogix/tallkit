@@ -4,89 +4,129 @@ namespace TALLKit\Tests\Unit\Concerns;
 
 use Illuminate\Support\Facades\Blade;
 use TALLKit\Facades\TALLKit;
-use TALLKit\Tests\TestCase;
 
-class InteractsWithStepperTest extends TestCase
+function statuses(string $html): array
 {
-    protected function statuses(string $html): array
-    {
-        preg_match_all('/data-status="([a-z]+)"/', $html, $matches);
+    preg_match_all('/data-status="([a-z]+)"/', $html, $matches);
 
-        return $matches[1];
+    return $matches[1];
+}
+
+test('next position outside a stepper counts on its own key', function () {
+    $this->assertSame(1, TALLKit::advanceStepperPosition());
+    $this->assertSame(2, TALLKit::advanceStepperPosition());
+    $this->assertSame(2, app('tallkit')->state('component-state')['stepper-step|']);
+});
+
+test('next position is keyed by the stepper position in the component stack', function () {
+    $view = app('view');
+    $view->startComponent('outer');
+    $view->startComponent('tallkit::stepper.stepper');
+    $view->startComponent('step');
+
+    try {
+        $this->assertSame(1, TALLKit::advanceStepperPosition());
+        $this->assertSame(2, TALLKit::advanceStepperPosition());
+        $this->assertSame(2, app('tallkit')->state('component-state')['stepper-step|1']);
+    } finally {
+        ob_end_clean();
+        ob_end_clean();
+        ob_end_clean();
+        $view->flushState();
     }
 
-    public function test_next_position_outside_a_stepper_counts_on_its_own_key(): void
-    {
-        $this->assertSame(1, TALLKit::stepperNextPosition());
-        $this->assertSame(2, TALLKit::stepperNextPosition());
-        $this->assertSame(2, app('tallkit.ids')['stepper-step|']);
+    app('view')->startComponent('outer');
+
+    try {
+        $this->assertSame(2, TALLKit::resetStepperPosition());
+    } finally {
+        ob_end_clean();
+        $view->flushState();
     }
 
-    public function test_next_position_is_keyed_by_the_stepper_position_in_the_component_stack(): void
-    {
-        $view = app('view');
-        $view->startComponent('outer');
-        $view->startComponent('tallkit::stepper.stepper');
-        $view->startComponent('step');
+    $this->assertFalse(isset(app('tallkit')->state('component-state')['stepper-step|1']));
+});
 
-        try {
-            $this->assertSame(1, TALLKit::stepperNextPosition());
-            $this->assertSame(2, TALLKit::stepperNextPosition());
-            $this->assertSame(2, app('tallkit.ids')['stepper-step|1']);
-        } finally {
-            ob_end_clean();
-            ob_end_clean();
-            ob_end_clean();
-            $view->flushState();
-        }
+test('reset only clears the current level', function () {
+    app('tallkit')->state('component-state')['stepper-step|0'] = 3;
+    app('tallkit')->state('component-state')['stepper-step|1'] = 2;
 
-        app('view')->startComponent('outer');
+    $this->assertSame(3, TALLKit::resetStepperPosition());
+    $this->assertSame(0, TALLKit::resetStepperPosition());
+    $this->assertSame(['stepper-step|1' => 2], app('tallkit')->state('component-state')->getArrayCopy());
+});
 
-        try {
-            TALLKit::stepperReset();
-        } finally {
-            ob_end_clean();
-            $view->flushState();
-        }
+test('steps without index get status from their position', function () {
+    $template = '<tk:stepper current="2"><tk:stepper.step label="A"/><tk:stepper.step label="B"/><tk:stepper.step label="C"/></tk:stepper>';
 
-        $this->assertFalse(isset(app('tallkit.ids')['stepper-step|1']));
+    $this->assertSame(['completed', 'active', 'pending'], statuses(Blade::render($template)));
+    $this->assertSame([], app('tallkit')->state('component-state')->getArrayCopy());
+    $this->assertSame(
+        ['completed', 'active', 'pending', 'completed', 'active', 'pending'],
+        statuses(Blade::render($template.$template)),
+    );
+});
+
+test('nested steppers count separately', function () {
+    $html = Blade::render(<<<'BLADE'
+        <tk:stepper current="1">
+            <tk:stepper.step label="A"/>
+            <tk:stepper current="2">
+                <tk:stepper.step label="X"/>
+                <tk:stepper.step label="Y"/>
+            </tk:stepper>
+            <tk:stepper.step label="B"/>
+        </tk:stepper>
+    BLADE);
+
+    $this->assertSame(['active', 'completed', 'active', 'pending'], statuses($html));
+});
+
+test('stepper data comes from the nearest stepper in the component stack', function () {
+    $view = app('view');
+    $view->startComponent('tallkit::stepper.stepper', ['current' => 3]);
+    $view->startComponent('tallkit::stepper.stepper', ['items' => ['X']]);
+    $view->startComponent('step');
+
+    try {
+        $this->assertSame(['items' => ['X']], TALLKit::stepperData());
+    } finally {
+        ob_end_clean();
+        ob_end_clean();
+        ob_end_clean();
+        $view->flushState();
     }
 
-    public function test_reset_only_clears_the_current_level(): void
-    {
-        app('tallkit.ids')['stepper-step|0'] = 3;
-        app('tallkit.ids')['stepper-step|1'] = 2;
+    $this->assertSame([], TALLKit::stepperData());
+});
 
-        TALLKit::stepperReset();
-
-        $this->assertSame(['stepper-step|1' => 2], app('tallkit.ids')->getArrayCopy());
-    }
-
-    public function test_steps_without_index_get_status_from_their_position(): void
-    {
-        $template = '<tk:stepper current="2"><tk:stepper.step label="A"/><tk:stepper.step label="B"/><tk:stepper.step label="C"/></tk:stepper>';
-
-        $this->assertSame(['completed', 'active', 'pending'], $this->statuses(Blade::render($template)));
-        $this->assertSame([], app('tallkit.ids')->getArrayCopy());
-        $this->assertSame(
-            ['completed', 'active', 'pending', 'completed', 'active', 'pending'],
-            $this->statuses(Blade::render($template.$template)),
-        );
-    }
-
-    public function test_nested_steppers_count_separately(): void
-    {
-        $html = Blade::render(<<<'BLADE'
-            <tk:stepper current="1">
-                <tk:stepper.step label="A"/>
-                <tk:stepper current="2">
+test('inner stepper keeps its own current and items', function () {
+    $html = Blade::render(<<<'BLADE'
+        <tk:stepper current="3" :items="[['label' => 'A'], ['label' => 'B']]">
+            <tk:stepper.step label="C">
+                <tk:stepper current="1">
                     <tk:stepper.step label="X"/>
                     <tk:stepper.step label="Y"/>
                 </tk:stepper>
-                <tk:stepper.step label="B"/>
-            </tk:stepper>
-        BLADE);
+            </tk:stepper.step>
+        </tk:stepper>
+    BLADE);
 
-        $this->assertSame(['active', 'completed', 'active', 'pending'], $this->statuses($html));
-    }
-}
+    $this->assertSame(['completed', 'completed', 'active', 'active', 'pending'], statuses($html));
+});
+
+test('inner stepper without current leaves its steps pending', function () {
+    $html = Blade::render(<<<'BLADE'
+        <tk:stepper current="2">
+            <tk:stepper.step label="A"/>
+            <tk:stepper.step label="B">
+                <tk:stepper>
+                    <tk:stepper.step label="X"/>
+                    <tk:stepper.step label="Y"/>
+                </tk:stepper>
+            </tk:stepper.step>
+        </tk:stepper>
+    BLADE);
+
+    $this->assertSame(['completed', 'active', 'pending', 'pending'], statuses($html));
+});

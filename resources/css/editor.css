@@ -1,165 +1,213 @@
-.tiptap-content {
-  @apply leading-[1.6];
+@layer components {
+  .tallkit-tiptap-content {
+    @apply leading-[1.6];
+
+    & h1 {
+      @apply mt-6 mb-2 text-[1.375rem] font-semibold;
+    }
+
+    & h2 {
+      @apply mt-5 mb-2 text-lg font-semibold;
+    }
+
+    & h3 {
+      @apply mt-4 mb-2 text-base font-semibold;
+    }
+
+    & p {
+      @apply mb-3;
+    }
+
+    & ul,
+    & ol {
+      @apply mb-3 ps-6;
+    }
+
+    & ul {
+      @apply list-disc;
+    }
+
+    & ol {
+      @apply list-decimal;
+    }
+
+    & li > p {
+      @apply mb-0;
+    }
+
+    & blockquote {
+      @apply mb-3 border-s-[3px] border-zinc-300 ps-4 text-zinc-600 dark:border-white/15 dark:text-zinc-400;
+    }
+
+    & hr {
+      @apply my-5 border-0 border-t border-zinc-200 dark:border-white/10;
+    }
+
+    & a {
+      @apply text-blue-600 underline dark:text-blue-400;
+    }
+
+    & img,
+    & video {
+      @apply my-3 max-w-full rounded-lg;
+    }
+
+    & [data-resize-container] {
+      @apply max-w-full;
+    }
+
+    & [data-resize-container].ProseMirror-selectednode img {
+      @apply outline-2 outline-offset-2 outline-blue-600 dark:outline-blue-400;
+    }
+
+    & [data-resize-state='true'] {
+      @apply select-none;
+    }
+
+    & [data-resize-handle] {
+      @apply size-2.5 rounded-full border-2 border-blue-600 bg-white opacity-0;
+      @apply transition-opacity duration-150 ease-out dark:border-blue-400 dark:bg-zinc-800;
+    }
+
+    & [data-resize-wrapper]:hover [data-resize-handle],
+    & [data-resize-container].ProseMirror-selectednode [data-resize-handle],
+    & [data-resize-container][data-resize-state='true'] [data-resize-handle] {
+      @apply opacity-100;
+    }
+
+    & [data-resize-handle='top-left'] {
+      @apply -translate-x-1/2 -translate-y-1/2 cursor-nwse-resize;
+    }
+
+    & [data-resize-handle='top-right'] {
+      @apply translate-x-1/2 -translate-y-1/2 cursor-nesw-resize;
+    }
+
+    & [data-resize-handle='bottom-left'] {
+      @apply -translate-x-1/2 translate-y-1/2 cursor-nesw-resize;
+    }
+
+    & [data-resize-handle='bottom-right'] {
+      @apply translate-x-1/2 translate-y-1/2 cursor-nwse-resize;
+    }
+
+    & code {
+      @apply rounded bg-zinc-100 px-1 py-0.5 text-[0.8125rem] dark:bg-white/10;
+    }
+
+    & pre {
+      @apply mb-3 overflow-x-auto rounded-lg bg-zinc-900 px-4 py-3 text-zinc-100;
+    }
+
+    & pre code {
+      @apply bg-transparent p-0 text-inherit;
+    }
+
+    & table p {
+      @apply mb-0;
+    }
+
+    & table {
+      @apply mb-3 w-full border-collapse;
+    }
+
+    & th,
+    & td {
+      @apply border border-zinc-300 px-2 py-1.5 dark:border-white/10;
+    }
+
+    & th {
+      @apply bg-zinc-50 text-start font-semibold dark:bg-white/5;
+    }
+  }
+
+  [data-tallkit-editor-state='disabled'] {
+    @apply opacity-disabled cursor-not-allowed;
+  }
+
+  [data-tallkit-editor-state='readonly'] [inert] {
+    @apply opacity-disabled;
+  }
 }
 
-.tiptap-content h1 {
-  @apply mt-6 mb-2 text-[1.375rem] font-semibold;
+/* TinyMCE's skin draws its own frame (2px #eee, 10px corners): the controls' border, corners and shadow instead. */
+[data-tallkit-tinymce] .tox.tox-tinymce {
+  @apply rounded-lg border border-zinc-200 border-b-zinc-300/80 shadow-xs;
+  @apply dark:border-white/10 dark:bg-white/10 dark:shadow-none;
+
+  /* The controls' focus ring around the whole editor, in place of TinyMCE's line around the text area. */
+  &.tox-edit-focus {
+    @apply tallkit-focus-ring;
+  }
+
+  & .tox-edit-area::before {
+    @apply hidden;
+  }
+
+  /* The dark skin is navy: its parts go transparent over the field's background, as the other controls. */
+  @variant dark {
+    &
+      :is(
+        .tox-editor-container,
+        .tox-editor-header,
+        .tox-toolbar-overlord,
+        .tox-toolbar,
+        .tox-toolbar__primary,
+        .tox-toolbar__overflow,
+        .tox-edit-area,
+        .tox-edit-area__iframe,
+        .tox-sidebar-wrap,
+        .tox-statusbar
+      ) {
+      background-color: transparent;
+    }
+
+    & .tox-editor-header {
+      @apply border-b border-white/10;
+    }
+
+    & .tox-tbtn {
+      background-color: transparent;
+    }
+
+    & :is(.tox-tbtn:hover, .tox-tbtn:focus, .tox-tbtn--enabled, .tox-tbtn--enabled:hover) {
+      @apply bg-white/10;
+    }
+  }
 }
 
-.tiptap-content h2 {
-  @apply mt-5 mb-2 text-lg font-semibold;
-}
+[data-tallkit-quill] {
+  & .ql-toolbar.ql-snow,
+  & .ql-container.ql-snow {
+    border: 0;
+  }
 
-.tiptap-content h3 {
-  @apply mt-4 mb-2 text-base font-semibold;
-}
+  & .ql-toolbar.ql-snow {
+    border-bottom: 1px solid color-mix(in oklab, currentColor 15%, transparent);
+  }
 
-.tiptap-content p {
-  @apply mb-3;
-}
+  & .ql-snow .ql-stroke,
+  & .ql-snow .ql-stroke-miter {
+    stroke: currentColor;
+  }
 
-.tiptap-content ul,
-.tiptap-content ol {
-  @apply mb-3 ps-6;
-}
+  & .ql-snow .ql-fill,
+  & .ql-snow .ql-stroke.ql-fill {
+    fill: currentColor;
+  }
 
-.tiptap-content ul {
-  @apply list-disc;
-}
+  & .ql-snow .ql-picker,
+  & .ql-snow .ql-picker-label {
+    color: inherit;
+  }
 
-.tiptap-content ol {
-  @apply list-decimal;
-}
+  & .ql-snow .ql-picker-options,
+  & .ql-snow .ql-tooltip {
+    @apply border-zinc-200 bg-white text-zinc-700 dark:border-white/10 dark:bg-zinc-700 dark:text-zinc-200;
+  }
 
-.tiptap-content li > p {
-  @apply mb-0;
-}
-
-.tiptap-content blockquote {
-  @apply mb-3 border-s-[3px] border-zinc-300 dark:border-white/15 ps-4 text-zinc-600 dark:text-zinc-400;
-}
-
-.tiptap-content hr {
-  @apply my-5 border-0 border-t border-zinc-200 dark:border-white/10;
-}
-
-.tiptap-content a {
-  @apply text-blue-600 dark:text-blue-400 underline;
-}
-
-.tiptap-content img,
-.tiptap-content video {
-  @apply my-3 max-w-full rounded-lg;
-}
-
-.tiptap-content [data-resize-container] {
-  @apply max-w-full;
-}
-
-.tiptap-content [data-resize-container].ProseMirror-selectednode img {
-  @apply outline-2 outline-blue-600 outline-offset-2;
-}
-
-.tiptap-content [data-resize-state='true'] {
-  @apply select-none;
-}
-
-.tiptap-content [data-resize-handle] {
-  @apply
-    size-2.5 rounded-full border-2 border-blue-600 dark:border-blue-400
-    bg-white dark:bg-zinc-800
-    opacity-0 transition-opacity duration-150 ease-out;
-}
-
-.tiptap-content [data-resize-wrapper]:hover [data-resize-handle],
-.tiptap-content [data-resize-container].ProseMirror-selectednode [data-resize-handle],
-.tiptap-content [data-resize-container][data-resize-state='true'] [data-resize-handle] {
-  @apply opacity-100;
-}
-
-.tiptap-content [data-resize-handle='top-left'] {
-  @apply -translate-x-1/2 -translate-y-1/2 cursor-nwse-resize;
-}
-
-.tiptap-content [data-resize-handle='top-right'] {
-  @apply translate-x-1/2 -translate-y-1/2 cursor-nesw-resize;
-}
-
-.tiptap-content [data-resize-handle='bottom-left'] {
-  @apply -translate-x-1/2 translate-y-1/2 cursor-nesw-resize;
-}
-
-.tiptap-content [data-resize-handle='bottom-right'] {
-  @apply translate-x-1/2 translate-y-1/2 cursor-nwse-resize;
-}
-
-.tiptap-content code {
-  @apply rounded bg-zinc-100 dark:bg-white/10 px-1 py-0.5 text-[0.8125rem];
-}
-
-.tiptap-content pre {
-  @apply mb-3 overflow-x-auto rounded-lg bg-zinc-900 px-4 py-3 text-zinc-100;
-}
-
-.tiptap-content pre code {
-  @apply bg-transparent p-0 text-inherit;
-}
-
-.tiptap-content table p {
-  @apply mb-0;
-}
-
-.tiptap-content table {
-  @apply mb-3 border-collapse w-full;
-}
-
-.tiptap-content th,
-.tiptap-content td {
-  @apply border border-zinc-300 dark:border-white/10 px-2 py-1.5;
-}
-
-.tiptap-content th {
-  @apply bg-zinc-50 dark:bg-white/5 font-semibold text-start;
-}
-
-[data-tallkit-editor-state='disabled'] {
-  @apply opacity-disabled cursor-not-allowed;
-}
-
-[data-tallkit-editor-state='readonly'] [inert] {
-  @apply opacity-disabled;
-}
-
-[data-tallkit-quill] .ql-toolbar.ql-snow,
-[data-tallkit-quill] .ql-container.ql-snow {
-  border: 0;
-}
-
-[data-tallkit-quill] .ql-toolbar.ql-snow {
-  border-bottom: 1px solid color-mix(in oklab, currentColor 15%, transparent);
-}
-
-[data-tallkit-quill] .ql-snow .ql-stroke,
-[data-tallkit-quill] .ql-snow .ql-stroke-miter {
-  stroke: currentColor;
-}
-
-[data-tallkit-quill] .ql-snow .ql-fill,
-[data-tallkit-quill] .ql-snow .ql-stroke.ql-fill {
-  fill: currentColor;
-}
-
-[data-tallkit-quill] .ql-snow .ql-picker,
-[data-tallkit-quill] .ql-snow .ql-picker-label {
-  color: inherit;
-}
-
-[data-tallkit-quill] .ql-snow .ql-picker-options,
-[data-tallkit-quill] .ql-snow .ql-tooltip {
-  @apply bg-white text-zinc-700 border-zinc-200 dark:bg-zinc-700 dark:text-zinc-200 dark:border-white/10;
-}
-
-[data-tallkit-quill] .ql-editor.ql-blank::before {
-  color: currentColor;
-  opacity: 0.6;
+  & .ql-editor.ql-blank::before {
+    color: currentColor;
+    opacity: 0.75;
+  }
 }

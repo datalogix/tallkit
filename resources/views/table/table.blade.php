@@ -27,99 +27,72 @@
     'mapRelationsColumn' => null,
     'expanded' => null,
     'rowExpanded' => null,
+    'tree' => null,
 ])
 @php
+    $attributes = $attributes->filter(fn ($value, $key) => ! preg_match('/^(row|col)_/', $key));
 
-$attributes = $attributes->filter(fn ($value, $key) => ! (str_starts_with($key, 'row_') && $value instanceof \Closure));
+    $slotHas = fn (string $tag) => Str::contains($slot, '<'.$tag, true);
+    $cols = collect($cols);
+    $rows ??= is_string($resource) ? make_model($resource) : $resource;
 
-$slotHas = fn (string $tag) => Str::contains($slot, '<'.$tag, true);
-$cols = collect($cols);
-$rows ??= is_string($resource) ? make_model($resource) : $resource;
+    // Full class names: a compiled view has no use statements, and instanceof an unknown class is just false.
+    $query = match (true) {
+        $rows instanceof \Illuminate\Database\Eloquent\Model => $rows->newQuery(),
+        $rows instanceof \Illuminate\Database\Eloquent\Builder,
+        $rows instanceof \Illuminate\Database\Query\Builder,
+        $rows instanceof \Illuminate\Database\Eloquent\Relations\Relation => $rows,
+        default => null,
+    };
 
-$query = match (true) {
-    $rows instanceof \Illuminate\Database\Eloquent\Model => $rows->newQuery(),
-    $rows instanceof \Illuminate\Database\Eloquent\Builder,
-    $rows instanceof \Illuminate\Database\Query\Builder,
-    $rows instanceof \Illuminate\Database\Eloquent\Relations\Relation => $rows,
-    default => null,
-};
+    $rows = match (true) {
+        $query !== null => (! $query instanceof \Illuminate\Database\Query\Builder ? TALLKit::applyTableSort($query, $cols, (bool) $sortable) : $query)->paginate(),
+        $rows instanceof \Illuminate\Contracts\Pagination\Paginator => $rows,
+        $rows instanceof \Illuminate\Contracts\Pagination\CursorPaginator => $rows,
+        $rows === null => null,
+        default => collect($rows),
+    };
 
-$rows = match (true) {
-    $query !== null => ($sortable && ! $query instanceof \Illuminate\Database\Query\Builder ? TALLKit::tableSortQuery($query, $cols) : $query)->paginate(),
-    $rows instanceof \Illuminate\Contracts\Pagination\Paginator => $rows,
-    $rows instanceof \Illuminate\Contracts\Pagination\CursorPaginator => $rows,
-    $rows === null => null,
-    default => collect($rows),
-};
+    if ($cols->isEmpty() && ($rows?->isNotEmpty() || $query !== null && ! $query instanceof \Illuminate\Database\Query\Builder)) {
+        $cols = collect(TALLKit::tableDefaultColumns($rows?->first() ?? $query->getModel()));
+    } elseif ($idColumn === null) {
+        $idColumn = true;
+    }
 
-if ($cols->isEmpty() && ($rows?->isNotEmpty() || $query !== null && ! $query instanceof \Illuminate\Database\Query\Builder)) {
-    $cols = collect(TALLKit::tableDefaultColumns($rows?->first() ?? $query->getModel()));
-} elseif ($idColumn === null) {
-    $idColumn = true;
-}
+    $cols = collect(TALLKit::tableColumns($cols, sortable: (bool) $sortable, idColumn: (bool) $idColumn, mapRelationsColumn: $mapRelationsColumn ?? true));
+    $treeKey = $tree === true ? 'children' : (is_string($tree) && $tree !== '' ? $tree : null);
+    $cols = $treeKey ? $cols->except($treeKey) : $cols;
 
-$cols = $cols->filter()
-    ->mapWithKeys(function ($value, $key) use ($sortable) {
-        $labelled = ! is_array($value) && ! is_numeric($key);
-        $name = data_get($value, 'name', is_array($value) || $labelled ? $key : $value);
-        $newKey = Str::snake(is_numeric($key) ? $name : $key);
+    $hasRowExpanded = isset($expanded) || isset($rowExpanded) || Str::contains($slot, 'data-role="row-expanded"', true);
+    $hasRowSelection = $rowSelection || Str::contains($slot, 'data-role="row-selection"', true) || $selectAll;
+    $colspan = max(1, $cols->count() + ($hasRowSelection ? 1 : 0) + ($hasRowExpanded ? 1 : 0));
 
-        return [
-            $newKey => [
-                '_key' => $key,
-                'sortable' => data_get($value, 'sortable', $name !== 'actions' && $sortable),
-                'name' => Str::before($name, '.'),
-            ] + (is_array($value) ? $value : ($labelled ? ['label' => $value] : [])),
-        ];
-    })
-    ->unless($idColumn, fn ($cols) => $cols->filter(fn ($col, $key) => mb_strtolower($key) !== 'id'))
-    ->when($mapRelationsColumn ?? true, function ($cols) {
-        $taken = [];
+    $hasPinnedColumns = Str::contains($slot, TALLKit::dataKey('column-sticky'), true) || Str::contains($slot, TALLKit::dataKey('column-pinnable'), true) || $cols->contains(fn ($col) => data_get($col, 'sticky') === 'left');
+    $hasColumnFeatures = $draggable || $resizable || $toggleable || $pinnable || $hasPinnedColumns;
 
-        return $cols->mapWithKeys(function ($col, $key) use (&$taken) {
-            $key = Str::endsWith($key, '_id') ? Str::replaceLast('_id', '', $key) : $key;
+    $tableData = $hasRowSelection || $hasRowExpanded || $hasColumnFeatures || $treeKey
+        ? ['x-data' => 'table('.Js::from(array_filter([
+            'draggable' => (bool) $draggable,
+            'resizable' => (bool) $resizable,
+            'toggleable' => (bool) $toggleable,
+            'pinnable' => (bool) $pinnable,
+            'persist' => $persist,
+            'minColumnWidth' => $columnMinWidth,
+            'maxMinColumnWidth' => $columnMaxMinWidth,
+        ], fn ($value) => $value !== null && $value !== false)).')']
+        : [];
 
-            if (isset($taken[$key])) {
-                return [];
-            }
-
-            $taken[$key] = true;
-
-            return [$key => $col];
-        });
-    });
-
-$hasRowExpanded = isset($expanded) || isset($rowExpanded) || Str::contains($slot, 'data-role="row-expanded"', true);
-$hasRowSelection = $rowSelection || Str::contains($slot, 'data-role="row-selection"', true) || $selectAll;
-$colspan = max(1, $cols->count() + ($hasRowSelection ? 1 : 0) + ($hasRowExpanded ? 1 : 0));
-
-$hasPinnedColumns = Str::contains($slot, 'data-column-sticky', true) || Str::contains($slot, 'data-column-pinnable', true) || $cols->contains(fn ($col) => data_get($col, 'sticky') === 'left');
-$hasColumnFeatures = $draggable || $resizable || $toggleable || $pinnable || $hasPinnedColumns;
-
-$tableData = $hasRowSelection || $hasRowExpanded || $hasColumnFeatures
-    ? ['x-data' => 'table('.Js::from(array_filter([
-        'draggable' => (bool) $draggable,
-        'resizable' => (bool) $resizable,
-        'toggleable' => (bool) $toggleable,
-        'pinnable' => (bool) $pinnable,
-        'persist' => $persist,
-        'minColumnWidth' => $columnMinWidth,
-        'maxMinColumnWidth' => $columnMaxMinWidth,
-    ], fn ($value) => $value !== null && $value !== false)).')']
-    : [];
-
-$tableAttributes = array_filter([
-    'x-bind:style' => $resizable || $pinnable || $hasPinnedColumns ? 'columnTableStyle()' : null,
-    'x-bind:data-column-resized' => $resizable ? 'columnResizeActive()' : null,
-]);
-
+    $tableAttributes = array_filter([
+        'x-bind:style' => $resizable || $pinnable || $hasPinnedColumns ? 'columnTableStyle()' : null,
+        'x-bind:'.TALLKit::dataKey('column-resized') => $resizable ? 'columnResizeActive()' : null,
+    ]);
 @endphp
 <div {{
     $attributes->prefixed('container:')
         ->dataKey('table-container')
         ->classes([
             'overflow-hidden',
-            'border border-zinc-800/10 dark:border-white/20 rounded-md' => $dense || $border
+            'border border-zinc-800/10 dark:border-white/20 rounded-md' => $dense || $border,
         ])
         ->merge($tableData)
 }}>
@@ -135,34 +108,52 @@ $tableAttributes = array_filter([
                 x-on:click="columnResetVisibility(); $nextTick(() => $root.querySelector({{ Js::from(TALLKit::dataSelector('column-hide')) }})?.focus())"
                 variant="ghost"
                 size="sm"
-                icon="eye"
+                icon="mdi:eye"
             >
                 <span x-text="{{ Js::from(__('Show hidden columns')) }} + ' (' + Object.values(columnVisibility).filter((visible) => visible === false).length + ')'"></span>
             </tk:button>
         </div>
     @endif
 
-    <div {{ $attributes->prefixed('area:')->classes('overflow-x-auto') }}>
-        <table {{
-            $attributes
-                ->whereDoesntStartWith([
-                    'container:', 'area:', 'hidden-columns:', 'show-columns:',
-                    'columns:', 'select-all:', 'column:', 'column-',
-                    'rows:', 'row:', 'row-', 'cell:', 'cell-',
-                    'no-records:', 'footer:',
-                    'pagination:',
-                ])
-                ->merge($tableAttributes, escape: false)
-                ->classes(
-                    '
-                        relative
-                        [:where(&)]:min-w-full
-                        divide-y divide-zinc-800/10 dark:divide-white/20
-                        whitespace-nowrap
-                    ',
-                    TALLKit::textNeutral(variant: 'strong'),
-                )
-        }}>
+    {{-- Focusable and named only while it scrolls; no x-data of its own inside table(), or $root would change. --}}
+    <div
+        @if ($tableData === []) x-data @endif
+        wire:ignore.self
+        x-init="new ResizeObserver(() => {
+            if ($el.scrollWidth > $el.clientWidth) {
+                $el.tabIndex = 0
+                $el.setAttribute('role', 'region')
+                $el.setAttribute('aria-label', {{ Js::from(TALLKit::translate((string) ($attributes->get('aria-label') ?? 'Table'))) }})
+            } else {
+                $el.removeAttribute('tabindex')
+                $el.removeAttribute('role')
+                $el.removeAttribute('aria-label')
+            }
+        }).observe($el.firstElementChild)"
+        {{ $attributes->prefixed('area:')->classes('overflow-x-auto') }}
+    >
+        <table
+            {{
+                $attributes
+                    ->whereDoesntStartWith([
+                        'container:', 'area:', 'hidden-columns:', 'show-columns:',
+                        'columns:', 'select-all:', 'column:', 'column-',
+                        'rows:', 'row:', 'row-', 'cell:', 'cell-',
+                        'no-records:', 'footer:',
+                        'pagination:',
+                    ])
+                    ->merge($tableAttributes, escape: false)
+                    ->classes(
+                        '
+                            relative
+                            [:where(&)]:min-w-full
+                            divide-y divide-zinc-800/10 dark:divide-white/20
+                            whitespace-nowrap
+                        ',
+                        TALLKit::textNeutral(variant: 'strong'),
+                    )
+            }}
+        >
             {{ $slot }}
 
             @if (! $slotHas('thead') && $cols->isNotEmpty())
@@ -177,7 +168,10 @@ $tableAttributes = array_filter([
                         @endif
 
                         @foreach ($cols as $key => $col)
-                            <tk:table.col :name="$key" :hidden="data_get($col, 'hidden')" />
+                            <tk:table.col
+                                :name="$key"
+                                :hidden="data_get($col, 'hidden')"
+                            />
                         @endforeach
                     </tk:table.colgroup>
                 @endif
@@ -190,7 +184,7 @@ $tableAttributes = array_filter([
                     @if ($hasRowSelection)
                         <tk:table.column.select-all :attributes="$attributes->prefixed('select-all:')">
                             @if (TALLKit::isSlot(slot: $selectAll))
-                                {{ $selectAll}}
+                                {{ $selectAll }}
                             @elseif ($selectAll === false)
                                 &nbsp;
                             @endif
@@ -198,20 +192,34 @@ $tableAttributes = array_filter([
                     @endif
 
                     @foreach ($cols as $key => $col)
-                        <tk:table.column :attributes="TALLKit::attributesMerge(
+                        <tk:table.column
+                            :attributes="TALLKit::attributesMerge(
                                 $attributes->prefixed('column:'),
+                                TALLKit::attributesFromItem(Arr::except($col, ['_key', '_name', 'label', 'name', 'translate'])),
                                 $attributes->prefixed('column-'.$key.':'),
                             )
-                            ->merge(Arr::except(Arr::wrap(data_forget($col, '_key')), ['label', 'name']))
-                            ->merge(['data-column-key' => $key])
+                            ->merge([TALLKit::dataKey('column-key') => $key, ...$treeKey && $loop->first ? ['toggleable' => false] : []])
                             ->classes(['w-0' => $key === 'actions'])
                         "
                             :label="data_get($col, 'label')"
                             :name="data_get($col, 'name')"
                         >
-                            @isset (${'col_' . $key})
-                                {{ ${'col_' . $key}(col: $col, key: $key, name: data_get($col, 'name', $key), cols: $cols, rows: $rows) }}
-                            @endisset
+                            @php
+                                $headerRenderer = ${'col_'.$key} ?? ${Str::camel('col_'.$key)} ?? null;
+
+                                if ($headerRenderer instanceof \Closure) {
+                                    $headerParams = collect((new \ReflectionFunction($headerRenderer))->getParameters())
+                                        ->mapWithKeys(fn ($parameter) => [$parameter->getName() => $parameter->isVariadic()])
+                                        ->all();
+
+                                    $headerArguments = ['col' => $col, 'key' => $key, 'name' => data_get($col, 'name', $key), 'cols' => $cols, 'rows' => $rows];
+                                }
+                            @endphp
+                            @if ($headerRenderer instanceof \Closure)
+                                {{ $headerRenderer(...(in_array(true, $headerParams, true) ? $headerArguments : array_intersect_key($headerArguments, $headerParams))) }}
+                            @elseif ($headerRenderer !== null)
+                                {{ $headerRenderer }}
+                            @endif
                         </tk:table.column>
                     @endforeach
                 </tk:table.columns>
@@ -221,99 +229,184 @@ $tableAttributes = array_filter([
                 @php
                     $cellShells = [];
                     $cellParams = [];
+                    $emptyCells = [];
+                    $expandedCell = null;
+                    $selectionCell = null;
+                    $expandedRowShell = null;
+                    $treeToggle = null;
+                    $treeRows = null;
+
+                    if ($treeKey && $rows !== null) {
+                        // Each row followed by its children, depth first; a child's parent is the key its row gets.
+                        $treeRows = [];
+                        $flatten = function ($items, int $level, $parent) use (&$flatten, &$treeRows, $treeKey, $rowKey) {
+                            foreach ($items as $item) {
+                                $children = collect(data_get($item, $treeKey));
+                                $key = data_get($item, $rowKey ?? 'id', count($treeRows));
+                                $treeRows[] = ['row' => $item, 'level' => $level, 'parent' => $parent, 'children' => $children->isNotEmpty()];
+                                $flatten($children, $level + 1, $key);
+                            }
+                        };
+                        $flatten(collect($rows), 0, null);
+                    }
                 @endphp
                 <tk:table.rows :attributes="$attributes->prefixed('rows:')">
-                    @forelse ($rows as $index => $row)
+                    @forelse ($treeRows ?? $rows ?? [] as $index => $row)
+                        @php
+                            $treeRow = $treeRows !== null ? $row : null;
+                            $row = $treeRow['row'] ?? $row;
+                        @endphp
                         <tk:table.row
                             data-id="{{ data_get($row, $rowKey ?? 'id', $index) }}"
-                            :attributes="$attributes->prefixed('row:')
-                                ->mergeDefined(['data-state' => $hasRowSelection ? 'unchecked' : null])
-                                ->mergeDefined(['data-expanded' => $hasRowExpanded ? 'close' : null])
-                                ->wireKey(data_get($row, $rowKey ?? 'id', $index))
-                            "
+                            :attributes="$attributes->prefixed('row:')->wireKey(data_get($row, $rowKey ?? 'id', $index))
+                                ->merge($treeRow && $treeRow['level'] > 0 ? [TALLKit::dataKey('tree-parent') => $treeRow['parent'], 'hidden' => true] : [])"
+                            :data-state="$hasRowSelection ? 'unchecked' : null"
+                            :data-expanded="$hasRowExpanded ? 'close' : null"
                         >
                             @if ($hasRowExpanded)
-                                <tk:table.cell.expanded :attributes="$attributes->prefixed('cell-expanded:')">
-                                    {{ $cellExpanded ?? '' }}
-                                </tk:table.cell.expanded>
+                                @if ($expandedCell === null)
+                                    @php
+                                        ob_start();
+                                    @endphp
+                                    <tk:table.cell.expanded :attributes="$attributes->prefixed('cell-expanded:')">
+                                        {{ $cellExpanded ?? '' }}
+                                    </tk:table.cell.expanded>
+                                    @php
+                                        $expandedCell = ob_get_clean();
+                                    @endphp
+                                @endif
+                                {!! $expandedCell !!}
                             @endif
 
                             @if ($hasRowSelection)
-                                <tk:table.cell.selection :attributes="$attributes->prefixed('cell-selection:')">
-                                    @if (TALLKit::isSlot(slot: $rowSelection))
-                                        {{ $rowSelection}}
-                                    @endif
-                                </tk:table.cell.selection>
+                                {{-- Rendered once; each row only gets a new checkbox id. --}}
+                                @if ($selectionCell === null)
+                                    @php
+                                        ob_start();
+                                    @endphp
+                                    <tk:table.cell.selection :attributes="$attributes->prefixed('cell-selection:')">
+                                        @if (TALLKit::isSlot(slot: $rowSelection))
+                                            {{ $rowSelection }}
+                                        @endif
+                                    </tk:table.cell.selection>
+                                    @php
+                                        $selectionCell = ob_get_clean();
+                                        $selectionId = preg_match('/<input[^>]*\sid="([^"]+)"/', $selectionCell, $match) ? $match[1] : null;
+                                    @endphp
+                                    {!! $selectionCell !!}
+                                @else
+                                    {!! $selectionId ? preg_replace('/(?<=["\s])'.preg_quote($selectionId, '/').'(?=["\s-])/', TALLKit::stableId('field'), $selectionCell) : $selectionCell !!}
+                                @endif
                             @endif
 
                             @foreach ($cols as $key => $col)
                                 @php
                                     ob_start();
                                 @endphp
+                                @php
+                                    // rowKey, rowSelection and rowExpanded are props: columns named key, selection or expanded take only row_<key>.
+                                    $cellRenderer = ${'row_'.$key} ?? (in_array($key, ['key', 'selection', 'expanded'], true) ? null : ${Str::camel('row_'.$key)} ?? null);
+
+                                    if ($cellRenderer instanceof \Closure) {
+                                        // Only the parameters it declares: an unknown named one fails.
+                                        $cellParams[$key] ??= collect((new \ReflectionFunction($cellRenderer))->getParameters())
+                                            ->mapWithKeys(fn ($parameter) => [$parameter->getName() => $parameter->isVariadic()])
+                                            ->all();
+
+                                        $cellArguments = [
+                                            'row' => $row,
+                                            'key' => $key,
+                                            'value' => fn () => TALLKit::tableCellValue(row: $row, key: $key, col: $col),
+                                            'col' => $col,
+                                            'cols' => $cols,
+                                            'rows' => $rows,
+                                            'index' => $index,
+                                        ];
+                                    }
+                                @endphp
+                                @if ($cellRenderer instanceof \Closure)
+                                    {{ $cellRenderer(...(in_array(true, $cellParams[$key], true) ? $cellArguments : array_intersect_key($cellArguments, $cellParams[$key]))) }}
+                                @elseif ($cellRenderer !== null)
+                                    {{ $cellRenderer }}
+                                @elseif ($key == 'row_index')
+                                    {{ $index + 1 }}
+                                @else
                                     @php
-                                        $cellRenderer = ${'row_'.$key} ?? ${Str::camel('row_'.$key)} ?? null;
-
-                                        if ($cellRenderer instanceof \Closure) {
-                                            $cellParams[$key] ??= collect((new \ReflectionFunction($cellRenderer))->getParameters())
-                                                ->mapWithKeys(fn ($parameter) => [$parameter->getName() => $parameter->isVariadic()])
-                                                ->all();
-
-                                            $cellArguments = [
-                                                'row' => $row,
-                                                'key' => $key,
-                                                'value' => fn () => TALLKit::tableCellValue(row: $row, key: $key, col: $col),
-                                                'col' => $col,
-                                                'cols' => $cols,
-                                                'rows' => $rows,
-                                                'index' => $index,
-                                            ];
-                                        }
+                                        $cellValue = TALLKit::tableCellValue(row: $row, key: $key, col: $col);
                                     @endphp
-                                    @if ($cellRenderer instanceof \Closure)
-                                        {{ $cellRenderer(...(in_array(true, $cellParams[$key], true) ? $cellArguments : array_intersect_key($cellArguments, $cellParams[$key]))) }}
-                                    @elseif ($cellRenderer !== null)
-                                        {{ $cellRenderer }}
-                                    @elseif ($key == 'row_index')
-                                        {{ $index + 1 }}
-                                    @else
-                                        @php
-                                        $rowValue = TALLKit::tableCellValue(row: $row, key: $key, col: $col);
-                                        @endphp
 
-                                        @if (is_bool($rowValue))
-                                            <span class="sr-only">{{ $rowValue === true ? __('Yes') : __('No') }}</span>
-                                            <tk:icon :icon="$rowValue === true ? 'check' : 'close'" />
-                                        @else
-                                            {!! $rowValue !!}
-                                        @endif
+                                    @if (is_bool($cellValue))
+                                        <span class="sr-only">{{ $cellValue === true ? __('Yes') : __('No') }}</span>
+                                        <tk:icon :icon="$cellValue === true ? 'mdi:check' : 'mdi:close'" />
+                                    @else
+                                        {!! $cellValue !!}
                                     @endif
+                                @endif
                                 @php
                                     $cellContent = ob_get_clean();
                                 @endphp
 
-                                @if (trim($cellContent) === '')
-                                    <tk:table.cell :attributes="TALLKit::attributesMerge(
+                                @if ($treeRow && $loop->first)
+                                    @if ($treeToggle === null && $treeRow['children'])
+                                        @php
+                                            ob_start();
+                                        @endphp
+                                        <tk:button
+                                            :attributes="$attributes->prefixed('tree-button:')"
+                                            :aria-label="__('Child rows')"
+                                            data-role="row-tree"
+                                            aria-expanded="false"
+                                            icon="mdi:chevron-right"
+                                            icon:class="transition-transform rtl:-scale-x-100 [[aria-expanded=true]>&]:rotate-90 rtl:[[aria-expanded=true]>&]:-rotate-90"
+                                            size="xs"
+                                            variant="subtle"
+                                        />
+                                        @php
+                                            $treeToggle = ob_get_clean();
+                                        @endphp
+                                    @endif
+                                    @php
+                                        $cellContent = ($treeRow['level'] ? '<span class="shrink-0" style="width: '.($treeRow['level'] * 1.5).'rem"></span>' : '')
+                                            .($treeRow['children'] ? $treeToggle : '<span class="w-6 shrink-0"></span>')
+                                            .$cellContent;
+                                    @endphp
+                                @endif
+
+                                @if (trim($cellContent) === '' && isset($emptyCells[$key]))
+                                    {!! $emptyCells[$key] !!}
+                                @elseif (trim($cellContent) === '')
+                                    @php
+                                        ob_start();
+                                    @endphp
+                                    <tk:table.cell
+                                        :attributes="TALLKit::attributesMerge(
                                             $attributes->prefixed('cell:'),
+                                            ['align' => data_get($col, 'align', $key === 'actions' ? 'center' : null), 'sticky' => data_get($col, 'sticky'), 'hidden' => data_get($col, 'hidden')],
                                             $attributes->prefixed('cell-'.$key.':'),
                                         )
-                                        ->merge(['align' => data_get($col, 'align', $key === 'actions' ? 'center' : null)])
-                                        ->merge(['sticky' => data_get($col, 'sticky')])
-                                        ->merge(['column' => $key, 'hidden' => data_get($col, 'hidden')])
-                                    " />
+                                        ->merge(['column' => $key])
+                                    "
+                                    />
+                                    @php
+                                        $emptyCells[$key] = ob_get_clean();
+                                    @endphp
+                                    {!! $emptyCells[$key] !!}
                                 @elseif (isset($cellShells[$key]))
                                     {!! $cellShells[$key][0].$cellContent.$cellShells[$key][1] !!}
                                 @else
                                     @php
                                         ob_start();
                                     @endphp
-                                    <tk:table.cell :attributes="TALLKit::attributesMerge(
+                                    <tk:table.cell
+                                        :attributes="TALLKit::attributesMerge(
                                             $attributes->prefixed('cell:'),
+                                            ['align' => data_get($col, 'align', $key === 'actions' ? 'center' : null), 'sticky' => data_get($col, 'sticky'), 'hidden' => data_get($col, 'hidden')],
                                             $attributes->prefixed('cell-'.$key.':'),
                                         )
-                                        ->merge(['align' => data_get($col, 'align', $key === 'actions' ? 'center' : null)])
-                                        ->merge(['sticky' => data_get($col, 'sticky')])
-                                        ->merge(['column' => $key, 'hidden' => data_get($col, 'hidden')])
-                                    ">__tallkit_cell_content__</tk:table.cell>
+                                        ->merge(['column' => $key])
+                                    "
+                                    >
+                                        __tallkit_cell_content__</tk:table.cell>
                                     @php
                                         $cellShells[$key] = explode('__tallkit_cell_content__', ob_get_clean(), 2);
                                     @endphp
@@ -323,35 +416,72 @@ $tableAttributes = array_filter([
                         </tk:table.row>
 
                         @if ($hasRowExpanded)
-                            <tk:table.row.expanded :attributes="$attributes->prefixed('row-expanded:')
-                                ->merge(['colspan' => $colspan])
-                                ->mergeDefined(['x-bind:colspan' => $resizable ? 'columnColspan()' : null])
-                            ">
+                            @if ($expandedRowShell === null)
                                 @php
+                                    ob_start();
+                                @endphp
+                                <tk:table.row.expanded
+                                    :attributes="$attributes->prefixed('row-expanded:')"
+                                    :x-bind:colspan="$resizable ? 'columnColspan()' : null"
+                                    :colspan="$colspan"
+                                >
+                                    __tallkit_row_expanded__</tk:table.row.expanded>
+                                @php
+                                    $expandedRowShell = explode('__tallkit_row_expanded__', ob_get_clean(), 2);
                                     $expandedContent = $expanded ?? $rowExpanded;
                                 @endphp
-                                @if ($expandedContent instanceof \Closure)
-                                    {{ $expandedContent($row, $cols, $rows) }}
-                                @elseif ($expandedContent !== null)
-                                    {{ $expandedContent }}
-                                @endif
-                            </tk:table.row.expanded>
+                            @endif
+                            @php
+                                ob_start();
+                            @endphp
+                            @if ($expandedContent instanceof \Closure)
+                                {{ $expandedContent($row, $cols, $rows) }}
+                            @elseif ($expandedContent !== null)
+                                {{ $expandedContent }}
+                            @endif
+                            {!! $expandedRowShell[0].ob_get_clean().$expandedRowShell[1] !!}
                         @endif
                     @empty
-                        <tk:table.row.no-records :attributes="$attributes->prefixed('no-records:')
-                            ->merge(['colspan' => $colspan])
-                            ->mergeDefined(['x-bind:colspan' => $resizable ? 'columnColspan()' : null])
-                        ">
+                        <tk:table.row.no-records
+                            :attributes="$attributes->prefixed('no-records:')"
+                            :x-bind:colspan="$resizable ? 'columnColspan()' : null"
+                            :colspan="$colspan"
+                        >
                             {{ $noRecords }}
                         </tk:table.row.no-records>
                     @endforelse
                 </tk:table.rows>
             @endif
 
-            @if (! $slotHas('tfoot') && isset($footer))
-                <tk:table.footer :attributes="$attributes->prefixed('footer:')
-                    ->merge(['cell:colspan' => $colspan])
-                ">
+            @if (! $slotHas('tfoot') && (is_array($footer) || $footer instanceof \Illuminate\Support\Collection))
+                <tk:table.footer :attributes="$attributes->prefixed('footer:')">
+                    @if ($hasRowExpanded)
+                        <tk:table.cell />
+                    @endif
+
+                    @if ($hasRowSelection)
+                        <tk:table.cell />
+                    @endif
+
+                    @foreach ($cols as $key => $col)
+                        <tk:table.cell
+                            :attributes="TALLKit::attributesMerge(
+                                $attributes->prefixed('cell:'),
+                                ['align' => data_get($col, 'align', $key === 'actions' ? 'center' : null), 'sticky' => data_get($col, 'sticky'), 'hidden' => data_get($col, 'hidden')],
+                                $attributes->prefixed('cell-'.$key.':'),
+                            )
+                            ->merge(['column' => $key])
+                        "
+                        >
+                            {{ collect($footer)->get($key) }}
+                        </tk:table.cell>
+                    @endforeach
+                </tk:table.footer>
+            @elseif (! $slotHas('tfoot') && isset($footer))
+                <tk:table.footer
+                    :attributes="$attributes->prefixed('footer:')"
+                    :cell:colspan="$colspan"
+                >
                     {{ $footer }}
                 </tk:table.footer>
             @endif

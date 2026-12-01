@@ -13,9 +13,7 @@ tk:html.meta
 
 ```blade
 <tk:html title="Dashboard">
-    <tk:main>
-        Page content
-    </tk:main>
+    <tk:main>Page content</tk:main>
 </tk:html>
 ```
 
@@ -55,7 +53,10 @@ Google Fonts with the Inter family, Google Analytics with Consent Mode (every si
 ```blade
 <tk:html>
     <x-slot:head>
-        <link rel="manifest" href="/manifest.json">
+        <link
+            rel="manifest"
+            href="/manifest.json"
+        />
     </x-slot:head>
 
     ...
@@ -138,7 +139,11 @@ Classes and attributes on the tag go to the `<body>`. To reach the other parts, 
 | `components:` | `tk:html` | Attributes passed to every component listed in `components`. |
 
 ```blade
-<tk:html class="bg-zinc-50" html:class="scroll-smooth" toast:class="z-50">
+<tk:html
+    class="bg-zinc-50"
+    html:class="scroll-smooth"
+    toast:class="z-50"
+>
     ...
 </tk:html>
 ```
@@ -157,4 +162,4 @@ Classes and attributes on the tag go to the `<body>`. To reach the other parts, 
 
 - [Appearance](appearance.md): the light and dark mode controls that work with the script it renders.
 - [Google](google.md): the Google tags it places.
-- `tk:layout`: ready-made page layouts with header and sidebar.
+- [Layout](layout.md): ready-made page layouts with header and sidebar.

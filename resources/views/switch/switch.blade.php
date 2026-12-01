@@ -12,39 +12,34 @@
     'loadingMinDuration' => null,
 ])
 @php
+    [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
+    $checked = is_array($checked) ? in_array($value, $checked) : (bool) $checked;
+    $checked = TALLKit::fieldOldChecked($fieldName, $checked, $value);
+    $hasStateLabel = has_content($labelOn, $labelOff);
+    $labelText = $slot->hasActualContent() ? $slot : (is_string($label) ? TALLKit::translate($label) : $label);
 
-[$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
-$checked = is_array($checked) ? in_array($value, $checked) : (bool) $checked;
-$checked = TALLKit::fieldOldChecked($fieldName, $checked, $value);
-$hasStateLabel = $labelOn || $labelOff;
+    $liveModel = TALLKit::livewireLiveModel($attributes);
+    $hasWireChange = $attributes->whereStartsWith('wire:change')->isNotEmpty();
 
-$liveModel = TALLKit::livewireLiveModel($attributes);
-$isLiveModel = $liveModel !== null;
-$hasWireChange = $attributes->whereStartsWith('wire:change')->isNotEmpty();
-
-$loading ??= $hasWireChange || $isLiveModel;
-$loadingAction = $hasWireChange ? $attributes->whereStartsWith('wire:change')->first() : null;
-$loadingModel = $liveModel;
-
+    $loading ??= $hasWireChange || $liveModel !== null;
+    $loadingAction = $hasWireChange ? $attributes->whereStartsWith('wire:change')->first() : null;
 @endphp
 <tk:field.wrapper
     :inline="! $hasStateLabel"
     :$align
     :$name
-    :attributes="$attributes->withFieldProps(get_defined_vars())"
-    :label="$slot->isEmpty() ? $label : $slot"
+    :attributes="$attributes->withFieldProps(get_defined_vars())->except('label')"
+    :label="$slot->hasActualContent() ? $slot : $label"
 >
     @if ($hasStateLabel)
-        <div
-            {{
-                $attributes->prefixed('state-group:')
-                    ->classes([
-                        'flex items-center has-[input:disabled]:cursor-not-allowed',
-                        '[&_.label-checked]:hidden [&_.label-unchecked]:inline has-[input:checked]:[&_.label-checked]:inline has-[input:checked]:[&_.label-unchecked]:hidden',
-                        TALLKit::gap(size: $size, mode: 'small'),
-                    ])
-            }}
-        >
+        <div {{
+            $attributes->prefixed('state-group:')
+                ->classes([
+                    'flex items-center has-[input:disabled]:cursor-not-allowed',
+                    '[&_.label-checked]:hidden [&_.label-unchecked]:inline has-[input:checked]:[&_.label-checked]:inline has-[input:checked]:[&_.label-unchecked]:hidden',
+                    TALLKit::gap(size: $size, mode: 'small'),
+                ])
+        }}>
     @endif
     <label
         {{
@@ -53,17 +48,17 @@ $loadingModel = $liveModel;
                 ->merge([
                     'x-data' => $loading ? 'toggle('.Js::from(array_filter([
                         'action' => $loadingAction,
-                        'model' => $loadingModel,
+                        'model' => $liveModel,
                         'delay' => $loadingDelay,
                         'minDuration' => $loadingMinDuration,
                     ], fn ($value) => $value !== null)).')' : null,
-                    'disabled' => $attributes->enabled('disabled') ?: null,
+                    'disabled' => $attributes->isEnabled('disabled') ?: null,
                 ])
                 ->classes(
                     '
-                        tk-control-transition
-                        tk-control-focus-ring-self
-                        tk-control-invalid-ring-self
+                        tallkit-control-transition
+                        tallkit-control-focus-ring-self
+                        tallkit-control-invalid-ring-self
 
                         rounded-full
                         inline-flex
@@ -99,7 +94,7 @@ $loadingModel = $liveModel;
                             has-[input:checked]:[&_span]:text-[var(--color-accent-content)]
                         ',
                         default => TALLKit::checkedBackground(color: $color, wrapped: true)
-                            ?? 'has-[input:checked]:bg-zinc-800 dark:has-[input:checked]:bg-white dark:has-[input:checked]:[&_span]:bg-zinc-800',
+                        ?? 'has-[input:checked]:bg-zinc-800 dark:has-[input:checked]:bg-white dark:has-[input:checked]:[&_span]:bg-zinc-800',
                     },
                 )
         }}
@@ -117,12 +112,17 @@ $loadingModel = $liveModel;
                         'value' => $value,
                         'wire:model' => $wireModel,
                         TALLKit::dataKey(name: 'switch-group') => $group,
-                        'aria-label' => ($label || $hasStateLabel || $slot->isNotEmpty()) ? null : __('Switch'),
+                        // The state text is aria-hidden, so the name stays the same when the state changes.
+                        'aria-label' => match (true) {
+                            $hasStateLabel => has_content($labelText) ? trim(strip_tags((string) $labelText)) : __('Switch'),
+                            has_content($labelText) => null,
+                            default => __('Switch'),
+                        },
                         'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
                         ...TALLKit::fieldInvalid($invalid),
                     ])
                     ->withoutFieldPrefixes([
-                        'icon-on:', 'icon-off:', 'state:', 'state-group:', 'label-checked:', 'label-unchecked:'
+                        'icon-on:', 'icon-off:', 'state:', 'state-group:', 'label-checked:', 'label-unchecked:',
                     ])
                     ->classes('sr-only peer')
             }}
@@ -141,7 +141,7 @@ $loadingModel = $liveModel;
                             shadow-sm
                             pointer-events-none
 
-                            tk-control-transition
+                            tallkit-control-transition
 
                             flex
                             items-center
@@ -197,27 +197,26 @@ $loadingModel = $liveModel;
         </span>
     </label>
     @if ($hasStateLabel)
-            <label
-                {{
-                    $attributes->prefixed('state:')
-                        ->merge([
-                            'for' => $id,
-                        ])
-                        ->classes(
-                            'cursor-pointer select-none',
-                            TALLKit::fontSize(size: $size),
-                        )
-                }}
-            >
-                <tk:element
-                    :attributes="$attributes->prefixed('label-checked:')->classes('label-checked')"
-                    :label="$labelOn"
-                />
-                <tk:element
-                    :attributes="$attributes->prefixed('label-unchecked:')->classes('label-unchecked')"
-                    :label="$labelOff"
-                />
-            </label>
+        <label {{
+            $attributes->prefixed('state:')
+                ->merge([
+                    'for' => $id,
+                    'aria-hidden' => 'true',
+                ])
+                ->classes(
+                    'cursor-pointer select-none',
+                    TALLKit::fontSize(size: $size),
+                )
+        }}>
+            <tk:element
+                :attributes="$attributes->prefixed('label-checked:')->classes('label-checked')"
+                :label="$labelOn"
+            />
+            <tk:element
+                :attributes="$attributes->prefixed('label-unchecked:')->classes('label-unchecked')"
+                :label="$labelOff"
+            />
+        </label>
         </div>
     @endif
 </tk:field.wrapper>

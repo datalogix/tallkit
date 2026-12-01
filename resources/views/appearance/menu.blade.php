@@ -2,13 +2,20 @@
     'control' => null,
     'items' => null,
 ])
-@if ($control === 'toggle' || (($control === null || $control === true) && !($items || has_content($slot))))
+@php
+    $hasMenu = $items || has_content($slot);
+@endphp
+
+@if ($control === 'toggle' || (($control === null || $control === true) && ! $hasMenu))
+    {{-- Without a menu the toggle is the root element, so it also takes the attributes on the tag. --}}
     <tk:appearance.toggle
-        :attributes="$attributes->prefixed('toggle:')"
+        :attributes="$hasMenu
+            ? $attributes->prefixed('toggle:')
+            : TALLKit::attributesMerge($attributes->whereDoesntStartWith(['toggle:', 'menu-item:']), $attributes->prefixed('toggle:'))"
     />
 @endif
 
-@if ($items || has_content($slot))
+@if ($hasMenu)
     <tk:avatar.menu
         :attributes="$attributes->withProps(get_defined_vars(), ['keepOpen' => null])->whereDoesntStartWith(['toggle:', 'menu-item:'])"
         :$items
@@ -17,9 +24,7 @@
 
         @if ($control === 'selector' || $control === null || $control === true)
             <x-slot:prepend>
-                <tk:appearance.menu-item
-                    :attributes="$attributes->prefixed('menu-item:')"
-                />
+                <tk:appearance.menu-item :attributes="$attributes->prefixed('menu-item:')" />
 
                 <tk:menu.separator />
             </x-slot:prepend>

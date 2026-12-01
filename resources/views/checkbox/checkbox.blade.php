@@ -9,18 +9,16 @@
     'group' => null,
 ])
 @php
-
-[$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
-$checked = is_array($checked) ? in_array($value, $checked) : (bool) $checked;
-$checked = TALLKit::fieldOldChecked($fieldName, $checked, $value);
-
+    [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
+    $checked = is_array($checked) ? in_array($value, $checked) : (bool) $checked;
+    $checked = TALLKit::fieldOldChecked($fieldName, $checked, $value);
 @endphp
 <tk:field.wrapper
     inline
     :$align
     :$name
     :attributes="$attributes->withFieldProps(get_defined_vars())"
-    :label="$slot->isEmpty() ? $label : $slot"
+    :label="$slot->hasActualContent() ? $slot : $label"
 >
     <div
         {{ $attributes->only('disabled')->dataKey('control') }}
@@ -35,7 +33,6 @@ $checked = TALLKit::fieldOldChecked($fieldName, $checked, $value);
         <input
             @checked($checked)
             type="checkbox"
-            @if ($indeterminate) x-init="$el.indeterminate = true" @endif
             {{
                 $attributes
                     ->dataKey('checkbox')
@@ -47,18 +44,19 @@ $checked = TALLKit::fieldOldChecked($fieldName, $checked, $value);
                         'wire:model' => $wireModel,
                         'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
                         ...TALLKit::fieldInvalid($invalid),
-                        'aria-label' => $label || $slot->isNotEmpty() ? null : __('Checkbox'),
+                        'aria-label' => has_content($label, $slot) ? null : __('Checkbox'),
+                        'x-init' => $indeterminate ? '$el.indeterminate = true' : null,
                     ])
                     ->withoutFieldPrefixes([
                         'icon-area:', 'icon-on:', 'icon-off:', 'icon-indeterminate:',
                     ])
                     ->classes(
                         '
-                            tk-control-transition
-                            tk-control-surface
-                            tk-control-invalid-border
-                            tk-control-disabled
-                            tk-control-focus-ring
+                            tallkit-control-transition
+                            tallkit-control-surface-strong
+                            tallkit-control-invalid-border
+                            tallkit-control-disabled
+                            tallkit-control-focus-ring
 
                             rounded
                             peer
@@ -72,8 +70,8 @@ $checked = TALLKit::fieldOldChecked($fieldName, $checked, $value);
                             checked:disabled:opacity-30
                             dark:checked:disabled:opacity-20
 
-                            enabled:hover:border-zinc-300
-                            dark:enabled:hover:border-white/20
+                            enabled:hover:border-zinc-400
+                            dark:enabled:hover:border-white/30
                         ',
                         match ($color) {
                             'accent' => 'checked:bg-[var(--color-accent)]',
@@ -117,7 +115,7 @@ $checked = TALLKit::fieldOldChecked($fieldName, $checked, $value);
             }}
         >
             <tk:icon
-                :icon="$iconOn ?? 'check'"
+                :icon="$iconOn ?? 'mdi:check'"
                 :attributes="$attributes->prefixed('icon-on:')->classes(
                     'size-full m-px checked scale-90',
                     match (true) {
@@ -137,7 +135,7 @@ $checked = TALLKit::fieldOldChecked($fieldName, $checked, $value);
 
             @if ($indeterminate)
                 <tk:icon
-                    :icon="$iconIndeterminate ?? 'minus'"
+                    :icon="$iconIndeterminate ?? 'mdi:minus'"
                     :attributes="$attributes->prefixed('icon-indeterminate:')->classes('size-full m-px indeterminate')"
                 />
             @endif

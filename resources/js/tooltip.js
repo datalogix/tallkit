@@ -1,7 +1,10 @@
 import {
   dataKey,
   dataSelector,
+  FOCUSABLE,
+  formatShortcut,
   generateId,
+  isShortcut,
   isRtl,
   onLivewireCommit,
   placeNextTo,
@@ -9,7 +12,7 @@ import {
   toMilliseconds,
   queryAllData,
   queryData,
-  removeEscapeLayer,
+  removeEscapeLayer
 } from './utils'
 
 const DEFAULTS = { delay: 200, position: 'top', align: 'center', arrow: true, variant: null, size: null }
@@ -18,10 +21,9 @@ const LEAVE_MS = 100
 const MARGIN = 4
 const ARROW_MARGIN = 10
 const INTERACTIVE = 'a[href], button, input, select, textarea, summary, [role=button], [role=link]'
-const FOCUSABLE = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [tabindex]:not([tabindex="-1"])'
-const HOLD = { hover: 0, touch: 1, focus: 2, manual: 3 }
+const HOLD = { hover: 0, touch: 1, click: 1, focus: 2, manual: 3 }
 const TRIGGER = dataSelector('tooltip')
-const CSS_VARIABLES = ['--tk-tooltip-max-width', '--tk-tooltip-duration']
+const CSS_VARIABLES = ['--tallkit-tooltip-max-width', '--tallkit-tooltip-duration']
 const SCRIPT_TIP_PREFIX = `${generateId('tip-js', '')}-`
 
 const config = { ...DEFAULTS }
@@ -56,10 +58,12 @@ export function installTooltips() {
   on('focusin', onFocusIn)
   on('focusout', onFocusOut)
 
-  onLivewireCommit(({ succeed }) => succeed(() => {
-    describeAll()
-    refresh()
-  }))
+  onLivewireCommit(({ succeed }) =>
+    succeed(() => {
+      describeAll()
+      refresh()
+    })
+  )
 
   document.addEventListener('livewire:navigating', () => hide())
   document.addEventListener('livewire:navigated', () => describeAll())
@@ -103,10 +107,17 @@ export const tooltip = {
 
   refresh() {
     describeAll()
-  },
+  }
 }
 
 export function tooltipDirective(Alpine) {
+  Alpine.interceptInit((el) => {
+    if (!el.hasAttribute?.(dataKey('tooltip'))) return
+
+    describe(el)
+    schedulePrune()
+  })
+
   Alpine.directive('tooltip', (el, { expression, modifiers }, { effect, evaluateLater, cleanup }) => {
     const position = modifiers.find((m) => ['top', 'bottom', 'left', 'right'].includes(m))
     const align = modifiers.find((m) => ['start', 'end', 'center'].includes(m))
@@ -116,21 +127,26 @@ export function tooltipDirective(Alpine) {
     if (modifiers.includes('arrow')) el.setAttribute(dataKey('tooltip-arrow'), 'true')
     if (modifiers.includes('no-arrow')) el.setAttribute(dataKey('tooltip-arrow'), 'false')
     if (modifiers.includes('manual')) el.setAttribute(dataKey('tooltip-open'), 'manual')
+    if (modifiers.includes('click')) el.setAttribute(dataKey('tooltip-open'), 'click')
 
     const evaluate = evaluateLater(expression)
 
-    effect(() => evaluate((value) => {
-      if (value === null || value === undefined || value === false || value === '') {
-        el.removeAttribute(dataKey('tooltip'))
-        if (current?.trigger === el) hide()
-      } else {
-        el.setAttribute(dataKey('tooltip'), String(value))
-        el.removeAttribute(dataKey('tooltip-id'))
-        describe(el)
-        schedulePrune()
-        if (current?.trigger === el) fill(el)
-      }
-    }))
+    effect(() =>
+      evaluate((value) => {
+        if (value === null || value === undefined || value === false || value === '') {
+          el.removeAttribute(dataKey('tooltip'))
+          forget(el)
+          schedulePrune()
+          if (current?.trigger === el) hide()
+        } else {
+          el.setAttribute(dataKey('tooltip'), String(value))
+          forget(el)
+          describe(el)
+          schedulePrune()
+          if (current?.trigger === el) fill(el)
+        }
+      })
+    )
 
     cleanup(() => {
       if (current?.trigger === el) hide()
@@ -144,6 +160,7 @@ const option = (trigger, name) => trigger.getAttribute(dataKey(`tooltip-${name}`
 
 const triggerOf = (el) => el?.closest?.(TRIGGER) ?? null
 const isManual = (trigger) => option(trigger, 'open') === 'manual'
+const isClick = (trigger) => option(trigger, 'open') === 'click'
 const holds = (el) => !!el && !!current && (current.trigger.contains(el) || panel?.contains(el))
 
 function hasArrow(trigger) {
@@ -172,7 +189,8 @@ function onPointerOver(event) {
 
   const trigger = triggerOf(target)
 
-  if (!trigger || isManual(trigger) || trigger === suppressed) {
+  // open="click" opens on a click only: hovering it just lets a hover tooltip close.
+  if (!trigger || isManual(trigger) || isClick(trigger) || trigger === suppressed) {
     scheduleClose()
     return
   }
@@ -192,6 +210,8 @@ function onPointerOut(event) {
 function onPointerDown(event) {
   lastPointerType = event.pointerType
 
+  if (current?.via === 'click' && !holds(event.target)) hide()
+
   if (event.pointerType === 'touch') {
     if (current && !current.trigger.contains(event.target)) hide()
     return
@@ -199,7 +219,7 @@ function onPointerDown(event) {
 
   const trigger = triggerOf(event.target)
 
-  if (!trigger || isManual(trigger)) return
+  if (!trigger || isManual(trigger) || isClick(trigger)) return
 
   suppressed = trigger
   cancelOpen()
@@ -208,11 +228,18 @@ function onPointerDown(event) {
 }
 
 function onClick(event) {
-  if (lastPointerType !== 'touch') return
-
   const trigger = triggerOf(event.target)
 
   if (!trigger || isManual(trigger)) return
+
+  if (isClick(trigger)) {
+    if (current?.trigger === trigger) hide()
+    else show(trigger, 'click')
+
+    return
+  }
+
+  if (lastPointerType !== 'touch') return
   if (trigger.matches(INTERACTIVE) || trigger.querySelector(INTERACTIVE)) return
 
   if (current?.trigger === trigger) {
@@ -225,7 +252,8 @@ function onClick(event) {
 function onFocusIn(event) {
   const trigger = triggerOf(event.target)
 
-  if (trigger && !isManual(trigger) && event.target.matches?.(':focus-visible')) show(trigger, 'focus')
+  if (trigger && !isManual(trigger) && !isClick(trigger) && event.target.matches?.(':focus-visible'))
+    show(trigger, 'focus')
 }
 
 function onFocusOut(event) {
@@ -281,10 +309,11 @@ function panelFor(trigger) {
     panel.setAttribute('role', 'tooltip')
     panel.id = generateId('tooltip', 'panel')
     panel.setAttribute(dataKey('tooltip-panel'), '')
-    panel.innerHTML = `<span ${dataKey('tooltip-panel-arrow')} aria-hidden="true"></span>`
-      + `<span ${dataKey('tooltip-panel-body')}>`
-      + `<span ${dataKey('tooltip-panel-text')}></span><kbd ${dataKey('tooltip-panel-kbd')}></kbd>`
-      + '</span>'
+    panel.innerHTML =
+      `<span ${dataKey('tooltip-panel-arrow')} aria-hidden="true"></span>` +
+      `<span ${dataKey('tooltip-panel-body')}>` +
+      `<span ${dataKey('tooltip-panel-text')}></span><kbd ${dataKey('tooltip-panel-kbd')}></kbd>` +
+      '</span>'
     document.body.appendChild(panel)
   }
 
@@ -298,11 +327,18 @@ function panelFor(trigger) {
   return panel
 }
 
+// A kbd written as a shortcut (mod.k) is shown with the keys of the user's platform, as tk:kbd does.
+function kbdText(trigger) {
+  const kbd = option(trigger, 'kbd')
+
+  return isShortcut(kbd) ? formatShortcut(kbd) : kbd
+}
+
 function fill(trigger) {
   const text = queryData(panel, 'tooltip-panel-text')
   const kbd = queryData(panel, 'tooltip-panel-kbd')
   const template = trigger.querySelector(`:scope > template${dataSelector('tooltip-content')}`)
-  const shortcut = option(trigger, 'kbd')
+  const shortcut = kbdText(trigger)
   const color = option(trigger, 'color')
 
   if (template) {
@@ -320,7 +356,7 @@ function fill(trigger) {
   panel.dataset.size = option(trigger, 'size') ?? config.size ?? ''
   panel.toggleAttribute('data-arrow', hasArrow(trigger))
 
-  if (color) panel.classList.add(`tk-color-${color}`)
+  if (color) panel.classList.add(`tallkit-color-${color}`)
 
   const style = getComputedStyle(trigger)
 
@@ -431,7 +467,7 @@ function place() {
     position: option(trigger, 'position') || config.position,
     align: option(trigger, 'align') || config.align,
     margin: hasArrow(trigger) ? ARROW_MARGIN : MARGIN,
-    rtl: isRtl(trigger),
+    rtl: isRtl(trigger)
   })
 }
 
@@ -444,7 +480,7 @@ function describe(trigger) {
   if (isManual(trigger)) return
 
   const name = textOf(trigger)
-  const text = [name, option(trigger, 'kbd')].filter(Boolean).join(' ')
+  const text = [name, kbdText(trigger)].filter(Boolean).join(' ')
 
   if (!text) return
 
@@ -471,6 +507,23 @@ function describe(trigger) {
     span.id = id
     span.textContent = text
     descriptionsHost().appendChild(span)
+  }
+}
+
+function forget(trigger) {
+  const id = option(trigger, 'id')
+
+  trigger.removeAttribute(dataKey('tooltip-id'))
+
+  if (!id) return
+
+  const control = controlOf(trigger)
+  const ids = (control.getAttribute('aria-describedby') ?? '').split(' ').filter((other) => other && other !== id)
+
+  if (ids.length) {
+    control.setAttribute('aria-describedby', ids.join(' '))
+  } else {
+    control.removeAttribute('aria-describedby')
   }
 }
 
@@ -508,8 +561,15 @@ function nameOf(control) {
   const labelledBy = control.getAttribute('aria-labelledby')
 
   if (control.getAttribute('aria-label')) return control.getAttribute('aria-label')
-  if (labelledBy) return labelledBy.split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? '').join(' ')
-  if (control.labels?.length) return Array.from(control.labels).map((label) => label.textContent).join(' ')
+  if (labelledBy)
+    return labelledBy
+      .split(/\s+/)
+      .map((id) => document.getElementById(id)?.textContent ?? '')
+      .join(' ')
+  if (control.labels?.length)
+    return Array.from(control.labels)
+      .map((label) => label.textContent)
+      .join(' ')
 
   return control.textContent
 }

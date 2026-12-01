@@ -21,7 +21,7 @@
             ->classes('group/disclosure')
             ->merge([
                 'data-open' => $expanded,
-                'data-name' => $name
+                'data-name' => $name,
             ])
     }}
 >

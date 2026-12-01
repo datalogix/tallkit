@@ -59,8 +59,8 @@ trait InteractsWithNaming
     {
         $name = $name === null ? null : Str::slug(str_replace(['.', '[', ']'], '-', $name));
         $name = $name === '' ? null : $name;
-        $scope = $this->livewireRendering() ? $this->livewireComponentId() : null;
-        $counts = app('tallkit.ids');
+        $scope = $this->isRenderingLivewire() ? $this->livewireComponent()?->getId() : null;
+        $counts = $this->state('ids');
         $key = $prefix.'|'.$scope.'|'.$name.'|'.$suffix;
 
         do {

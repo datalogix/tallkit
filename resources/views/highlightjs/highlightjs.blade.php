@@ -4,10 +4,15 @@
 ])
 <tk:loadable
     x-data="highlightjs"
-    :attributes="$attributes->prefixed('loadable:')"
+    :attributes="$attributes->prefixed('loadable:')->merge(['wire:key' => $attributes->get('wire:key')])"
 >
     <pre><code
-        {{ $attributes->whereDoesntStartWith(['loadable:']) }}
-        x-html="render({{ Js::from($code ?? html_entity_decode((string) $slot, ENT_QUOTES | ENT_HTML5)) }}, {{ Js::from($language) }})"
+        {{
+            $attributes->whereDoesntStartWith(['loadable:'])
+                ->except('wire:key')
+                ->classes('hljs')
+            // The slot as text: the highlighter escapes it again.
+                ->merge(['x-html' => 'render('.Js::from($code ?? html_entity_decode((string) $slot, ENT_QUOTES | ENT_HTML5)).', '.Js::from($language).')'])
+        }}
     ></code></pre>
 </tk:loadable>

@@ -11,7 +11,7 @@
         "kit",
         "components"
     ],
-    "homepage": "https://github.com/datalogix/tall-kit",
+    "homepage": "https://github.com/datalogix/tallkit",
     "license": "MIT",
     "type": "library",
     "authors": [
@@ -22,22 +22,29 @@
     ],
     "require": {
         "php": "^8.2",
+        "composer-runtime-api": "^2.0",
         "gehrisandro/tailwind-merge-php": "^1.2",
-        "laravel/framework": "^12.0|^13.0",
-        "nesbot/carbon": "^3.0"
+        "laravel/framework": "^12.14|^13.0",
+        "league/flysystem": "^3.25.1",
+        "nesbot/carbon": "^3.8.4",
+        "symfony/mime": "^7.2|^8.0"
     },
     "require-dev": {
+        "driftingly/rector-laravel": "^2.5",
         "guzzlehttp/promises": "^2.0.3|^3.0",
+        "larastan/larastan": "^3.14",
         "laravel/pint": "^1.30",
         "livewire/livewire": "^4.2",
         "orchestra/testbench": "^10.0|^11.0",
-        "phpunit/phpunit": "^11.5|^12.0|^13.0"
+        "pestphp/pest": "^3.8|^4.0|^5.0",
+        "rector/rector": "^2.8"
     },
     "suggest": {
-        "livewire/livewire": "Required (^4.0) for the Livewire features: wire:model on the fields, uploads, toasts and modals from components, notifications and DateRange properties."
+        "livewire/livewire": "Required (^4.2) for the Livewire features: wire:model on the fields, uploads, toasts and modals from components, notifications and DateRange properties.",
+        "livewire/blaze": "Compiles the components with Blaze for faster rendering (see docs/configuration.md#blaze)."
     },
     "conflict": {
-        "livewire/livewire": "<4.0"
+        "livewire/livewire": "<4.2"
     },
     "autoload": {
         "psr-4": {
@@ -49,29 +56,39 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "TALLKit\\Tests\\": "tests/"
+            "TALLKit\\Tests\\": "tests/",
+            "Workbench\\App\\": "workbench/app/"
         }
     },
     "scripts": {
         "setup": [
-            "composer install",
-            "pnpm install",
-            "pnpm build"
+            "@composer install",
+            "npm install",
+            "npm run build"
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
-            "composer update",
-            "composer test",
-            "pnpm install",
-            "pnpm watch"
+            "@composer install",
+            "npm install",
+            "npm run watch"
         ],
+        "serve": [
+            "Composer\\Config::disableProcessTimeout",
+            "npm run workbench",
+            "trap 'php vendor/bin/testbench workbench:purge-skeleton --quiet' EXIT; php vendor/bin/testbench serve"
+        ],
+        "test": "@php vendor/bin/pest",
         "lint": [
-            "vendor/bin/pint",
-            "pnpm lint"
+            "@php vendor/bin/pint --test",
+            "@php scripts/format-views.php --test",
+            "@php vendor/bin/phpstan analyse --memory-limit=1G",
+            "@php vendor/bin/rector --dry-run",
+            "npm run lint"
         ],
-        "test": [
-            "@composer lint",
-            "vendor/bin/phpunit"
+        "format": [
+            "@php vendor/bin/rector",
+            "@php vendor/bin/pint --blade",
+            "@php scripts/format-views.php"
         ]
     },
     "extra": {
@@ -82,7 +99,10 @@
         }
     },
     "config": {
-        "sort-packages": true
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
     },
     "minimum-stability": "dev",
     "prefer-stable": true

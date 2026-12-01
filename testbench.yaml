@@ -1,0 +1,14 @@
+providers:
+  - Livewire\LivewireServiceProvider
+  - TALLKit\TALLKitServiceProvider
+  - Workbench\App\Providers\WorkbenchServiceProvider
+
+env:
+  - APP_KEY=base64:Syo7BOGgiVLp3pC4EHj9SHjHfzBbXSKASw2fxRtCio4=
+  - APP_DEBUG=true
+  - CACHE_STORE=file
+  - SESSION_DRIVER=file
+
+workbench:
+  discovers:
+    web: true

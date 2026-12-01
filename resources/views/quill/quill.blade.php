@@ -8,12 +8,10 @@
     'upload' => null,
 ])
 @php
+    $upload = TALLKit::editorUploadOptions($upload);
 
-$upload = TALLKit::editorUpload($upload);
-
-[$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
-$value = TALLKit::fieldOldValue($fieldName, $value);
-
+    [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
+    $value = TALLKit::fieldOldValue($fieldName, $value);
 @endphp
 <tk:field.wrapper
     :$name
@@ -33,7 +31,7 @@ $value = TALLKit::fieldOldValue($fieldName, $value);
                         'scripts' => $scripts ?? [],
                         'styles' => $styles ?? [],
                         'upload' => $upload,
-                        'labelledBy' => $label ? $id.'-label' : null,
+                        'labelledBy' => has_content($label) ? $id.'-label' : null,
                         'messages' => TALLKit::editorUploadMessages(),
                         'i18n' => TALLKit::editorTranslations('quill'),
                     ])
@@ -42,14 +40,15 @@ $value = TALLKit::fieldOldValue($fieldName, $value);
             {{
                 $attributes->prefixed('editor:')
                     ->dataKey('quill')
+                    ->merge(['wire:key' => $attributes->get('wire:key')])
                     ->classes(
                         '
-                            tk-control-surface
-                            tk-control-invalid-border-nested
+                            tallkit-control-surface
+                            tallkit-control-invalid-border-nested
                             w-full block overflow-hidden
                             text-zinc-700 dark:text-zinc-200
                             outline-none
-                            focus-within:tk-focus-ring
+                            focus-within:tallkit-focus-ring
                         ',
                         TALLKit::roundedSize(size: $size, mode: 'large'),
                     )
@@ -67,10 +66,10 @@ $value = TALLKit::fieldOldValue($fieldName, $value);
                             ...TALLKit::fieldInvalid($invalid),
                         ])
                         ->withoutFieldPrefixes(['editor:'])
+                        ->except(['class', 'wire:key'])
                         ->class('hidden')
                 }}
-            >{{ unless_livewire($value ?? $slot) }}</textarea>
-
+            >{{ unless_livewire($value ?? $slot, $attributes, $wireModel) }}</textarea>
             <div x-ref="root"></div>
         </div>
     </tk:field.control>

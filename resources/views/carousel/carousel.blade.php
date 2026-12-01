@@ -19,53 +19,48 @@
     'playLabel' => 'Play slides',
 ])
 @php
-
-$slides = collect($slides)->map(fn ($slide) => is_array($slide) ? $slide : ['src' => $slide]);
-$gap = is_numeric($gap) ? 'calc(var(--spacing) * '.$gap.')' : $gap;
-$indicators ??= $thumbnails ? false : null;
-$hasSlotSlides = $slot->hasActualContent();
-$progressOverlay = $autoplay && $progress === 'overlay';
-$progressAttributes = $attributes->prefixed('progress:')
-    ->when($progressOverlay, fn ($attrs) => $attrs->classes('bg-black/10 dark:bg-black/10'))
-    ->merge(['container:x-show' => 'autoplays() && canNavigate()']);
-
+    $slides = collect($slides)->map(fn ($slide) => is_array($slide) ? $slide : ['src' => $slide]);
+    $gap = is_numeric($gap) ? 'calc(var(--spacing) * '.$gap.')' : $gap;
+    $indicators ??= $thumbnails ? false : null;
+    $hasSlotSlides = $slot->hasActualContent();
+    $progressOverlay = $autoplay && $progress === 'overlay';
+    $progressAttributes = $attributes->prefixed('progress:')
+        ->when($progressOverlay, fn ($attrs) => $attrs->classes('bg-black/10 dark:bg-black/10'))
+        ->merge(['container:x-show' => 'autoplays() && canNavigate()']);
 @endphp
 @if ($hasSlotSlides || $slides->isNotEmpty())
     <div
         wire:ignore.self
-        x-data="carousel({{ Js::from([
-            'name' => $name ?? TALLKit::stableId('carousel'),
-            'autoplay' => (bool) $autoplay,
-            'interval' => (int) ($interval ?: 5000),
-            'advance' => $advance === 'page' ? 'page' : 'slide',
-            'wrap' => $wrap !== false,
-            'fade' => (bool) $fade,
-        ]) }})"
+        x-data="carousel({{
+            Js::from([
+                'name' => $name ?? TALLKit::stableId('carousel'),
+                'autoplay' => (bool) $autoplay,
+                'interval' => (int) ($interval ?: 5000),
+                'advance' => $advance === 'page' ? 'page' : 'slide',
+                'wrap' => $wrap !== false,
+                'fade' => (bool) $fade,
+            ])
+        }})"
         x-modelable="current"
         x-cloak
-        role="{{ $label ? 'region' : 'group' }}"
+        role="{{ has_content($label) ? 'region' : 'group' }}"
         {{
-            $attributes->whereStartsWith(['wire:model', 'x-model'])
-                ->merge($attributes->prefixed('container:')->getAttributes())
+            TALLKit::attributesMerge($attributes->whereStartsWith(['wire:model', 'x-model']), $attributes->prefixed('container:'))
                 ->dataKey('carousel')
-                ->classes('flex flex-col gap-2')
-                ->merge(['aria-label' => $label ? __($label) : null, 'aria-roledescription' => __('carousel')])
+                ->classes('flex flex-col gap-2 min-w-0')
+                ->merge(['aria-label' => has_content($label) ? TALLKit::translate($label) : null, 'aria-roledescription' => __('carousel')])
         }}
     >
-        <div
-            {{
-                $attributes->prefixed('area:')
-                    ->classes(['relative' => $arrowsPosition !== 'outside' || $progressOverlay])
-            }}
-        >
-            <div
-                {{
-                    $attributes
-                        ->whereDoesntStartWith(['wire:model', 'x-model', 'container:', 'area:', 'track:', 'slide:', 'arrows:', 'prev:', 'next:', 'indicators:', 'thumbnails:', 'progress:', 'pause:', 'pause-area:'])
-                        ->dataKey('carousel-viewport')
-                        ->classes('overflow-hidden touch-pan-y')
-                }}
-            >
+        <div {{
+            $attributes->prefixed('area:')
+                ->classes(['relative' => $arrowsPosition !== 'outside' || $progressOverlay])
+        }}>
+            <div {{
+                $attributes
+                    ->whereDoesntStartWith(['wire:model', 'x-model', 'container:', 'area:', 'track:', 'slide:', 'arrows:', 'prev:', 'next:', 'indicators:', 'thumbnails:', 'progress:', 'pause:', 'pause-area:'])
+                    ->dataKey('carousel-viewport')
+                    ->classes('overflow-hidden touch-pan-y')
+            }}>
                 <div
                     wire:ignore.self
                     {{
@@ -74,12 +69,12 @@ $progressAttributes = $attributes->prefixed('progress:')
                             ->classes([
                                 'grid' => $fade,
                                 'flex transition-transform duration-300 ease-in-out will-change-transform' => ! $fade,
-                                'gap-(--tk-carousel-gap)' => $gap && ! $fade,
+                                'gap-(--tallkit-carousel-gap)' => $gap && ! $fade,
                             ])
-                            ->mergeDefined([
+                            ->merge([
                                 'style' => collect([
-                                    '--tk-carousel-per-view' => $perView && ! $fade ? max(1, (int) $perView) : null,
-                                    '--tk-carousel-gap' => $gap && ! $fade ? $gap : null,
+                                    '--tallkit-carousel-per-view' => $perView && ! $fade ? max(1, (int) $perView) : null,
+                                    '--tallkit-carousel-gap' => $gap && ! $fade ? $gap : null,
                                 ])->filter()->map(fn ($value, $key) => $key.': '.$value)->implode('; ') ?: null,
                             ])
                     }}
@@ -89,14 +84,9 @@ $progressAttributes = $attributes->prefixed('progress:')
 
                     @foreach ($slides as $slide)
                         <tk:carousel.slide
-                            :attributes="$attributes->prefixed('slide:')
-                                ->except('position')
-                                ->merge(TALLKit::attributesFromItem(Arr::except($slide, ['name', 'src', 'alt', 'content', 'position', 'thumbnail'])), false)
-                                ->mergeDefined([
-                                    'image:loading' => $loop->first && ! $hasSlotSlides ? null : 'lazy',
-                                    'image:fetchpriority' => $loop->first && ! $hasSlotSlides ? 'high' : null,
-                                ])
-                            "
+                            :attributes="TALLKit::attributesMerge($attributes->prefixed('slide:')->except('position'), TALLKit::attributesFromItem(Arr::except($slide, ['name', 'src', 'alt', 'content', 'position', 'thumbnail'])))"
+                            :image:loading="$loop->first && ! $hasSlotSlides ? null : 'lazy'"
+                            :image:fetchpriority="$loop->first && ! $hasSlotSlides ? 'high' : null"
                             :name="$slide['name'] ?? null"
                             :src="$slide['src'] ?? null"
                             :alt="$slide['alt'] ?? null"
@@ -168,12 +158,19 @@ $progressAttributes = $attributes->prefixed('progress:')
                     :attributes="$attributes->prefixed('pause:')"
                     size="sm"
                     variant="subtle"
-                    :aria-label="__($pauseLabel)"
-                    ::aria-label="isPaused() ? {{ Js::from(__($playLabel)) }} : {{ Js::from(__($pauseLabel)) }}"
+                    :aria-label="TALLKit::translate($pauseLabel)"
+                    ::aria-label="isPaused() ? {{ Js::from(TALLKit::translate($playLabel)) }} : {{ Js::from(TALLKit::translate($pauseLabel)) }}"
                     x-on:click="togglePause()"
                 >
-                    <tk:icon icon="pause" x-show="!isPaused()" />
-                    <tk:icon icon="play" x-show="isPaused()" x-cloak />
+                    <tk:icon
+                        icon="mdi:pause"
+                        x-show="! isPaused()"
+                    />
+                    <tk:icon
+                        icon="mdi:play"
+                        x-show="isPaused()"
+                        x-cloak
+                    />
                 </tk:button>
             </div>
         @endif

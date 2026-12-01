@@ -1,4 +1,4 @@
-import { queryAllData, bind, emit, eventName } from '../utils'
+import { announce, dataKey, dataSelector, queryAllData, bind, emit, eventName, toNumber } from '../utils'
 
 const NOTIFICATION_EVENT = '.Illuminate\\Notifications\\Events\\BroadcastNotificationCreated'
 const listening = new Map()
@@ -8,15 +8,34 @@ let warned = false
 export function notification({ channel = null } = {}) {
   return {
     _onNotification: null,
+    _unreadObserver: null,
 
     init() {
-      bind(queryAllData(this.$el, 'notification-mark-all'), {
+      const root = this.$el
+
+      bind(root, {
         ['@click'](e) {
-          const scope = e.currentTarget.closest('[role=tabpanel]') ?? this.$el
+          const button = e.target.closest(dataSelector('notification-mark-all'))
+
+          if (!button) return
+
+          const scope = button.closest('[role=tabpanel]') ?? root
 
           queryAllData(scope, 'notification-item').forEach((el) => emit(el, eventName('dismiss')))
-        },
+        }
       })
+
+      const unreadKey = dataKey('notification-unread')
+      let unread = toNumber(root.getAttribute(unreadKey), 0)
+
+      this._unreadObserver = new MutationObserver(() => {
+        const next = toNumber(root.getAttribute(unreadKey), 0)
+
+        if (next > unread) announce(root.getAttribute(dataKey('notification-announce')))
+
+        unread = next
+      })
+      this._unreadObserver.observe(root, { attributes: true, attributeFilter: [unreadKey] })
 
       if (!channel || !this.$wire) return
 
@@ -33,6 +52,8 @@ export function notification({ channel = null } = {}) {
     },
 
     destroy() {
+      this._unreadObserver?.disconnect()
+
       if (!this._onNotification || !window.Echo) return
 
       const subscription = window.Echo.private(channel)
@@ -50,6 +71,6 @@ export function notification({ channel = null } = {}) {
         listening.delete(channel)
         window.Echo.leave(channel)
       }
-    },
+    }
   }
 }

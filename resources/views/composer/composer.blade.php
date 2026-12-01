@@ -11,10 +11,8 @@
     'actionsTrailing' => null,
 ])
 @php
-
-[$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
-$value = TALLKit::fieldOldValue($fieldName, $value ?? ($slot->isNotEmpty() ? trim($slot) : null));
-
+    [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
+    $value = TALLKit::fieldOldValue($fieldName, $value ?? ($slot->hasActualContent() ? html_entity_decode(trim($slot), ENT_QUOTES) : null));
 @endphp
 <tk:field.wrapper
     :$name
@@ -30,13 +28,14 @@ $value = TALLKit::fieldOldValue($fieldName, $value ?? ($slot->isNotEmpty() ? tri
                 ->dataKey('control')
                 ->dataKey('group-target')
                 ->merge([
-                    'aria-labelledby' => $label ? $id.'-label' : null,
+                    'aria-labelledby' => has_content($label) ? $id.'-label' : null,
                     'data-invalid' => $invalid ? true : null,
                     'data-inline' => $inline ? true : null,
                 ])
                 ->withoutFieldPrefixes([
                     'hidden:', 'header:', 'input:', 'textarea:', 'footer:', 'actions-leading:', 'actions-trailing:',
                 ])
+                ->except('required')
                 ->classes(
                     '
                         grid
@@ -47,10 +46,10 @@ $value = TALLKit::fieldOldValue($fieldName, $value ?? ($slot->isNotEmpty() ? tri
                         appearance-none
                         [print-color-adjust:exact]
 
-                        tk-control-surface
-                        tk-control-focus-ring-nested
-                        tk-control-disabled
-                        tk-control-invalid-border-self-nested-focus
+                        tallkit-control-surface
+                        tallkit-control-focus-ring-nested
+                        tallkit-control-disabled
+                        tallkit-control-invalid-border-self-nested-focus
 
                         [&[disabled]]:pointer-events-none
                     ',
@@ -68,18 +67,20 @@ $value = TALLKit::fieldOldValue($fieldName, $value ?? ($slot->isNotEmpty() ? tri
                     ->dataKey('composer')
                     ->merge([
                         'name' => $name,
-                        'value' => unless_livewire($value),
+                        'value' => unless_livewire($value, $attributes, $wireModel),
                         'wire:model' => $wireModel,
                     ])
             }}
         />
 
         @if (has_content($header) && ! $inline)
-            <div {{ $attributes->prefixed('header:')->classes(
-                'flex items-center col-span-3',
-                TALLKit::marginBottom(size: $size),
-                TALLKit::gap(size: $size, mode: 'smallest'),
-            ) }}>
+            <div {{
+                $attributes->prefixed('header:')->classes(
+                    'flex items-center col-span-3',
+                    TALLKit::marginBottom(size: $size),
+                    TALLKit::gap(size: $size, mode: 'smallest'),
+                )
+            }}>
                 {{ $header }}
             </div>
         @endif
@@ -92,6 +93,7 @@ $value = TALLKit::fieldOldValue($fieldName, $value ?? ($slot->isNotEmpty() ? tri
                         col-span-4
                         [[data-inline]_&]:col-span-2
                         [[data-inline]_&]:col-start-2
+                        [[data-inline]_&]:self-center
 
                         [&_[data-tallkit-control]]:p-0!
                         [&_[data-tallkit-control]]:h-auto!
@@ -110,14 +112,15 @@ $value = TALLKit::fieldOldValue($fieldName, $value ?? ($slot->isNotEmpty() ? tri
                     '
                 )"
         >
-            @isset ($input)
+            @isset($input)
                 {{ $input }}
             @else
                 <tk:textarea
                     :attributes="$attributes->prefixed('textarea:')
                         ->merge(array_filter([
-                            'disabled' => $attributes->enabled('disabled'),
-                            'readonly' => $attributes->enabled('readonly'),
+                            'disabled' => $attributes->isEnabled('disabled'),
+                            'readonly' => $attributes->isEnabled('readonly'),
+                            'required' => $attributes->isEnabled('required'),
                             'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
                             'aria-invalid' => $invalid ? 'true' : null,
                         ]))"
@@ -134,40 +137,52 @@ $value = TALLKit::fieldOldValue($fieldName, $value ?? ($slot->isNotEmpty() ? tri
         </tk:field.control>
 
         @if (has_content($footer) && ! $inline)
-            <div {{ $attributes->prefixed('footer:')->classes(
-                'flex items-center col-span-3',
-                TALLKit::marginTop(size: $size),
-                TALLKit::gap(size: $size, mode: 'smallest'),
-            ) }}>
+            <div {{
+                $attributes->prefixed('footer:')->classes(
+                    'flex items-center col-span-3',
+                    TALLKit::marginTop(size: $size),
+                    TALLKit::gap(size: $size, mode: 'smallest'),
+                )
+            }}>
                 {{ $footer }}
             </div>
         @endif
 
-        @isset ($actionsLeading)
-            <div {{ $attributes->prefixed('actions-leading:')->classes(
-                '
-                    flex items-start col-span-2
-                    [[data-inline]_&]:col-span-1
-                    [[data-inline]_&]:col-start-1
-                    [[data-inline]_&]:row-start-1
-                ',
-                TALLKit::gap(size: $size, mode: 'smallest'),
-            ) }}>
+        @if (has_content($actionsLeading ?? null))
+            <div
+                {{
+                    $attributes->prefixed('actions-leading:')->classes(
+                        '
+                            flex items-start col-span-2
+                            [[data-inline]_&]:col-span-1
+                            [[data-inline]_&]:col-start-1
+                            [[data-inline]_&]:row-start-1
+                            [[data-inline]_&]:items-end
+                        ',
+                        TALLKit::gap(size: $size, mode: 'smallest'),
+                    )
+                }}
+            >
                 {{ $actionsLeading }}
             </div>
-        @endisset
+        @endif
 
-        @isset ($actionsTrailing)
-            <div {{ $attributes->prefixed('actions-trailing:')->classes(
-                '
-                    flex items-start justify-end col-span-2 col-start-3
-                    [[data-inline]_&]:col-span-1
-                    [[data-inline]_&]:col-start-4
-                ',
-                TALLKit::gap(size: $size, mode: 'smallest'),
-            ) }}>
+        @if (has_content($actionsTrailing ?? null))
+            <div
+                {{
+                    $attributes->prefixed('actions-trailing:')->classes(
+                        '
+                            flex items-start justify-end col-span-2 col-start-3
+                            [[data-inline]_&]:col-span-1
+                            [[data-inline]_&]:col-start-4
+                            [[data-inline]_&]:items-end
+                        ',
+                        TALLKit::gap(size: $size, mode: 'smallest'),
+                    )
+                }}
+            >
                 {{ $actionsTrailing }}
             </div>
-        @endisset
+        @endif
     </div>
 </tk:field.wrapper>

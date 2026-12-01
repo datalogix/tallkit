@@ -25,19 +25,27 @@ The calendar opens on the month of the bound date, with it selected. Clicking th
 ### Range
 
 ```blade
-<tk:calendar wire:model="stay" range min-range="2" max-range="14" />
+<tk:calendar
+    wire:model="stay"
+    range
+    min-range="2"
+    max-range="14"
+/>
 ```
 
 ```php
 public ?string $stay = null;
 ```
 
-The first click marks the start, and moving the mouse paints the range up to the hovered day. The second click closes it, in either order: clicking the 15th and then the 12th sets `$stay` to `'2026-10-12/2026-10-15'`. While the range is open, the days that would make it shorter than `min-range` or longer than `max-range` are disabled. A property typed as `TALLKit\Livewire\DateRange` receives the same selection as a date range object.
+The first click marks the start, and moving the mouse paints the range up to the hovered day. The second click closes it, in either order: clicking the 15th and then the 12th sets `$stay` to `'2026-10-12/2026-10-15'`. While the range is open, the days that would make it shorter than `min-range` or longer than `max-range` are disabled. A property typed as `TALLKit\Livewire\DateRange` receives the same selection as a date range object (see [DateRange properties](date-picker.md#daterange-properties)).
 
 ### Several dates
 
 ```blade
-<tk:calendar wire:model="days" multiple />
+<tk:calendar
+    wire:model="days"
+    multiple
+/>
 ```
 
 ```php
@@ -82,10 +90,10 @@ Two months side by side, stacked on small screens. Days before today and the boo
 | `maxRange` | int | `null` | With `range`, the most days a range may span, counting both ends. |
 | `static` | bool | `false` | Shows the selection without letting the user change it or move to other months. |
 | `navigation` | bool | `true` | `false` removes the previous and next month buttons and keeps the user on the months first shown. |
-| `today` | bool | `false` | Adds a button that moves to the current month, or selects today when it is already shown. |
+| `today` | bool | `false` | Adds a button that moves to the current month, or selects and focuses today when it is already shown (a second click keeps it selected). |
 | `selectableHeader` | bool | `false` | Replaces the month title with a month and a year select. Only with one month and navigation on. |
 | `fixedWeeks` | bool | `false` | Always shows six weeks, so the height does not change between months. |
-| `startDay` | int | from the locale | The first day of the week, `0` (Sunday) to `6` (Saturday). |
+| `startDay` | int | from the locale | The first day of the week, `0` (Sunday) to `6` (Saturday). By default the locale's; Sunday for `he`, `ja`, `ko`, `lo`, `ml`, `or` and `th`. |
 | `openTo` | string \| date | the current month | The month shown when nothing is selected. |
 | `weekNumbers` | bool | `false` | Adds a column with the ISO week number of each week. |
 | `locale` | string | the app locale | The language of the month and weekday names and of the day labels read by screen readers. Also sets the first day of the week. |
@@ -94,7 +102,7 @@ Two months side by side, stacked on small screens. Days before today and the boo
 | `color` | string | the accent color | The color of the selected days and of the range. |
 | `standalone` | bool | `true` | `false` renders the grid alone, without its state, hidden input or frame. `tk:date-picker` uses it to place the calendar inside its own popover. |
 
-`wire:model` and `x-model` bind the selection as a string: `2026-10-14`, `2026-10-01,2026-10-03` with `multiple`, or `2026-10-12/2026-10-15` with `range`. A `name` gives the hidden input its name, and inside a Livewire component the calendar is bound by itself to the public property with that name; `wire-model="false"` turns that off. `invalid` and `bag` work as in the [field props](shared-props.md#field-props): with a validation error the border turns red.
+`wire:model` and `x-model` bind the selection as a string: `2026-10-14`, `2026-10-01,2026-10-03` with `multiple`, or `2026-10-12/2026-10-15` with `range`. A `name` gives the hidden input its name, and inside a Livewire component the calendar is bound by itself to the public property with that name; `:wire-model="false"` turns that off. `invalid` and `bag` work as in the [field props](shared-props.md#field-props): with a validation error the border turns red.
 
 ## Events
 
@@ -117,7 +125,10 @@ With Alpine:
 Calling a Livewire action:
 
 ```blade
-<tk:calendar range @picked="$wire.loadAvailability($event.detail.value)" />
+<tk:calendar
+    range
+    @picked="$wire.loadAvailability($event.detail.value)"
+/>
 ```
 
 ## Customization
@@ -153,7 +164,7 @@ Classes and attributes on the tag go to the root element. To reach an inner elem
 
 ## Accessibility
 
-Each month is a `role="grid"` named after the month and year (`October 2026`), with the weekday names as column headers and, with `weekNumbers`, the week number as row header. Each day is a button with `role="gridcell"`, its full date as accessible name (`Wednesday, October 14, 2026`), `aria-selected` and, on today, `aria-current="date"`. Only one day is in the tab order: the last one focused, else the first selected, else today, else the first day that can be picked. The navigation buttons are named by their tooltips.
+Each month is a `role="grid"` named after the month and year (`October 2026`, or `month:aria-label`), with `aria-multiselectable` for `range` and `multiple`, with the weekday names as column headers and, with `weekNumbers`, the week number as row header. Each day is a button with `role="gridcell"`, its full date as accessible name (`Wednesday, October 14, 2026`), `aria-selected` and, on today, `aria-current="date"`. Only one day is in the tab order: the last one focused, else the first selected, else today, else the first day that can be picked. The navigation buttons are named by their tooltips and get `aria-disabled` past `min` / `max` (they stay focusable, so the focus is not lost); the month title is a polite live region, so moving to another month is announced.
 
 | Key | Action |
 |-----|--------|
@@ -168,6 +179,8 @@ Disabled days are skipped: focus goes on to the next day that can be picked in t
 
 ## Behavior notes
 
+- A date object, or a value with a time and a `Z` or an offset (Eloquent's `toJson()` sends UTC), is read as the day in `app.timezone`, the same as on the server; a plain `2026-10-20` is taken as it is.
+- Inside Livewire, `min`, `max` and `unavailable` follow the component: a new `min` sent by the server applies on the next update.
 - The selection is read and written as `Y-m-d` text. With `multiple` it is sent as one comma-separated string even when the bound Livewire property starts as an array, so the property must accept a string (an `array` property fails with a type error on the next request).
 - With `range`, the first click already writes the start alone to the bound value (`2026-10-15`); the full `start/end` follows the second click.
 - A second click that would break `minRange`, `maxRange` or cross an unavailable day starts a new range from the clicked day instead.
@@ -180,4 +193,4 @@ Disabled days are skipped: focus goes on to the next day that can be picked in t
 ## Related
 
 - [Date picker](date-picker.md): a date or range field that opens this calendar in a popover, with presets and typed dates. Use it inside forms, where a full grid would take too much room.
-- `tk:full-calendar`: an event calendar built on the FullCalendar library, for showing scheduled events rather than picking dates.
+- [Full calendar](full-calendar.md): an event calendar built on the FullCalendar library, for showing scheduled events rather than picking dates.

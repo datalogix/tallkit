@@ -6,13 +6,14 @@
     x-cloak
     x-data="inputViewable()"
     ::aria-pressed="viewed ? 'true' : 'false'"
-    :attributes="$attributes->withElementProps(get_defined_vars())
-        ->merge(['variant' => 'none', 'tooltip' => 'Toggle password visibility'])
+    :attributes="$attributes->withElementProps(get_defined_vars())->except(['icon', 'iconTrailing'])
         ->classes('min-w-6 min-h-6')"
-    icon="eye"
+    variant="none"
+    :tooltip="has_content($label, $slot) ? null : 'Toggle password visibility'"
+    icon="mdi:eye"
     icon:class="hidden"
     icon::class="{ 'hidden': !viewed }"
-    iconTrailing="eye-off"
+    iconTrailing="mdi:eye-off"
     icon-trailing:class="hidden"
     icon-trailing::class="{ 'hidden': viewed }"
 >

@@ -22,9 +22,19 @@ A `<button type="button">` with a white background and a thin border (the `outli
 
 ```blade
 <tk:button variant="primary">Save</tk:button>
-<tk:button variant="danger" icon="trash">Delete</tk:button>
+<tk:button
+    variant="danger"
+    icon="mdi:trash"
+>
+    Delete
+</tk:button>
 <tk:button variant="ghost">Cancel</tk:button>
-<tk:button variant="filled" color="green">Approve</tk:button>
+<tk:button
+    variant="filled"
+    color="green"
+>
+    Approve
+</tk:button>
 ```
 
 `primary` is the solid button for the main action of the page, in the accent color. `danger` is solid red, here with an icon before the text. `ghost` has no background until hovered. `color` tints the lighter variants: Approve has a soft green background with green text.
@@ -32,10 +42,20 @@ A `<button type="button">` with a white background and a thin border (the `outli
 ### Livewire actions and forms
 
 ```blade
-<tk:button variant="primary" wire:click="publish">Publish</tk:button>
+<tk:button
+    variant="primary"
+    wire:click="publish"
+>
+    Publish
+</tk:button>
 
 <form wire:submit="save">
-    <tk:button type="submit" variant="primary">Save</tk:button>
+    <tk:button
+        type="submit"
+        variant="primary"
+    >
+        Save
+    </tk:button>
 </form>
 ```
 
@@ -44,9 +64,23 @@ Clicking Publish calls the action; until the request ends the text gives place t
 ### Links and icon-only buttons
 
 ```blade
-<tk:button href="/orders/create" icon="plus">New order</tk:button>
-<tk:button icon="pencil" tooltip="Edit" wire:click="edit" />
-<tk:button icon="close" variant="ghost" circle aria-label="Close" />
+<tk:button
+    href="/orders/create"
+    icon="mdi:plus"
+>
+    New order
+</tk:button>
+<tk:button
+    icon="mdi:pencil"
+    tooltip="Edit"
+    wire:click="edit"
+/>
+<tk:button
+    icon="mdi:close"
+    variant="ghost"
+    circle
+    aria-label="Close"
+/>
 ```
 
 The first is an `<a>` with the look of a button. A button with no text is a square the size of its height; the tooltip of the second is also its accessible name, and the third, round, is named with `aria-label`.
@@ -55,11 +89,22 @@ The first is an `<a>` with the look of a button. A button with no text is a squa
 
 ```blade
 <tk:button.group>
-    <tk:button variant="primary" wire:click="save">Save</tk:button>
-    <tk:button.menu variant="primary" icon="chevron-down" tooltip="More save options" dropdown:align="end" :items="[
-        ['label' => 'Save and publish', 'action' => 'saveAndPublish'],
-        ['label' => 'Save as template', 'action' => 'saveAsTemplate'],
-    ]" />
+    <tk:button
+        variant="primary"
+        wire:click="save"
+    >
+        Save
+    </tk:button>
+    <tk:button.menu
+        variant="primary"
+        icon="mdi:chevron-down"
+        tooltip="More save options"
+        dropdown:align="end"
+        :items="[
+            ['label' => 'Save and publish', 'action' => 'saveAndPublish'],
+            ['label' => 'Save as template', 'action' => 'saveAsTemplate'],
+        ]"
+    />
 </tk:button.group>
 ```
 
@@ -69,15 +114,20 @@ A split button: Save and a narrow arrow button joined into one block, rounded on
 
 ```blade
 @foreach ($orders as $order)
-    <div wire:key="order-{{ $order->id }}" class="flex items-center justify-between">
+    <div
+        wire:key="order-{{ $order->id }}"
+        class="flex items-center justify-between"
+    >
         <span>{{ $order->number }}</span>
 
-        <tk:button.menu :items="[
-            ['label' => 'Edit', 'icon' => 'pencil', 'href' => '/orders/'.$order->id.'/edit'],
-            ['label' => 'Duplicate', 'icon' => 'copy', 'action' => 'duplicate('.$order->id.')'],
-            null,
-            ['label' => 'Delete', 'icon' => 'trash', 'variant' => 'danger', 'action' => 'delete('.$order->id.')'],
-        ]" />
+        <tk:button.menu
+            :items="[
+                ['label' => 'Edit', 'icon' => 'mdi:pencil', 'href' => '/orders/'.$order->id.'/edit'],
+                ['label' => 'Duplicate', 'icon' => 'mdi:content-copy', 'action' => 'duplicate('.$order->id.')'],
+                null,
+                ['label' => 'Delete', 'icon' => 'mdi:trash', 'variant' => 'danger', 'action' => 'delete('.$order->id.')'],
+            ]"
+        />
     </div>
 @endforeach
 ```
@@ -125,7 +175,7 @@ Also accepts the [element props](shared-props.md#element-props) (`icon`, `iconTr
 | `keepOpen` | bool | `false` | Keeps the menu open after an item is clicked. |
 | `animation` | string | `null` | The animation of the menu when it opens: `fade`, `zoom`, `slide`, `slide-up`, `slide-down`, `slide-left`, `slide-right` (each of the four also as `-full`) or `none`. |
 
-Also accepts every prop of `tk:button`. Without them it is a `ghost` button with the `ellipsis-vertical` icon and a "More options" tooltip (translated); `variant`, `icon` and `tooltip` replace each of these, and a `label` removes the tooltip.
+Also accepts every prop of `tk:button`. Without them it is a `ghost` button with the `mdi:ellipsis-vertical` icon and a "More options" tooltip (translated); `variant`, `icon` and `tooltip` replace each of these, and a `label` removes the tooltip.
 
 ## Slots
 
@@ -155,7 +205,7 @@ The other prefixes of the element props work too (`prefix:`, `suffix:`, `kbd:`..
 ```blade
 <tk:button
     class="w-full"
-    icon="download"
+    icon="mdi:download"
     icon:class="text-emerald-500"
     wire:click="export"
     loading:label="Exporting..."
@@ -194,7 +244,7 @@ Disabled items are skipped by the arrow keys.
 - The spinner of a `wire:click` button follows the request of that expression (`wire:target` is set to it). Every button calling the same method without arguments shows it together; one with arguments (`wire:click="remove(5)"`) shows it only for its own call, and a call to `remove(5)` also puts the buttons with plain `remove` in loading. Pass your own `wire:target` to change what the button waits for.
 - A button with `loading` and no `wire:click` shows the spinner during any request of the Livewire component; give it a `wire:target` to follow one action.
 - A `wire:click` that starts with `$js.` runs in the browser, so the button gets no spinner.
-- A submit button shows the spinner while it is disabled. Livewire disables it during a `wire:submit`. In a plain form, the submit buttons are disabled as soon as the form is sent, which also blocks a double submit; they come back after 10 seconds, or when the page is restored by the browser's back button. `data-allow-resubmit` on the form, or on the button that was clicked, turns this off, and a form with a `target` other than `_self` is left alone.
+- A submit button shows the spinner while it is disabled. Livewire disables it during a `wire:submit`. In a plain form, its submit `tk:button`s that show a spinner are disabled as soon as the form is sent, which also blocks a double submit; they come back after 10 seconds, or when the page is restored by the browser's back button. `data-tallkit-allow-resubmit` on the form, or on the button that was clicked, turns this off, and a submit to a `target` (or `formtarget`) other than `_self` is left alone.
 - A submit button that is rendered with `disabled`, `:disabled` or `x-bind:disabled` gets no spinner.
 - With `href` the button is a link: `action` is ignored and there is no spinner.
 - `aria-disabled="true"` blocks the click and gives the disabled look, keeping the button reachable with the keyboard; `disabled` takes it out of the tab order.
@@ -209,7 +259,7 @@ Disabled items are skipped by the arrow keys.
 
 ## Related
 
-- `tk:submit`: a `tk:button` with `type="submit"` and a "Send" label, for the end of a form.
-- `tk:link`: a link that looks like text, inside a sentence or a list.
-- `tk:dropdown` with `tk:menu`: when the trigger is not a button, or the menu needs a custom layout.
+- [Submit](submit.md): a `tk:button` with `type="submit"` and a "Send" label, for the end of a form.
+- [Link](link.md): a link that looks like text, inside a sentence or a list.
+- [Dropdown](dropdown.md) with [Menu](menu.md): when the trigger is not a button, or the menu needs a custom layout.
 - [Badge](badge.md): a small label that can be clicked, for filters and tags rather than actions.

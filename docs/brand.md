@@ -21,7 +21,11 @@ The logo with "Acme" next to it. `:name="true"` uses the name of the app.
 ### A logo for dark mode
 
 ```blade
-<tk:brand logo="/imgs/acme.svg" logo-dark="/imgs/acme-white.svg" name="Acme" />
+<tk:brand
+    logo="/imgs/acme.svg"
+    logo-dark="/imgs/acme-white.svg"
+    name="Acme"
+/>
 ```
 
 The first image shows in light mode and the second in dark mode. A `logo-dark` file in the same folders as `logo` is picked up without the prop.
@@ -30,7 +34,16 @@ The first image shows in light mode and the second in dark mode. A `logo-dark` f
 
 ```blade
 <tk:brand name="Acme">
-    <svg viewBox="0 0 24 24" class="size-8 fill-current"><circle cx="12" cy="12" r="10" /></svg>
+    <svg
+        viewBox="0 0 24 24"
+        class="size-8 fill-current"
+    >
+        <circle
+            cx="12"
+            cy="12"
+            r="10"
+        />
+    </svg>
 </tk:brand>
 ```
 
@@ -39,7 +52,10 @@ The default slot takes the place of the image, so an inline SVG can follow the t
 ### Not a link
 
 ```blade
-<tk:brand :href="false" name="Acme" />
+<tk:brand
+    :href="false"
+    name="Acme"
+/>
 ```
 
 Renders a `<div>` instead of an `<a>`, for a page where the brand should not lead anywhere.
@@ -78,7 +94,12 @@ Classes and attributes on the tag go to the root element, the link. To reach an 
 | `name:` | The name. |
 
 ```blade
-<tk:brand name="Acme" logo:class="h-12" image:class="rounded-full" name:class="uppercase tracking-wide" />
+<tk:brand
+    name="Acme"
+    logo:class="h-12"
+    image:class="rounded-full"
+    name:class="uppercase tracking-wide"
+/>
 ```
 
 ## Accessibility
@@ -96,5 +117,9 @@ Pass `alt` or `aria-label` to say something else. The name is a `<span>`, not a 
 - The link uses `wire:navigate`, except with `external` or a `target`.
 - `logo` and `logoDark` given as props win over the files; the files are only searched for when the prop is missing and the default slot is empty.
 - With only `logoDark` (and `:logo="false"`), nothing shows in light mode. Give both, or use the slot for the light version.
-- A long name is cut with an ellipsis when the brand has no room.
+- A long name is cut with an ellipsis when the brand has no room, also as an item of a flex row such as a header: the brand shrinks to fit instead of pushing the row wider.
 - The layouts reach their brand with a prefix (`brand:` or `sidebar-brand:`), and the header and sidebar layouts fill its default slot from their own `brand` slot.
+
+## Related
+
+- [Layout](layout.md): the sidebar, header, auth and error layouts render a brand, reached with the `brand:` or `sidebar-brand:` prefix.

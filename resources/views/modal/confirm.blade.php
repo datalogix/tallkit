@@ -13,8 +13,8 @@
 ])
 <tk:modal
     :attributes="$attributes->withProps(get_defined_vars(), ['description' => null, 'prepend' => null, 'append' => null])->whereDoesntStartWith(['actions:', 'cancel:', 'confirm:'])
-        ->classes('[:where(&)]:max-w-sm')
-        ->merge(['role' => 'alertdialog'])"
+        ->classes('[:where(&)]:max-w-sm')"
+    role="alertdialog"
     :$size
     :title="$title ?? match ($variant) {
         default => 'Are you sure?',
@@ -25,18 +25,18 @@
         'delete' => 'This action is permanent and cannot be undone. All related data will be lost.',
     }"
 >
-    @if ($slot->isNotEmpty())
-        <x-slot:trigger>
-            {{ $slot }}
-        </x-slot:trigger>
+    @if ($slot->hasActualContent())
+        <x-slot:trigger>{{ $slot }}</x-slot:trigger>
     @endif
 
     <div {{ $attributes->prefixed('actions:')->classes('flex items-center gap-2 mt-10') }}>
-        @isset ($actions)
+        @isset($actions)
             {{ $actions }}
         @else
+            {{-- Focus starts on the way out: an Enter pressed out of habit mustn't confirm. --}}
             <tk:modal.close
-                :attributes="$attributes->prefixed('cancel:')->merge(['label' => 'Cancel'])"
+                :attributes="$attributes->prefixed('cancel:')"
+                label="Cancel"
                 :$size
                 :action="$cancel"
                 autofocus
@@ -45,9 +45,8 @@
             <tk:button
                 :attributes="$attributes->prefixed('confirm:')
                     ->dataKey($autoClose === false ? null : 'modal-auto-close')
-                    ->classes('ms-auto')
-                    ->merge(['label' => 'Confirm'])
-                "
+                    ->classes('ms-auto')"
+                label="Confirm"
                 :$size
                 :action="$confirm"
                 x-on:click="$dispatch('confirmed')"

@@ -1,12 +1,15 @@
-import { dataKey, dataSelector, queryData, announce, bind, emit } from '../utils'
+import { dataKey, dataSelector, queryData, announce, bind, emit, keepAttributesOnMorph, copyText } from '../utils'
 import { tooltip } from '../tooltip'
 
-export function copyable({ targetId = null, content = null, failedText = null } = {}) {
+export function copyable({ failedText = null } = {}) {
   return {
     copied: false,
     timeout: null,
+    _stopMorphHook: null,
 
     findTarget() {
+      const targetId = this.$root.getAttribute(dataKey('copyable-target'))
+
       if (targetId) {
         const target = document.getElementById(targetId)
 
@@ -15,19 +18,26 @@ export function copyable({ targetId = null, content = null, failedText = null } 
         }
       }
 
-      return queryData(this.$el.closest(dataSelector('field-control')), 'control')
-        ?? queryData(this.$el.previousElementSibling, 'control')
-        ?? queryData(this.$el.parentElement?.previousElementSibling, 'control')
+      return (
+        queryData(this.$el.closest(dataSelector('field-control')), 'control') ??
+        queryData(this.$el.previousElementSibling, 'control') ??
+        queryData(this.$el.parentElement?.previousElementSibling, 'control')
+      )
     },
 
     init() {
       const target = this.findTarget()
 
-      if (! target && ! content) {
+      if (!target && !this.$el.hasAttribute(dataKey('copyable-content'))) {
         this.$el.remove()
 
         return
       }
+
+      this._stopMorphHook = keepAttributesOnMorph(
+        (el) => el === this.$el && this.timeout !== null,
+        [dataKey('tooltip')]
+      )
 
       bind(this.$el, {
         async ['@click']() {
@@ -35,8 +45,16 @@ export function copyable({ targetId = null, content = null, failedText = null } 
           tooltip.hide(this.$el)
           this.copied = false
 
-          const currentTarget = content ? null : this.findTarget()
-          const text = content ?? (currentTarget ? ('value' in currentTarget ? currentTarget.value : currentTarget.innerText) : null)
+          const content = this.$root.getAttribute(dataKey('copyable-content'))
+          const currentTarget = content !== null ? null : this.findTarget()
+          const text =
+            content !== null
+              ? content
+              : currentTarget
+                ? 'value' in currentTarget
+                  ? currentTarget.value
+                  : currentTarget.innerText
+                : null
           const eventTarget = currentTarget ?? this.$root
 
           if (text === null || text === '' || !(await copyText(text, this.$el))) {
@@ -72,42 +90,9 @@ export function copyable({ targetId = null, content = null, failedText = null } 
     },
 
     destroy() {
+      this._stopMorphHook?.()
       clearTimeout(this.timeout)
       tooltip.hide(this.$el)
     }
-  }
-}
-
-async function copyText(value, anchor) {
-  const text = String(value)
-
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text)
-
-      return true
-    }
-  } catch {
-  }
-
-  const active = document.activeElement
-  const area = document.createElement('textarea')
-  area.value = text
-  area.setAttribute('readonly', '')
-  area.setAttribute('aria-hidden', 'true')
-  area.tabIndex = -1
-  Object.assign(area.style, { position: 'fixed', top: '0', left: '0', opacity: '0', pointerEvents: 'none' })
-  ;(anchor?.parentElement ?? document.body).appendChild(area)
-  area.focus({ preventScroll: true })
-  area.select()
-  area.setSelectionRange(0, text.length)
-
-  try {
-    return document.execCommand('copy')
-  } catch {
-    return false
-  } finally {
-    area.remove()
-    active?.focus?.({ preventScroll: true })
   }
 }

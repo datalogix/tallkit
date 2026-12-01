@@ -8,13 +8,9 @@ The bottom area of a page layout, for copyright, secondary links and the like. I
 <div class="min-h-screen">
     <tk:header>Acme</tk:header>
 
-    <tk:main>
-        Page content
-    </tk:main>
+    <tk:main>Page content</tk:main>
 
-    <tk:footer>
-        © 2026 Acme
-    </tk:footer>
+    <tk:footer>© 2026 Acme</tk:footer>
 </div>
 ```
 
@@ -36,8 +32,14 @@ The background still spans the whole width, while the content is held in a cente
 ### Always in view
 
 ```blade
-<tk:footer sticky variant="inverse">
-    <tk:button variant="primary" label="Save changes" />
+<tk:footer
+    sticky
+    variant="inverse"
+>
+    <tk:button
+        variant="primary"
+        label="Save changes"
+    />
 </tk:footer>
 ```
 
@@ -68,7 +70,11 @@ Classes and attributes on the tag go to the `<footer>`. With `container`, the co
 | `container:` | `tk:footer` | The centered column, when `container` is set. |
 
 ```blade
-<tk:footer container="lg" class="text-sm" container:class="py-4!">
+<tk:footer
+    container="lg"
+    class="text-sm"
+    container:class="py-4!"
+>
     © 2026 Acme
 </tk:footer>
 ```
@@ -86,6 +92,6 @@ A native `<footer>`; placed at the top level of the page, outside `<main>` and `
 
 ## Related
 
-- `tk:header`: the top area of the same layout.
+- [Header](header.md): the top area of the same layout.
 - [Aside](aside.md): the side column of the same layout.
 - [Container](container.md): the centered column the `container` prop uses.

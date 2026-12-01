@@ -1,50 +1,33 @@
-import { dataKey, dataSelector, bind, bindShortcut, isEscapeHandled, emit, eventName } from '../utils'
+import { dataKey, dataSelector, bind, bindShortcut, isEscapeHandled, isRendered, emit, eventName } from '../utils'
 
-export function modal(
-  {
-    name = null,
-    dismissible = null,
-    persist = null,
-    shortcut = null,
-    open = false
-  } = {}
-) {
+export function modal({ name = null, dismissible = null, persist = null, shortcut = null, open = false } = {}) {
   return {
     init() {
       const dialog = this.$el
       const gutter = dataKey('modal-gutter')
 
+      let opener = null
+
       const showModal = () => {
         const root = document.documentElement
 
+        opener = document.activeElement
         root.toggleAttribute(gutter, root.scrollHeight > root.clientHeight)
         dialog.showModal()
       }
 
       bind(dialog, {
         [`@${eventName('modal-show')}.document`](event) {
-          if (event.detail.name === name && !event.detail.scope) {
-            showModal()
-            return
-          }
-
-          if (event.detail.name === name && event.detail.scope === this.$wire?.id) {
-            showModal()
-            return
-          }
+          if (event.detail.name === name && (!event.detail.scope || event.detail.scope === this.$wire?.id)) showModal()
         },
 
         [`@${eventName('modal-close')}.document`](event) {
-          if (!event.detail.name || (event.detail.name === name && !event.detail.scope)) {
+          if (
+            !event.detail.name ||
+            (event.detail.name === name && (!event.detail.scope || event.detail.scope === this.$wire?.id))
+          )
             dialog.close()
-            return
-          }
-
-          if (event.detail.name === name && event.detail.scope === this.$wire?.id) {
-            dialog.close()
-            return
-          }
-        },
+        }
       })
 
       const fromInnerModal = (event) => event.target instanceof Element && event.target.closest('dialog') !== dialog
@@ -66,9 +49,9 @@ export function modal(
         event.preventDefault()
 
         if (persist) {
-          const persistAnimation = typeof persist === 'string' ? persist : 'tilt-shaking'
+          const persistAnimation = typeof persist === 'string' ? persist : 'tallkit-tilt-shaking'
           dialog.classList.remove(persistAnimation)
-          dialog.focus()
+          if (!dialog.contains(document.activeElement)) dialog.focus()
 
           this.$nextTick(() => dialog.classList.add(persistAnimation))
 
@@ -85,8 +68,12 @@ export function modal(
       bind(dialog, {
         ['@toggle'](event) {
           if (event.newState === 'open') {
-            const autofocus = Array.from(dialog.querySelectorAll('[autofocus]')).find((el) => el.closest('dialog') === dialog)
-            const title = dialog.getAttribute('aria-labelledby') ? document.getElementById(dialog.getAttribute('aria-labelledby')) : null
+            const autofocus = Array.from(dialog.querySelectorAll('[autofocus]')).find(
+              (el) => el.closest('dialog') === dialog
+            )
+            const title = dialog.getAttribute('aria-labelledby')
+              ? document.getElementById(dialog.getAttribute('aria-labelledby'))
+              : null
             const start = autofocus ?? (title && dialog.contains(title) ? title : dialog)
 
             if (!autofocus && !start.hasAttribute('tabindex')) {
@@ -105,6 +92,31 @@ export function modal(
           }
         },
 
+        ['@close']() {
+          if (
+            opener &&
+            !isRendered(opener) &&
+            (!document.activeElement ||
+              document.activeElement === document.body ||
+              dialog.contains(document.activeElement))
+          ) {
+            for (
+              let owner = opener.closest(dataSelector('dropdown'));
+              owner;
+              owner = owner.parentElement?.closest(dataSelector('dropdown'))
+            ) {
+              const trigger = window.Alpine.$data(owner).ariaTrigger
+
+              if (trigger && isRendered(trigger)) {
+                trigger.focus()
+                break
+              }
+            }
+          }
+
+          opener = null
+        },
+
         ['@pointerdown'](event) {
           pressedOn = event.target
         },
@@ -112,7 +124,7 @@ export function modal(
         ['@click'](event) {
           if (fromInnerModal(event)) return
 
-          if ((event.target).closest(`${dataSelector('modal-close')},${dataSelector('modal-auto-close')}`)) {
+          if (event.target.closest(`${dataSelector('modal-close')},${dataSelector('modal-auto-close')}`)) {
             dialog.close()
             return
           }
@@ -130,7 +142,7 @@ export function modal(
           if (event.target !== dialog) return
 
           handleCloseAttempt(event, false)
-        },
+        }
       })
 
       if (shortcut) {

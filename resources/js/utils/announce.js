@@ -1,19 +1,32 @@
 import { dataKey } from './naming'
 
-let region = null
+const regions = {}
 
-export function announce(text) {
+export function announce(text, priority = 'polite') {
   if (!text || typeof document === 'undefined') return
 
-  if (!region || !region.isConnected) {
-    region = document.createElement('div')
-    region.setAttribute('aria-live', 'polite')
+  let region = regions[priority]
+  const host = [...document.querySelectorAll('dialog:modal')].pop() ?? document.body
+
+  if (!region) {
+    region = regions[priority] = document.createElement('div')
+    region.setAttribute('aria-live', priority)
     region.setAttribute('aria-atomic', 'true')
-    region.setAttribute(dataKey('announcer'), '')
-    region.style.cssText = 'position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0'
-    document.body.appendChild(region)
+    region.setAttribute(dataKey('announcer'), priority)
+    region.style.cssText =
+      'position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0'
   }
 
+  if (region.parentNode !== host) host.appendChild(region)
+
+  region._tallkitPending = [...(region._tallkitPending ?? []), String(text)]
   region.textContent = ''
-  setTimeout(() => { region.textContent = String(text) }, 50)
+  clearTimeout(region._tallkitTimer)
+  region._tallkitTimer = setTimeout(() => {
+    const pending = region._tallkitPending
+
+    region.textContent =
+      pending.length > 1 ? pending.map((part) => (/[.!?…]$/.test(part) ? part : `${part}.`)).join(' ') : pending[0]
+    region._tallkitPending = []
+  }, 50)
 }

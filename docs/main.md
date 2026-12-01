@@ -1,6 +1,6 @@
 # Main
 
-The main content area of a page, and the piece that turns its parent into the page grid. With `tk:main` inside it, an element lays its children out in the header, sidebar, main, aside and footer areas, so [`tk:header`](header.md), `tk:sidebar`, [`tk:aside`](aside.md) and [`tk:footer`](footer.md) find their places by themselves.
+The main content area of a page, and the piece that turns its parent into the page grid. With `tk:main` inside it, an element lays its children out in the header, sidebar, main, aside and footer areas, so [`tk:header`](header.md), [`tk:sidebar`](sidebar.md), [`tk:aside`](aside.md) and [`tk:footer`](footer.md) find their places by themselves.
 
 ## Usage
 
@@ -9,7 +9,10 @@ The main content area of a page, and the piece that turns its parent into the pa
     <tk:header>Acme</tk:header>
 
     <tk:main>
-        <tk:heading level="1" label="Dashboard" />
+        <tk:heading
+            level="1"
+            label="Dashboard"
+        />
     </tk:main>
 
     <tk:footer>© 2026 Acme</tk:footer>
@@ -21,9 +24,7 @@ The parent `<div>` becomes a grid: the header across the top, the main area fill
 ### Centered column
 
 ```blade
-<tk:main container="lg">
-    ...
-</tk:main>
+<tk:main container="lg"> ... </tk:main>
 ```
 
 The content is held in a centered column of that width, as [`tk:container`](container.md) sizes it. `container` alone (`true`) uses the container's default width.
@@ -48,7 +49,10 @@ The content is held in a centered column of that width, as [`tk:container`](cont
 Classes and attributes go to the `<main>` element.
 
 ```blade
-<tk:main container="xl" class="space-y-8">
+<tk:main
+    container="xl"
+    class="space-y-8"
+>
     ...
 </tk:main>
 ```
@@ -62,11 +66,12 @@ A native `<main>`, the `main` landmark, with `tabindex="-1"` and the id `main-co
 ## Behavior notes
 
 - The grid is set on the direct parent of `tk:main`: header, sidebar, aside and footer must be its siblings.
+- With the sidebar written right before the header, the sidebar takes the full height and the header sits beside it; otherwise the header spans the top, over the sidebar.
 - Below the `lg` breakpoint the aside moves under the main content, and the footer under the aside.
 - Use one `tk:main` per page.
 
 ## Related
 
 - [Layout](layout.md): ready-made layouts with the main area already in place.
-- [Header](header.md), [Aside](aside.md), [Footer](footer.md): the other areas of the grid.
+- [Header](header.md), [Sidebar](sidebar.md), [Aside](aside.md), [Footer](footer.md): the other areas of the grid.
 - [Container](container.md): the centered column the `container` prop uses.

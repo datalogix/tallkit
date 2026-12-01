@@ -12,79 +12,86 @@
     'stored' => false,
 ])
 @php
-
-[$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
-$wireModel = $attributes->whereStartsWith('wire:model')->first() ?: $wireModel;
-$variant ??= 'dropzone';
-if ($variant === 'avatar') {
-    $multiple = false;
-    $maxFiles = null;
-}
-$sortable ??= (bool) $multiple && ! in_array($variant, ['avatar', 'button']);
-$disk = TALLKit::uploadDisk($disk);
-$missing = '__tallkit_upload_missing__';
-$boundValue = in_livewire() && $fieldName && data_get($this, $fieldName, $missing) !== $missing ? data_get($this, $fieldName) : null;
-
-if ($boundValue !== null && $stored === false) {
-    $boundValue = TALLKit::uploadServerValue($this, $fieldName, $boundValue);
-}
-
-$keptName = null;
-$keptField = null;
-
-if (! in_livewire() && $name) {
-    $baseName = Str::before($name, '[]');
-    $keptName = (str_ends_with($baseName, ']') ? substr($baseName, 0, -1).'_kept]' : $baseName.'_kept');
-    $keptField = Str::replace(['[', ']'], ['.', ''], $keptName);
-
-    $oldInput = request()->hasSession() ? request()->session()->getOldInput() : [];
-
-    if (Arr::has($oldInput, $keptField)) {
-        $value = array_values(array_filter(
-            (array) Arr::get($oldInput, $keptField),
-            fn ($file) => is_string($file) && TALLKit::uploadIsStored($file, $stored !== false ? $stored : $value, $disk),
-        ));
+    [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
+    $wireModel = $attributes->whereStartsWith('wire:model')->first() ?: $wireModel;
+    $variant ??= 'dropzone';
+    if ($variant === 'avatar') {
+        $multiple = false;
+        $maxFiles = null;
     }
-}
+    $sortable ??= (bool) $multiple && ! in_array($variant, ['avatar', 'button']);
+    $disk = TALLKit::uploadDisk($disk);
+    $missing = '__tallkit_upload_missing__';
+    $boundValue = in_livewire() && $fieldName && data_get($this, $fieldName, $missing) !== $missing ? data_get($this, $fieldName) : null;
+    $stored = is_string($stored) || $stored === true ? $stored : false;
 
-$files = TALLKit::uploadedFiles(value: $value ?? $boundValue, disk: $disk, stored: $stored);
-$previewName = TALLKit::stableId('upload-preview');
-$hintText = $hint !== false ? TALLKit::uploadHintText($accept, $maxSize, $maxFiles, (bool) $multiple) : null;
+    if ($boundValue !== null && $stored === false) {
+        $boundValue = TALLKit::uploadServerValue($this, $fieldName, $boundValue);
+    }
 
+    $keptName = null;
+    $keptField = null;
+
+    if (! in_livewire() && $name) {
+        $baseName = Str::before($name, '[]');
+        $keptName = (str_ends_with($baseName, ']') ? substr($baseName, 0, -1).'_kept]' : $baseName.'_kept');
+        $keptField = Str::replace(['[', ']'], ['.', ''], $keptName);
+
+        $oldInput = request()->hasSession() ? request()->session()->getOldInput() : [];
+
+        if (Arr::has($oldInput, $keptField)) {
+            $value = array_values(array_filter(
+                (array) Arr::get($oldInput, $keptField),
+                fn ($file) => is_string($file) && ($stored !== false
+                    ? TALLKit::isUploadInDirectory($file, $stored, $disk)
+                    : TALLKit::isUploadStored($file, $value, $disk)),
+            ));
+        }
+    }
+
+    $files = TALLKit::uploadedFiles(value: $value ?? $boundValue, disk: $disk, stored: $stored);
+    $previewName = TALLKit::stableId('upload-preview');
+    $hintText = $hint === false ? null : (has_content($hint) ? $hint : TALLKit::uploadHintText($accept, $maxSize, $maxFiles, (bool) $multiple));
 @endphp
+{{-- In the document variant the label is the card's title: the field's own stays for screen readers. --}}
 <tk:field.wrapper
     :$name
-    :attributes="$attributes->withFieldProps(get_defined_vars())"
+    :attributes="$attributes->withFieldProps(get_defined_vars())->merge($variant === 'document' ? ['label:sr-only' => true] : [])"
 >
     <div
         wire:ignore
         x-cloak
-        x-data="upload({{ Js::from([
-            'wireModel' => $wireModel,
-            'multiple' => (bool) $multiple,
-            'droppable' => $droppable ?? true,
-            'maxSize' => $maxSize ?: null,
-            'maxSizes' => collect([...array_keys(TALLKit::uploadFileTypes()), 'default'])->mapWithKeys(fn ($kind) => [$kind => TALLKit::uploadMaxSize($kind, $maxSize ? (int) $maxSize : null)]),
-            'maxFiles' => $maxFiles ?: null,
-            'sortable' => $sortable,
-            'invalid' => (bool) $invalid,
-            'files' => $files,
-            'tooLargeMessage' => __('The file may not be larger than :size.'),
-            'invalidTypeMessage' => __('This file type is not allowed.'),
-            'tooManyFilesMessage' => __('Too many files selected.'),
-            'uploadFailedMessage' => __('The file could not be uploaded.'),
-            'movedMessage' => __('Moved to position :position of :total.'),
-            'sortHint' => __('Drag, or press Alt and an arrow key, to move it.'),
-            'sortHintId' => $id.'-sort-hint',
-            'previewName' => $previewName,
-            'fileTypes' => TALLKit::uploadFileTypes(),
-        ]) }})"
+        x-data="upload({{
+            Js::from([
+                'wireModel' => $wireModel,
+                'multiple' => (bool) $multiple,
+                'droppable' => $droppable ?? true,
+                'maxSize' => $maxSize ?: null,
+                'maxSizes' => collect([...array_keys(TALLKit::uploadFileTypes()), 'default'])->mapWithKeys(fn ($kind) => [$kind => TALLKit::uploadMaxSize($kind, $maxSize ? (int) $maxSize : null)]),
+                'maxFiles' => $maxFiles ?: null,
+                'sortable' => $sortable,
+                'invalid' => (bool) $invalid,
+                'files' => $files,
+                'tooLargeMessage' => __('The file may not be larger than :size.'),
+                'invalidTypeMessage' => __('This file type is not allowed.'),
+                'tooManyFilesMessage' => __('Too many files selected.'),
+                'uploadFailedMessage' => __('The file could not be uploaded.'),
+                'movedMessage' => __('Moved to position :position of :total.'),
+                'addedMessage' => __(':name added.'),
+                'removedMessage' => __(':name removed.'),
+                'sortHint' => __('Drag, or press Alt and an arrow key, to move it.'),
+                'sortHintId' => $id.'-sort-hint',
+                'previewName' => $previewName,
+                'fileTypes' => TALLKit::uploadFileTypes(),
+            ])
+        }})"
         :data-invalid="isInvalid() || null"
         :aria-invalid="isInvalid() ? 'true' : null"
         {{
             $attributes->prefixed('control:')
                 ->dataKey('control')
-                ->classes('flex flex-col gap-4')
+                ->merge(['wire:key' => $attributes->get('wire:key')])
+                ->classes('flex flex-col gap-4 has-[>input[type=file]:disabled]:opacity-disabled', $attributes->get('class'))
                 ->merge([
                     ...TALLKit::fieldInvalid($invalid),
                 ])
@@ -100,23 +107,38 @@ $hintText = $hint !== false ? TALLKit::uploadHintText($accept, $maxSize, $maxFil
                     'accept' => $accept,
                     'multiple' => $multiple,
                     ...TALLKit::fieldInvalid($invalid),
-                    'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError, hint: $hintText)
+                    'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError, hint: $hintText),
                 ])
-                ->classes('sr-only peer/upload-input')
+                    ->except(['class', 'wire:key'])
+                    ->classes('sr-only peer/upload-input')
             }}
             type="file"
             x-ref="fileInput"
         />
 
         @if ($keptName)
-            <input type="hidden" name="{{ $keptName }}" value="">
-            <template x-for="file in files.filter((file) => file.value !== null)" :key="file.id">
-                <input type="hidden" name="{{ $keptName }}[]" :value="file.value">
+            {{-- Sent with no file kept too: otherwise old input brings the removed stored files back. --}}
+            <input
+                type="hidden"
+                name="{{ $keptName }}"
+                value=""
+            />
+            <template
+                x-for="file in files.filter((file) => file.value !== null)"
+                :key="file.id"
+            >
+                <input
+                    type="hidden"
+                    name="{{ $keptName }}[]"
+                    :value="file.value"
+                />
             </template>
         @endif
 
         <tk:upload.dropzone
             :attributes="$attributes->prefixed('dropzone:')"
+            :label="match (true) { $variant === 'document' => $label, has_content($slot) => $slot, default => null }"
+            :icon="has_content($slot) ? false : null"
             :$size
             :$multiple
             :$variant
@@ -132,7 +154,7 @@ $hintText = $hint !== false ? TALLKit::uploadHintText($accept, $maxSize, $maxFil
                         :show-error="false"
                     />
                 </template>
-            @else
+            @elseif (! in_array($variant, ['inline', 'document']))
                 <template x-if="multiple() && activeFiles().length > 1">
                     <tk:progress
                         :attributes="$attributes->prefixed('progress:')"
@@ -141,7 +163,10 @@ $hintText = $hint !== false ? TALLKit::uploadHintText($accept, $maxSize, $maxFil
                 </template>
 
                 @if ($variant === 'button')
-                    <template x-for="(file, index) in files" :key="file.id">
+                    <template
+                        x-for="(file, index) in files"
+                        :key="file.id"
+                    >
                         <tk:upload.chip
                             :attributes="$attributes->prefixed('tile:')"
                             :$size
@@ -149,7 +174,10 @@ $hintText = $hint !== false ? TALLKit::uploadHintText($accept, $maxSize, $maxFil
                         />
                     </template>
                 @elseif ($variant === 'list')
-                    <template x-for="(file, index) in files" :key="file.id">
+                    <template
+                        x-for="(file, index) in files"
+                        :key="file.id"
+                    >
                         <tk:upload.list-item
                             :attributes="$attributes->prefixed('tile:')"
                             :$size
@@ -157,7 +185,10 @@ $hintText = $hint !== false ? TALLKit::uploadHintText($accept, $maxSize, $maxFil
                         />
                     </template>
                 @else
-                    <template x-for="(file, index) in files" :key="file.id">
+                    <template
+                        x-for="(file, index) in files"
+                        :key="file.id"
+                    >
                         <tk:upload.tile
                             :attributes="$attributes->prefixed('tile:')"
                             :$size
@@ -171,7 +202,7 @@ $hintText = $hint !== false ? TALLKit::uploadHintText($accept, $maxSize, $maxFil
         </tk:upload.dropzone>
 
         @if ($variant === 'avatar')
-            <template x-if="files[0]?.status === 'error'">
+            <template x-if="files.find((file) => file.status === 'error')">
                 <span
                     {{
                         $attributes->prefixed('error-message:')
@@ -181,14 +212,15 @@ $hintText = $hint !== false ? TALLKit::uploadHintText($accept, $maxSize, $maxFil
                             )
                     }}
                     role="alert"
-                    x-text="files[0].error"
+                    x-text="files.find((file) => file.status === 'error').error"
                 ></span>
             </template>
         @endif
 
-        @if ($hintText)
+        @if (has_content($hintText))
             <tk:upload.hint
                 :attributes="$attributes->prefixed('hint:')"
+                :label="$hintText"
                 :$size
                 :$id
                 :$accept
@@ -198,9 +230,13 @@ $hintText = $hint !== false ? TALLKit::uploadHintText($accept, $maxSize, $maxFil
             />
         @endif
 
-        <div class="sr-only" aria-live="polite" x-text="announcement"></div>
         @if ($sortable)
-            <span id="{{ $id }}-sort-hint" class="sr-only">{{ __('Drag, or press Alt and an arrow key, to move it.') }}</span>
+            <span
+                id="{{ $id }}-sort-hint"
+                class="sr-only"
+            >
+                {{ __('Drag, or press Alt and an arrow key, to move it.') }}
+            </span>
         @endif
 
         <tk:upload.modal
@@ -210,5 +246,11 @@ $hintText = $hint !== false ? TALLKit::uploadHintText($accept, $maxSize, $maxFil
         />
     </div>
 
-    <script type="application/json" {{ TALLKit::dataKey('upload-state') }}>{!! json_encode($files, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+    {{-- Outside wire:ignore, so each Livewire update brings it. --}}
+    <script
+        type="application/json"
+        {{ TALLKit::dataKey('upload-state') }}
+    >
+        {!! json_encode($files, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+    </script>
 </tk:field.wrapper>

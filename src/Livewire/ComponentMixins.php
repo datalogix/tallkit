@@ -11,7 +11,7 @@ use TALLKit\Livewire\Mixins\UploadMixin;
 
 class ComponentMixins
 {
-    // Macros, not methods: Livewire never calls them from the browser.
+    // Macros: Livewire only calls real public methods; NotificationActions lets the notification ones through.
     protected const MIXINS = [
         AlertMixin::class,
         ModalMixin::class,

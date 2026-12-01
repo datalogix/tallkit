@@ -1,6 +1,6 @@
 <main
     {{
-        $attributes->whereDoesntStartWith(['appearance:', 'brand:', 'container:'])
+        $attributes->whereDoesntStartWith(['brand:', 'container:'])
             ->classes(
                 '
                     relative p-6 overflow-hidden
@@ -12,7 +12,7 @@
             )
     }}
 >
-    @isset ($brand)
+    @isset($brand)
         {{ $brand }}
     @else
         <tk:brand
@@ -25,7 +25,5 @@
     <tk:container
         :attributes="$attributes->prefixed('container:')"
         size="xs"
-    >
-        {{ $slot }}
-    </tk:container>
+    > {{ $slot }} </tk:container>
 </main>

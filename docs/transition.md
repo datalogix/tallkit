@@ -1,14 +1,20 @@
 # Transition
 
-A `<div>` with ready-made Alpine enter and leave transitions, for content shown with `x-show`: fade, zoom, slide in any direction. The popovers, menus and dropdowns use it for their `animation`.
+A `<div>` with ready-made Alpine enter and leave transitions, for content shown with `x-show`: fade, zoom, slide in any direction. The popovers, menus, dropdowns and toasts use it for their animation.
 
 ## Usage
 
 ```blade
 <div x-data="{ open: false }">
-    <tk:button x-on:click="open = !open" label="Details" />
+    <tk:button
+        x-on:click="open = !open"
+        label="Details"
+    />
 
-    <tk:transition animation="fade" x-show="open">
+    <tk:transition
+        animation="fade"
+        x-show="open"
+    >
         <p>More information.</p>
     </tk:transition>
 </div>
@@ -19,12 +25,19 @@ The paragraph fades in over half a second when the button is clicked, and fades 
 ### Sliding
 
 ```blade
-<tk:transition animation="slide-down" x-show="open" class="fixed inset-x-0 top-0">
-    <tk:alert message="Connection lost." type="warning" />
+<tk:transition
+    animation="slide-down"
+    x-show="open"
+    class="fixed inset-x-0 top-0"
+>
+    <tk:alert
+        message="Connection lost."
+        type="warning"
+    />
 </tk:transition>
 ```
 
-The alert slides down from above the screen and back up when it leaves.
+The alert slides down a short distance, half its height, as it fades in, and back up when it leaves; `slide-down-full` brings it from fully above its place.
 
 ## Props
 

@@ -1,4 +1,4 @@
-import { bind, emit, findFieldInput, keepAttributesOnMorph } from '../utils'
+import { bind, emit, findFieldInput, keepAttributesOnMorph, listenWhileConnected } from '../utils'
 
 export function inputViewable() {
   return {
@@ -17,18 +17,23 @@ export function inputViewable() {
         this.originalType = input.type
       }
 
-      input.setAttribute('type', this.viewed ? 'text' : this.originalType)
+      input.setAttribute('type', this.originalType)
 
       bind(this.$el, {
         ['@click']() {
           this.viewed = !this.viewed
           input.setAttribute('type', this.viewed ? 'text' : this.originalType)
-          emit(input, 'viewed', {}, { bubbles: true })
+          emit(input, 'viewed', { viewed: this.viewed }, { bubbles: true })
         }
       })
 
+      listenWhileConnected(this.$root, input.form, 'submit', () => {
+        this.viewed = false
+        input.setAttribute('type', this.originalType)
+      })
+
       this.inputObserver = new MutationObserver(() => {
-        this.viewed = input?.getAttribute('type') !== 'password'
+        this.viewed = input.getAttribute('type') !== 'password'
       })
 
       this.inputObserver.observe(input, {

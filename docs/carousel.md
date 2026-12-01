@@ -14,11 +14,13 @@ tk:carousel.controls (outside the carousel, linked by name)
 ## Usage
 
 ```blade
-<tk:carousel :slides="[
-    'https://picsum.photos/id/10/600/300',
-    'https://picsum.photos/id/11/600/300',
-    'https://picsum.photos/id/12/600/300',
-]" />
+<tk:carousel
+    :slides="[
+        'https://picsum.photos/id/10/600/300',
+        'https://picsum.photos/id/11/600/300',
+        'https://picsum.photos/id/12/600/300',
+    ]"
+/>
 ```
 
 The first image fills the carousel, with previous and next arrows over it and a row of dots below. The arrows, the dots and the arrow keys move between the images, and going past the last one returns to the first.
@@ -27,12 +29,21 @@ The first image fills the carousel, with previous and next arrows over it and a 
 
 ```blade
 <tk:carousel label="Highlights">
-    <tk:carousel.slide src="https://picsum.photos/id/10/600/300" alt="Mountains at dawn" position="bottom">
+    <tk:carousel.slide
+        src="https://picsum.photos/id/10/600/300"
+        alt="Mountains at dawn"
+        position="bottom"
+    >
         <h3 class="text-xl font-semibold">Mountains</h3>
         <a href="/mountains">See more</a>
     </tk:carousel.slide>
 
-    <tk:carousel.slide src="https://picsum.photos/id/11/600/300" alt="A quiet lake" position="below" content="A quiet lake" />
+    <tk:carousel.slide
+        src="https://picsum.photos/id/11/600/300"
+        alt="A quiet lake"
+        position="below"
+        content="A quiet lake"
+    />
 
     <tk:carousel.slide content="No image, just text" />
 </tk:carousel>
@@ -43,7 +54,12 @@ The first slide shows the title and the link in white over a dark gradient at th
 ### Several per view, from data
 
 ```blade
-<tk:carousel per-view="3" gap="4" advance="page" :wrap="false">
+<tk:carousel
+    per-view="3"
+    gap="4"
+    advance="page"
+    :wrap="false"
+>
     @foreach ($products as $product)
         <tk:carousel.slide
             :src="$product->image_url"
@@ -62,7 +78,11 @@ Three products side by side with a gap between them. Each arrow click moves a wh
 ### Binding the current slide
 
 ```blade
-<tk:carousel wire:model.live="index" :slides="$images" thumbnails />
+<tk:carousel
+    wire:model.live="index"
+    :slides="$images"
+    thumbnails
+/>
 ```
 
 ```php
@@ -79,20 +99,46 @@ The bound value is the zero-based index of the first visible slide: clicking the
 ### Autoplay
 
 ```blade
-<tk:carousel autoplay interval="4000" progress="overlay" fade label="News" :slides="$banners" />
+<tk:carousel
+    autoplay
+    interval="4000"
+    progress="overlay"
+    fade
+    label="News"
+    :slides="$banners"
+/>
 ```
 
-The slides cross-fade every 4 seconds, with a thin bar along the bottom of the image filling up until the next one. A pause button sits under the dots. Rotation stops while the mouse is over the carousel, while the page or the carousel is out of view, and for good once the user moves keyboard focus into it, until the play button is pressed.
+The slides cross-fade every 4 seconds, with a thin bar along the bottom of the image filling up until the next one. A pause button sits under the dots. Rotation stops while the mouse is over the carousel (a tap or swipe does not count), while the page or the carousel is out of view, and for good once the user moves keyboard focus into it, until the play button is pressed. With `:wrap="false"` it pauses on the last slide, and the play button starts again from the first.
 
 ### Controls outside the carousel
 
 ```blade
-<tk:carousel name="gallery" :arrows="false" :indicators="false" :slides="$images" />
+<tk:carousel
+    name="gallery"
+    :arrows="false"
+    :indicators="false"
+    :slides="$images"
+/>
 
-<tk:carousel.controls name="gallery" position="outside" />
+<tk:carousel.controls
+    name="gallery"
+    position="outside"
+/>
 ```
 
 The carousel renders only its slides; the arrows and dots render wherever `tk:carousel.controls` is placed, and drive the carousel with the same `name`.
+
+### Driving it from Alpine
+
+Inside the carousel, and on its element through `Alpine.$data()`, these methods move it and control the autoplay:
+
+| Method | What it does |
+|--------|--------------|
+| `next()`, `prev()` | Moves by one step (a slide, or a page with `advance="page"`). |
+| `goTo(index)`, `goToPage(page)` | Moves to that zero-based slide or page. |
+| `pause()`, `resume()` | Stops the autoplay until resumed, like the pause button; resuming on the last slide without `wrap` starts from the first. |
+| `isPaused()`, `isRotating()` | Whether the user paused it, and whether it is rotating right now (not paused, hovered, hidden or out of view). |
 
 ## Props
 
@@ -163,7 +209,10 @@ With Alpine:
 
 ```blade
 <div x-data="{ index: 0 }">
-    <tk:carousel @changed="index = $event.detail.index" :slides="$images" />
+    <tk:carousel
+        @changed="index = $event.detail.index"
+        :slides="$images"
+    />
 
     <p x-text="index + 1"></p>
 </div>
@@ -172,7 +221,10 @@ With Alpine:
 Calling a Livewire action:
 
 ```blade
-<tk:carousel @changed="$wire.trackView($event.detail.index)" :slides="$images" />
+<tk:carousel
+    @changed="$wire.trackView($event.detail.index)"
+    :slides="$images"
+/>
 ```
 
 ## Customization
@@ -211,7 +263,7 @@ Classes and attributes on `tk:carousel` go to the viewport, the element that cli
 
 ## Accessibility
 
-Follows the WAI-ARIA carousel pattern. The root has `role="region"` when it has a `label`, otherwise `role="group"`, and `aria-roledescription="carousel"`. Each slide is a `group` with `aria-roledescription="slide"` and a name such as "Slide 2 of 5"; slides out of view are `aria-hidden` and `inert`, so their links cannot be tabbed to. The dots and thumbnails are buttons named "Go to slide 3", in a group named "Slides", with `aria-current` on the active one. The arrows are named by their tooltips ("Previous slide", "Next slide") and get `aria-disabled` at the ends when `wrap` is off. The slides are announced politely when they change, except while autoplay is rotating. The progress bar is hidden from screen readers.
+Follows the WAI-ARIA carousel pattern. The root has `role="region"` when it has a `label`, otherwise `role="group"`, and `aria-roledescription="carousel"`. Each slide is a `group` with `aria-roledescription="slide"` and a name such as "Slide 2 of 5"; slides out of view are `aria-hidden` and `inert`, so their links cannot be tabbed to. The dots are buttons named "Go to slide 3" ("Go to page 2" with `advance="page"`) and the thumbnails "Go to slide 3", each set in a group named "Slides", with `aria-current` on the active one. The arrows are named by their tooltips ("Previous slide", "Next slide") and get `aria-disabled` at the ends when `wrap` is off. The slides are announced politely when they change, except while autoplay is rotating. The progress bar is hidden from screen readers.
 
 | Key | Action |
 |-----|--------|
@@ -233,5 +285,5 @@ On touch and pen screens a horizontal swipe of at least 50px moves to the next o
 
 ## Related
 
-- `tk:tab.group`: panels switched by named tabs, when each panel has a title the user picks from.
+- [Tab](tab.md): panels switched by named tabs, when each panel has a title the user picks from.
 - [Accordion](accordion.md): sections stacked vertically that open and close, when all of them should be reachable without moving through them.

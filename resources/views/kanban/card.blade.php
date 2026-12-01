@@ -1,0 +1,35 @@
+@aware(['size'])
+@props([
+    'size' => null,
+    'key' => null,
+    'header' => null,
+    'footer' => null,
+    'as' => null,
+])
+@php
+    $tag = in_array($as, ['button', 'a'], true) ? $as : 'div';
+@endphp
+<{{ $tag }}
+    {{
+        $attributes->whereDoesntStartWith(['header:', 'footer:'])
+            ->dataKey('kanban-card')
+            ->merge(['x-sort:item' => $key !== null ? Js::from((string) $key) : null, 'type' => $tag === 'button' ? 'button' : null])
+            ->classes(
+                'cursor-grab border border-zinc-200 bg-white text-start shadow-xs active:cursor-grabbing dark:border-white/10 dark:bg-zinc-800',
+                '[&:is(button,a)]:hover:border-zinc-300 [&:is(button,a)]:focus-visible:tallkit-focus-outline dark:[&:is(button,a)]:hover:border-white/20',
+                TALLKit::roundedSize(size: $size),
+                TALLKit::padding(size: $size, mode: 'small'),
+                TALLKit::fontSize(size: $size),
+            )
+    }}
+>
+    @if (has_content($header))
+        <div {{ $attributes->prefixed('header:')->classes('mb-2') }}>{{ $header }}</div>
+    @endif
+
+    {{ $slot }}
+
+    @if (has_content($footer))
+        <div {{ $attributes->prefixed('footer:')->classes('mt-2') }}>{{ $footer }}</div>
+    @endif
+</{{ $tag }}>

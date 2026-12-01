@@ -24,7 +24,7 @@ trait InteractsWithAlert
             return $this->withTypeProxy('alert');
         }
 
-        if ((blank($message) && blank($title)) || ! $this->sessionStarted()) {
+        if ((blank($message) && blank($title)) || ! $this->isSessionStarted()) {
             return null;
         }
 
@@ -44,6 +44,7 @@ trait InteractsWithAlert
             'pauseOnHover' => $pauseOnHover,
         ];
 
+        // Only this request's alerts: one flashed by the previous request shows on this page, not on the next too.
         $previous = in_array($key, (array) Session::get('_flash.new', []), true) ? Session::get($key) : null;
 
         Session::flash($key, match (true) {

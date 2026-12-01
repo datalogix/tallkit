@@ -7,15 +7,14 @@ use Illuminate\Support\Str;
 
 class AssetInjector
 {
-    public static function boot()
+    public static function register()
     {
         app('events')->listen(RequestHandled::class, function ($handled) {
             try {
-                static::handle($handled);
+                self::handle($handled);
             } finally {
-                app(AssetManager::class)->hasRenderedScripts = false;
-                app(AssetManager::class)->hasRenderedComponents = false;
-                app(AssetManager::class)->listenForComponents();
+                // Scoped bindings are only flushed by Octane and queue workers, not between requests (tests).
+                app()->forgetInstance('tallkit.state');
             }
         });
     }
@@ -26,36 +25,43 @@ class AssetInjector
             return;
         }
 
-        if ($handled->response->isRedirection() || (config('app.debug') && $handled->response->isServerError())) {
+        // A compressed body has no </html> to find; changing it would also need its encoding redone.
+        if ($handled->response->isRedirection() || $handled->response->headers->has('Content-Encoding')
+            || (config('app.debug') && $handled->response->isServerError())) {
             return;
         }
 
-        if (! static::shouldInjectAssets()) {
+        $html = $handled->response->getContent();
+
+        if (! is_string($html) || ! self::shouldInjectAssets()) {
             return;
         }
 
         $assetsBody = AssetManager::scripts()."\n";
 
-        $html = $handled->response->getContent();
-
-        if (is_string($html) && ($injected = static::injectAssets($html, $assetsBody)) !== null) {
-            $originalContent = $handled->response->original;
+        if (($injected = self::injectAssets($html, $assetsBody)) !== null) {
+            // setContent() also replaces $original, where Illuminate's response keeps the view; Symfony's has none.
+            $originalContent = $handled->response->original ?? null;
             $handled->response->setContent($injected);
-            $handled->response->original = $originalContent;
+            $handled->response->headers->remove('Content-Length');
+
+            if ($originalContent !== null) {
+                $handled->response->original = $originalContent;
+            }
         }
     }
 
     protected static function shouldInjectAssets()
     {
         $inject = config('tallkit.inject_assets', 'auto');
-        $manager = app(AssetManager::class);
+        $rendered = app('tallkit')->state('assets');
 
-        if ($inject === false || $manager->hasRenderedScripts) {
+        if ($inject === false || $rendered['scripts']) {
             return false;
         }
 
-        return $inject === true || $manager->hasRenderedComponents
-            || app('tallkit')->livewireComponentRendered();
+        return $inject === true || $rendered['components']
+            || app('tallkit')->hasRenderedLivewireComponent();
     }
 
     // Before the last </body> (else </html>): an earlier one is in the content, like a string in an inline script.
@@ -67,8 +73,8 @@ class AssetInjector
             return null;
         }
 
-        $offset = strripos($html, '</body', $offset - strlen($html)) ?: $offset;
+        $body = strripos($html, '</body', $offset - strlen($html));
 
-        return substr_replace($html, $assetsBody, $offset, 0);
+        return substr_replace($html, $assetsBody, $body === false ? $offset : $body, 0);
     }
 }

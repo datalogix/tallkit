@@ -14,33 +14,29 @@
     'loadingMinDuration' => null,
 ])
 @php
+    [$name, $fieldName, , $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: false, id: $id, scope: get_defined_vars());
+    $checked = TALLKit::fieldOldChecked($fieldName, (bool) $checked, $value);
+    $iconOn ??= $icon;
+    $iconOff ??= $icon;
+    $hasStateLabel = has_content($labelOn, $labelOff);
+    $content = $slot->hasActualContent() ? $slot : $label;
+    $hasContent = has_content($content) || $hasStateLabel;
+    $isColored = $color && TALLKit::isColor($color) && ! in_array($color, ['slate', 'gray', 'zinc', 'stone'], true);
 
-[$name, $fieldName, , $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: false, id: $id, scope: get_defined_vars());
-$checked = TALLKit::fieldOldChecked($fieldName, (bool) $checked, $value ?? null);
-$iconOn ??= $icon;
-$iconOff ??= $icon;
-$hasStateLabel = $labelOn || $labelOff;
-$content = $slot->isEmpty() ? $label : $slot;
-$hasContent = $content || $hasStateLabel;
-$isColored = $color && TALLKit::isColor($color) && ! in_array($color, ['slate', 'gray', 'zinc', 'stone'], true);
+    $liveModel = TALLKit::livewireLiveModel($attributes);
+    $hasWireChange = $attributes->whereStartsWith('wire:change')->isNotEmpty();
 
-$liveModel = TALLKit::livewireLiveModel($attributes);
-$isLiveModel = $liveModel !== null;
-$hasWireChange = $attributes->whereStartsWith('wire:change')->isNotEmpty();
+    $loading ??= $hasWireChange || $liveModel !== null;
+    $loadingAction = $hasWireChange ? $attributes->whereStartsWith('wire:change')->first() : null;
 
-$loading ??= $hasWireChange || $isLiveModel;
-$loadingAction = $hasWireChange ? $attributes->whereStartsWith('wire:change')->first() : null;
-$loadingModel = $liveModel;
-
-$tip = TALLKit::tooltip($tooltip, $attributes, name: $hasContent ? strip_tags((string) $content) : null, isName: ! $hasContent);
-$tipText = $tip['attributes'][TALLKit::dataKey('tooltip')] ?? null;
-
+    $tip = TALLKit::tooltip($tooltip, $attributes, name: $hasContent ? strip_tags((string) $content) : null, isName: ! $hasContent);
+    $tipText = $tip['attributes'][TALLKit::dataKey('tooltip')] ?? null;
 @endphp
 <tk:field.wrapper
     inline
     :$align
     :$name
-    :attributes="$attributes->withFieldProps(get_defined_vars())"
+    :attributes="$attributes->withFieldProps(get_defined_vars())->except('label')"
     :label="false"
 >
     <label
@@ -51,17 +47,17 @@ $tipText = $tip['attributes'][TALLKit::dataKey('tooltip')] ?? null;
                 ->merge([
                     'x-data' => $loading ? 'toggle('.Js::from(array_filter([
                         'action' => $loadingAction,
-                        'model' => $loadingModel,
+                        'model' => $liveModel,
                         'delay' => $loadingDelay,
                         'minDuration' => $loadingMinDuration,
                     ], fn ($value) => $value !== null)).')' : null,
-                    'disabled' => $attributes->enabled('disabled') ?: null,
+                    'disabled' => $attributes->isEnabled('disabled') ?: null,
                 ])
                 ->classes([
                     '
-                        tk-control-transition
-                        tk-control-focus-ring-self
-                        tk-control-invalid-ring-self
+                        tallkit-control-transition
+                        tallkit-control-focus-ring-self
+                        tallkit-control-invalid-ring-self
 
                         inline-flex
                         items-center
@@ -75,7 +71,7 @@ $tipText = $tip['attributes'][TALLKit::dataKey('tooltip')] ?? null;
                     ',
                     TALLKit::height(size: $size),
                     TALLKit::paddingInline(size: $size) => $hasContent,
-                    TALLKit::width(size: $size) => !$hasContent,
+                    TALLKit::width(size: $size) => ! $hasContent,
                     TALLKit::gap(size: $size, mode: 'small'),
                     TALLKit::roundedSize(size: $size),
                     TALLKit::fontSize(size: $size, weight: true),
@@ -114,19 +110,20 @@ $tipText = $tip['attributes'][TALLKit::dataKey('tooltip')] ?? null;
                     },
                     '[:where(&)]:text-zinc-600 dark:[:where(&)]:text-zinc-300',
                     $isColored
-                        ? 'tk-color-'.$color.' has-[input:checked]:bg-(--tk-soft) has-[input:checked]:text-(--tk-on-soft)'
-                        : TALLKit::classes(
-                            TALLKit::textNeutral(variant: 'strong', prefix: 'has-[input:checked]:'),
-                            'has-[input:checked]:bg-zinc-800/10 dark:has-[input:checked]:bg-white/15',
-                        ),
+                    ? 'tallkit-color-'.$color.' has-[input:checked]:bg-(--tallkit-soft) has-[input:checked]:text-(--tallkit-on-soft)'
+                    : TALLKit::classes(
+                        TALLKit::textNeutral(variant: 'strong', prefix: 'has-[input:checked]:'),
+                        'has-[input:checked]:bg-zinc-800/10 dark:has-[input:checked]:bg-white/15',
+                    ),
                 ])
+                ->classes($attributes->get('class'))
         }}
     >
         @if ($tip['html'])
             <template {{ TALLKit::dataKey('tooltip-content') }}>{!! $tip['html'] !!}</template>
         @endif
         <input
-            @checked((bool) $checked)
+            @checked($checked)
             type="checkbox"
             {{
                 $attributes
@@ -136,7 +133,12 @@ $tipText = $tip['attributes'][TALLKit::dataKey('tooltip')] ?? null;
                         'id' => $id,
                         'value' => $value,
                         'wire:model' => $wireModel,
-                        'aria-label' => $hasContent ? null : ($tipText ?: __('Toggle')),
+                        // The state text is aria-hidden, so the name stays the same when the state changes.
+                        'aria-label' => match (true) {
+                            $hasStateLabel => has_content($content) ? trim(strip_tags((string) (is_string($content) ? TALLKit::translate($content) : $content))) : ($tipText ?: __('Toggle')),
+                            $hasContent => null,
+                            default => $tipText ?: __('Toggle'),
+                        },
                         'aria-describedby' => collect([
                             TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
                             $tip['describedBy'],
@@ -146,6 +148,7 @@ $tipText = $tip['attributes'][TALLKit::dataKey('tooltip')] ?? null;
                     ->withoutFieldPrefixes([
                         'icon-on:', 'icon-off:', 'label-checked:', 'label-unchecked:',
                     ])
+                    ->except('class')
                     ->classes('sr-only peer')
             }}
         />
@@ -184,14 +187,14 @@ $tipText = $tip['attributes'][TALLKit::dataKey('tooltip')] ?? null;
 
         @if ($hasStateLabel)
             <tk:element
-                :attributes="$attributes->prefixed('label-checked:')->classes('label-checked hidden peer-checked:inline')"
+                :attributes="$attributes->prefixed('label-checked:')->classes('label-checked hidden peer-checked:inline')->merge(['aria-hidden' => 'true'])"
                 :label="$labelOn"
             />
             <tk:element
-                :attributes="$attributes->prefixed('label-unchecked:')->classes('label-unchecked inline peer-checked:hidden')"
+                :attributes="$attributes->prefixed('label-unchecked:')->classes('label-unchecked inline peer-checked:hidden')->merge(['aria-hidden' => 'true'])"
                 :label="$labelOff"
             />
-        @elseif ($content)
+        @elseif (has_content($content))
             <tk:element
                 :attributes="$attributes->prefixed('label:')"
                 :label="$content"

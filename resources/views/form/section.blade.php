@@ -7,6 +7,7 @@
     'append' => null,
     'actions' => null,
     'separator' => null,
+    'alert' => null,
 ])
 <tk:form
     :attributes="$attributes->withProps(get_defined_vars(), ['errorGroup' => null, 'errorBag' => null, 'focusError' => null, 'clearErrorsOnSubmit' => null, 'errorMessage' => null, 'successMessage' => null, 'submit' => null])->whereDoesntStartWith([
@@ -30,12 +31,14 @@
         :$actions
         :$separator
     >
-        <tk:alert.session
-            :attributes="$attributes->prefixed('alert:')"
-            :$size
-        >
-            {{ $alert ?? '' }}
-        </tk:alert.session>
+        @if ($alert !== false)
+            <tk:alert.session
+                :attributes="$attributes->prefixed('alert:')"
+                :$size
+            >
+                {{ $alert === true ? '' : $alert }}
+            </tk:alert.session>
+        @endif
 
         {{ $slot }}
     </tk:section>

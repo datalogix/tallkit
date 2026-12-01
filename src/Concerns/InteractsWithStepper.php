@@ -6,18 +6,37 @@ use Illuminate\View\Factory;
 
 trait InteractsWithStepper
 {
-    public function stepperNextPosition(): int
+    public function advanceStepperPosition(): int
     {
-        $counts = app('tallkit.ids');
-        $steppers = array_filter($this->viewComponentStack(), fn ($view) => is_string($view) && str_ends_with($view, '::stepper.stepper'));
-        $key = 'stepper-step|'.array_key_last($steppers);
+        $counts = $this->state('component-state');
+        $key = 'stepper-step|'.$this->stepperStackIndex();
 
         return $counts[$key] = ($counts[$key] ?? 0) + 1;
     }
 
-    public function stepperReset(): void
+    public function stepperData(): array
     {
-        unset(app('tallkit.ids')['stepper-step|'.count($this->viewComponentStack())]);
+        static $data;
+
+        $data ??= new \ReflectionProperty(Factory::class, 'componentData');
+
+        return $data->getValue(app('view'))[$this->stepperStackIndex()] ?? [];
+    }
+
+    public function resetStepperPosition(): int
+    {
+        $counts = $this->state('component-state');
+        // Runs in stepper.blade after its own pop: count() equals the stepper's index seen by its steps.
+        $key = 'stepper-step|'.count($this->viewComponentStack());
+        $count = $counts[$key] ?? 0;
+        unset($counts[$key]);
+
+        return $count;
+    }
+
+    protected function stepperStackIndex(): ?int
+    {
+        return array_key_last(array_filter($this->viewComponentStack(), fn ($view) => is_string($view) && str_ends_with($view, '::stepper.stepper')));
     }
 
     protected function viewComponentStack(): array

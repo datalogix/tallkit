@@ -10,11 +10,14 @@ tk:stepper
 ## Usage
 
 ```blade
-<tk:stepper :current="$step" :items="[
-    ['label' => 'Cart'],
-    ['label' => 'Shipping'],
-    ['label' => 'Payment'],
-]" />
+<tk:stepper
+    :current="$step"
+    :items="[
+        ['label' => 'Cart'],
+        ['label' => 'Shipping'],
+        ['label' => 'Payment'],
+    ]"
+/>
 ```
 
 ```php
@@ -26,11 +29,16 @@ Three circles in a row, numbered 1 to 3, with their labels under them. Cart is f
 ### Icons
 
 ```blade
-<tk:stepper current="2" icon-completed="check" :items="[
-    ['label' => 'Account', 'icon' => 'account'],
-    ['label' => 'Plan', 'icon' => 'tag'],
-    ['label' => 'Done', 'icon' => 'flag'],
-]" color="green" />
+<tk:stepper
+    current="2"
+    icon-completed="mdi:check"
+    :items="[
+        ['label' => 'Account', 'icon' => 'mdi:account'],
+        ['label' => 'Plan', 'icon' => 'mdi:tag'],
+        ['label' => 'Done', 'icon' => 'mdi:flag'],
+    ]"
+    color="green"
+/>
 ```
 
 Each step shows its icon instead of its number; completed steps show a check. `iconActive` does the same for the current step. `color` paints the completed and current steps green.
@@ -38,16 +46,22 @@ Each step shows its icon instead of its number; completed steps show a check. `i
 ### Vertical, with content
 
 ```blade
-<tk:stepper current="2" vertical>
+<tk:stepper
+    current="2"
+    vertical
+>
     <tk:stepper.step label="Order placed">
-        <tk:text variant="subtle" label="Oct 12, 10:24" />
+        <tk:text
+            variant="subtle"
+            label="Oct 12, 10:24"
+        />
     </tk:stepper.step>
     <tk:stepper.step label="Shipped" />
     <tk:stepper.step label="Delivered" />
 </tk:stepper>
 ```
 
-The steps in a column, each with a line down to the next; content in a step's slot sits beside the line, under its label. Steps written by hand are marked with a dot instead of a number.
+The steps in a column, each with a line down to the next; content in a step's slot sits beside the line, under its label. Steps written by hand are marked with a dot instead of a number once completed or current; pending ones show an empty circle.
 
 ## Props
 
@@ -70,9 +84,9 @@ The steps in a column, each with a line down to the next; content in a step's sl
 | `label` | string \| slot | `null` | The step name, translated. |
 | `icon` | string | `null` | An icon in the circle, in place of the number. |
 | `status` | string | from `current` | `completed`, `active` or `pending`, to set it by hand. |
-| `iconCompleted`, `iconActive`, `color` | | | As on the stepper, for this step. |
+| `iconCompleted`, `iconActive`, `color` | | | As on the stepper. The stepper passes them to the steps from `items`; a step written by hand takes them itself. |
 
-`size`, `vertical` and `current` are inherited from the stepper. `index` and `total` (the number shown and the "Step 2 of 3" name) are set by the stepper for the steps from `items`. Also accepts the [element props](shared-props.md#element-props) (`badge`, `suffix`...) and the link props of [Element](element.md#props), to make a step a link.
+`size` and `vertical` are inherited from the stepper; a step written by hand takes its state from the `current` and `items` of the stepper it sits in. `index` and `total` (the number shown and the "Step 2 of 3" name) are set by the stepper for the steps from `items`. Also accepts the [element props](shared-props.md#element-props) (`badge`, `suffix`...) and the link props of [Element](element.md#props), to make a step a link.
 
 ## Slots
 
@@ -88,24 +102,32 @@ Classes and attributes on `tk:stepper` go to the row. To reach the parts, prefix
 | Prefix | Tag | Goes to |
 |--------|-----|---------|
 | `step:` | `tk:stepper` | Each step from `items`. |
-| `line:` | `tk:stepper`, `tk:stepper.step` | The lines between steps. |
+| `line:` | `tk:stepper` | The lines of the steps from `items` (`step:line:` is more specific and wins). |
+| `line:` | `tk:stepper.step` | The lines of this step; a step written by hand takes `line:` itself. |
 | `icon:` | `tk:stepper.step` | The icon in the circle. |
 | `bullet:` | `tk:stepper.step` | The dot of a step written by hand. |
 
 ```blade
-<tk:stepper :current="$step" :items="$steps" class="max-w-xl" step:class="text-sm" line:class="bg-zinc-300" />
+<tk:stepper
+    :current="$step"
+    :items="$steps"
+    class="max-w-xl"
+    step:class="text-sm"
+    line:class="bg-zinc-300"
+/>
 ```
 
 ## Accessibility
 
-A `role="list"` of `role="listitem"` steps. Each step is named with its position and state, translated: "Step 2 of 3: Shipping (current)". The current step has `aria-current="step"`. The lines are hidden from screen readers.
+A `role="list"` with one `role="listitem"` per step, holding the step, its lines and its content. Screen readers read the position and the state as hidden text around the label, translated: "Step 2 of 3: Shipping (current)"; a step with `href` stays a link. The current step has `aria-current="step"`. The lines are hidden from screen readers.
 
 ## Behavior notes
 
 - `current="0"` (the default) leaves every step pending; a `current` past the last step marks all of them completed.
-- Steps written by hand get their state from their order inside the stepper.
+- Steps written by hand get their state from their order inside the stepper, after those from `items`, and count in the "Step 2 of 3" total of the steps from `items`. They don't announce a position of their own.
+- A stepper can sit in a step's slot. The inner one keeps its own `current` (`0` when omitted) and `items`, and counts its steps separately. Its steps written by hand still inherit `size` and `vertical` from the outer stepper when the inner one doesn't set them, while its steps from `items` don't: set both on the inner stepper when they differ.
 
 ## Related
 
 - [Progress](progress.md): progress as a single bar.
-- `tk:tab`: switching between sections that can be visited in any order.
+- [Tab](tab.md): switching between sections that can be visited in any order.

@@ -7,13 +7,18 @@
     'actions' => null,
 ])
 <tk:modal
-    :attributes="$attributes->withProps(get_defined_vars(), ['title' => null, 'subtitle' => null, 'description' => null, 'append' => null, 'actions' => null])->whereDoesntStartWith(['button:', 'preview:'])"
+    :attributes="$attributes
+        ->withProps(get_defined_vars(), ['title' => null, 'subtitle' => null, 'description' => null, 'append' => null, 'actions' => null])
+        ->whereDoesntStartWith(['button:', 'preview:'])
+    "
     :$size
     x-on:closed="previewId = null"
+    x-bind:aria-label="previewFile()?.name"
 >
     <x-slot:prepend>
         <tk:button
-            :attributes="$attributes->prefixed('button:')->merge(['label' => 'Open in new tab'])"
+            :attributes="$attributes->prefixed('button:')"
+            label="Open in new tab"
             :$size
             @click="openFile"
         />

@@ -25,11 +25,13 @@ Three items in a row with a chevron between them. Home and Orders are links, sli
 ### From an array
 
 ```blade
-<tk:breadcrumb :items="[
-    ['label' => 'Home', 'href' => '/', 'icon' => 'home'],
-    ['label' => 'Orders', 'href' => '/orders'],
-    'Order #1042',
-]" />
+<tk:breadcrumb
+    :items="[
+        ['label' => 'Home', 'href' => '/', 'icon' => 'mdi:home'],
+        ['label' => 'Orders', 'href' => '/orders'],
+        'Order #1042',
+    ]"
+/>
 ```
 
 Each entry is a label, or an array with the props and attributes of a `tk:breadcrumb.item`. The last entry is marked as the current page for you.
@@ -78,10 +80,23 @@ Every crumb but the last is a link; the last is text marked as the current page.
 
 ```blade
 <tk:breadcrumb>
-    <tk:breadcrumb.item href="/" icon="home" aria-label="Home" />
-    <tk:breadcrumb.item href="/orders" label="Orders" badge="12" />
+    <tk:breadcrumb.item
+        href="/"
+        icon="mdi:home"
+        aria-label="Home"
+    />
+    <tk:breadcrumb.item
+        href="/orders"
+        label="Orders"
+        badge="12"
+    />
     <tk:breadcrumb.item>
-        <a href="/orders/1042" class="underline">Order #1042</a>
+        <a
+            href="/orders/1042"
+            class="underline"
+        >
+            Order #1042
+        </a>
     </tk:breadcrumb.item>
 </tk:breadcrumb>
 ```
@@ -97,7 +112,7 @@ The first item is a link with only an icon, the second has a badge after its lab
 | `items` | array \| Collection | `null` | The items to render. Each entry is a string, used as the label, or an array of `tk:breadcrumb.item` props and attributes (`label`, `href`, `icon`, `class`...). |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets the font size and the size of the icons and separators. |
 | `scale` | string | `null` | `smallest`, `small`, `large` or `largest`. Moves the font size one or two steps down or up, leaving the icons as `size` sets them. |
-| `separator` | string \| slot | `chevron-right` | The icon between the items. |
+| `separator` | string \| slot | `mdi:chevron-right` | The icon between the items. `slash` shows a slash (`tabler:slash`). |
 
 ### `tk:breadcrumb.item`
 
@@ -114,7 +129,7 @@ The first item is a link with only an icon, the second has a badge after its lab
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `icon` | string \| slot | `chevron-right` | The icon name, or any content. |
+| `icon` | string \| slot | `mdi:chevron-right` | The icon name (`slash` for a slash), or any content. |
 
 ## Slots
 
@@ -133,7 +148,7 @@ Classes and attributes on `tk:breadcrumb` go to the `<nav>`. On `tk:breadcrumb.i
 | Prefix | Tag | Goes to |
 |--------|-----|---------|
 | `list:` | `tk:breadcrumb` | The `<ol>`. |
-| `item:` | `tk:breadcrumb` | Each item rendered from `items`, as props and attributes of `tk:breadcrumb.item`. |
+| `item:` | `tk:breadcrumb` | Each item rendered from `items`, as props and attributes of `tk:breadcrumb.item`. A value set in the item itself wins; classes are added. |
 | `container:` | `tk:breadcrumb.item` | The `<li>`. |
 | `separator:` | `tk:breadcrumb.item` | The separator. |
 | `icon:` | `tk:breadcrumb.item` | The icon. |
@@ -178,6 +193,6 @@ There is no keyboard interaction beyond that of the links. An item without `href
 
 ## Related
 
-- `tk:nav`: a set of links to the sections of the site, not a path to the current page.
-- `tk:pagination`: moves between the pages of one list.
-- `tk:stepper`: the steps of a process the user goes through in order.
+- [Nav](nav.md): a set of links to the sections of the site, not a path to the current page.
+- [Pagination](pagination.md): moves between the pages of one list.
+- [Stepper](stepper.md): the steps of a process the user goes through in order.

@@ -1,14 +1,13 @@
 import { bind, isRtl } from '../utils'
-import { MODES } from '../appearance'
 
 export function appearanceSelector() {
   return {
     init() {
       bind(this.$root, {
-        ['@keydown.right.prevent']: () => this.move(isRtl(this.$root) ? -1 : 1),
-        ['@keydown.down.prevent']: () => this.move(1),
-        ['@keydown.left.prevent']: () => this.move(isRtl(this.$root) ? 1 : -1),
-        ['@keydown.up.prevent']: () => this.move(-1),
+        ['@keydown.right.prevent.stop']: () => this.move(isRtl(this.$root) ? -1 : 1),
+        ['@keydown.down.prevent.stop']: () => this.move(1),
+        ['@keydown.left.prevent.stop']: () => this.move(isRtl(this.$root) ? 1 : -1),
+        ['@keydown.up.prevent.stop']: () => this.move(-1)
       })
 
       bind(this.$root.querySelectorAll('[data-mode]'), (button) => {
@@ -17,15 +16,21 @@ export function appearanceSelector() {
         return {
           ['@click']: () => this.$tallkit.appearance.apply(mode),
           [':aria-checked']: () => this.$tallkit.appearance.mode === mode,
-          [':tabindex']: () => (this.$tallkit.appearance.mode === mode ? 0 : -1),
+          [':tabindex']: () => (this.$tallkit.appearance.mode === mode ? 0 : -1)
         }
       })
     },
 
     move(step) {
-      const next = MODES[(MODES.indexOf(this.$tallkit.appearance.mode) + step + MODES.length) % MODES.length]
-      this.$tallkit.appearance.apply(next)
-      this.$nextTick(() => this.$root.querySelector(`[data-mode='${next}']`)?.focus())
-    },
+      const buttons = [...this.$root.querySelectorAll('[data-mode]')]
+
+      if (!buttons.length) return
+
+      const current = buttons.findIndex((button) => button.dataset.mode === this.$tallkit.appearance.mode)
+      const next = buttons[(current + step + buttons.length) % buttons.length]
+
+      this.$tallkit.appearance.apply(next.dataset.mode)
+      this.$nextTick(() => next.focus())
+    }
   }
 }

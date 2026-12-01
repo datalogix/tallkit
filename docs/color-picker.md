@@ -10,7 +10,10 @@ tk:color-picker
 ## Usage
 
 ```blade
-<tk:color-picker name="color" label="Color" />
+<tk:color-picker
+    name="color"
+    label="Color"
+/>
 ```
 
 A labelled text input with a small square at its start. Clicking the square opens a panel with 15 swatches, a native color input and a Clear button. Clicking a swatch writes its value (`#ef4444`) into the input, paints the square with that color and closes the panel. The user can also type any CSS color (`rgb(0, 0, 255)`, `red`): it is converted to hex when they press Enter or leave the input.
@@ -18,7 +21,10 @@ A labelled text input with a small square at its start. Clicking the square open
 ### Binding to Livewire
 
 ```blade
-<tk:color-picker wire:model="color" label="Brand color" />
+<tk:color-picker
+    wire:model="color"
+    label="Brand color"
+/>
 ```
 
 ```php
@@ -30,7 +36,11 @@ The picker starts on red. Picking the indigo swatch sets `$color` to `'#6366f1'`
 ### Button only
 
 ```blade
-<tk:color-picker name="accent" trigger="button" label="Accent" />
+<tk:color-picker
+    name="accent"
+    trigger="button"
+    label="Accent"
+/>
 ```
 
 Only a square button, filled with the chosen color over a checkerboard, with a palette icon while it is empty. The value goes in a hidden input named `accent`. With `preview="underline"` the button keeps its look and shows the color as a bar along its bottom edge instead.
@@ -59,9 +69,18 @@ The panel shows only the three brand colors, and the one matching the current va
 
 ```blade
 <div x-data="{ theme: { color: '#0ea5e9' } }">
-    <tk:color-picker name="color" live="theme.color" label="Color" />
+    <tk:color-picker
+        name="color"
+        live="theme.color"
+        label="Color"
+    />
 
-    <button type="button" @click="theme.color = '#a855f7'">Purple</button>
+    <button
+        type="button"
+        @click="theme.color = '#a855f7'"
+    >
+        Purple
+    </button>
 </div>
 ```
 
@@ -85,7 +104,7 @@ The panel shows only the three brand colors, and the one matching the current va
 
 Also accepts the [field props](shared-props.md#field-props) and, with the text input, the [field control props](shared-props.md#field-control-props). With `trigger="button"`, `icon` replaces the palette icon of the button. The default `placeholder` follows `format`: "Transparent", or `#00000000`, `rgba(0, 0, 0, 0)` and `hsla(0, 0%, 0%, 0)` for the formats with alpha.
 
-`wire:model` and `x-model` bind the color as a string in `format`, or `null` when it is empty.
+`wire:model` and `x-model` bind the color as a string in `format`, or `null` when it starts empty; the Clear button sets it to `''`.
 
 ### `tk:color-picker.button`
 
@@ -105,7 +124,10 @@ Also accepts the [element props](shared-props.md#element-props); `ariaLabel` is 
 
 ```blade
 <div x-data="{ textColor: '#ef4444' }">
-    <tk:color-picker.button x-model="textColor" aria-label="Text color" />
+    <tk:color-picker.button
+        x-model="textColor"
+        aria-label="Text color"
+    />
 </div>
 ```
 
@@ -116,13 +138,16 @@ Also accepts the [element props](shared-props.md#element-props); `ariaLabel` is 
 | Event | Detail | When |
 |-------|--------|------|
 | `picked` | `{ value }`, the new color in `format`, or `null` | The user picked a swatch, a native or eye dropper color, committed a typed color, or cleared the value. Not fired when the value changes through `wire:model`, `x-model` or `live`. |
-| `cleared` | | The clear button of `clearable` emptied the text input. Comes from `tk:clearable` and bubbles. |
+| `cleared` | | The Clear button in the panel or the `clearable` button at the end of the text input emptied the value. Comes from `tk:clearable`, is dispatched on the text input and bubbles; with `trigger="button"` it is dispatched on the Clear button inside the panel and is not heard on the tag. |
 
 With Alpine:
 
 ```blade
 <div x-data="{ color: null }">
-    <tk:color-picker name="color" @picked="color = $event.detail.value" />
+    <tk:color-picker
+        name="color"
+        @picked="color = $event.detail.value"
+    />
 
     <span x-text="color"></span>
 </div>
@@ -131,7 +156,10 @@ With Alpine:
 Calling a Livewire action:
 
 ```blade
-<tk:color-picker name="color" @picked="$wire.saveColor($event.detail.value)" />
+<tk:color-picker
+    name="color"
+    @picked="$wire.saveColor($event.detail.value)"
+/>
 ```
 
 ## Customization
@@ -167,11 +195,11 @@ The [field props](shared-props.md#field-props) prefixes (`label:`, `help:`...) a
 
 ## Accessibility
 
-The color button has `aria-haspopup`, `aria-expanded` and `aria-controls` pointing to the panel. Its accessible name is the field label with `trigger="button"`; otherwise "Pick color", followed by the current color (`Pick color, #ef4444`). Each swatch is a button named by its color, with `aria-pressed="true"` on the one matching the value. The native color input is titled "Custom color".
+The color button has `aria-haspopup="dialog"`, `aria-expanded` and `aria-controls` pointing to the panel, a `role="dialog"` named "Pick color". Its accessible name is the field label with `trigger="button"`; otherwise "Pick color", followed by the current color (`Pick color, #ef4444`). Each swatch is a button named by its color, with `aria-pressed="true"` on the one matching the value. The native color input is titled "Custom color".
 
 | Key | Action |
 |-----|--------|
-| Enter, Space, Arrow Down, Arrow Up | On the color button, opens the panel. Focus stays on the button. |
+| Enter, Space, Arrow Down, Arrow Up | On the color button, opens the panel and moves the focus to it; Tab then reaches the swatches. |
 | Tab | Moves through the swatches, the native color input, the eye dropper and the Clear button. |
 | Enter, Space | On a swatch, picks it, closes the panel and returns focus to the button. |
 | Escape | Closes the panel and returns focus to the button. |
@@ -193,4 +221,4 @@ Focusing the text input selects its content.
 
 - [Clearable](clearable.md): the clear button `clearable` adds, which can also be placed by hand.
 - [Copyable](copyable.md): the copy button `copyable` adds.
-- `tk:input`: a plain text field, for a color typed as text without a picker.
+- [Input](input.md): a plain text field, for a color typed as text without a picker.

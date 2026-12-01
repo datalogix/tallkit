@@ -25,51 +25,46 @@
     'presets' => null,
 ])
 @php
+    $locale = TALLKit::resolveLocale($locale);
+    $startDay ??= TALLKit::localeFirstDay($locale);
 
-$locale = TALLKit::resolveLocale($locale);
-$startDay ??= TALLKit::localeFirstDay($locale);
+    [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
+    $value = TALLKit::fieldOldValue($fieldName, $value);
 
-[$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
-$value = TALLKit::fieldOldValue($fieldName, $value);
+    $value = TALLKit::fieldDateValue($value);
+    $min = TALLKit::fieldDateValue($min);
+    $max = TALLKit::fieldDateValue($max);
+    $unavailable = TALLKit::fieldDateValue($unavailable);
+    $openTo = TALLKit::fieldDateValue($openTo);
 
-$value = TALLKit::fieldDateValue($value);
-$min = TALLKit::fieldDateValue($min);
-$max = TALLKit::fieldDateValue($max);
-$unavailable = TALLKit::fieldDateValue($unavailable);
-$openTo = TALLKit::fieldDateValue($openTo);
+    if (is_string($value) && $range) {
+        [$rangeStart, $rangeEnd] = array_pad(explode('/', $value, 2), 2, null);
+        $value = ['start' => $rangeStart, 'end' => $rangeEnd];
+    } elseif (is_string($value) && $multiple) {
+        $value = array_values(array_filter(explode(',', $value)));
+    }
 
-if (is_string($value) && $range) {
-    [$rangeStart, $rangeEnd] = array_pad(explode('/', $value, 2), 2, null);
-    $value = ['start' => $rangeStart, 'end' => $rangeEnd];
-} elseif (is_string($value) && $multiple) {
-    $value = array_values(array_filter(explode(',', $value)));
-}
+    $placeholderText = TALLKit::translate(string_value($placeholder, 'Select date'));
+    $disabled = $attributes->isEnabled('disabled');
+    $readonly = $attributes->isEnabled('readonly');
+    $describedBy = TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError);
+    $innerSize = TALLKit::adjustSize(size: $size);
 
-$placeholderText = __(string_value($placeholder, 'Select date'));
-$disabled = $attributes->enabled('disabled');
-$readonly = $attributes->enabled('readonly');
-$describedBy = TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError);
-$innerSize = TALLKit::adjustSize(size: $size);
+    $initialCommittedString = match (true) {
+        $range => is_array($value) && ($value['start'] ?? null)
+            ? (($value['end'] ?? null) ? $value['start'].'/'.$value['end'] : $value['start'])
+            : '',
+        (bool) $multiple => is_array($value) ? implode(',', $value) : ($value ?? ''),
+        default => is_array($value) ? '' : ($value ?? ''),
+    };
 
-$initialCommittedString = match (true) {
-    $range => is_array($value) && ($value['start'] ?? null)
-        ? (($value['end'] ?? null) ? $value['start'].'/'.$value['end'] : $value['start'])
-        : '',
-    (bool) $multiple => is_array($value) ? implode(',', $value) : ($value ?? ''),
-    default => is_array($value) ? '' : ($value ?? ''),
-};
-
-$showInputs = (bool) $inputs && ! $multiple;
-$presetLabels = collect(\TALLKit\Livewire\DateRangePreset::cases())
-    ->reject(fn ($preset) => in_array($preset, [\TALLKit\Livewire\DateRangePreset::AllTime, \TALLKit\Livewire\DateRangePreset::Custom], true))
-    ->mapWithKeys(fn ($preset) => [$preset->value => $preset->label()])
-    ->all();
-$defaultPresets = 'today yesterday thisWeek last7Days last14Days last30Days thisMonth lastMonth thisYear lastYear';
-$presetKeys = $presets && $range
-    ? array_values(array_filter(explode(' ', string_value($presets, $defaultPresets)), fn ($key) => isset($presetLabels[$key])))
-    : [];
-$showPresets = count($presetKeys) > 0;
-
+    $showInputs = (bool) $inputs && ! $multiple;
+    $presetLabels = \TALLKit\Livewire\DateRangePreset::pickerLabels();
+    $defaultPresets = 'today yesterday thisWeek last7Days last14Days last30Days thisMonth lastMonth thisYear lastYear';
+    $presetKeys = $presets && $range
+        ? array_values(array_filter(explode(' ', string_value($presets, $defaultPresets)), fn ($key) => isset($presetLabels[$key])))
+        : [];
+    $showPresets = count($presetKeys) > 0;
 @endphp
 <tk:field.wrapper
     :$name
@@ -77,31 +72,34 @@ $showPresets = count($presetKeys) > 0;
 >
     <div
         wire:ignore
-        x-data="datePicker({{ Js::from([
-            'value' => $value,
-            'multiple' => (bool) $multiple,
-            'range' => (bool) $range,
-            'dateRange' => $range && $wireModel && TALLKit::livewirePropertyIs($wireModel, \TALLKit\Livewire\DateRange::class),
-            'trigger' => $trigger,
-            'months' => $months,
-            'min' => $min,
-            'max' => $max,
-            'unavailable' => $unavailable,
-            'minRange' => $minRange,
-            'maxRange' => $maxRange,
-            'today' => (bool) $today,
-            'selectableHeader' => (bool) $selectableHeader,
-            'fixedWeeks' => (bool) $fixedWeeks,
-            'startDay' => $startDay,
-            'openTo' => $openTo,
-            'forceOpenTo' => (bool) $forceOpenTo,
-            'weekNumbers' => (bool) $weekNumbers,
-            'locale' => $locale,
-            'format' => $format,
-            'confirm' => (bool) $confirm,
-        ]) }})"
+        x-data="datePicker({{
+            Js::from([
+                'value' => $value,
+                'multiple' => (bool) $multiple,
+                'range' => (bool) $range,
+                'dateRange' => $range && TALLKit::isLivewirePropertyOfType((string) ($attributes->whereStartsWith('wire:model')->first() ?: $wireModel), \TALLKit\Livewire\DateRange::class),
+                'trigger' => $trigger,
+                'months' => $months,
+                'min' => $min,
+                'max' => $max,
+                'unavailable' => $unavailable,
+                'minRange' => $minRange,
+                'maxRange' => $maxRange,
+                'today' => (bool) $today,
+                'selectableHeader' => (bool) $selectableHeader,
+                'fixedWeeks' => (bool) $fixedWeeks,
+                'startDay' => $startDay,
+                'openTo' => $openTo,
+                'forceOpenTo' => (bool) $forceOpenTo,
+                'weekNumbers' => (bool) $weekNumbers,
+                'locale' => $locale,
+                'format' => $format,
+                'confirm' => (bool) $confirm,
+            ])
+        }})"
         {{
             $attributes->prefixed('picker:')
+                ->merge(['wire:key' => $attributes->get('wire:key')])
                 ->classes('flex-1')
         }}
     >
@@ -109,14 +107,13 @@ $showPresets = count($presetKeys) > 0;
             :$size
             :attributes="$attributes->withFieldControlProps(get_defined_vars())
                 ->classes(
-                    'tk-control-wrapper-expanded',
+                    'tallkit-control-wrapper-expanded',
                     TALLKit::roundedSize(size: $size, mode: 'large'),
                     TALLKit::controlFocusRingNested(color: $color, expanded: true),
-                )
-                ->merge(['icon' => 'calendar'])
-            "
+                )"
+            icon="mdi:calendar"
             :icon:size="$innerSize"
-            icon-trailing="chevron-down"
+            icon-trailing="mdi:chevron-down"
             :icon-trailing:size="$innerSize"
         >
             <input
@@ -126,7 +123,7 @@ $showPresets = count($presetKeys) > 0;
                         ->dataKey('date-picker')
                         ->merge([
                             'name' => $name,
-                            'value' => unless_livewire($initialCommittedString),
+                            'value' => unless_livewire($initialCommittedString, $attributes, $wireModel),
                             'wire:model' => $wireModel,
                         ])
                         ->withoutFieldPrefixes([
@@ -134,6 +131,7 @@ $showPresets = count($presetKeys) > 0;
                             'start-date:', 'divider:', 'end-date:', 'single-date:',
                             'footer:', 'clearable:', 'cancel:', 'apply:',
                         ])
+                        ->except(['class', 'wire:key'])
                 }}
             />
 
@@ -158,7 +156,7 @@ $showPresets = count($presetKeys) > 0;
                                 'readonly' => ($multiple || $readonly) ?: null,
                             ])
                             ->classes(
-                                'tk-field-control-base w-full',
+                                'tallkit-field-control-base w-full',
                                 TALLKit::fontSize(size: $size, mode: 'large'),
                                 TALLKit::height(size: $size),
                                 TALLKit::paddingStart(size: $size, mode: 'large'),
@@ -179,13 +177,7 @@ $showPresets = count($presetKeys) > 0;
                 <tk:button
                     :attributes="$attributes->prefixed('trigger:')
                         ->dataKey('control')
-                        ->merge([
-                            'id' => $id,
-                            'aria-labelledby' => trim(($label ? $id.'-label ' : '').$id.'-value'),
-                            'aria-describedby' => $describedBy,
-                            ...TALLKit::fieldInvalid($invalid),
-                            'aria-readonly' => $readonly ? 'true' : null,
-                        ])
+                        ->merge(TALLKit::fieldInvalid($invalid))
                         ->classes(
                             '
                                 [:where(&)]:w-full
@@ -200,11 +192,15 @@ $showPresets = count($presetKeys) > 0;
                         )
                     "
                     variant="none"
+                    :$id
+                    :aria-labelledby="has_content($label) ? $id.'-label '.$id.'-value' : null"
+                    :aria-describedby="$describedBy"
+                    :aria-readonly="$readonly ? 'true' : null"
                     :$disabled
                     :$size
                 >
                     <span
-                        x-show="!formatted()"
+                        x-show="! formatted()"
                         {{
                             $attributes->prefixed('placeholder:')
                                 ->classes(TALLKit::textNeutral(variant: 'muted'))
@@ -216,7 +212,7 @@ $showPresets = count($presetKeys) > 0;
                         {{
                             $attributes->prefixed('formatted:')
                                 ->merge(['id' => $id.'-value'])
-                                ->classes('overflow-hidden text-ellipsis')
+                                ->classes('min-w-0 flex-1 line-clamp-1 whitespace-normal text-start')
                         }}
                     ></span>
                 </tk:button>
@@ -228,22 +224,24 @@ $showPresets = count($presetKeys) > 0;
             :$size
             animation="none"
             keep-open
+            role="dialog"
+            :aria-labelledby="has_content($label) ? $id.'-label' : null"
+            :aria-label="has_content($label) ? null : __('Calendar')"
         >
-            <div
-                {{
-                    $attributes->prefixed('layout:')
-                        ->classes(['flex divide-x divide-zinc-100 dark:divide-white/10' => $showPresets])
-                }}
-            >
+            <div {{
+                $attributes->prefixed('layout:')
+                    ->classes(['flex divide-x divide-zinc-100 dark:divide-white/10' => $showPresets])
+            }}>
                 @if ($showPresets)
                     <div {{ $attributes->prefixed('presets:')->classes('flex flex-col gap-0.5 p-1') }}>
                         @foreach ($presetKeys as $key)
                             <tk:button
-                                :attributes="$attributes->prefixed('preset:')->classes('w-full justify-start')"
+                                :attributes="$attributes->prefixed('preset:')->except('type')->classes('w-full justify-start')"
                                 :size="$innerSize"
                                 :label="$presetLabels[$key]"
                                 ::data-active="isPresetActive('{{ $key }}')"
-                                ::disabled="!presetAvailable('{{ $key }}')"
+                                ::aria-pressed="isPresetActive('{{ $key }}') ? 'true' : 'false'"
+                                ::disabled="! presetAvailable('{{ $key }}')"
                                 type="button"
                                 variant="ghost"
                                 @click="applyPreset('{{ $key }}')"
@@ -274,8 +272,8 @@ $showPresets = count($presetKeys) > 0;
                                             ->classes(
                                                 '
                                                     flex-1
-                                                    tk-field-control-base
-                                                    tk-control-standalone
+                                                    tallkit-field-control-base
+                                                    tallkit-control-standalone
                                                 ',
                                                 TALLKit::fontSize(size: $size),
                                                 TALLKit::height(size: $size),
@@ -284,11 +282,11 @@ $showPresets = count($presetKeys) > 0;
                                                 TALLKit::controlFocusRing(color: $color),
                                             )
                                             ->merge([
-                                                'min' => $min ?? null,
-                                                'max' => $max ?? null,
+                                                'min' => $min,
+                                                'max' => $max,
                                                 'disabled' => $disabled ?: null,
+                                                'aria-label' => __('Start date'),
                                             ])
-                                            ->merge(['aria-label' => __('Start date')])
                                     }}
                                     type="date"
                                     x-bind:value="value?.start ?? ''"
@@ -307,8 +305,8 @@ $showPresets = count($presetKeys) > 0;
                                             ->classes(
                                                 '
                                                     flex-1
-                                                    tk-field-control-base
-                                                    tk-control-standalone
+                                                    tallkit-field-control-base
+                                                    tallkit-control-standalone
                                                 ',
                                                 TALLKit::fontSize(size: $size),
                                                 TALLKit::height(size: $size),
@@ -317,11 +315,11 @@ $showPresets = count($presetKeys) > 0;
                                                 TALLKit::controlFocusRing(color: $color),
                                             )
                                             ->merge([
-                                                'min' => $min ?? null,
-                                                'max' => $max ?? null,
+                                                'min' => $min,
+                                                'max' => $max,
                                                 'disabled' => $disabled ?: null,
+                                                'aria-label' => __('End date'),
                                             ])
-                                            ->merge(['aria-label' => __('End date')])
                                     }}
                                     type="date"
                                     x-bind:value="value?.end ?? ''"
@@ -334,8 +332,8 @@ $showPresets = count($presetKeys) > 0;
                                             ->classes(
                                                 '
                                                     w-full
-                                                    tk-field-control-base
-                                                    tk-control-standalone
+                                                    tallkit-field-control-base
+                                                    tallkit-control-standalone
                                                 ',
                                                 TALLKit::fontSize(size: $size),
                                                 TALLKit::height(size: $size),
@@ -344,11 +342,11 @@ $showPresets = count($presetKeys) > 0;
                                                 TALLKit::controlFocusRing(color: $color),
                                             )
                                             ->merge([
-                                                'min' => $min ?? null,
-                                                'max' => $max ?? null,
+                                                'min' => $min,
+                                                'max' => $max,
                                                 'disabled' => $disabled ?: null,
+                                                'aria-label' => __('Date'),
                                             ])
-                                            ->merge(['aria-label' => __('Date')])
                                     }}
                                     type="date"
                                     x-bind:value="value ?? ''"
@@ -385,14 +383,16 @@ $showPresets = count($presetKeys) > 0;
 
                     @if ($confirm)
                         <tk:button
-                            :attributes="$attributes->prefixed('cancel:')->merge(['label' => 'Cancel'])"
+                            :attributes="$attributes->prefixed('cancel:')"
+                            label="Cancel"
                             :size="$innerSize"
                             @click="cancel()"
                             variant="none"
                         />
 
                         <tk:button
-                            :attributes="$attributes->prefixed('apply:')->merge(['label' => 'Apply'])"
+                            :attributes="$attributes->prefixed('apply:')"
+                            label="Apply"
                             :size="$innerSize"
                             @click="apply()"
                             variant="filled"
@@ -403,4 +403,11 @@ $showPresets = count($presetKeys) > 0;
             @endif
         </tk:popover>
     </div>
+    {{-- Outside wire:ignore, so each Livewire update brings them. --}}
+    <script
+        type="application/json"
+        {{ TALLKit::dataKey('options') }}
+    >
+        {!! Illuminate\Support\Js::encode(['min' => $min, 'max' => $max, 'unavailable' => $unavailable]) !!}
+    </script>
 </tk:field.wrapper>

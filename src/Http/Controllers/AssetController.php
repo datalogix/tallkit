@@ -2,13 +2,11 @@
 
 namespace TALLKit\Http\Controllers;
 
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use TALLKit\Assets\CanPretendToBeAFile;
 
 class AssetController extends Controller
 {
-    use CanPretendToBeAFile;
-
     // A controller, not a closure: `route:cache` breaks closures that hold objects.
     public function script()
     {
@@ -17,5 +15,50 @@ class AssetController extends Controller
                 ? __DIR__.'/../../../dist/tallkit.js'
                 : __DIR__.'/../../../dist/tallkit.min.js'
         );
+    }
+
+    protected function pretendResponseIsFile(string $file, string $contentType = 'application/javascript; charset=utf-8')
+    {
+        $headers = ['Content-Type' => $contentType];
+
+        if (config('app.debug')) {
+            return response()->file($file, $headers);
+        }
+
+        $expires = strtotime('+1 year');
+        $lastModified = @filemtime($file);
+        $cacheControl = 'public, max-age=31536000, immutable';
+
+        if ($this->matchesCache($lastModified)) {
+            return response()->make('', 304, [
+                'Expires' => $this->httpDate($expires),
+                'Cache-Control' => $cacheControl,
+            ]);
+        }
+
+        $headers['Expires'] = $this->httpDate($expires);
+        $headers['Cache-Control'] = $cacheControl;
+
+        return response()->file($file, $headers);
+    }
+
+    protected function matchesCache($lastModified)
+    {
+        if ($lastModified === false) {
+            return false;
+        }
+
+        $ifModifiedSince = app(Request::class)->header('if-modified-since');
+
+        if ($ifModifiedSince === null) {
+            return false;
+        }
+
+        return strtotime($ifModifiedSince) === $lastModified;
+    }
+
+    protected function httpDate($timestamp)
+    {
+        return sprintf('%s GMT', gmdate('D, d M Y H:i:s', $timestamp));
     }
 }

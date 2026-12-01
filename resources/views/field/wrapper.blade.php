@@ -5,17 +5,21 @@
     'name' => null,
 ])
 @php
+    $hasPrefix = ! $inline && (has_content($prefix) || $attributes->prefixed('prefix:')->isNotEmpty());
+    $hasSuffix = ! $inline && (has_content($suffix) || $attributes->prefixed('suffix:')->isNotEmpty());
 
-$hasPrefix = ! $inline && (has_content($prefix) || $attributes->prefixed('prefix:')->isNotEmpty());
-$hasSuffix = ! $inline && (has_content($suffix) || $attributes->prefixed('suffix:')->isNotEmpty());
-
-$shows = fn ($text, string $prefix) => has_content($text) || $attributes->prefixed($prefix)->only(['label', 'icon', 'prefix', 'suffix', 'icon-trailing', 'info', 'badge', 'prepend', 'append', 'kbd'])->filter(fn ($value) => (bool) $value)->isNotEmpty();
-$hasDescription = $shows($description, 'description:');
-$hasHelp = $shows($help, 'help:');
-
+    // Same check as element.wrapper's (keep the lists alike): empty, each would still cost two components.
+    $shows = fn ($text, string $prefix) => has_content($text) || $attributes->prefixed($prefix)->only(['label', 'icon', 'prefix', 'suffix', 'icon-trailing', 'info', 'badge', 'prepend', 'append', 'kbd'])->filter(fn ($value) => (bool) $value)->isNotEmpty();
+    $hasDescription = $shows($description, 'description:');
+    $hasHelp = $shows($help, 'help:');
 @endphp
 @if (has_content($label, $description, $help) || $hasPrefix || $hasSuffix)
-    <tk:field :$inline :$align :attributes="$attributes->prefixed('field:')">
+    {{-- The row's outer element takes the control's wire:key: Livewire pairs unkeyed loop rows by position. --}}
+    <tk:field
+        :$inline
+        :$align
+        :attributes="$attributes->prefixed('field:')->merge($attributes->has('wire:key') ? ['wire:key' => $attributes->get('wire:key')] : [])"
+    >
         <tk:label
             :attributes="TALLKit::attributesMerge(
                 $attributes->prefixed('label:'),
@@ -33,7 +37,8 @@ $hasHelp = $shows($help, 'help:');
 
         @if ($hasDescription)
             <tk:text
-                :attributes="$attributes->prefixed('description:')->merge(['id' => $id ? $id.'-description' : null])"
+                :attributes="$attributes->prefixed('description:')"
+                :id="$id ? $id.'-description' : null"
                 :label="$description"
                 :$size
             />
@@ -58,7 +63,8 @@ $hasHelp = $shows($help, 'help:');
 
         @if ($hasHelp)
             <tk:text
-                :attributes="$attributes->prefixed('help:')->merge(['id' => $id ? $id.'-help' : null])"
+                :attributes="$attributes->prefixed('help:')"
+                :id="$id ? $id.'-help' : null"
                 :label="$help"
                 :$size
             />
@@ -66,7 +72,8 @@ $hasHelp = $shows($help, 'help:');
 
         @if ($showError !== false)
             <tk:error
-                :attributes="$attributes->prefixed('error:')->merge(['id' => $id ? $id.'-error' : null])"
+                :attributes="$attributes->prefixed('error:')"
+                :id="$id ? $id.'-error' : null"
                 :bag="TALLKit::fieldErrorBag($id)"
                 :$name
                 :$size
@@ -76,9 +83,10 @@ $hasHelp = $shows($help, 'help:');
 @else
     {{ $slot }}
 
-    @if ($showError !== false && filled($name))
+    @if ($showError !== false && filled($name) && ! TALLKit::deferFieldGroupError(id: $id, name: $name, size: $size, attributes: $attributes->prefixed('error:')))
         <tk:error
-            :attributes="$attributes->prefixed('error:')->merge(['id' => $id ? $id.'-error' : null])"
+            :attributes="$attributes->prefixed('error:')"
+            :id="$id ? $id.'-error' : null"
             :bag="TALLKit::fieldErrorBag($id)"
             :$name
             :$size

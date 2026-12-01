@@ -14,10 +14,6 @@ export function submenu() {
     _i: null,
     inside: false,
 
-    init() {
-      _popover.init.call(this)
-    },
-
     bindPopoverTrigger() {
       _popover.bindPopoverTrigger.call(this)
 
@@ -39,7 +35,7 @@ export function submenu() {
         this.timerToClose()
       })
 
-      on(trigger, 'click', (event) => this.toggle(event.detail === 0))
+      on(trigger, 'click', (event) => this.open(event.detail === 0))
 
       on(trigger, 'keydown', (event) => {
         if (event.key !== (isRtl(trigger) ? 'ArrowLeft' : 'ArrowRight')) return
@@ -56,6 +52,8 @@ export function submenu() {
       })
 
       on(trigger, 'mouseenter', () => {
+        if (trigger.disabled) return
+
         clearTimeout(this._i)
         this.open(false)
       })
@@ -74,7 +72,7 @@ export function submenu() {
       clearTimeout(this._i)
 
       this._i = setTimeout(() => {
-        if (! this.inside) {
+        if (!this.inside) {
           this.close()
           this.trigger?.removeAttribute('data-active')
         }

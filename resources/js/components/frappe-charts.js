@@ -1,4 +1,4 @@
-import { loadRemoteAssets, debounce, emit } from '../utils'
+import { loadRemoteAssets, debounce, emit, mergeOptions } from '../utils'
 import { dataOptions } from '../mixins/data-options'
 import { serverOptions } from '../mixins/server-options'
 import { loadable } from './loadable'
@@ -30,7 +30,10 @@ export function frappeCharts() {
     render(options = {}) {
       try {
         chart?.destroy?.()
-        chart = new window.frappe.Chart(this.$refs.target, { ...options, ...this.getDataOptions(this.$refs.target) })
+        chart = new window.frappe.Chart(
+          this.$refs.target,
+          mergeOptions(options, this.getDataOptions(this.$refs.target))
+        )
 
         if (chart.boundDrawFn) {
           chart.resizeObserver?.disconnect()
@@ -38,13 +41,19 @@ export function frappeCharts() {
           window.removeEventListener('orientationchange', chart.boundDrawFn)
 
           this._resizeObserver?.disconnect()
-          this._resizeObserver = new ResizeObserver(debounce(() => {
-            try {
-              chart?.draw?.(true)
-            } catch {
-              requestAnimationFrame(() => { try { chart?.draw?.(true) } catch { /* left as it was */ } })
-            }
-          }, 100))
+          this._resizeObserver = new ResizeObserver(
+            debounce(() => {
+              try {
+                chart?.draw?.(true)
+              } catch {
+                requestAnimationFrame(() => {
+                  try {
+                    chart?.draw?.(true)
+                  } catch {}
+                })
+              }
+            }, 100)
+          )
           this._resizeObserver.observe(this.$refs.target)
         }
         emit(this.$refs.target, 'rendered', { chart }, { later: true })

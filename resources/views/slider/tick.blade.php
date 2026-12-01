@@ -8,11 +8,15 @@
     :attributes="$attributes->withElementProps(get_defined_vars())
         ->dataKey('slider-tick')
         ->classes(
-            'flex items-center justify-center pointer-events-none',
+            '
+                flex items-center justify-center pointer-events-none
+                in-data-positioned:[grid-area:1/1] in-data-positioned:justify-self-start in-data-positioned:w-max
+                in-data-positioned:ms-(--tallkit-tick-percent) in-data-positioned:-translate-x-(--tallkit-tick-percent)
+                rtl:in-data-positioned:translate-x-(--tallkit-tick-percent)
+            ',
             TALLKit::generateClassBySize(size: $size, name: 'min-w', values: ['4', '4.5', '5', '5.5', '6', '7', '8']),
-        )
-        ->merge(['data-value' => $value])
-    "
+        )"
+    :data-value="$value"
     :$label
     :$size
 >

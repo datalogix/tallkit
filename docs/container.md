@@ -22,9 +22,7 @@ The content sits in a column up to `max-w-7xl` (1280px) wide, centered with auto
 
 ```blade
 <tk:container size="md">
-    <tk:card title="Profile">
-        Name, email and password.
-    </tk:card>
+    <tk:card title="Profile">Name, email and password.</tk:card>
 </tk:container>
 ```
 
@@ -34,7 +32,10 @@ The content sits in a column up to `max-w-7xl` (1280px) wide, centered with auto
 
 ```blade
 @foreach ($sections as $section)
-    <tk:container :size="$section['size']" wire:key="section-{{ $section['id'] }}">
+    <tk:container
+        :size="$section['size']"
+        wire:key="section-{{ $section['id'] }}"
+    >
         <h2>{{ $section['title'] }}</h2>
     </tk:container>
 @endforeach
@@ -45,7 +46,10 @@ Each section gets its own width. The container holds no state, so a Livewire upd
 ### Optional container
 
 ```blade
-<tk:container.wrapper :container="$boxed" class="py-4">
+<tk:container.wrapper
+    :container="$boxed"
+    class="py-4"
+>
     <p>Content</p>
 </tk:container.wrapper>
 ```
@@ -78,7 +82,10 @@ Each section gets its own width. The container holds no state, so a Livewire upd
 Classes and attributes go to the container's `<div>`. On `tk:container.wrapper` they go to the container it renders.
 
 ```blade
-<tk:container size="lg" class="max-w-md px-0 lg:px-0 py-8">
+<tk:container
+    size="lg"
+    class="max-w-md px-0 py-8 lg:px-0"
+>
     Content
 </tk:container>
 ```
@@ -96,5 +103,5 @@ A `max-w-*` class wins over the width from `size`, so here the column is `max-w-
 ## Related
 
 - [Card](card.md): a bordered box with padding and a header, for grouping content rather than setting the page width.
-- `tk:header`, `tk:footer`: their `container` prop puts the content in a container inside the full-width bar, so the background spans the page while the content keeps the column width.
-- `tk:main`: its `container` prop applies the same maximum width to the main area itself.
+- [Header](header.md), [Footer](footer.md): their `container` prop puts the content in a container inside the full-width bar, so the background spans the page while the content keeps the column width.
+- [Main](main.md): its `container` prop applies the same maximum width to the main area itself.

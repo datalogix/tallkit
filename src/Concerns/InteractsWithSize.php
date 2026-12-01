@@ -19,7 +19,7 @@ trait InteractsWithSize
         };
     }
 
-    protected function modeIncrement(?string $mode = null)
+    protected function modeIncrement(?string $mode = null): int
     {
         return match ($mode) {
             'smallest' => -2,
@@ -30,11 +30,11 @@ trait InteractsWithSize
         };
     }
 
-    protected function incrementalByMode(
+    protected function scaleValue(
         ?string $size,
         ?string $mode,
         array $scaleBySize,
-    ) {
+    ): string {
         $value = is_string($size) && array_key_exists($size, $scaleBySize)
             ? $scaleBySize[$size]
             : $scaleBySize['md'];
@@ -43,34 +43,20 @@ trait InteractsWithSize
             return (string) $value;
         }
 
-        $modeIndex = max(0, min(4, 2 + $this->modeIncrement($mode)));
-
-        return $value[$modeIndex];
+        return (string) $value[2 + $this->modeIncrement($mode)];
     }
 
     protected function scaledClass(string $utility, array $scale, ?string $size, ?string $mode): string
     {
-        return '[:where(&)]:'.$utility.'-'.$this->incrementalByMode($size, $mode, $scale);
+        return '[:where(&)]:'.$utility.'-'.$this->scaleValue($size, $mode, $scale);
     }
 
-    public function adjustSize(
-        ?string $size = null,
-        int $move = -1,
-        array $sizes = ['xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl'],
-    ): ?string {
-        $default = 'md';
-        $size ??= $default;
-        $index = array_search($size, $sizes);
+    public function adjustSize(?string $size = null, int $move = -1): string
+    {
+        $sizes = ['xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl'];
+        $index = array_search($size, $sizes, true);
 
-        if ($index === false && $size !== $default) {
-            $index = array_search($default, $sizes);
-        }
-
-        if ($index === false) {
-            return null;
-        }
-
-        return $sizes[max(0, min(count($sizes) - 1, $index + $move))];
+        return $sizes[max(0, min(6, ($index === false ? 2 : $index) + $move))];
     }
 
     public function fontSize(
@@ -103,12 +89,8 @@ trait InteractsWithSize
         ];
 
         $increment = $this->modeIncrement($mode);
-        $resolvedSize = $size ?? 'md';
-        $sizeIndex = array_search($resolvedSize, $sizes, true);
-
-        if ($sizeIndex === false) {
-            $sizeIndex = array_search('md', $sizes, true);
-        }
+        $sizeIndex = array_search($size, $sizes, true);
+        $sizeIndex = $sizeIndex === false ? 2 : $sizeIndex;
 
         $textIndex = max(0, min(count($textScale) - 1, $sizeIndex + 2 + $increment));
         $textClass = '[:where(&)]:'.$textScale[$textIndex];
@@ -172,7 +154,7 @@ trait InteractsWithSize
         ?string $size = null,
         ?string $mode = null,
     ): string {
-        $value = $this->incrementalByMode($size, $mode, [
+        $value = $this->scaleValue($size, $mode, [
             'xs' => ['2', '2.5', '3', '3.5', '4'],
             'sm' => ['2.5', '3', '3.5', '4', '4.5'],
             'md' => ['3', '3.5', '4', '4.5', '5'],
@@ -193,7 +175,7 @@ trait InteractsWithSize
         ?bool $after = null,
         ?bool $before = null,
     ): string {
-        $value = $this->incrementalByMode($size, $mode, [
+        $value = $this->scaleValue($size, $mode, [
             'xs' => ['rounded-none', 'rounded-xs', 'rounded-sm', 'rounded-md', 'rounded-lg'],
             'sm' => ['rounded-xs', 'rounded-xs', 'rounded-sm', 'rounded-md', 'rounded-lg'],
             'md' => ['rounded-xs', 'rounded-sm', 'rounded-md', 'rounded-lg', 'rounded-xl'],
@@ -337,16 +319,9 @@ trait InteractsWithSize
         };
     }
 
-    public function generateClassBySize(
-        ?string $size = null,
-        ?string $name = null,
-        ?array $values = null,
-    ): string {
-        if (! $name || ! $values) {
-            return '';
-        }
-
-        $value = $this->incrementalByMode($size, null, [
+    public function generateClassBySize(?string $size, string $name, array $values): string
+    {
+        $value = $this->scaleValue($size, null, [
             'xs' => $values[0] ?? null,
             'sm' => $values[1] ?? null,
             'md' => $values[2] ?? null,

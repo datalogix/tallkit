@@ -34,7 +34,7 @@ export function menuItem(checked, type) {
 
     toggle() {
       if (!this.isControlled()) {
-        this.checked = !this.checked
+        this.checked = type === 'radio' || !this.checked
         return
       }
 
@@ -51,6 +51,6 @@ export function menuItem(checked, type) {
       }
 
       this.value = this.isChecked() ? null : this.$root.value
-    },
+    }
   }
 }

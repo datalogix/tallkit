@@ -11,14 +11,12 @@
             $alertAttributes = $attributes->withProps(get_defined_vars(), ['title' => null, 'prepend' => null, 'append' => null, 'actions' => null, 'pauseOnHover' => null])
                 ->merge(is_array($alert) ? $alert : ['message' => $alert], false);
 
-            $alertAttributes = $alertAttributes->dataKey('flash', (string) Str::uuid());
+            $alertAttributes = $alertAttributes->dataKey('flash', $flashId = (string) Str::uuid())->wireKey($flashId);
 
             if ($loop->index && $alertAttributes->has('id')) {
                 $alertAttributes['id'] = $alertAttributes->get('id').'-'.$loop->iteration;
             }
         @endphp
-        <tk:alert :attributes="$alertAttributes">
-            {{ $slot }}
-        </tk:alert>
+        <tk:alert :attributes="$alertAttributes"> {{ $slot }} </tk:alert>
     @endforeach
 @endsession

@@ -28,13 +28,13 @@ function hexToRgba(hex) {
   const r = short ? hex[0] + hex[0] : hex.slice(0, 2)
   const g = short ? hex[1] + hex[1] : hex.slice(2, 4)
   const b = short ? hex[2] + hex[2] : hex.slice(4, 6)
-  const a = short ? (hex.length === 4 ? hex[3] + hex[3] : null) : (hex.length === 8 ? hex.slice(6, 8) : null)
+  const a = short ? (hex.length === 4 ? hex[3] + hex[3] : null) : hex.length === 8 ? hex.slice(6, 8) : null
 
   return {
     r: parseInt(r, 16),
     g: parseInt(g, 16),
     b: parseInt(b, 16),
-    a: a === null ? 1 : parseInt(a, 16) / 255,
+    a: a === null ? 1 : parseInt(a, 16) / 255
   }
 }
 
@@ -47,19 +47,23 @@ function hslToRgb(h, s, l) {
   const x = c * (1 - Math.abs(((h / 60) % 2) - 1))
   const m = l - c / 2
 
-  const [r, g, b] = (
-    h < 60 ? [c, x, 0] :
-    h < 120 ? [x, c, 0] :
-    h < 180 ? [0, c, x] :
-    h < 240 ? [0, x, c] :
-    h < 300 ? [x, 0, c] :
-    [c, 0, x]
-  )
+  const [r, g, b] =
+    h < 60
+      ? [c, x, 0]
+      : h < 120
+        ? [x, c, 0]
+        : h < 180
+          ? [0, c, x]
+          : h < 240
+            ? [0, x, c]
+            : h < 300
+              ? [x, 0, c]
+              : [c, 0, x]
 
   return {
     r: Math.round((r + m) * 255),
     g: Math.round((g + m) * 255),
-    b: Math.round((b + m) * 255),
+    b: Math.round((b + m) * 255)
   }
 }
 
@@ -80,9 +84,15 @@ function rgbToHsl(r, g, b) {
     s = d / (1 - Math.abs(2 * l - 1))
 
     switch (max) {
-      case r: h = ((g - b) / d) % 6; break
-      case g: h = (b - r) / d + 2; break
-      default: h = (r - g) / d + 4; break
+      case r:
+        h = ((g - b) / d) % 6
+        break
+      case g:
+        h = (b - r) / d + 2
+        break
+      default:
+        h = (r - g) / d + 4
+        break
     }
 
     h = Math.round(h * 60)
@@ -97,7 +107,9 @@ function toHex({ r, g, b, a }, includeAlpha) {
 
   if (!includeAlpha) return `#${hex}`
 
-  const alphaHex = Math.round(clampAlpha(a) * 255).toString(16).padStart(2, '0')
+  const alphaHex = Math.round(clampAlpha(a) * 255)
+    .toString(16)
+    .padStart(2, '0')
 
   return `#${hex}${alphaHex}`
 }
@@ -119,7 +131,7 @@ export function parseColor(input) {
       r: clamp255(m[1]),
       g: clamp255(m[2]),
       b: clamp255(m[3]),
-      a: parseAlpha(m[4]),
+      a: parseAlpha(m[4])
     }
   }
 
@@ -132,7 +144,7 @@ export function parseColor(input) {
   return parseCssColor(value)
 }
 
-const CONTEXTUAL = /^(currentcolor|inherit|initial|unset|revert|revert-layer)$|var\(|env\(|attr\(/i
+const CONTEXTUAL = /^(currentColor|inherit|initial|unset|revert|revert-layer)$|var\(|env\(|attr\(/i
 
 let pixel = null
 
@@ -144,8 +156,15 @@ function parseCssColor(value) {
 
     if (!pixel) return null
 
-    pixel.clearRect(0, 0, 1, 1)
+    pixel.fillStyle = '#000'
     pixel.fillStyle = value
+    const onBlack = pixel.fillStyle
+    pixel.fillStyle = '#fff'
+    pixel.fillStyle = value
+
+    if (pixel.fillStyle !== onBlack) return null
+
+    pixel.clearRect(0, 0, 1, 1)
     pixel.fillRect(0, 0, 1, 1)
 
     const [r, g, b, alpha] = pixel.getImageData(0, 0, 1, 1).data
@@ -181,6 +200,16 @@ export function formatColor({ r, g, b, a = 1 }, format = 'hex') {
 }
 
 export function normalizeColor(input, format = 'hex') {
+  const hsl = format.startsWith('hsl') && typeof input === 'string' ? input.trim().match(HSL_RE) : null
+
+  if (hsl) {
+    const h = ((parseFloat(hsl[1]) % 360) + 360) % 360
+    const s = clamp(parseFloat(hsl[2]), 0, 100)
+    const l = clamp(parseFloat(hsl[3]), 0, 100)
+
+    return format === 'hsla' ? `hsla(${h}, ${s}%, ${l}%, ${roundAlpha(parseAlpha(hsl[4]))})` : `hsl(${h}, ${s}%, ${l}%)`
+  }
+
   const parsed = parseColor(input)
 
   return parsed ? formatColor(parsed, format) : null

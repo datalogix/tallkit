@@ -5,7 +5,10 @@ A message box: a textarea that grows as the user types, inside a bordered box th
 ## Usage
 
 ```blade
-<tk:composer name="message" placeholder="Write a message..." />
+<tk:composer
+    name="message"
+    placeholder="Write a message..."
+/>
 ```
 
 A box labelled "Message" with a two-row textarea inside. As the user types more lines the textarea grows, up to 10 rows, and then scrolls. The form sends the text under `message`.
@@ -14,9 +17,17 @@ A box labelled "Message" with a two-row textarea inside. As the user types more 
 
 ```blade
 <form wire:submit="send">
-    <tk:composer wire:model="message" submit placeholder="Write a message...">
+    <tk:composer
+        wire:model="message"
+        submit
+        placeholder="Write a message..."
+    >
         <x-slot:actions-trailing>
-            <tk:button type="submit" icon="paper-airplane" aria-label="Send" />
+            <tk:button
+                type="submit"
+                icon="mdi:paper-airplane"
+                aria-label="Send"
+            />
         </x-slot:actions-trailing>
     </tk:composer>
 </form>
@@ -39,38 +50,67 @@ The send button sits at the bottom right of the box. With `submit`, Enter submit
 
 ```blade
 <form wire:submit="send">
-    <tk:composer wire:model="message" inline submit :label="false" placeholder="Reply...">
+    <tk:composer
+        wire:model="message"
+        inline
+        submit
+        :label="false"
+        placeholder="Reply..."
+    >
         <x-slot:actions-leading>
-            <tk:button icon="plus" aria-label="Attach" />
+            <tk:button
+                icon="mdi:plus"
+                aria-label="Attach"
+            />
         </x-slot:actions-leading>
 
         <x-slot:actions-trailing>
-            <tk:button type="submit" icon="paper-airplane" aria-label="Send" />
+            <tk:button
+                type="submit"
+                icon="mdi:paper-airplane"
+                aria-label="Send"
+            />
         </x-slot:actions-trailing>
     </tk:composer>
 </form>
 ```
 
-A single row: the leading actions on the left, a one-row textarea in the middle and the trailing actions on the right. The textarea still grows as lines are added.
+A single row: the leading actions on the left, a one-row textarea in the middle and the trailing actions on the right. The textarea still grows as lines are added: a single line is centered between the actions, and with more lines the actions stay at the bottom, next to the last one.
 
 ### Header and footer
 
 ```blade
-<tk:composer name="comment" label="Comment">
+<tk:composer
+    name="comment"
+    label="Comment"
+>
     <x-slot:header>
         <tk:badge size="sm">Replying to Ana</tk:badge>
     </x-slot:header>
 
     <x-slot:footer>
-        <tk:text size="sm" variant="subtle">Markdown is supported.</tk:text>
+        <tk:text
+            size="sm"
+            variant="subtle"
+        >
+            Markdown is supported.
+        </tk:text>
     </x-slot:footer>
 
     <x-slot:actions-leading>
-        <tk:button size="sm" icon="paperclip" aria-label="Attach" />
+        <tk:button
+            size="sm"
+            icon="mdi:paperclip"
+            aria-label="Attach"
+        />
     </x-slot:actions-leading>
 
     <x-slot:actions-trailing>
-        <tk:button size="sm" type="submit" label="Comment" />
+        <tk:button
+            size="sm"
+            type="submit"
+            label="Comment"
+        />
     </x-slot:actions-trailing>
 </tk:composer>
 ```
@@ -80,9 +120,17 @@ Inside the box, from top to bottom: the badge, the textarea, the footer text, an
 ### Your own control
 
 ```blade
-<tk:composer name="title" id="title" label="Title">
+<tk:composer
+    name="title"
+    id="title"
+    label="Title"
+>
     <x-slot:input>
-        <tk:input id="title" :label="false" placeholder="A short title" />
+        <tk:input
+            id="title"
+            :label="false"
+            placeholder="A short title"
+        />
     </x-slot:input>
 </tk:composer>
 ```
@@ -121,7 +169,10 @@ Also accepts the [field props](shared-props.md#field-props) (`label`, `help`, `p
 The composer dispatches no events of its own. The native events of the textarea bubble to the tag: `keydown`, and `input` and `change`, which reach it on every change of the text.
 
 ```blade
-<tk:composer wire:model="message" x-on:input.debounce.1s="$wire.typing()" />
+<tk:composer
+    wire:model="message"
+    x-on:input.debounce.1s="$wire.typing()"
+/>
 ```
 
 ## Customization
@@ -147,7 +198,10 @@ The [field props](shared-props.md#field-props) and [field control props](shared-
     actions-trailing:class="items-end"
 >
     <x-slot:actions-trailing>
-        <tk:button type="submit" label="Send" />
+        <tk:button
+            type="submit"
+            label="Send"
+        />
     </x-slot:actions-trailing>
 </tk:composer>
 ```
@@ -162,7 +216,7 @@ The box has `role="group"` and is labelled by the field label, which also points
 | Shift+Enter | Adds a line. |
 | Ctrl+Enter, Cmd+Enter | With `submit="ctrl+enter"`, submits the form. |
 
-A key pressed while an input method is composing text (Japanese, Chinese...) never submits.
+A key pressed while an input method is composing text (Japanese, Chinese...) never submits. A readonly composer never submits.
 
 ## Behavior notes
 
@@ -173,5 +227,5 @@ A key pressed while an input method is composing text (Japanese, Chinese...) nev
 
 ## Related
 
-- `tk:textarea`: a plain multi-line field, without the box and the actions.
-- `tk:input`: a one-line text field.
+- [Textarea](textarea.md): a plain multi-line field, without the box and the actions.
+- [Input](input.md): a one-line text field.

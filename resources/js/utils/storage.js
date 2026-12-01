@@ -3,7 +3,7 @@ const STORAGES = { local: 'localStorage', session: 'sessionStorage' }
 function getBrowserStorage(type = 'local') {
   try {
     return STORAGES[type] ? window[STORAGES[type]] : null
-  } catch (e) {
+  } catch {
     return null
   }
 }
@@ -18,7 +18,7 @@ export function browserStorage(type = 'local') {
 
     try {
       return s.getItem(key) ?? fallback
-    } catch (e) {
+    } catch {
       return fallback
     }
   }
@@ -32,7 +32,7 @@ export function browserStorage(type = 'local') {
       s.setItem(key, String(text))
 
       return true
-    } catch (e) {
+    } catch {
       return false
     }
   }
@@ -44,7 +44,7 @@ export function browserStorage(type = 'local') {
 
     try {
       s.removeItem(key)
-    } catch (e) {}
+    } catch {}
   }
 
   const get = (key, fallback = null) => {
@@ -54,7 +54,7 @@ export function browserStorage(type = 'local') {
 
     try {
       return JSON.parse(text)
-    } catch (e) {
+    } catch {
       return fallback
     }
   }
@@ -62,7 +62,7 @@ export function browserStorage(type = 'local') {
   const set = (key, value) => {
     try {
       return setText(key, JSON.stringify(value))
-    } catch (e) {
+    } catch {
       return false
     }
   }
@@ -97,7 +97,7 @@ export function browserStorage(type = 'local') {
 
     try {
       return Array.from({ length: s.length }, (_, index) => s.key(index)).filter((key) => key?.startsWith(prefix))
-    } catch (e) {
+    } catch {
       return []
     }
   }

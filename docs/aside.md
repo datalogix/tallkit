@@ -8,13 +8,9 @@ A secondary column next to the main content, for what complements the page witho
 <div class="min-h-screen">
     <tk:header>Acme</tk:header>
 
-    <tk:main>
-        Article content
-    </tk:main>
+    <tk:main>Article content</tk:main>
 
-    <tk:aside aria-label="Related">
-        Related articles
-    </tk:aside>
+    <tk:aside aria-label="Related">Related articles</tk:aside>
 </div>
 ```
 
@@ -26,11 +22,12 @@ The element that holds `tk:main` becomes a grid, and the aside takes the column 
 <div class="min-h-screen">
     <tk:header sticky>Acme</tk:header>
 
-    <tk:main>
-        Article content
-    </tk:main>
+    <tk:main>Article content</tk:main>
 
-    <tk:aside sticky aria-label="On this page">
+    <tk:aside
+        sticky
+        aria-label="On this page"
+    >
         <a href="#install">Install</a>
         <a href="#usage">Usage</a>
     </tk:aside>
@@ -42,12 +39,13 @@ The aside stays in view while the page scrolls. It is never taller than the spac
 ### Inside a layout
 
 ```blade
-<tk:layout.sidebar aside:aria-label="Related" aside:class="w-80">
+<tk:layout.sidebar
+    aside:aria-label="Related"
+    aside:class="w-80"
+>
     Page content
 
-    <x-slot:aside>
-        Related articles
-    </x-slot:aside>
+    <x-slot:aside>Related articles</x-slot:aside>
 </tk:layout.sidebar>
 ```
 
@@ -72,13 +70,9 @@ Classes and attributes go to the `<aside>` element. The default width (`w-64`) g
 
 ```blade
 <div class="min-h-screen">
-    <tk:main>
-        Article content
-    </tk:main>
+    <tk:main>Article content</tk:main>
 
-    <tk:aside class="w-80 bg-zinc-50 dark:bg-zinc-900">
-        Related articles
-    </tk:aside>
+    <tk:aside class="w-80 bg-zinc-50 dark:bg-zinc-900">Related articles</tk:aside>
 </div>
 ```
 
@@ -96,6 +90,6 @@ Renders an `<aside>` element, which is a `complementary` landmark. Give it an `a
 
 ## Related
 
-- `tk:sidebar`: the navigation column on the other side of the page, which can collapse and turn into a drawer on small screens.
-- `tk:main`: the main content the aside sits next to.
-- `tk:layout.sidebar`: a full page layout that already places a sticky aside from its `aside` slot.
+- [Sidebar](sidebar.md): the navigation column on the other side of the page, which can collapse and turn into a drawer on small screens.
+- [Main](main.md): the main content the aside sits next to.
+- [Layout](layout.md): `tk:layout.sidebar`, a full page layout that already places a sticky aside from its `aside` slot.

@@ -26,68 +26,69 @@
     'kbd' => null,
 ])
 @php
+    $as ??= 'span';
+    $href ??= route_detect($route, $parameters, $href);
+    $href = TALLKit::safeHref($href);
+    $ariaLabel = $ariaLabel === true || $ariaLabel === null
+        ? (in_array($as, ['a', 'button'], true) || $href || $type || $action || $attributes->has('role')
+            ? string_value($label, $slot->hasActualContent() ? null : $tooltip)
+            : null)
+        : $ariaLabel;
+    $current ??= TALLKit::isCurrentHref($href, $exact, $matchQuery);
 
-$as ??= 'span';
-$href ??= route_detect($route, $parameters, $href);
-$href = TALLKit::safeHref($href);
-$ariaLabel = $ariaLabel === true || $ariaLabel === null
-    ? (in_array($as, ['a', 'button'], true) || $href || $type || $action || $attributes->has('role')
-        ? string_value($label, $slot->hasActualContent() ? null : $tooltip)
-        : null)
-    : $ariaLabel;
-$current ??= TALLKit::isCurrentHref($href, $exact, $matchQuery);
+    if ($href) {
+        $as = 'a';
+    } elseif ($type || $action) {
+        $as = 'button';
+    }
 
-if ($href) {
-    $as = 'a';
-} elseif ($type || $action) {
-    $as = 'button';
-}
+    $external ??= $attributes->get('target') === '_blank';
 
-$external ??= $attributes->get('target') === '_blank';
+    $linksToFile = $href && preg_match('/\.(?!html?$|php$)[a-z0-9]{2,5}$/i', (string) parse_url((string) $href, PHP_URL_PATH));
 
-$linksToFile = $href && preg_match('/\.(?!html?$|php$)[a-z0-9]{2,5}$/i', (string) parse_url((string) $href, PHP_URL_PATH));
+    $isDisabledLink = $as === 'a' && $attributes->isEnabled('disabled');
 
-$isDisabledLink = $as === 'a' && $attributes->enabled('disabled');
+    if ($isDisabledLink) {
+        $attributes = $attributes->except('disabled')->merge(['role' => 'link', 'aria-disabled' => 'true']);
+    }
 
-if ($isDisabledLink) {
-    $attributes = $attributes->except('disabled')->merge(['role' => 'link', 'aria-disabled' => 'true']);
-}
-
-$hasIcon = has_content($icon);
-$iconDotLabel = (is_string($iconDot) || is_int($iconDot)) && strlen((string) $iconDot) <= 2 ? (string) $iconDot : null;
-$hasInfo = has_content($info);
-$tip = TALLKit::tooltip($tooltip, $attributes, name: $ariaLabel ? __($ariaLabel) : (is_string($label) && $label !== '' ? __($label) : strip_tags((string) $slot)));
-
+    $hasIcon = has_content($icon);
+    $iconDotLabel = (is_string($iconDot) || is_int($iconDot)) && strlen((string) $iconDot) <= 2 ? (string) $iconDot : null;
+    $hasInfo = has_content($info);
+    $tip = TALLKit::tooltip($tooltip, $attributes, name: $ariaLabel ? TALLKit::translate($ariaLabel) : (is_string($label) && $label !== '' ? TALLKit::translate($label) : strip_tags((string) $slot)));
 @endphp
-<{{ $as }} {{ $attributes
-    ->dataKey($kind)
-    ->dataKey($kind ? $kind.'-has-icon' : null, $hasIcon)
-    ->whereDoesntStartWith(['tooltip:', 'icon-wrapper:', 'icon:', 'icon-dot:', 'content:', 'prefix:', 'suffix:', 'icon-trailing:', 'info:', 'badge:', 'kbd:'])
-    ->when($current && $as !== 'p' && $as !== 'span', fn ($attrs) => $attrs->merge([
-        'data-current' => true,
-        'aria-current' => $current === true ? 'page' : $current,
-    ]))
-    ->classes('[:where(&)]:[overflow-wrap:anywhere]')
-    ->when($as !== 'p' || $hasIcon, fn ($attrs) => $attrs->classes('
+<{{ $as }}
+    {{
+        $attributes
+            ->dataKey($kind)
+            ->dataKey($kind ? $kind.'-has-icon' : null, $hasIcon)
+            ->whereDoesntStartWith(['tooltip:', 'icon-wrapper:', 'icon:', 'icon-dot:', 'content:', 'prefix:', 'suffix:', 'icon-trailing:', 'info:', 'badge:', 'kbd:'])
+            ->when($current && $as !== 'p' && $as !== 'span', fn ($attrs) => $attrs->merge([
+                'data-current' => true,
+                'aria-current' => $current === true ? 'page' : $current,
+            ]))
+            ->classes('[:where(&)]:[overflow-wrap:anywhere]')
+            ->when($as !== 'p' || $hasIcon || $hasInfo || has_content($iconTrailing), fn ($attrs) => $attrs->classes('
         [:where(&)]:inline-flex
-        [:where(&)]:justify-center
         [:where(&)]:items-center
         [:where(&)]:gap-2
-    '))
-    ->when($as === 'a' && ! $isDisabledLink, fn ($attrs) => $attrs->merge([
-        'target' => $external === true ? '_blank' : $external,
-        'wire:navigate' => ! $external && $navigate !== false && ($navigate === true || ! $linksToFile),
-        'href' => $href,
-    ]))
-    ->when($as === 'button', fn ($attrs) => $attrs->merge([
-        'type' => $type ?? 'button',
-        'wire:click' => $action,
-    ]))
-    ->when(TALLKit::isSlot($label), fn ($attrs) => $attrs->merge($label->attributes->getAttributes()))
-    ->when($ariaLabel, fn ($attrs, $value) => $attrs->merge(['aria-label' => __($value)]))
-    ->merge($tip['attributes'])
-    ->when($tip['describedBy'], fn ($attrs, $id) => TALLKit::withDescribedBy($attrs, $id))
-}}>
+        '))
+            ->when($as !== 'p', fn ($attrs) => $attrs->classes('[:where(&)]:justify-center'))
+            ->when($as === 'a' && ! $isDisabledLink, fn ($attrs) => $attrs->merge([
+                'target' => $external === true ? '_blank' : $external,
+                'wire:navigate' => ! $external && $navigate !== false && ($navigate === true || ! $linksToFile),
+                'href' => $href,
+            ]))
+            ->when($as === 'button', fn ($attrs) => $attrs->merge([
+                'type' => $type ?? 'button',
+                'wire:click' => $action,
+            ]))
+            ->when(TALLKit::isSlot($label), fn ($attrs) => $attrs->merge($label->attributes->getAttributes()))
+            ->when($ariaLabel, fn ($attrs, $value) => $attrs->merge(['aria-label' => TALLKit::translate($value)]))
+            ->merge($tip['attributes'])
+            ->when($tip['describedBy'], fn ($attrs, $id) => TALLKit::withDescribedBy($attrs, $id))
+    }}
+>
     @if ($tip['html'])
         <template {{ TALLKit::dataKey('tooltip-content') }}>{!! $tip['html'] !!}</template>
     @endif
@@ -109,7 +110,7 @@ $tip = TALLKit::tooltip($tooltip, $attributes, name: $ariaLabel ? __($ariaLabel)
             @endif
 
             @if (has_content($iconDot))
-                <span class="absolute -top-2 end-.5">
+                <span class="absolute -top-2">
                     <tk:element
                         :attributes="$attributes->prefixed('icon-dot:')->classes([
                             'rounded-full bg-zinc-500 dark:bg-zinc-400 size-2',
@@ -160,9 +161,7 @@ $tip = TALLKit::tooltip($tooltip, $attributes, name: $ariaLabel ? __($ariaLabel)
         <tk:element
             :attributes="$attributes->prefixed('content:')"
             :$label
-        >
-            {{ $slot }}
-        </tk:element>
+        > {{ $slot }} </tk:element>
     @elseif ($slot->hasActualContent() || $label === true)
         {{ $slot }}
     @elseif (TALLKit::isSlot(slot: $label))
@@ -170,11 +169,11 @@ $tip = TALLKit::tooltip($tooltip, $attributes, name: $ariaLabel ? __($ariaLabel)
     @elseif ($label instanceof \Illuminate\Contracts\Support\Htmlable)
         {!! $label->toHtml() !!}
     @elseif (is_string($label))
-        @php($translatedLabel = e(__($label)))
+        @php($translatedLabel = e(TALLKit::translate($label)))
 
         {!! str_contains($translatedLabel, "\n") ? nl2br($translatedLabel) : $translatedLabel !!}
     @else
-        {!! e(__($label)) !!}
+        {!! e(TALLKit::translate($label)) !!}
     @endif
 
     @if (has_content($suffix))
@@ -197,7 +196,7 @@ $tip = TALLKit::tooltip($tooltip, $attributes, name: $ariaLabel ? __($ariaLabel)
         <tk:icon
             :attributes="TALLKit::attributesMerge($attributes->prefixed('icon-trailing:'), $attributes->prefixed('info:'))
                 ->merge($hasInfo && in_array($as, ['a', 'button'], true) ? ['tabindex' => null] : [])"
-            :icon="$hasInfo ? 'help' : $iconTrailing"
+            :icon="$hasInfo ? 'mdi:help' : $iconTrailing"
             :tooltip="$info"
         />
     @elseif (has_content($iconTrailing))

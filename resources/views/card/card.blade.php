@@ -19,7 +19,7 @@
             ->dataKey('card')
             ->whereDoesntStartWith([
                 'image:', 'section:',
-                'icon', 'badge', 'container:', 'list:', 'title:', 'subtitle:', 'separator:', 'content:', 'actions:'
+                'icon', 'badge', 'container:', 'list:', 'title:', 'subtitle:', 'separator:', 'content:', 'actions:',
             ])
             ->classes(
                 '
@@ -36,7 +36,7 @@
         <img
             {{ $attributes->prefixed('image:')->classes('w-full object-cover') }}
             src="{{ $image }}"
-            alt="{{ $alt === null ? '' : __($alt) }}"
+            alt="{{ $alt === null ? '' : TALLKit::translate($alt) }}"
         />
     @endif
 

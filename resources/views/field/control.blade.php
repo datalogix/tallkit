@@ -3,30 +3,29 @@
     ...TALLKit::fieldControlProps(),
 ])
 @php
+    $innerSize = TALLKit::adjustSize(size: $size);
+    $wireTarget = null;
 
-$innerSize = TALLKit::adjustSize(size: $size);
-$wireTarget = null;
+    if (is_string($loading) || $loading === true) {
+        $liveModel = TALLKit::livewireLiveModel($attributes);
 
-if (is_string($loading) || $loading === true) {
-    $liveModel = TALLKit::livewireLiveModel($attributes);
-
-    if ($liveModel !== null) {
-        $loading = true;
-        $wireTarget = $liveModel;
-    } else {
-        $wireTarget = $loading;
-        $loading = (bool) $loading;
+        if ($liveModel !== null) {
+            $loading = true;
+            $wireTarget = $liveModel;
+        } else {
+            $wireTarget = $loading;
+            $loading = (bool) $loading;
+        }
     }
-}
 
-$hasPrepend = has_content($prepend, $icon);
-$hasAppend = has_content($append);
-
+    $hasPrepend = has_content($prepend, $icon);
+    $hasAppend = has_content($append);
 @endphp
 @if ($hasPrepend || $hasAppend || $loading || $iconTrailing || $kbd || $attributes->has('class'))
     <div
         {{
             $attributes->prefixed('control:')
+                ->merge($attributes->has('wire:key') ? ['wire:key' => $attributes->get('wire:key')] : [])
                 ->dataKey('field-control')
                 ->classes(
                     '
@@ -44,16 +43,14 @@ $hasAppend = has_content($append);
         }}
     >
         @if ($hasPrepend)
-            <div
-                {{
-                    $attributes->prefixed('prepend:')
-                        ->dataKey('field-control-prepend')
-                        ->classes(
-                            'flex items-center justify-center gap-x-1.5 ps-3',
-                            TALLKit::textNeutral(variant: 'subtle'),
-                        )
-                }}
-            >
+            <div {{
+                $attributes->prefixed('prepend:')
+                    ->dataKey('field-control-prepend')
+                    ->classes(
+                        'flex items-center justify-center gap-x-1.5 ps-3',
+                        TALLKit::textNeutral(variant: 'subtle'),
+                    )
+            }}>
                 {{ $prepend ?? '' }}
 
                 @if (is_string($icon) && $icon !== '')
@@ -74,23 +71,20 @@ $hasAppend = has_content($append);
         {{ $slot }}
 
         @if ($hasAppend || $loading || $iconTrailing || $kbd)
-            <div
-                {{
-                    $attributes->prefixed('append:')
-                        ->dataKey('field-control-append')
-                        ->classes([
-                            'flex items-center justify-center gap-x-1.5 pe-3',
-                            TALLKit::textNeutral(variant: 'subtle'),
-                            '[&:has([data-tallkit-loading].hidden)]:pe-0' => ! $hasAppend && $loading && ! $iconTrailing && ! $kbd,
-                        ])
-                }}
-            >
+            <div {{
+                $attributes->prefixed('append:')
+                    ->dataKey('field-control-append')
+                    ->classes([
+                        'flex items-center justify-center gap-x-1.5 pe-3',
+                        TALLKit::textNeutral(variant: 'subtle'),
+                        '[&:has([data-tallkit-loading].hidden)]:pe-0' => ! $hasAppend && $loading && ! $iconTrailing && ! $kbd,
+                    ])
+            }}>
                 @if ($loading)
                     <tk:loading
-                        :attributes="$attributes->prefixed('loading:')->classes('hidden')->merge([
-                            'wire:loading.class.remove' => 'hidden',
-                            'wire:target' => $wireTarget
-                        ])"
+                        :attributes="$attributes->prefixed('loading:')->classes('hidden')"
+                        wire:loading.class.remove="hidden"
+                        :wire:target="$wireTarget"
                         :size="$innerSize"
                     />
                 @endif
@@ -108,7 +102,7 @@ $hasAppend = has_content($append);
                     />
                 @endif
 
-                @if (isset($kbd) && $kbd !== '')
+                @if (has_content($kbd))
                     <tk:kbd
                         :attributes="$attributes->prefixed('kbd:')"
                         :size="$innerSize"

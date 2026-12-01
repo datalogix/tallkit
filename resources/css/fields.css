@@ -1,132 +1,123 @@
-@utility tk-field-control-base {
-  @apply
-    flex-1 block w-full appearance-none [print-color-adjust:exact]
-
-    text-zinc-700
-    dark:text-zinc-300
-
-    placeholder-zinc-400
-    dark:placeholder-zinc-500
-
-    disabled:cursor-not-allowed
-    disabled:resize-none
-  ;
+@utility tallkit-field-control-base {
+  @apply block w-full flex-1 appearance-none [print-color-adjust:exact];
+  @apply text-zinc-700 placeholder-zinc-500 dark:text-zinc-300 dark:placeholder-zinc-400;
+  @apply disabled:cursor-not-allowed disabled:resize-none;
 }
 
-@utility tk-control-transition {
-  @apply
-    transition-[color,background-color,border-color,outline-color,box-shadow,transform,translate,scale,rotate]
-    duration-200 ease-out motion-reduce:transition-none
-  ;
+@utility tallkit-control-transition {
+  @apply transition-[color,background-color,border-color,outline-color,box-shadow,transform,translate,scale,rotate];
+  @apply duration-200 ease-out motion-reduce:transition-none;
 }
 
-@utility tk-control-surface {
-  @apply
-    bg-white dark:bg-white/10
-    border border-zinc-300 dark:border-white/10
-    shadow-xs
-  ;
+@utility tallkit-control-surface {
+  @apply border border-zinc-200 border-b-zinc-300/80 bg-white shadow-xs;
+  @apply dark:border-white/10 dark:bg-white/10 dark:shadow-none;
 }
 
-@utility tk-control-invalid-border {
-  @apply
-    [&[data-invalid]:not(:focus-visible)]:border-red-500
-    dark:[&[data-invalid]:not(:focus-visible)]:border-red-400
-  ;
+/* Checkboxes and radios: a shade stronger than the fields' border, as small as they are. */
+@utility tallkit-control-surface-strong {
+  @apply border border-zinc-300 bg-white shadow-xs dark:border-white/10 dark:bg-white/10;
 }
 
-@utility tk-control-invalid-border-nested {
-  @apply
-    has-[[data-tallkit-control][data-invalid]:not(:focus-visible)]:border-red-500
-    dark:has-[[data-tallkit-control][data-invalid]:not(:focus-visible)]:border-red-400
-  ;
+@utility tallkit-control-invalid-border {
+  @apply [&[data-invalid]:not(:focus-visible)]:border-red-500 dark:[&[data-invalid]:not(:focus-visible)]:border-red-400;
 }
 
-@utility tk-control-disabled {
-  @apply
-    [&:is(:disabled,[disabled])]:border-zinc-200 dark:[&:is(:disabled,[disabled])]:border-white/5
-    [&:is(:disabled,[disabled])[data-invalid]:not(:focus-visible)]:border-red-500
-    dark:[&:is(:disabled,[disabled])[data-invalid]:not(:focus-visible)]:border-red-400
-    [&:is(:disabled,[disabled])]:shadow-none
-    [&[data-invalid]:is(:disabled,[disabled])]:shadow-none
-    [&:is(:disabled,[disabled])]:opacity-disabled
-    [&:is(:disabled,[disabled])]:cursor-not-allowed
-  ;
+@utility tallkit-control-invalid-border-nested {
+  &:has([data-tallkit-control][data-invalid]:not(:focus-visible)) {
+    @apply border-red-500 dark:border-red-400;
+  }
 }
 
-@utility tk-control-disabled-nested {
-  @apply
-    has-[[data-tallkit-control]:is(:disabled,[disabled])]:border-zinc-200
-    dark:has-[[data-tallkit-control]:is(:disabled,[disabled])]:border-white/5
-    has-[[data-tallkit-control][data-invalid]:is(:disabled,[disabled]):not(:focus-visible)]:border-red-500
-    dark:has-[[data-tallkit-control][data-invalid]:is(:disabled,[disabled]):not(:focus-visible)]:border-red-400
-    has-[[data-tallkit-control]:is(:disabled,[disabled])]:shadow-none
-    has-[[data-tallkit-control][data-invalid]:is(:disabled,[disabled])]:shadow-none
-    has-[[data-tallkit-control]:is(:disabled,[disabled])]:opacity-disabled
-    has-[[data-tallkit-control]:is(:disabled,[disabled])]:cursor-not-allowed
-  ;
+@utility tallkit-control-disabled {
+  &:is(:disabled, [disabled]) {
+    @apply opacity-disabled cursor-not-allowed shadow-none;
+
+    &[data-invalid]:not(:focus-visible) {
+      @apply border-red-500 dark:border-red-400;
+    }
+  }
 }
 
-@utility tk-control-invalid-border-self-nested-focus {
-  @apply
-    [&[data-invalid]:not(:has([data-tallkit-control]:focus-visible))]:border-red-500
-    dark:[&[data-invalid]:not(:has([data-tallkit-control]:focus-visible))]:border-red-400
-  ;
+@utility tallkit-control-disabled-nested {
+  &:has([data-tallkit-control]:is(:disabled, [disabled])) {
+    @apply opacity-disabled cursor-not-allowed shadow-none;
+  }
+
+  &:has([data-tallkit-control][data-invalid]:is(:disabled, [disabled]):not(:focus-visible)) {
+    @apply border-red-500 dark:border-red-400;
+  }
 }
 
-@utility tk-control-focus-ring {
-  @apply focus-visible:tk-focus-ring;
+@utility tallkit-control-readonly {
+  &:is([readonly], [aria-readonly='true']) {
+    @apply bg-zinc-50 shadow-none dark:bg-white/5;
+  }
 }
 
-@utility tk-control-focus-ring-nested {
-  @apply has-[[data-tallkit-control]:focus-visible]:tk-focus-ring;
+/* The pickers' input is also readonly in multiple mode, where only aria-readonly marks a read-only field. */
+@utility tallkit-control-readonly-nested {
+  &:has([data-tallkit-control][aria-readonly='true']),
+  &:not(:has([data-tallkit-date-picker], [data-tallkit-time-picker])):has([data-tallkit-control][readonly]) {
+    @apply bg-zinc-50 shadow-none dark:bg-white/5;
+  }
 }
 
-@utility tk-control-focus-ring-self {
-  @apply has-[input:focus-visible]:tk-focus-ring;
+@utility tallkit-control-invalid-border-self-nested-focus {
+  &[data-invalid]:not(:has([data-tallkit-control]:focus-visible)) {
+    @apply border-red-500 dark:border-red-400;
+  }
 }
 
-@utility tk-control-invalid-ring-self {
-  @apply
-    has-[input[data-invalid]]:ring-red-500
-    dark:has-[input[data-invalid]]:ring-red-400
-  ;
+@utility tallkit-control-focus-ring {
+  @apply focus-visible:tallkit-focus-ring;
 }
 
-@utility tk-control-focus-ring-expanded {
-  @apply [&:is(:focus-visible,[aria-expanded=true])]:tk-focus-ring;
+@utility tallkit-control-focus-ring-nested {
+  @apply has-[[data-tallkit-control]:focus-visible]:tallkit-focus-ring;
 }
 
-@utility tk-control-focus-ring-expanded-nested {
-  @apply has-[[data-tallkit-control]:is(:focus-visible,[aria-expanded=true])]:tk-focus-ring;
+@utility tallkit-control-focus-ring-self {
+  @apply has-[input:focus-visible]:tallkit-focus-ring;
 }
 
-/* In the components layer: a utility the app puts on a field wins. */
+@utility tallkit-control-invalid-ring-self {
+  @apply has-[input[data-invalid]]:ring-red-500 dark:has-[input[data-invalid]]:ring-red-400;
+}
+
+@utility tallkit-control-focus-ring-expanded {
+  @apply [&:is(:focus-visible,[aria-expanded=true])]:tallkit-focus-ring;
+}
+
+@utility tallkit-control-focus-ring-expanded-nested {
+  @apply has-[[data-tallkit-control]:is(:focus-visible,[aria-expanded=true])]:tallkit-focus-ring;
+}
+
 @layer components {
-  [data-tallkit-input][type="search"]::-webkit-search-decoration,
-  [data-tallkit-input][type="search"]::-webkit-search-cancel-button,
-  [data-tallkit-input][type="search"]::-webkit-search-results-button,
-  [data-tallkit-input][type="search"]::-webkit-search-results-decoration {
+  [data-tallkit-input][type='search']::-webkit-search-decoration,
+  [data-tallkit-input][type='search']::-webkit-search-cancel-button,
+  [data-tallkit-input][type='search']::-webkit-search-results-button,
+  [data-tallkit-input][type='search']::-webkit-search-results-decoration {
     display: none;
   }
 
-  [data-tallkit-select]:not([multiple]), [data-tallkit-combobox] {
-    padding-inline-end: 2.5rem;
-    background-image: url("data:image/svg+xml,%3csvg width='24' height='24' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M8 9L12 5L16 9' stroke='%237D7B8A' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3cpath d='M16 15L12 19L8 15' stroke='%237D7B8A' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3c/svg%3e");
+  [data-tallkit-select]:not([multiple]),
+  [data-tallkit-combobox] {
+    background-image: url("data:image/svg+xml,%3csvg width='24' height='24' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M8 9L12 5L16 9' stroke='%2371717B' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3cpath d='M16 15L12 19L8 15' stroke='%2371717B' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3c/svg%3e");
 
-    &[disabled] {
-      background-image: url("data:image/svg+xml,%3csvg width='24' height='24' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M8 9L12 5L16 9' stroke='%23DEDEE2' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3cpath d='M16 15L12 19L8 15' stroke='%23DEDEE2' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3c/svg%3e");
+    &:is(:disabled, [disabled]) {
+      background-image: url("data:image/svg+xml,%3csvg width='24' height='24' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M8 9L12 5L16 9' stroke='%23E4E4E7' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3cpath d='M16 15L12 19L8 15' stroke='%23E4E4E7' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3c/svg%3e");
     }
 
     &:hover:not(:disabled, [disabled]) {
-      background-image: url("data:image/svg+xml,%3csvg width='24' height='24' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M8 9L12 5L16 9' stroke='%23262626' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3cpath d='M16 15L12 19L8 15' stroke='%23262626' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3c/svg%3e");
+      background-image: url("data:image/svg+xml,%3csvg width='24' height='24' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M8 9L12 5L16 9' stroke='%2327272A' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3cpath d='M16 15L12 19L8 15' stroke='%2327272A' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3c/svg%3e");
     }
 
     @variant dark {
-      background-image: url("data:image/svg+xml,%3csvg width='24' height='24' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M8 9L12 5L16 9' stroke='%23A1A1AA' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3cpath d='M16 15L12 19L8 15' stroke='%23A1A1AA' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3c/svg%3e");
+      background-image: url("data:image/svg+xml,%3csvg width='24' height='24' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M8 9L12 5L16 9' stroke='%239F9FA9' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3cpath d='M16 15L12 19L8 15' stroke='%239F9FA9' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3c/svg%3e");
 
-      &[disabled] {
-        background-image: url("data:image/svg+xml,%3csvg width='24' height='24' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M8 9L12 5L16 9' stroke='%23606060' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3cpath d='M16 15L12 19L8 15' stroke='%23606060' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3c/svg%3e");
+      &:is(:disabled, [disabled]) {
+        background-image: url("data:image/svg+xml,%3csvg width='24' height='24' viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M8 9L12 5L16 9' stroke='%2352525C' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3cpath d='M16 15L12 19L8 15' stroke='%2352525C' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3c/svg%3e");
       }
 
       &:hover:not(:disabled, [disabled]) {
@@ -136,122 +127,205 @@
   }
 
   [data-tallkit-textarea]::-webkit-resizer {
-    background-image: url("data:image/svg+xml,%3Csvg width='10' height='10' viewBox='0 0 10 10' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 10 L10 0 M3 10 L10 3 M6 10 L10 6' stroke='%23A1A1AA' stroke-width='1'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg width='10' height='10' viewBox='0 0 10 10' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 10 L10 0 M3 10 L10 3 M6 10 L10 6' stroke='%239F9FA9' stroke-width='1'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: bottom right;
   }
 
-  /* The direction before the pseudo-element: Tailwind's rtl: variant puts it after, which no browser takes. */
-  [data-tallkit-textarea]:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *)::-webkit-resizer {
-    background-image: url("data:image/svg+xml,%3Csvg width='10' height='10' viewBox='0 0 10 10' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M10 10 L0 0 M7 10 L0 3 M4 10 L0 6' stroke='%23A1A1AA' stroke-width='1'/%3E%3C/svg%3E");
+  [data-tallkit-textarea]:where(:dir(rtl), [dir='rtl'], [dir='rtl'] *)::-webkit-resizer {
+    background-image: url("data:image/svg+xml,%3Csvg width='10' height='10' viewBox='0 0 10 10' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M10 10 L0 0 M7 10 L0 3 M4 10 L0 6' stroke='%239F9FA9' stroke-width='1'/%3E%3C/svg%3E");
     background-position: bottom left;
   }
 
-  .tk-control-wrapper {
-    @apply
-      flex items-center
-      [&_[data-tallkit-control]]:bg-transparent
-      [&_[data-tallkit-control]]:-my-px
-      tk-control-surface
-      tk-control-disabled-nested
-      tk-control-invalid-border-nested
-      tk-control-focus-ring-nested
-      [&_[data-tallkit-control]]:outline-none
-    ;
+  .tallkit-control-wrapper {
+    @apply tallkit-control-surface tallkit-control-readonly-nested tallkit-control-disabled-nested;
+    @apply tallkit-control-invalid-border-nested;
+    @apply tallkit-control-focus-ring-nested;
+    @apply flex items-center;
+
+    & [data-tallkit-control] {
+      @apply -my-px bg-transparent outline-none;
+    }
   }
 
-  .tk-control-standalone {
-    @apply
-      tk-control-surface
-      tk-control-disabled
-      tk-control-invalid-border
-      tk-control-focus-ring
-    ;
+  .tallkit-control-standalone {
+    @apply tallkit-control-surface tallkit-control-readonly tallkit-control-disabled tallkit-control-invalid-border;
+    @apply tallkit-control-focus-ring;
   }
 
-  .tk-control-wrapper-expanded {
-    @apply
-      flex items-center
-      [&_[data-tallkit-control]]:bg-transparent
-      [&_[data-tallkit-control]]:-my-px
-      tk-control-surface
-      tk-control-disabled-nested
-      tk-control-invalid-border-nested
-      tk-control-focus-ring-expanded-nested
-      [&_[data-tallkit-control]]:outline-none
-    ;
+  .tallkit-control-wrapper-expanded {
+    @apply tallkit-control-surface tallkit-control-readonly-nested tallkit-control-disabled-nested;
+    @apply tallkit-control-invalid-border-nested;
+    @apply tallkit-control-focus-ring-expanded-nested;
+    @apply flex items-center;
+
+    & [data-tallkit-control] {
+      @apply -my-px bg-transparent outline-none;
+    }
   }
 
-  .tk-control-standalone-expanded {
-    @apply
-      tk-control-surface
-      tk-control-disabled
-      tk-control-invalid-border
-      tk-control-focus-ring-expanded
-    ;
+  .tallkit-control-standalone-expanded {
+    @apply tallkit-control-surface tallkit-control-readonly tallkit-control-disabled tallkit-control-invalid-border;
+    @apply tallkit-control-focus-ring-expanded;
   }
 
-  .tk-control-wrapper-no-disabled {
-    @apply
-      flex items-center
-      [&_[data-tallkit-control]]:bg-transparent
-      [&_[data-tallkit-control]]:-my-px
-      tk-control-surface
-      tk-control-invalid-border-nested
-      tk-control-focus-ring-nested
-      [&_[data-tallkit-control]]:outline-none
-    ;
+  .tallkit-control-wrapper-no-disabled {
+    @apply tallkit-control-surface tallkit-control-invalid-border-nested tallkit-control-focus-ring-nested;
+    @apply flex items-center;
+
+    & [data-tallkit-control] {
+      @apply -my-px bg-transparent outline-none;
+    }
   }
 
-  .tk-control-standalone-no-disabled {
-    @apply
-      tk-control-surface
-      tk-control-invalid-border
-      tk-control-focus-ring
-    ;
+  .tallkit-control-standalone-no-disabled {
+    @apply tallkit-control-surface tallkit-control-invalid-border tallkit-control-focus-ring;
   }
 }
 
-/* Outside the layer: the group overrides its fields' own classes. */
-.tk-field-group {
-  @apply
-    w-full flex
-    [&_[data-tallkit-field]]:grow
-    [&_[data-tallkit-input]]:grow
-    [&_[data-tallkit-label]]:sr-only
+@layer components {
+  .tallkit-field-group {
+    @apply flex w-full;
+  }
+}
 
-    [&>[data-tallkit-input]:last-child:not(:first-child)>[data-tallkit-group-target]:not([data-invalid])]:border-s-0
-    [&>[data-tallkit-input]:not(:first-child):not(:last-child)>[data-tallkit-group-target]:not([data-invalid])]:border-s-0
-    [&>[data-tallkit-input]:has(+[data-tallkit-input-group-suffix])>[data-tallkit-group-target]:not([data-invalid])]:border-e-0
+[data-tallkit-field-inline] {
+  &:has([data-tallkit-control][disabled]) > [data-tallkit-label] {
+    @apply opacity-disabled;
+  }
 
-    [&>*:last-child:not(:first-child)_[data-tallkit-group-target]:not([popover]_*):not([data-invalid])]:border-s-0
-    [&>*:not(:first-child):not(:last-child)_[data-tallkit-group-target]:not([popover]_*):not([data-invalid])]:border-s-0
-    [&>*:has(+[data-tallkit-input-group-suffix])_[data-tallkit-group-target]:not([popover]_*):not([data-invalid])]:border-e-0
+  & > [data-tallkit-control] {
+    @apply col-start-1 row-start-1;
+  }
 
-    [&>[data-tallkit-group-target]:last-child:not(:first-child)]:border-s-0
-    [&>[data-tallkit-group-target]:not(:first-child):not(:last-child)]:border-s-0
-    [&>[data-tallkit-group-target]:has(+[data-tallkit-input-group-suffix])]:border-e-0
+  & > [data-tallkit-label] {
+    @apply col-start-2 row-start-1;
+  }
 
-    [&>[data-tallkit-field-control]:last-child:not(:first-child):not(:has([data-invalid]))]:border-s-0
-    [&>[data-tallkit-field-control]:not(:first-child):not(:last-child):not(:has([data-invalid]))]:border-s-0
-    [&>[data-tallkit-field-control]:has(+[data-tallkit-input-group-suffix]):not(:has([data-invalid]))]:border-e-0
-    [&>*:last-child:not(:first-child)_[data-tallkit-field-control]:not([popover]_*):not(:has([data-invalid]))]:border-s-0
-    [&>*:not(:first-child):not(:last-child)_[data-tallkit-field-control]:not([popover]_*):not(:has([data-invalid]))]:border-s-0
-    [&>*:has(+[data-tallkit-input-group-suffix])_[data-tallkit-field-control]:not([popover]_*):not(:has([data-invalid]))]:border-e-0
+  & > :not([data-tallkit-control], [data-tallkit-label]) {
+    @apply col-start-2;
+  }
 
-    [&>[data-tallkit-group-target]:not(:first-child):not(:last-child)]:rounded-none
-    [&>[data-tallkit-group-target]:first-child:not(:last-child)]:rounded-e-none
-    [&>[data-tallkit-group-target]:last-child:not(:first-child)]:rounded-s-none
-    [&>[data-tallkit-field-control]:not(:first-child):not(:last-child)]:rounded-none
-    [&>[data-tallkit-field-control]:first-child:not(:last-child)]:rounded-e-none
-    [&>[data-tallkit-field-control]:last-child:not(:first-child)]:rounded-s-none
+  &:is([data-tallkit-field-inline='right'], [data-tallkit-field-inline='justify-right']) {
+    & > [data-tallkit-control] {
+      @apply col-start-2 row-span-2 row-start-auto;
+    }
 
-    [&>*:not(:first-child):not(:last-child):not(:only-child)_[data-tallkit-group-target]:not([popover]_*)]:rounded-none
-    [&>*:first-child:not(:last-child)_[data-tallkit-group-target]:not([popover]_*)]:rounded-e-none
-    [&>*:last-child:not(:first-child)_[data-tallkit-group-target]:not([popover]_*)]:rounded-s-none
+    & > [data-tallkit-label] {
+      @apply col-start-1 row-start-1;
+    }
 
-    [&>*:not(:first-child):not(:last-child):not(:only-child)_[data-tallkit-field-control]:not([popover]_*)]:rounded-none
-    [&>*:first-child:not(:last-child)_[data-tallkit-field-control]:not([popover]_*)]:rounded-e-none
-    [&>*:last-child:not(:first-child)_[data-tallkit-field-control]:not([popover]_*)]:rounded-s-none
-  ;
+    & > :not([data-tallkit-control], [data-tallkit-label]) {
+      @apply col-start-1;
+    }
+  }
+}
+
+.tallkit-field-group {
+  & :is([data-tallkit-field], [data-tallkit-input]) {
+    @apply grow;
+  }
+
+  /* The next control starts over this one's edge, so the focused one rises: its whole outline shows. */
+  & > :focus-within {
+    @apply relative z-1;
+  }
+
+  /* A button in the group shows the controls' focus ring, flush with its edge, not the button's offset outline. */
+  & > [data-tallkit-button]:focus-visible {
+    @apply tallkit-focus-ring;
+  }
+
+  /* Buttons, prefixes and suffixes take the controls' border and shadow, so the group reads as one block. */
+  & > :is([data-tallkit-button], [data-tallkit-input-group-prefix], [data-tallkit-input-group-suffix]) {
+    @apply border-zinc-200 border-b-zinc-300/80 shadow-xs dark:border-white/10 dark:shadow-none;
+  }
+
+  &
+    > :is([data-tallkit-button], [data-tallkit-input-group-prefix], [data-tallkit-input-group-suffix]):first-child:not(
+      :last-child
+    ) {
+    border-start-start-radius: var(--tallkit-group-radius);
+    border-end-start-radius: var(--tallkit-group-radius);
+  }
+
+  &
+    > :is([data-tallkit-button], [data-tallkit-input-group-prefix], [data-tallkit-input-group-suffix]):last-child:not(
+      :first-child
+    ) {
+    border-start-end-radius: var(--tallkit-group-radius);
+    border-end-end-radius: var(--tallkit-group-radius);
+  }
+
+  & [data-tallkit-label] {
+    @apply sr-only;
+  }
+
+  & > [data-tallkit-field-control] {
+    @apply flex-1;
+  }
+
+  & > :first-child:not(:last-child) :is([data-tallkit-field-control], [data-tallkit-group-target]):not([popover] *),
+  & > :is([data-tallkit-field-control], [data-tallkit-group-target]):first-child:not(:last-child) {
+    @apply rounded-e-none;
+  }
+
+  & > :last-child:not(:first-child) :is([data-tallkit-field-control], [data-tallkit-group-target]):not([popover] *),
+  & > :is([data-tallkit-field-control], [data-tallkit-group-target]):last-child:not(:first-child) {
+    @apply rounded-s-none;
+  }
+
+  &
+    > :not(:first-child):not(:last-child):not(:only-child)
+    :is([data-tallkit-field-control], [data-tallkit-group-target]):not([popover] *),
+  & > :is([data-tallkit-field-control], [data-tallkit-group-target]):not(:first-child):not(:last-child) {
+    @apply rounded-none;
+  }
+
+  &
+    > :has(+ [data-tallkit-input-group-suffix])
+    :is([data-tallkit-field-control]:not(:has([data-invalid])), [data-tallkit-group-target]:not([data-invalid])):not(
+      [popover] *
+    ),
+  &
+    > :is([data-tallkit-field-control]:not(:has([data-invalid])), [data-tallkit-group-target]:not([data-invalid])):has(
+      + [data-tallkit-input-group-suffix]
+    ),
+  & > [data-tallkit-input]:has(+ [data-tallkit-input-group-suffix]) > [data-tallkit-group-target]:not([data-invalid]) {
+    @apply border-e-0;
+  }
+
+  &
+    > :is(:last-child:not(:first-child), :not(:first-child):not(:last-child))
+    :is([data-tallkit-field-control]:not(:has([data-invalid])), [data-tallkit-group-target]:not([data-invalid])):not(
+      [popover] *
+    ),
+  &
+    > :is([data-tallkit-field-control]:not(:has([data-invalid])), [data-tallkit-group-target]:not([data-invalid])):is(
+      :last-child:not(:first-child),
+      :not(:first-child):not(:last-child)
+    ),
+  &
+    > [data-tallkit-input]:is(:last-child:not(:first-child), :not(:first-child):not(:last-child))
+    > [data-tallkit-group-target]:not([data-invalid]) {
+    @apply border-s-0;
+  }
+}
+
+/* Stars up to the checked one are filled; while the pointer is over the stars, those up to it instead. */
+[data-tallkit-rating] {
+  & [data-tallkit-rating-star]:has(input:checked),
+  & [data-tallkit-rating-star]:has(~ [data-tallkit-rating-star] input:checked) {
+    --tallkit-rating-fill: 1;
+  }
+
+  &:not(:disabled):has([data-tallkit-rating-star]:hover) [data-tallkit-rating-star] {
+    --tallkit-rating-fill: 0;
+  }
+
+  &:not(:disabled):has([data-tallkit-rating-star]:hover) [data-tallkit-rating-star]:hover,
+  &:not(:disabled):has([data-tallkit-rating-star]:hover)
+    [data-tallkit-rating-star]:has(~ [data-tallkit-rating-star]:hover) {
+    --tallkit-rating-fill: 1;
+  }
 }

@@ -5,7 +5,11 @@ A small button that empties the input it sits next to and puts the focus back in
 ## Usage
 
 ```blade
-<tk:input name="search" placeholder="Search..." clearable />
+<tk:input
+    name="search"
+    placeholder="Search..."
+    clearable
+/>
 ```
 
 An input with an "×" button at its end. The button shows only while the input has a value; clicking it empties the input, keeps the focus there and hides itself until something is typed again.
@@ -13,7 +17,10 @@ An input with an "×" button at its end. The button shows only while the input h
 ### Bound to Livewire
 
 ```blade
-<tk:input wire:model.live="search" clearable />
+<tk:input
+    wire:model.live="search"
+    clearable
+/>
 ```
 
 ```php
@@ -25,7 +32,10 @@ Clicking the button sets `$search` to `''`. Clearing fires the input's `input` a
 ### With a text label
 
 ```blade
-<tk:input name="search" clearable="Clear search" />
+<tk:input
+    name="search"
+    clearable="Clear search"
+/>
 ```
 
 A string in `clearable` becomes the button text, shown next to the icon, in place of the "Clear input" tooltip.
@@ -36,19 +46,22 @@ A string in `clearable` becomes the button text, shown next to the icon, in plac
 <div x-data="{ query: 'filter', page: 3 }">
     <tk:input x-model="query">
         <x-slot:append>
-            <tk:clearable action="page = 1" />
+            <tk:clearable action="query = ''; page = 1" />
         </x-slot:append>
     </tk:input>
 </div>
 ```
 
-`tk:clearable` works anywhere inside the control of a field. On click, `action` runs first (here resetting `page`), then the input is emptied, so `query` becomes `''`.
+`tk:clearable` works anywhere inside the control of a field. On click, `action` runs instead of emptying the input, so it clears the value itself (here `query`, and `page` goes back to 1); without `action`, the input is emptied.
 
 ### Outside a field
 
 ```blade
 <div x-data="{ filters: ['open', 'mine'] }">
-    <tk:clearable label="Clear filters" action="filters = []" />
+    <tk:clearable
+        label="Clear filters"
+        action="filters = []"
+    />
 </div>
 ```
 
@@ -61,9 +74,9 @@ With no field around it there is no input to empty: the button is always visible
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `label` | string \| slot | `null` | Visible text next to the icon, translated. Without a label or slot content the button shows only the icon, with the tooltip "Clear input". |
-| `action` | string | `null` | An Alpine expression evaluated on click, before the input is emptied, in the scope of the button. |
+| `action` | string | `null` | An Alpine expression evaluated on click, in the scope of the button, instead of emptying the input: it owns the value. |
 
-Also accepts the [element props](shared-props.md#element-props) (`icon`, `badge`, `ariaLabel`...). `icon` defaults to `close`; `:icon="false"` removes it.
+Also accepts the [element props](shared-props.md#element-props) (`icon`, `badge`, `ariaLabel`...). `icon` defaults to `mdi:close`; `:icon="false"` removes it.
 
 ### Through `tk:input`
 
@@ -81,7 +94,7 @@ Also accepts the [element props](shared-props.md#element-props) (`icon`, `badge`
 
 | Tag | Event | Detail | When |
 |-----|-------|--------|------|
-| `tk:clearable` | `cleared` | | The button was clicked and the input was emptied. |
+| `tk:clearable` | `cleared` | | The button was clicked: the input was emptied or, with `action`, the action ran (the action owns the value and the input is not emptied). |
 
 The event is dispatched on the input the button cleared and bubbles, so listen on the `tk:input` tag or on any element around it, not on `tk:clearable` (nor with `clearable:@cleared`). A `tk:clearable` with no input around it dispatches the event on itself.
 
@@ -89,14 +102,22 @@ With Alpine:
 
 ```blade
 <div x-data="{ cleared: 0 }">
-    <tk:input name="search" clearable @cleared="cleared++" />
+    <tk:input
+        name="search"
+        clearable
+        @cleared="cleared++"
+    />
 </div>
 ```
 
 Calling a Livewire action:
 
 ```blade
-<tk:input wire:model="search" clearable @cleared="$wire.resetFilters()" />
+<tk:input
+    wire:model="search"
+    clearable
+    @cleared="$wire.resetFilters()"
+/>
 ```
 
 ## Customization
@@ -108,7 +129,13 @@ Classes and attributes on `tk:clearable` go to its `<button>`, which is a `tk:bu
 | `clearable:` | `tk:input` | The clear button. |
 
 ```blade
-<tk:input name="search" clearable clearable:class="text-red-500" clearable:icon="trash" clearable:tooltip="Remove" />
+<tk:input
+    name="search"
+    clearable
+    clearable:class="text-red-500"
+    clearable:icon="mdi:trash"
+    clearable:tooltip="Remove"
+/>
 ```
 
 ## Accessibility
@@ -130,5 +157,5 @@ A native `<button type="button">`. Its accessible name is the label, or the tool
 ## Related
 
 - [Copyable](copyable.md): copies the input value instead of clearing it.
-- `tk:input.viewable`: shows and hides the text of a password input.
+- [`tk:input.viewable`](input.md#tkinputviewable): shows and hides the text of a password input.
 - [Button](button.md): a button for any other action.

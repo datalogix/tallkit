@@ -8,42 +8,42 @@
     'href' => null,
 ])
 @php
+    $hasSlot = has_content($slot);
+    $logo ??= $hasSlot ? null : TALLKit::findImage('logo', extensions: ['svg', 'webp', 'png', 'jpg', 'jpeg']);
+    $logoDark ??= $hasSlot ? null : TALLKit::findImage('logo-dark', extensions: ['svg', 'webp', 'png', 'jpg', 'jpeg']);
+    $name = $name === true || ($name === null && ! $logo && ! $logoDark && ! $hasSlot) ? config('app.name') : $name;
+    $alt ??= $name ? '' : config('app.name');
+    $href ??= route_detect('home');
 
-$hasSlot = has_content($slot);
-$logo ??= $hasSlot ? null : TALLKit::findImage('logo', extensions: ['svg', 'webp', 'png', 'jpg', 'jpeg']);
-$logoDark ??= $hasSlot ? null : TALLKit::findImage('logo-dark', extensions: ['svg', 'webp', 'png', 'jpg', 'jpeg']);
-$name = $name === true || ($name === null && ! $logo && ! $logoDark && ! $hasSlot) ? config('app.name') : $name;
-$alt ??= $name ? '' : config('app.name');
-$href ??= route_detect('home');
-
-if ($href && ! has_content($name) && (TALLKit::isSlot(slot: $logo) || (! $logo && $hasSlot))) {
-    $ariaLabel ??= config('app.name');
-}
-
+    if ($href && ! has_content($name) && (TALLKit::isSlot(slot: $logo) || (! $logo && $hasSlot))) {
+        $ariaLabel ??= config('app.name');
+    }
 @endphp
 <tk:element
     kind="brand"
     as="div"
     :$href
-    :attributes="$attributes->withElementProps(get_defined_vars())->whereDoesntStartWith(['logo:', 'image:', 'image-dark:', 'name:'])
+    :attributes="$attributes->withElementProps(get_defined_vars())->except(['kind', 'as'])->whereDoesntStartWith(['logo:', 'image:', 'image-dark:', 'name:'])
         ->classes(
-            'justify-center',
+            'justify-center max-w-full min-w-0',
             TALLKit::paddingBlock(size: $size),
             TALLKit::gap(size: $size)
         )
     "
 >
     @if (TALLKit::isSlot(slot: $logo))
-        <div {{
-            $logo->attributes->classes(
-                '
-                    flex items-center justify-center
-                    overflow-hidden shrink-0
-                    [:where(&)]:min-w-6
-                ',
-                TALLKit::roundedSize(size: $size, mode: 'small'),
-            )
-        }}>
+        <div
+            {{
+                $logo->attributes->classes(
+                    '
+                        flex items-center justify-center
+                        overflow-hidden shrink-0
+                        [:where(&)]:min-w-6
+                    ',
+                    TALLKit::roundedSize(size: $size, mode: 'small'),
+                )
+            }}
+        >
             @if ($logoDark)
                 <span class="block dark:hidden">{{ $logo }}</span>
 
@@ -55,7 +55,7 @@ if ($href && ! has_content($name) && (TALLKit::isSlot(slot: $logo) || (! $logo &
                         {{
                             $attributes->prefixed('image-dark:')
                                 ->classes('hidden dark:block h-full')
-                                ->mergeDefined(['alt' => $alt])
+                                ->merge(['alt' => $alt])
                         }}
                     />
                 @endif
@@ -64,17 +64,19 @@ if ($href && ! has_content($name) && (TALLKit::isSlot(slot: $logo) || (! $logo &
             @endif
         </div>
     @elseif ($logo || $logoDark || $hasSlot)
-        <div {{
-            $attributes->prefixed('logo:')
-                ->classes(
-                    '
-                        flex items-center justify-center
-                        overflow-hidden shrink-0
-                    ',
-                    TALLKit::height(size: $size, mode: 'large'),
-                    TALLKit::roundedSize(size: $size, mode: 'small'),
-                )
-        }}>
+        <div
+            {{
+                $attributes->prefixed('logo:')
+                    ->classes(
+                        '
+                            flex items-center justify-center
+                            overflow-hidden shrink-0
+                        ',
+                        TALLKit::height(size: $size, mode: 'large'),
+                        TALLKit::roundedSize(size: $size, mode: 'small'),
+                    )
+            }}
+        >
             @if (TALLKit::isSlot(slot: $logoDark))
                 <span class="hidden dark:block">{{ $logoDark }}</span>
             @elseif ($logoDark)
@@ -83,7 +85,7 @@ if ($href && ! has_content($name) && (TALLKit::isSlot(slot: $logo) || (! $logo &
                     {{
                         $attributes->prefixed('image-dark:')
                             ->classes('hidden dark:block h-full')
-                            ->mergeDefined(['alt' => $alt])
+                            ->merge(['alt' => $alt])
                     }}
                 />
             @endif
@@ -93,8 +95,8 @@ if ($href && ! has_content($name) && (TALLKit::isSlot(slot: $logo) || (! $logo &
                     src="{{ $logo }}"
                     {{
                         $attributes->prefixed('image:')
-                            ->classes(['block dark:hidden' => !!$logoDark, 'h-full'])
-                            ->mergeDefined(['alt' => $alt])
+                            ->classes(['block dark:hidden' => (bool) $logoDark, 'h-full'])
+                            ->merge(['alt' => $alt])
                     }}
                 />
             @elseif ($logoDark)
@@ -106,7 +108,7 @@ if ($href && ! has_content($name) && (TALLKit::isSlot(slot: $logo) || (! $logo &
     @endif
 
     <tk:heading
-        :attributes="$attributes->prefixed('name:')->classes('truncate')"
+        :attributes="$attributes->prefixed('name:')->classes('block truncate')"
         :$size
         :label="$name"
         as="span"

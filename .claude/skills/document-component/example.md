@@ -44,7 +44,12 @@ Clicking Invoices sets `$folder` to `'invoices'`. With `selectable="multiple"` t
 ```blade
 <tk:tree selectable wire:model="folder">
     @foreach ($folders as $folder)
-        <tk:tree.item :name="$folder->slug" :label="$folder->name" :expanded="$folder->is_pinned" wire:key="folder-{{ $folder->id }}">
+        <tk:tree.item
+            :name="$folder->slug"
+            :label="$folder->name"
+            :expanded="$folder->is_pinned"
+            wire:key="folder-{{ $folder->id }}"
+        >
             @foreach ($folder->children as $child)
                 <tk:tree.item :name="$child->slug" :label="$child->name" wire:key="folder-{{ $child->id }}" />
             @endforeach
@@ -59,7 +64,7 @@ Give each item a `wire:key`, so a Livewire update that adds or removes folders k
 
 ```blade
 <tk:tree>
-    <tk:tree.item icon="folder">
+    <tk:tree.item icon="mdi:folder">
         <x-slot:label>
             Documents <tk:badge>12</tk:badge>
         </x-slot:label>
@@ -167,4 +172,4 @@ Disabled items are skipped by the arrow keys.
 ## Related
 
 - [Accordion](accordion.md): sections of content that open and close, with no hierarchy or selection.
-- `tk:listbox`: a flat list of options to choose from.
+- [Listbox](listbox.md): a flat list of options to choose from.

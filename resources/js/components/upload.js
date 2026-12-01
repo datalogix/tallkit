@@ -1,29 +1,57 @@
-import { dataSelector, queryData, eventName, bind, formatBytes, detectFileType, generateId, findInField, onLivewireCommit, onFormReset, isRtl } from '../utils'
+import {
+  announce,
+  dataSelector,
+  queryData,
+  queryAllData,
+  eventName,
+  bind,
+  formatBytes,
+  detectFileType,
+  generateId,
+  findInField,
+  isRendered,
+  onLivewireCommit,
+  onFormReset,
+  isRtl
+} from '../utils'
 
 const PREVIEWABLE_TYPES = ['image', 'video', 'audio', 'pdf']
 
-export function upload(
-  {
-    wireModel = false,
-    multiple = false,
-    droppable = true,
-    maxSize = null,
-    maxSizes = {},
-    maxFiles = null,
-    sortable = false,
-    invalid = false,
-    files = [],
-    tooLargeMessage = 'The file may not be larger than :size.',
-    invalidTypeMessage = 'This file type is not allowed.',
-    tooManyFilesMessage = 'Too many files selected.',
-    uploadFailedMessage = 'The file could not be uploaded.',
-    movedMessage = 'Moved to position :position of :total.',
-    sortHint = 'Drag, or press Alt and an arrow key, to move it.',
-    sortHintId = null,
-    previewName = null,
-    fileTypes = {}
-  } = {}
-) {
+const draggingFiles = (event) => !!event?.dataTransfer?.types?.includes('Files')
+
+function droppedFiles(event) {
+  const items = Array.from(event.dataTransfer?.items ?? []).filter((item) => item.kind === 'file')
+
+  if (!items.length) return Array.from(event.dataTransfer?.files ?? [])
+
+  return items
+    .filter((item) => !item.webkitGetAsEntry?.()?.isDirectory)
+    .map((item) => item.getAsFile())
+    .filter(Boolean)
+}
+
+export function upload({
+  wireModel = false,
+  multiple = false,
+  droppable = true,
+  maxSize = null,
+  maxSizes = {},
+  maxFiles = null,
+  sortable = false,
+  invalid = false,
+  files = [],
+  tooLargeMessage = 'The file may not be larger than :size.',
+  invalidTypeMessage = 'This file type is not allowed.',
+  tooManyFilesMessage = 'Too many files selected.',
+  uploadFailedMessage = 'The file could not be uploaded.',
+  movedMessage = 'Moved to position :position of :total.',
+  addedMessage = ':name added.',
+  removedMessage = ':name removed.',
+  sortHint = 'Drag, or press Alt and an arrow key, to move it.',
+  sortHintId = null,
+  previewName = null,
+  fileTypes = {}
+} = {}) {
   const fromServer = (file) => ({
     id: file.id ?? generateId('upload-file'),
     raw: null,
@@ -38,7 +66,7 @@ export function upload(
     clientError: false,
     tmpFilename: file.tmpFilename ?? null,
     previewLoaded: false,
-    previewFailed: false,
+    previewFailed: false
   })
 
   return {
@@ -47,7 +75,6 @@ export function upload(
     dragOverIndex: null,
     sortable,
     previewId: null,
-    announcement: '',
     sortHint,
     sortHintId,
 
@@ -58,6 +85,7 @@ export function upload(
     activeId: null,
 
     needsValueSync: false,
+    _root: null,
     _stopCommits: null,
 
     wired() {
@@ -65,11 +93,11 @@ export function upload(
     },
 
     multiple() {
-      return (this.$refs.fileInput)?.multiple ?? multiple
+      return this.$refs.fileInput?.multiple ?? multiple
     },
 
     accept() {
-      return (this.$refs.fileInput)?.accept || null
+      return this.$refs.fileInput?.accept || null
     },
 
     activeFiles() {
@@ -77,8 +105,7 @@ export function upload(
     },
 
     hasPendingUploads() {
-      return this.files.some((file) =>
-        file.status === 'uploading' || file.status === 'queued')
+      return this.activeFiles().length > 0
     },
 
     aggregateProgress() {
@@ -97,10 +124,6 @@ export function upload(
       return Math.round(total / this.batchIds.length)
     },
 
-    isUploading() {
-      return this.activeFiles().length > 0
-    },
-
     hasError() {
       return this.files.some((file) => file.status === 'error')
     },
@@ -114,6 +137,8 @@ export function upload(
     },
 
     init() {
+      this._root = this.$root
+
       bind(this.$refs.fileInput, {
         ['@change'](e) {
           const target = e.target
@@ -150,21 +175,21 @@ export function upload(
       if (!droppable) return
 
       bind(queryData(this.$root, 'upload-dropzone'), {
-        ['@dragover.prevent']() {
-          if (this.dragIndex !== null) return
+        ['@dragover.prevent'](e) {
+          if (this.dragIndex !== null || !draggingFiles(e) || this.$refs.fileInput?.matches(':disabled')) return
 
           this.dragOver = true
         },
 
         ['@dragleave.prevent'](e) {
-          if (e.currentTarget && (e.currentTarget).contains(e.relatedTarget)) return
+          if (e.currentTarget && e.currentTarget.contains(e.relatedTarget)) return
 
           this.dragOver = false
         },
 
         ['@drop.prevent'](e) {
           this.dragOver = false
-          this.addFiles(e.dataTransfer?.files ?? null)
+          this.addFiles(droppedFiles(e))
         }
       })
     },
@@ -180,13 +205,10 @@ export function upload(
       try {
         const transfer = new DataTransfer()
 
-        this.files
-          .filter((file) => file.raw && file.status !== 'error')
-          .forEach((file) => transfer.items.add(file.raw))
+        this.files.filter((file) => file.raw && file.status !== 'error').forEach((file) => transfer.items.add(file.raw))
 
         this.$refs.fileInput.files = transfer.files
-      } catch {
-      }
+      } catch {}
     },
 
     syncFromServer() {
@@ -194,12 +216,13 @@ export function upload(
 
       const server = [].concat(this.$wire.get(wireModel) ?? []).filter((value) => value !== null && value !== '')
       const shown = this.files.filter((file) => file.status === 'done')
-      const holds = (file, value) => (file.value !== null && file.value === value)
-        || (!!file.tmpFilename && typeof value === 'string' && value.endsWith(`:${file.tmpFilename}`))
+      const holds = (file, value) =>
+        (file.value !== null && file.value === value) ||
+        (!!file.tmpFilename && typeof value === 'string' && value.endsWith(`:${file.tmpFilename}`))
 
       if (server.length === shown.length && server.every((value) => shown.some((file) => holds(file, value)))) return
 
-      let state = this.$root.nextElementSibling
+      let state = this._root.nextElementSibling
 
       while (state && !state.matches(dataSelector('upload-state'))) state = state.nextElementSibling
 
@@ -223,23 +246,22 @@ export function upload(
 
         this.files.forEach((file) => this.revoke(file))
         this.files = next
-      } catch {
-      }
+      } catch {}
     },
 
     selectFile() {
-      (this.$refs.fileInput).click()
+      this.$refs.fileInput.click()
     },
 
     viewFile(id) {
       this.previewId = id
 
-      if (! this.previewFile()) {
+      if (!this.previewFile()) {
         this.previewId = null
         return
       }
 
-      if (this.previewFile().previewLoaded) {
+      if (previewName && PREVIEWABLE_TYPES.includes(this.previewFile().type) && !this.previewFile().previewFailed) {
         this.$dispatch(eventName('modal-show'), { name: previewName })
         return
       }
@@ -258,9 +280,19 @@ export function upload(
     },
 
     addFiles(fileList) {
-      if (!fileList?.length) return
+      if (!fileList?.length || this.$refs.fileInput?.matches(':disabled')) return
 
       if (!this.multiple()) {
+        const error = this.validate(fileList[0])
+
+        if (error) {
+          this.files = this.files.filter((file) => !file.clientError)
+          this.files.push(this.createFileEntry(fileList[0], error))
+          this.syncInput()
+          this.syncFieldError()
+          return
+        }
+
         if (this.activeId) {
           this.cancelUpload(this.activeId)
         }
@@ -276,9 +308,7 @@ export function upload(
       const incoming = Array.from(fileList)
 
       const kept = this.files.filter((file) => file.status !== 'error' && file.status !== 'cancelled').length
-      const remaining = this.multiple()
-        ? (maxFiles ? Math.max(maxFiles - kept, 0) : Infinity)
-        : 1
+      const remaining = this.multiple() ? (maxFiles ? Math.max(maxFiles - kept, 0) : Infinity) : 1
 
       const accepted = incoming.slice(0, remaining)
       const rejected = this.multiple() && maxFiles ? incoming.slice(remaining) : []
@@ -295,37 +325,20 @@ export function upload(
         if (!entry.error) {
           this.queue.push(entry.id)
           this.batchIds.push(entry.id)
+          announce(addedMessage.replace(':name', entry.name))
         }
       })
 
-      rejected.forEach((raw) => {
-        const entry = {
-          id: generateId('upload-file'),
-          raw,
-          name: raw.name,
-          size: raw.size,
-          url: null,
-          value: null,
-          type: detectFileType(raw.type, raw.name, fileTypes),
-          status: 'error',
-          progress: 0,
-          error: tooManyFilesMessage,
-          clientError: true,
-          tmpFilename: null,
-        }
-
-        this.files.push(entry)
-      })
+      rejected.forEach((raw) => this.files.push(this.createFileEntry(raw, tooManyFilesMessage)))
 
       this.processQueue()
       this.syncInput()
       this.syncFieldError()
     },
 
-    createFileEntry(raw) {
+    createFileEntry(raw, error = this.validate(raw)) {
       const type = detectFileType(raw.type, raw.name, fileTypes)
       const previewable = PREVIEWABLE_TYPES.includes(type)
-      const error = this.validate(raw)
       const url = previewable && !error ? URL.createObjectURL(raw) : null
 
       return {
@@ -342,7 +355,7 @@ export function upload(
         clientError: !!error,
         tmpFilename: null,
         previewLoaded: false,
-        previewFailed: false,
+        previewFailed: false
       }
     },
 
@@ -362,15 +375,17 @@ export function upload(
     },
 
     matchesAccept(file, accept) {
+      const type = file.type.toLowerCase()
+
       return accept.split(',').some((rule) => {
-        rule = rule.trim()
+        rule = rule.trim().toLowerCase()
 
         if (!rule) return false
         if (rule === '*/*') return true
-        if (rule.startsWith('.')) return file.name.toLowerCase().endsWith(rule.toLowerCase())
-        if (rule.endsWith('/*')) return file.type.startsWith(rule.slice(0, -1))
+        if (rule.startsWith('.')) return file.name.toLowerCase().endsWith(rule)
+        if (rule.endsWith('/*')) return type.startsWith(rule.slice(0, -1))
 
-        return file.type === rule
+        return type === rule
       })
     },
 
@@ -405,6 +420,7 @@ export function upload(
         wireModel,
         entry.raw,
         (tmpFilename) => {
+          this.keepFocus(entry.id)
           entry.status = 'done'
           entry.progress = 100
           entry.tmpFilename = tmpFilename
@@ -413,6 +429,7 @@ export function upload(
           this.syncValues()
         },
         (message) => {
+          this.keepFocus(entry.id)
           entry.status = 'error'
           entry.error = message || uploadFailedMessage
           this.activeId = null
@@ -420,7 +437,7 @@ export function upload(
           this.syncValues()
 
           this.$nextTick(() => {
-            const rendered = findInField(this.$root, 'error')?.textContent?.trim()
+            const rendered = findInField(this._root, 'error')?.textContent?.trim()
 
             if (rendered) entry.error = rendered
           })
@@ -429,11 +446,12 @@ export function upload(
           entry.progress = e.detail.progress
         },
         () => {
+          this.keepFocus(entry.id)
           entry.status = 'cancelled'
           this.activeId = null
           this.processQueue()
           this.syncValues()
-        },
+        }
       )
     },
 
@@ -445,7 +463,9 @@ export function upload(
       const entry = this.find(id)
       if (!entry || !this.canRetry(entry)) return
 
-      const kept = this.files.filter((file) => file !== entry && file.status !== 'error' && file.status !== 'cancelled').length
+      const kept = this.files.filter(
+        (file) => file !== entry && file.status !== 'error' && file.status !== 'cancelled'
+      ).length
 
       if (this.multiple() && maxFiles && kept >= maxFiles) {
         entry.status = 'error'
@@ -467,7 +487,7 @@ export function upload(
     },
 
     cancelUpload(id) {
-      if (id !== this.activeId || !this.$wire || !wireModel) return
+      if (id !== this.activeId || !this.wired()) return
 
       this.$wire.cancelUpload(wireModel)
 
@@ -491,44 +511,44 @@ export function upload(
         this.queue = this.queue.filter((queuedId) => queuedId !== id)
       }
 
+      const hadFocus = this._root.contains(document.activeElement)
+
       this.revoke(entry)
       this.files.splice(index, 1)
 
       this.detachFromWire(entry)
       this.syncInput()
       this.syncFieldError()
+
+      announce(removedMessage.replace(':name', entry.name))
+
+      if (hadFocus) {
+        this.$nextTick(() => {
+          const items = queryAllData(this._root, 'upload-item')
+
+          this.focusIn(items[index] ?? items[index - 1])
+        })
+      }
     },
 
-    replaceFile(index, fileList) {
-      const raw = fileList?.[0]
-      const entry = this.files[index]
-      if (!raw || !entry) return
+    keepFocus(id) {
+      const item = queryData(this._root, 'upload-item', id) ?? this._root
 
-      if (entry.id === this.activeId) {
-        this.cancelUpload(entry.id)
-      } else {
-        this.queue = this.queue.filter((queuedId) => queuedId !== entry.id)
-      }
+      if (!item.contains(document.activeElement)) return
 
-      this.revoke(entry)
+      this.$nextTick(() => {
+        if (!item.contains(document.activeElement) || !isRendered(document.activeElement)) this.focusIn(item)
+      })
+    },
 
-      const next = this.createFileEntry(raw)
-      this.files.splice(index, 1, next)
+    focusIn(item) {
+      const button = Array.from(item?.querySelectorAll('button') ?? []).find((el) => isRendered(el) && !el.disabled)
 
-      this.detachFromWire(entry)
-
-      if (!next.error) {
-        this.queue.push(next.id)
-        this.batchIds.push(next.id)
-        this.processQueue()
-      }
-
-      this.syncInput()
-      this.syncFieldError()
+      ;(button ?? this.$refs.fileInput)?.focus()
     },
 
     detachFromWire(entry) {
-      if (!this.$wire || !wireModel) return
+      if (!this.wired()) return
 
       if (entry.tmpFilename) {
         const first = [].concat(this.$wire.get(wireModel) ?? [])[0]
@@ -555,23 +575,29 @@ export function upload(
     },
 
     syncValues() {
-      if (!this.needsValueSync || !this.$wire || !wireModel || this.hasPendingUploads()) return
+      if (!this.needsValueSync || !this.wired() || this.hasPendingUploads()) return
 
       this.needsValueSync = false
 
       const held = [].concat(this.$wire.get(wireModel) ?? [])
-      const signed = (tmpFilename) => held.find((value) => typeof value === 'string'
-        && value.startsWith('livewire-file:') && value.endsWith(`:${tmpFilename}`)) ?? null
+      const signed = (tmpFilename) =>
+        held.find(
+          (value) =>
+            typeof value === 'string' && value.startsWith('livewire-file:') && value.endsWith(`:${tmpFilename}`)
+        ) ?? null
 
-      this.$wire.set(wireModel, this.files
-        .map((file) => file.value ?? (file.tmpFilename ? signed(file.tmpFilename) : null))
-        .filter((value) => value !== null && value !== undefined))
+      this.$wire.set(
+        wireModel,
+        this.files
+          .map((file) => file.value ?? (file.tmpFilename ? signed(file.tmpFilename) : null))
+          .filter((value) => value !== null && value !== undefined)
+      )
     },
 
     syncFieldError() {
       if (this.isInvalid()) return
 
-      findInField(this.$root, 'error')?.remove()
+      findInField(this._root, 'error')?.remove()
     },
 
     revoke(entry) {
@@ -585,20 +611,23 @@ export function upload(
     },
 
     dragStart(index, e) {
+      if (!this.sortable) return
+
       this.dragIndex = index
       e.dataTransfer?.setData('text/plain', String(index))
     },
 
-    dragOverTile(index) {
+    dragOverTile(index, e) {
       if (this.dragIndex === index) return
-      if (this.dragIndex === null && !droppable) return
+      if (this.dragIndex === null && (!droppable || !draggingFiles(e) || this.$refs.fileInput?.matches(':disabled')))
+        return
 
       this.dragOverIndex = index
     },
 
     dragLeaveTile(index, e) {
       if (this.dragOverIndex !== index) return
-      if (e.currentTarget && (e.currentTarget).contains(e.relatedTarget)) return
+      if (e.currentTarget && e.currentTarget.contains(e.relatedTarget)) return
 
       this.dragOverIndex = null
     },
@@ -607,14 +636,10 @@ export function upload(
       this.dragOverIndex = null
       this.dragOver = false
 
-      const fileList = Array.from(e.dataTransfer?.files ?? [])
+      const fileList = droppedFiles(e)
 
       if (fileList.length) {
-        if (!droppable) return
-
-        this.replaceFile(index, fileList)
-
-        if (this.multiple() && fileList.length > 1) this.addFiles(fileList.slice(1))
+        if (droppable) this.addFiles(fileList)
 
         return
       }
@@ -623,7 +648,7 @@ export function upload(
     },
 
     drop(index) {
-      if (this.dragIndex === null || this.dragIndex === index) return
+      if (!this.sortable || this.dragIndex === null || this.dragIndex === index) return
 
       this.move(this.dragIndex, index)
       this.dragIndex = null
@@ -644,7 +669,7 @@ export function upload(
     moveByKey(index, key) {
       if (!this.sortable) return
 
-      const rtl = isRtl(this.$root)
+      const rtl = isRtl(this._root)
       const back = key === 'up' || key === (rtl ? 'right' : 'left')
       const to = index + (back ? -1 : 1)
 
@@ -657,12 +682,7 @@ export function upload(
       this.$nextTick(() => {
         if (focused?.isConnected && document.activeElement !== focused) focused.focus()
 
-        this.announcement = ''
-        this.$nextTick(() => {
-          this.announcement = movedMessage
-            .replaceAll(':position', String(to + 1))
-            .replaceAll(':total', String(this.files.length))
-        })
+        announce(movedMessage.replaceAll(':position', String(to + 1)).replaceAll(':total', String(this.files.length)))
       })
     },
 
@@ -673,6 +693,6 @@ export function upload(
 
     formatSize(bytes) {
       return formatBytes(bytes)
-    },
+    }
   }
 }

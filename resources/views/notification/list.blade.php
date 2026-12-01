@@ -7,35 +7,31 @@
     'actions' => false,
 ])
 @php
+    $notifications = collect($items);
 
-$notifications = collect($items);
+    $dateLabel = function ($notification) {
+        $data = data_get($notification, 'data', []);
+        $date = Carbon\Carbon::parse(data_get($notification, 'created_at') ?? data_get($data, 'created_at'));
 
-$dateLabel = function ($notification) {
-    $data = data_get($notification, 'data', []);
-    $date = Carbon\Carbon::parse(data_get($data, 'created_at') ?? data_get($notification, 'created_at'));
-
-    return match (true) {
-        $date->isToday() => 'Today',
-        $date->isYesterday() => 'Yesterday',
-        $date->greaterThanOrEqualTo(now()->subDays(7)) => 'This week',
-        default => 'Earlier',
+        return match (true) {
+            $date->isToday() => 'Today',
+            $date->isYesterday() => 'Yesterday',
+            $date->greaterThanOrEqualTo(now()->subDays(7)) => 'This week',
+            default => 'Earlier',
+        };
     };
-};
 
-$order = ['Today', 'Yesterday', 'This week', 'Earlier'];
+    $order = ['Today', 'Yesterday', 'This week', 'Earlier'];
 
-$groups = $grouped
-    ? $notifications->groupBy($dateLabel)->sortBy(fn ($group, $label) => array_search($label, $order))
-    : ($notifications->isNotEmpty() ? collect([null => $notifications]) : collect());
-
+    $groups = $grouped
+        ? $notifications->groupBy($dateLabel)->sortBy(fn ($group, $label) => array_search($label, $order))
+        : ($notifications->isNotEmpty() ? collect([null => $notifications]) : collect());
 @endphp
-<div
-    {{
-        $attributes
-            ->whereDoesntStartWith(['item:', 'empty:', 'group-label:'])
-            ->classes('m-1')
-    }}
->
+<div {{
+    $attributes
+        ->whereDoesntStartWith(['item:', 'empty:', 'group-label:'])
+        ->classes('m-1')
+}}>
     @forelse ($groups as $label => $group)
         @if ($label)
             <tk:text
