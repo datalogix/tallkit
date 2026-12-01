@@ -14,3 +14,7 @@ parameters:
         - identifier: return.type
           path: src/Livewire/DateRange.php
           count: 1
+        # Apps use the trait; nothing in src does.
+        - identifier: trait.unused
+          path: src/Livewire/ConfirmsSimilar.php
+          count: 1

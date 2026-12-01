@@ -45,6 +45,10 @@ trait ConfirmsSimilar
             return $this->saveSimilar();
         }
 
+        if (collect($this->similar)->contains('same', true)) {
+            return null;
+        }
+
         if ($this->getRules()) {
             $this->validate();
         }
@@ -91,7 +95,7 @@ trait ConfirmsSimilar
 
                 return $percent >= $threshold;
             })
-            ->map(fn ($model) => $model->only([$key, $column]))
+            ->map(fn ($model) => $model->only([$key, $column]) + (Str::slug((string) $model->{$column}) === $slug ? ['same' => true] : []))
             ->values();
     }
 

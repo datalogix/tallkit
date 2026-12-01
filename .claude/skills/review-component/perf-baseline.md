@@ -241,3 +241,6 @@
 | preview | `:rtl="false"` | 0.990 ms | 2026-11-19 |
 | toc | `<tk:toc />` | 0.220 ms | 2026-11-19 |
 | toc | `:label="false"` | 0.077 ms | 2026-11-19 |
+| similar | `<tk:similar :items="[]" />` (renders nothing) | 0.027 ms | 2026-12-01 |
+| similar | 2 items, `value="Food"` (alert + 2 buttons) | 1.448 ms | 2026-12-01 |
+| similar | 2 items, `select="useExisting"` (+ 2 buttons) | 2.163 ms | 2026-12-01 |

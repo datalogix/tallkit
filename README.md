@@ -161,6 +161,7 @@ Each component is documented in its own file under [`docs/`](https://github.com/
 - [Select](https://github.com/datalogix/tallkit/blob/main/docs/select.md)
 - [Separator](https://github.com/datalogix/tallkit/blob/main/docs/separator.md)
 - [Sidebar](https://github.com/datalogix/tallkit/blob/main/docs/sidebar.md)
+- [Similar](https://github.com/datalogix/tallkit/blob/main/docs/similar.md)
 - [Skeleton](https://github.com/datalogix/tallkit/blob/main/docs/skeleton.md)
 - [Slider](https://github.com/datalogix/tallkit/blob/main/docs/slider.md)
 - [Spacer](https://github.com/datalogix/tallkit/blob/main/docs/spacer.md)

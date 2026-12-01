@@ -5,8 +5,15 @@ A yellow warning that lists records similar to the one about to be created, with
 ## Usage
 
 ```blade
-<tk:form wire:submit="saveSimilar" :submit="! $similar">
-    <tk:input name="name" label="Name" wire:model.live.debounce.400ms="name" />
+<tk:form
+    wire:submit="saveSimilar"
+    :submit="! $similar"
+>
+    <tk:input
+        name="name"
+        label="Name"
+        wire:model.live.debounce.400ms="name"
+    />
 
     <tk:similar />
 </tk:form>
@@ -27,7 +34,7 @@ new class extends Component
 
     protected function rules(): array
     {
-        return ['name' => 'required|max:255|unique:categories,name'];
+        return ['name' => 'required|max:255'];
     }
 
     protected function findSimilar(): iterable
@@ -60,7 +67,21 @@ public function useExisting(int $id): void
 }
 ```
 
-Each listed record gets a "Use this" button. Clicking the one next to Foods calls `useExisting(1)` with that record's `id`.
+Each listed record becomes a button, its name on the left and "Use this ›" on the right. Clicking the Foods row calls `useExisting(1)` with that record's `id`.
+
+### Linking to the record
+
+```blade
+<tk:similar :href="fn ($item) => route('categories.show', $item['id'])" />
+```
+
+`href` takes a closure that gets each item and returns its URL. Each row becomes a link ending in "Open ›", to `/categories/4` for Calçados, that navigates with `wire:navigate` and opens in a new tab with Ctrl/Cmd+click. With both `href` and `select`, `href` wins. `select:target="_blank"` opens every link in a new tab.
+
+### The same name
+
+Typing "calcados" when "Calçados" exists lists "Calçados" first, with a "Same name" badge, under the title "This record already exists" and the text `Use the existing record or change the name.`. Create anyway is not shown, and `confirmSimilar` does nothing while the list has such a record, so the duplicate can't be created from the browser either. The user picks the record with `select`, opens it with `href`, or changes the name, which closes the box.
+
+`querySimilar` adds `'same' => true` to a record whose slug equals the field's, so names that differ only in case, accents or spacing count as the same. A `findSimilar` of your own marks the item the same way. Leave the `unique` rule out of `rules()` for this: it fails before `findSimilar` runs, so the user gets the validation error instead of the record. A `UniqueConstraintViolationException` from `storeSimilar`, when two users save the same name at once, still becomes the field's error.
 
 ### Finding similar records
 
@@ -95,7 +116,7 @@ public function mount(Category $category): void
 
 protected function rules(): array
 {
-    return ['name' => ['required', Rule::unique('categories', 'name')->ignore($this->category)]];
+    return ['name' => 'required|max:255'];
 }
 
 protected function findSimilar(): iterable
@@ -109,12 +130,15 @@ protected function storeSimilar(): void
 }
 ```
 
-`record` names the property holding the model being edited. `querySimilar` leaves that record out of the list, the question becomes `Do you want to save "Camisa" anyway?` and the button Save anyway. Saving without changing the name stores right away, without looking for similar records. When the property holds a model that is not saved yet (`new Category`), everything works as when creating, so one component can do both. The `unique` rule has to ignore the record too, or saving an unchanged name fails validation.
+`record` names the property holding the model being edited. `querySimilar` leaves that record out of the list, the question becomes `Do you want to save "Camisa" anyway?` and the button Save anyway. Saving without changing the name stores right away, without looking for similar records. When the property holds a model that is not saved yet (`new Category`), everything works as when creating, so one component can do both.
 
 ### Other fields as key and label
 
 ```blade
-<tk:similar item-key="uuid" item-label="email" />
+<tk:similar
+    item-key="uuid"
+    item-label="email"
+/>
 ```
 
 `item-key` and `item-label` choose which field identifies each record and which one is shown, read with `data_get`, so the items can be arrays or models. Here each row shows the email, and `select` would receive the `uuid`.
@@ -142,11 +166,12 @@ The component only renders: `confirm` and `cancel` take the names of any Livewir
 | `value` | string | the `#[Similar]` field | The value being created, quoted in the default question. |
 | `item-key` | string | `id` | The field of each item used for its `wire:key` and passed to `select`. |
 | `item-label` | string | `name` | The field of each item shown in the list. |
-| `select` | string | `null` | A Livewire action called with the item key, e.g. `useExisting` → `useExisting(1)`. Adds a "Use this" button per item; without it there is no button. |
+| `href` | Closure | `null` | Returns the URL of each item, e.g. `fn ($item) => route('categories.show', $item['id'])`. Turns each item into a link that ends in "Open ›" and wins over `select`. |
+| `select` | string | `null` | A Livewire action called with the item key, e.g. `useExisting` → `useExisting(1)`. Turns each item into a button that ends in "Use this ›"; without it the items are plain text. |
 | `confirm` | string | `confirmSimilar` | The Livewire action of the Create anyway button, labeled Save anyway when editing a `record`. |
 | `cancel` | string | `cancelSimilar` | The Livewire action of the Cancel button. |
-| `message` | string | `Do you want to create ":value" anyway?` | The question under the list, translated. When editing a `record` the default is `Do you want to save ":value" anyway?`, and without a `value` it is `Do you want to continue anyway?`. |
-| `title` | string | `Similar records found` | The heading of the box, translated. |
+| `message` | string | `Do you want to create ":value" anyway?` | The question under the list, translated. When editing a `record` the default is `Do you want to save ":value" anyway?`, without a `value` it is `Do you want to continue anyway?`, and when an item has the same name it is `Use the existing record or change the name.`. |
+| `title` | string | `Similar records found` | The heading of the box, translated. When an item has the same name the default is `This record already exists`. |
 | `size` | string | `null` | The size of the box and of the Create anyway and Cancel buttons. |
 
 Other attributes go to the [alert](alert.md) the box is built on, so `icon`, `variant`, `border` and `closable` work as there.
@@ -158,10 +183,10 @@ Other attributes go to the [alert](alert.md) the box is built on, so `icon`, `va
 | `#[Similar(record: ?string)]` | Attribute for the field being checked. Editing it clears `$similar` and the field's error. `record` names the property with the model being edited. |
 | `public array $similar` | The records found by the last `saveSimilar`. Locked: the browser cannot change it. |
 | `saveSimilar()` | Runs `Str::squish` on the `#[Similar]` field, validates, runs `findSimilar()` and calls `storeSimilar()` when nothing is similar. When the field still equals the record's saved value, it skips `findSimilar()`. |
-| `confirmSimilar()` | Validates again, clears `$similar` and calls `storeSimilar()`. When `$similar` is already empty because the `#[Similar]` field changed, it runs `saveSimilar()` instead. |
+| `confirmSimilar()` | Validates again, clears `$similar` and calls `storeSimilar()`. When `$similar` is already empty because the `#[Similar]` field changed, it runs `saveSimilar()` instead. Does nothing while an item has `same`. |
 | `cancelSimilar()` | Clears `$similar`. |
 | `findSimilar(): iterable` | Abstract: return the records similar to the current input. |
-| `querySimilar($query, $column, $threshold, $minLength)` | Returns the records of an Eloquent query (or relation) similar to the `#[Similar]` field, as `[key, column]` arrays, leaving out the `record` being edited. `$column` defaults to the field name, `$threshold` to `75`, `$minLength` (the shortest slug that matches by containment) to `3`. |
+| `querySimilar($query, $column, $threshold, $minLength)` | Returns the records of an Eloquent query (or relation) similar to the `#[Similar]` field, as `[key, column]` arrays, leaving out the `record` being edited; the one with the same slug as the field also has `'same' => true`. `$column` defaults to the field name, `$threshold` to `75`, `$minLength` (the shortest slug that matches by containment) to `3`. |
 | `storeSimilar()` | Abstract: create the record. What it returns (a redirect, for instance) is returned by `saveSimilar` and `confirmSimilar`. A `UniqueConstraintViolationException` thrown here becomes the `validation.unique` error on the `#[Similar]` field; without the attribute it is thrown again. |
 
 Validation runs only when the component has rules (`rules()`, `$rules` or `#[Validate]`).
@@ -174,7 +199,7 @@ Classes and attributes on the tag go to the box. To reach an inner element, pref
 |--------|---------|
 | `items:` | The list. |
 | `item:` | Each list item. |
-| `select:` | Each "Use this" button. |
+| `select:` | Each item's button or link, when `select` or `href` is set. `select:label` replaces "Use this" ("Open" with `href`). |
 | `actions:` | The row with the Create anyway and Cancel buttons. |
 | `confirm:` | The Create anyway button. |
 | `cancel:` | The Cancel button. |
@@ -187,13 +212,13 @@ Classes and attributes on the tag go to the box. To reach an inner element, pref
     select:label="Open"
     confirm:label="Create category"
     confirm:variant="primary"
-    items:class="divide-y"
+    items:class="bg-white"
 />
 ```
 
 ## Accessibility
 
-The box is a warning [alert](alert.md): it has `role="alert"` and `aria-live="assertive"`, so a screen reader announces the list as soon as it appears. All actions are regular buttons, reached with Tab.
+The box is a warning [alert](alert.md): it has `role="alert"` and `aria-live="assertive"`, so a screen reader announces the list as soon as it appears. All actions are regular buttons, reached with Tab. With `select`, each item's button is named by the record and its label ("Foods Use this"), so the buttons can be told apart.
 
 ## Behavior notes
 
@@ -202,7 +227,7 @@ The box is a warning [alert](alert.md): it has `role="alert"` and `aria-live="as
 - Only the `#[Similar]` field closes the box when it changes; other fields of the form leave it open. Without the attribute nothing closes it but Cancel and Create anyway.
 - The unchanged check compares the field with the attribute of the same name on the record (`getOriginal`), not with `querySimilar`'s `column`, and only exact strings count: changing only the case still looks for similar records.
 - `items` and `value` passed as props win over the ones read from the component, so a second `tk:similar` with its own data can sit in the same component.
-- The exact-duplicate check belongs in the rules (a `unique` rule, for example): since `confirmSimilar` validates again, an exact duplicate stays blocked even after the user confirms.
+- A record with the same name blocks creating: only `select` (or `href`) and Cancel are offered, and `confirmSimilar` refuses. Items without `same`, such as the ones a `findSimilar` of your own returns, never block.
 
 ## Related
 

@@ -154,7 +154,7 @@ class ConfirmsSimilarTest extends TestCase
         $component = Livewire::test($this->queryComponent());
 
         $component->set('name', 'camisa')->call('saveSimilar')->assertSet('similar', [['id' => 1, 'name' => 'Camisa polo']]);
-        $component->set('name', 'Calcados')->call('saveSimilar')->assertSet('similar', [['id' => 4, 'name' => 'Calçados']]);
+        $component->set('name', 'Calcados')->call('saveSimilar')->assertSet('similar', [['id' => 4, 'name' => 'Calçados', 'same' => true]]);
         $component->set('name', 'Bebida')->call('saveSimilar')->assertSet('similar', [['id' => 5, 'name' => 'Bebidas']]);
         $component->set('name', 'Livros')->call('saveSimilar')->assertSet('similar', []);
     }
@@ -164,7 +164,7 @@ class ConfirmsSimilarTest extends TestCase
         $component = Livewire::test($this->queryComponent());
 
         $component->set('name', 'Atividades escolares')->call('saveSimilar')->assertSet('similar', [['id' => 3, 'name' => 'Atividades']]);
-        $component->set('name', 'tv')->call('saveSimilar')->assertSet('similar', [['id' => 2, 'name' => 'TV']]);
+        $component->set('name', 'tv')->call('saveSimilar')->assertSet('similar', [['id' => 2, 'name' => 'TV', 'same' => true]]);
         $component->set('name', 'iv')->call('saveSimilar')->assertSet('similar', []);
         $component->set('minLength', 2)->call('saveSimilar')->assertSet('similar', [['id' => 3, 'name' => 'Atividades']]);
     }
@@ -181,6 +181,14 @@ class ConfirmsSimilarTest extends TestCase
         $component->set('ignore', 5)->set('name', 'Bebida')->call('saveSimilar')->assertSet('similar', []);
         $component->set('ignore', null)->set('name', 'Bebidaz')->call('saveSimilar')->assertSet('similar', [['id' => 5, 'name' => 'Bebidas']]);
         $component->set('threshold', 90)->set('name', 'Bebidaz')->call('saveSimilar')->assertSet('similar', []);
+    }
+
+    public function test_query_similar_marks_the_same_name(): void
+    {
+        $component = Livewire::test($this->queryComponent());
+
+        $component->set('name', 'CALCADOS')->call('saveSimilar')->assertSet('similar', [['id' => 4, 'name' => 'Calçados', 'same' => true]]);
+        $component->set('name', 'Bebida')->call('saveSimilar')->assertSet('similar', [['id' => 5, 'name' => 'Bebidas']]);
     }
 
     protected function makeComponent(): Component
@@ -209,7 +217,7 @@ class ConfirmsSimilarTest extends TestCase
             {
                 return collect($this->existing)
                     ->filter(fn ($name) => similar_text(strtolower($name), strtolower($this->name)) >= 4)
-                    ->map(fn ($name, $id) => ['id' => $id, 'name' => $name]);
+                    ->map(fn ($name, $id) => ['id' => $id, 'name' => $name] + (strtolower($name) === strtolower($this->name) ? ['same' => true] : []));
             }
 
             protected function storeSimilar()
@@ -323,7 +331,7 @@ class ConfirmsSimilarTest extends TestCase
                 return [];
             }
 
-            protected function storeSimilar()
+            protected function storeSimilar(): never
             {
                 throw new UniqueConstraintViolationException('sqlite', 'insert', [], new \Exception);
             }
@@ -345,6 +353,43 @@ class ConfirmsSimilarTest extends TestCase
             ->assertSet('stored', []);
     }
 
+    public function test_the_same_name_blocks_creating(): void
+    {
+        Livewire::test($this->makeComponent())
+            ->set('name', 'foods')
+            ->call('saveSimilar')
+            ->assertSet('similar', [['id' => 0, 'name' => 'Foods', 'same' => true]])
+            ->assertSee('This record already exists')
+            ->assertSee('Use the existing record or change the name.')
+            ->assertSee('Same name')
+            ->assertDontSee('Create anyway')
+            ->call('confirmSimilar')
+            ->assertSet('similar', [['id' => 0, 'name' => 'Foods', 'same' => true]])
+            ->assertSet('stored', []);
+    }
+
+    public function test_component_lists_the_same_name_first(): void
+    {
+        $html = Blade::render('<tk:similar :items="[[\'id\' => 1, \'name\' => \'Foods\'], [\'id\' => 2, \'name\' => \'Food\', \'same\' => true]]" value="Food" />');
+
+        $this->assertLessThan(strpos($html, 'Foods'), strpos($html, 'Same name'));
+        $this->assertStringNotContainsString('wire:click="confirmSimilar"', $html);
+        $this->assertStringContainsString('wire:click="cancelSimilar"', $html);
+    }
+
+    public function test_component_links_each_item_with_href(): void
+    {
+        $html = Blade::render('<tk:similar :items="$items" value="Food" :href="$url" select="useExisting" />', [
+            'items' => [['id' => 7, 'name' => 'Foods']],
+            'url' => fn ($item) => '/categories/'.$item['id'].'?tab=info&edit=1',
+        ]);
+
+        $this->assertStringContainsString('href="/categories/7?tab=info&amp;edit=1"', $html);
+        $this->assertStringContainsString('wire:navigate', $html);
+        $this->assertStringContainsString('Open', $html);
+        $this->assertStringNotContainsString('useExisting', $html);
+    }
+
     public function test_component_renders_nothing_without_items(): void
     {
         $this->assertSame('', trim(Blade::render('<tk:similar :items="[]" />')));
@@ -356,7 +401,7 @@ class ConfirmsSimilarTest extends TestCase
 
         $this->assertStringContainsString('Similar records found', $html);
         $this->assertStringContainsString('wire:key="s-7"', $html);
-        $this->assertStringContainsString('<span>Foods</span>', $html);
+        $this->assertMatchesRegularExpression('/>\s*Foods\s*</', $html);
         $this->assertStringContainsString('wire:click="useExisting(7)"', $html);
         $this->assertStringContainsString('wire:click="confirmSimilar"', $html);
         $this->assertStringContainsString('wire:click="cancelSimilar"', $html);
