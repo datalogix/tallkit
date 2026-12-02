@@ -6,7 +6,7 @@
     x-data="highlightjs"
     :attributes="$attributes->prefixed('loadable:')->merge(['wire:key' => $attributes->get('wire:key')])"
 >
-    <pre><code
+    <pre dir="ltr"><code
         {{
             $attributes->whereDoesntStartWith(['loadable:'])
                 ->except('wire:key')
