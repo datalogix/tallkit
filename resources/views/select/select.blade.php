@@ -58,7 +58,6 @@
                             has-[option.placeholder:checked]:text-zinc-500
                             dark:has-[option.placeholder:checked]:text-zinc-400
 
-                            dark:[&_option]:bg-zinc-700
                             dark:[&_*]:text-white
 
                             bg-size-[1.5em_1.5em]
@@ -70,6 +69,7 @@
                         TALLKit::fontSize(size: $size, mode: 'large'),
                         TALLKit::paddingStart(size: $size, mode: 'large'),
                         $multiple ? TALLKit::paddingEnd(size: $size, mode: 'large') : '[:where(&)]:pe-9',
+                        $multiple ? 'dark:[&_option:checked]:bg-zinc-500' : 'dark:[&_option]:bg-zinc-700',
                         TALLKit::generateClassBySize(size: $size, name: 'min-h', values: ['8', '9', '10', '12', '14', '16', '18']),
                         $attributes->pull('select:class'),
                     )
