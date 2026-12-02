@@ -54,17 +54,6 @@ test('preview shows its own blade source under the rendered slot', function () {
     $this->assertStringContainsString('aria-label="Preview right to left"', $html);
 });
 
-test('preview captures its source in every tag prefix', function (string $open, string $close) {
-    $html = Blade::render("{$open}<tk:badge>Paid</tk:badge>{$close}");
-
-    $this->assertStringContainsString(TALLKit::dataKey('preview-canvas'), $html);
-    $this->assertStringContainsString('\u003Ctk:badge\u003EPaid\u003C\/tk:badge\u003E', $html);
-})->with([
-    ['<tallkit:preview>', '</tallkit:preview>'],
-    ['<x-tallkit::preview>', '</x-tallkit::preview>'],
-    ['<x-tk::preview>', '</x-tk::preview>'],
-]);
-
 test('preview keeps the headings of its example out of a toc of the page', function () {
     $html = Blade::render('<tk:preview code="x"><h2 id="a">A</h2></tk:preview>');
 

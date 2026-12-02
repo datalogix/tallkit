@@ -83,7 +83,7 @@ test('fetches the icons of the views and the arguments', function () {
     writeView('page.blade.php', implode("\n", [
         '<tk:button icon="ph:house-one" icon-trailing="mdi:arrow-one" iconOff="mdi:eye-one">x</tk:button>',
         '<tk:icon class="a" name="mdi:star-one" />',
-        '<x-tallkit::icon data-x=\'>\' name="Mdi:Star-Two" />',
+        '<tk:icon data-x=\'>\' name="Mdi:Star-Two" />',
         '<tk:button :icon="$open ? \'mdi:open-one\' : \'mdi:close-one\'" :icon-on="$a[\'key\'] ?? \'mdi:on-one\'" />',
         '<tk:button :icon="$icons[\'skip\']" :iconOff="match($x) { \'a\' => \'mdi:match-one\' }" />',
         '@php $iconTrailing ??= \'mdi:default-one\'; @endphp',

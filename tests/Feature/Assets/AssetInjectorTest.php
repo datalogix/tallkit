@@ -15,7 +15,7 @@ trait AssetInjectorRoutes
     {
         Route::get('/plain', fn () => '<html><body><p>Hi</p></body></html>');
         Route::get('/livewire-script', fn () => '<html><body><a href="/x" wire:navigate>X</a><script src="/livewire/livewire.min.js" data-csrf="t" data-update-uri="/livewire/update"></script></body></html>');
-        Route::get('/component', fn () => Blade::render('<html><body><x-tallkit::badge>Hi</x-tallkit::badge></body></html>'));
+        Route::get('/component', fn () => Blade::render('<html><body><tk:badge>Hi</tk:badge></body></html>'));
         Route::get('/scripts', fn () => Blade::render('<html><head>@tallkitScripts</head><body></body></html>'));
         Route::get('/no-html-tag', fn () => '<body><x></x></body>');
         Route::get('/no-body', fn () => '<html><p>Hi</p></html>');
