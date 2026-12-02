@@ -80,8 +80,8 @@ Each step uses the result of the previous one, so do not reorder or skip them:
 2. **Review** with the `review-component` skill, as `<component> full`. Report its findings,
    wait for the user's answer and implement what was approved, as that skill says. The
    documentation must describe the code after these fixes.
-3. **Document** with the `document-component` skill: it writes `docs/<component>.md`, adds
-   the component to the README and creates its page on the site.
+3. **Document** with the `document-component` skill: it writes `docs/<component>.md`
+   and creates its page on the site.
 
 ## 4. Report
 

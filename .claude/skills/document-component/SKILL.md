@@ -1,6 +1,6 @@
 ---
 name: document-component
-description: Write or update the documentation of a single TALLKit component in docs/<component>.md (description, usage, props, slots, events, accessibility, behavior notes) and list it in the README. Use when asked to document a component or to bring its docs up to date (e.g. "document the modal", "documenta o accordion").
+description: Write or update the documentation of a single TALLKit component in docs/<component>.md (description, usage, props, slots, events, accessibility, behavior notes). Use when asked to document a component or to bring its docs up to date (e.g. "document the modal", "documenta o accordion").
 argument-hint: <component>
 ---
 
@@ -14,7 +14,7 @@ pending.
 
 The output is `docs/<component>.md`, named after the view folder in lowercase. Sub-components
 (`accordion.item`, `accordion.content`) are documented in the parent's file, never in files of
-their own. The README only lists the components and links to these files.
+their own. The README only links to the site: do not list components in it.
 
 Documentation is written in English. `example.md` (next to this file) is the model: follow
 its structure, depth and tone. It documents a `tk:tree` component that does not exist in the
@@ -127,18 +127,7 @@ behavior notes that are still true as they are; do not rewrite text that is corr
   the browser, following the `browser-test` skill (`.claude/skills/browser-test/SKILL.md`). A
   statement that cannot be checked is removed, or kept only if the code leaves no doubt.
 
-## 4. Update the README
-
-This step is part of every run, including the ones that only update an existing doc: the run
-is not finished until `README.md` has been checked against `docs/`.
-
-`README.md` has a `## Components` section with one line per documented component, in
-alphabetical order: `- [Accordion](https://github.com/datalogix/tallkit/blob/main/docs/accordion.md)`
-(absolute links, like the rest of the README). Add the component if it is not there,
-and fix its line if the name or the path no longer matches the file. Do not put component
-documentation in the README itself.
-
-## 5. Update the site
+## 4. Update the site
 
 The TALLKit site (`datalogix/tallkit-site`, cloned next to the package as `../tallkit-site`)
 reads `docs/<component>.md` for each page's reference, so that part follows by itself. Its
@@ -157,11 +146,10 @@ examples are written by hand, and this step keeps them in step with the doc:
 
 If the site is not cloned there, skip this step and say so in the report.
 
-## 6. Report
+## 5. Report
 
-Say which file was written or what changed in it, what changed in `README.md` (the line
-added or fixed, or that it was already up to date) and on the site's page. Then list the statements left unverified,
-and why. Do not list problems found in the component: components are reviewed with the
+Say which file was written or what changed in it, and what changed on the site's page. Then
+list the statements left unverified, and why. Do not list problems found in the component: components are reviewed with the
 `review-component` skill, not here.
 
 Do not commit.
