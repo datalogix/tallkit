@@ -255,7 +255,7 @@ implementing, and also when everything was rejected.
   `resources/boost/guidelines/core.blade.php`, which ships with the package, when the fix
   changed something it shows.
 - The site: when a fix changed something the component's page on the TALLKit site shows (a
-  prop, slot, default or behavior), update its examples as step 5 of the `document-component`
+  prop, slot, default or behavior), update its examples as step 4 of the `document-component`
   skill says
 - When done, run `composer format` (and `npm run format` if any JS or CSS changed, `npm run
   build` if any JS changed), then `composer lint` and `composer test` and, if any JS changed, `npm test`
