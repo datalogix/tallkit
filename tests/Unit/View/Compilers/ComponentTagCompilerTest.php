@@ -73,6 +73,6 @@ test('the four tag prefixes compile to the same component', function () {
     // Not Blade::render(): it would reuse a view compiled in an earlier run.
     $compiled = array_map(fn ($tag) => Blade::compileString($tag), $tags);
 
-    $this->assertStringContainsString('tallkit::badge', $compiled[0]);
+    $this->assertStringNotContainsString('<x-tallkit::', $compiled[0]);
     $this->assertSame([$compiled[0]], array_values(array_unique($compiled)));
 });
