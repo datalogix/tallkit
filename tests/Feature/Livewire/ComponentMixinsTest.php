@@ -29,7 +29,7 @@ test('macros are registered', function () {
 
 test('macros that are not notification actions cannot be called from the browser', function () {
     foreach (['alert', 'modal', 'modals', 'toast', 'uploadPrune', 'uploadKept'] as $macro) {
-        expect(fn () => Livewire::test(makeComponent()::class)->call($macro))->toThrow(MethodNotFoundException::class);
+        expect(fn () => Livewire::test(makeComponent())->call($macro))->toThrow(MethodNotFoundException::class);
     }
 });
 
