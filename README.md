@@ -196,7 +196,7 @@ npm test         # the Vitest suite (npm test -- --coverage for the coverage of 
 
 `composer test` writes a coverage report, so it needs PCOV or Xdebug in coverage mode; without one, run `composer test -- --no-coverage`.
 
-The JavaScript side needs Node `^20.19`, `^22.13` or 24 and later, and npm; the Vitest suite needs Node `^22.13`, 24, or 26 and later, and `composer lint` (Stylelint) `^22.22.2`, `^24.15` or 26 and later.
+The JavaScript side needs Node `^20.19`, `^22.13` or 24 and later, and npm; the Vitest suite needs Node `^22.12`, 24, or 26 and later, and `composer lint` (Stylelint) `^22.22.2`, `^24.15` or 26 and later.
 
 Release notes are in the [GitHub releases](https://github.com/datalogix/tallkit/releases).
 

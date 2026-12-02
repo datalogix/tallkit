@@ -86,7 +86,7 @@
                     :$language
                 />
             @else
-                <pre><code {{ $attributes->prefixed('highlight:') }}>{{ $text }}</code></pre>
+                <pre dir="ltr"><code {{ $attributes->prefixed('highlight:') }}>{{ $text }}</code></pre>
             @endif
         </div>
 

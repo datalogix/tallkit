@@ -25,7 +25,7 @@ test('code shows a title and a copy button with the code as content', function (
 test('code without highlight is a plain escaped pre', function () {
     $html = Blade::render('<tk:code :highlight="false">&lt;b&gt;tk:badge&lt;/b&gt;</tk:code>');
 
-    $this->assertStringContainsString('<pre><code', $html);
+    $this->assertStringContainsString('<pre dir="ltr"><code', $html);
     $this->assertStringContainsString('&lt;b&gt;tk:badge&lt;/b&gt;', $html);
     $this->assertStringNotContainsString('highlightjs', $html);
 });

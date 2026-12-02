@@ -42,7 +42,7 @@
     };
 @endphp
 @if ($toggle)
-    <tk:toggle :$attributes>{!! $text !!}</tk:toggle>
+    <tk:toggle :$attributes><span>{!! $text !!}</span></tk:toggle>
 @else
-    <tk:checkbox :attributes="$attributes->except('variant')">{!! $text !!}</tk:checkbox>
+    <tk:checkbox :attributes="$attributes->except('variant')"><span>{!! $text !!}</span></tk:checkbox>
 @endif
