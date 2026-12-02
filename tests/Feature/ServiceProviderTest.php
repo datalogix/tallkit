@@ -105,7 +105,7 @@ test('app views override the package component path', function () {
         callProvider('bootComponentPath');
         callProvider('registerTagCompiler', $this->app->make('blade.compiler'));
 
-        $this->assertSame('<span>Hi</span>', trim(Blade::render('<x-tallkit::custom-widget label="Hi" />')));
+        $this->assertSame('<span>Hi</span>', trim(Blade::render('<tk:custom-widget label="Hi" />')));
 
         $compiler = app('blade.compiler');
         $compiler->setPath($base.'/resources/views/tallkit/custom-widget.blade.php');

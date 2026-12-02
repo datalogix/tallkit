@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use TALLKit\Facades\TALLKit;
+use TALLKit\View\Compilers\ComponentTagCompiler;
 
 class IconsCommand extends Command
 {
@@ -241,8 +242,8 @@ class IconsCommand extends Command
                 $suffix = '(?:-?(?:trailing|on|off|active|completed|indeterminate|Trailing|On|Off|Active|Completed|Indeterminate))?';
 
                 preg_match_all('/(?<=\s)(?:[\w-]+:)*icon'.$suffix.'=(?:"([^"{$]+)"|\'([^\'{$]+)\')/', $contents, $attributes);
-                preg_match_all('/<(?:tk[:-]|x-tallkit::)icon\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*?\sname="([^"{$]+)"/', $contents, $tags);
-                preg_match_all('/<(?:tk[:-]|x-tallkit::)icon\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*?\s:name="([^"]*)"/', $contents, $boundTags);
+                preg_match_all('/<'.ComponentTagCompiler::TAG_PREFIX.'icon\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*?\sname="([^"{$]+)"/', $contents, $tags);
+                preg_match_all('/<'.ComponentTagCompiler::TAG_PREFIX.'icon\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*?\s:name="([^"]*)"/', $contents, $boundTags);
                 preg_match_all('/[\'"]icon(?:Trailing|On|Off|Active|Completed|Indeterminate)?[\'"]\s*=>\s*(?:\$[\w\->\[\]\'"]+\s*(?:\?\?|\?:)\s*)?(?:\'([^\']+)\'|"([^"$]+)")|\bicon:\s*\'([^\']+)\'/', $contents, $arrays);
                 preg_match_all('/(?<=\s):(?:[\w-]+:)*icon'.$suffix.'="([^"]*)"/', $contents, $bound);
                 preg_match_all('/\$icon(?:Trailing|On|Off|Active|Completed|Indeterminate)?\s*\?\?=\s*([^;]+);/', $contents, $defaults);

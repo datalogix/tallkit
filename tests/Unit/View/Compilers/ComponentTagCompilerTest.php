@@ -39,12 +39,12 @@ test('keeps class style attributes echo and short bindings', function () {
     );
 });
 
-test('rewrites the tallkit and x-tk prefixes too', function () {
+test('every prefix compiles to the same tag', function (string $prefix) {
     $this->assertSame(
-        '<x-tallkit::badge>A</x-tallkit::badge><x-tallkit::badge>B</x-tallkit::badge><x-slot:x><x-tallkit::icon name="check" /></x-slot:x>',
-        ComponentTagCompiler::compile('<tallkit:badge>A</tallkit:badge><x-tk::badge>B</x-tk::badge><x-tallkit::icon slot="x" name="check" />'),
+        '<x-tallkit::accordion.item a="1">x</x-tallkit::accordion.item><x-tallkit::icon name="check" /><x-slot:x><x-tallkit::icon name="check" /></x-slot:x>',
+        ComponentTagCompiler::compile("<{$prefix}accordion.item a=\"1\">x</{$prefix}accordion.item><{$prefix}icon name=\"check\" /><{$prefix}icon slot=\"x\" name=\"check\" />"),
     );
-});
+})->with(['tk:', 'tallkit:', 'x-tk::', 'x-tallkit::']);
 
 test('leaves other tags, comments, verbatim and php blocks untouched', function () {
     $value = '<div tk:foo="1"></div><tkx:a /><x-tkx::a /><tallkits:a /> {{-- <tk:a /> --}} @verbatim <tk:b /> @endverbatim @php $x = "<tk:c />"; @endphp';
@@ -62,7 +62,7 @@ test('blade renders the rewritten tags as package components', function () {
     $this->assertStringNotContainsString('x-tallkit', $html);
 });
 
-test('the four tag prefixes render the same component', function () {
+test('the four tag prefixes compile to the same component', function () {
     $tags = [
         '<tk:badge color="green" icon="mdi:check">Paid</tk:badge>',
         '<tallkit:badge color="green" icon="mdi:check">Paid</tallkit:badge>',
@@ -70,8 +70,9 @@ test('the four tag prefixes render the same component', function () {
         '<x-tk::badge color="green" icon="mdi:check">Paid</x-tk::badge>',
     ];
 
-    $html = array_map(fn ($tag) => Blade::render($tag), $tags);
+    // Not Blade::render(): it would reuse a view compiled in an earlier run.
+    $compiled = array_map(fn ($tag) => Blade::compileString($tag), $tags);
 
-    $this->assertStringContainsString('Paid', $html[0]);
-    $this->assertSame([$html[0]], array_values(array_unique($html)));
+    $this->assertStringContainsString('tallkit::badge', $compiled[0]);
+    $this->assertSame([$compiled[0]], array_values(array_unique($compiled)));
 });

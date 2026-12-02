@@ -106,7 +106,7 @@ test('directive renders scripts', function () {
 test('marks rendered components on every request', function () {
     $this->assertFalse(app('tallkit')->state('assets')['components']);
 
-    Blade::render('<x-tallkit::badge>Hi</x-tallkit::badge>');
+    Blade::render('<tk:badge>Hi</tk:badge>');
 
     $this->assertTrue(app('tallkit')->state('assets')['components']);
     // A wildcard view composer would run on every view of the app (Blaze, when installed, adds its own).
@@ -118,7 +118,7 @@ test('marks rendered components on every request', function () {
     $this->assertFalse(app('tallkit')->state('assets')['components']);
     $this->assertFalse(app('tallkit')->state('assets')['scripts']);
 
-    Blade::render('<x-tallkit::badge>Hi</x-tallkit::badge>');
+    Blade::render('<tk:badge>Hi</tk:badge>');
 
     $this->assertTrue(app('tallkit')->state('assets')['components']);
 });
