@@ -101,7 +101,7 @@ Also accepts the [field props](shared-props.md#field-props) (`label`, `descripti
 
 ## Customization
 
-Classes on the tag go to the box when there is anything inside it besides the select (an icon...), otherwise to the select; other attributes go to the `<select>`. Besides the prefixes of the field props and field control props:
+Classes on the tag go to the box around the select (a class alone is enough to render that box), never to the `<select>`; use `select:class` for the select itself. Other attributes go to the `<select>`. Besides the prefixes of the field props and field control props:
 
 | Prefix | Tag | Goes to |
 |--------|-----|---------|

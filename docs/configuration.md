@@ -17,7 +17,7 @@ php artisan vendor:publish --tag=tallkit-config
 | `cache_classes` | `true` | Caches merged Tailwind class lists between requests. |
 | `blaze` | `true` | With [Blaze](#blaze) installed, compiles the package's components with it. `false` keeps them on plain Blade. |
 | `colors` | `[]` | Your own color names, each a `.tallkit-color-{name}` class you define ([Colors](colors.md)). |
-| `defaults` | `[]` | Attributes every use of a component gets, as if written on its tag, keyed by the tag without `tk:` (`'section' => ['icon:class' => 'text-blue-400']`, `'table.column' => [...]`). What the tag writes wins; for `class`, both are kept and the tag's wins a conflict. Components the package renders inside others get them too. Views compiled by an older version of the package don't read it: run `php artisan view:clear` once after upgrading. |
+| `defaults` | `[]` | Attributes every use of a component gets, as if written on its tag, keyed by the tag without `tk:` (`'section' => ['icon:class' => 'text-blue-400']`, `'table.column' => [...]`). What the tag writes wins; for `class`, both are kept and the tag's wins a conflict. Components the package renders inside others get them too. |
 | `avatar.unavatar` | `false` | Looks avatars up on unavatar.io, sending the email or username to that service. `false` shows only URLs as images. |
 | `address.lookup` | `true` | Zipcode lookup from the browser through viacep.com.br and brasilapi.com.br. A URL of your own with `{zipcode}` replaces them; an array sets the lookup options ([Address](address.md)); `false` turns it off. |
 | `masks` | a `pt_BR` set | Input masks applied by field name, per app locale. |
@@ -45,7 +45,7 @@ The editors' uploads go to the `public` disk by default: run `php artisan storag
 composer require livewire/blaze
 ```
 
-Measured with Blaze 1.0 on the usage example of each of the 111 components, with warm caches: 1.6 times faster at the median, from 1.1 to 2.3 times (`tk:button` renders in 0.112 ms instead of 0.161 ms). `tk:stepper` and `tk:field.group` stay on plain Blade, since their children find them in Blade's component stack; their children still use Blaze. The views compiled before are cleared once when Blaze is installed, removed or turned off with `blaze => false`. Views you override in `resources/views/tallkit/` stay on Blade unless you add that folder to Blaze yourself.
+Measured with Blaze 1.0 on the usage example of each component, with warm caches: 1.6 times faster at the median, from 1.1 to 2.3 times (`tk:button` renders in 0.112 ms instead of 0.161 ms). `tk:stepper` and `tk:field.group` stay on plain Blade, since their children find them in Blade's component stack; their children still use Blaze. The views compiled before are cleared once when Blaze is installed, removed or turned off with `blaze => false`. Views you override in `resources/views/tallkit/` stay on Blade unless you add that folder to Blaze yourself.
 
 ## Translations
 

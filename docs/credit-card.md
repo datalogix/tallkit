@@ -186,10 +186,11 @@ The fields, with their labels (translated) and tokens:
 
 ## Slots
 
-| Slot | Description |
-|------|-------------|
-| `front-svg` | Replaces the drawing of the front. |
-| `back-svg` | Replaces the drawing of the back. |
+| Tag | Slot | Description |
+|-----|------|-------------|
+| `tk:credit-card` | `front-svg` | Replaces the drawing of the front. |
+| `tk:credit-card` | `back-svg` | Replaces the drawing of the back. |
+| `tk:credit-card.form` | default | Content after the fields, inside the grid (a submit button, a note). |
 
 ```blade
 <tk:credit-card>

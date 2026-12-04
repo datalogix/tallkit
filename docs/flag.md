@@ -61,7 +61,7 @@ Classes and attributes go to the `<svg>` (or the `<img>` with `src`).
 
 ## Accessibility
 
-Without `alt` the flag is `aria-hidden`; with it, it is an image with that name.
+Without `alt` the flag is decorative: `aria-hidden` on the SVG, `alt=""` on an image from `src`; with it, it is an image with that name.
 
 ## Behavior notes
 

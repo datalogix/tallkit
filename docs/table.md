@@ -143,7 +143,7 @@ Each header gets a button to pin the column to the left, a grip to drag it to an
 
 ### `tk:table.column` and `tk:table.cell`
 
-For tables written by hand. `tk:table.column`: `name`, `label`, `sortable` (`true`, `asc`, `desc`), `sortableHref`, `sortableAction`, `align`, `sticky`, `draggable`, `resizable`, `pinnable`, `hidden`, and a `handle` slot shown after the header's controls. `tk:table.cell`: `align`, `label`, `sticky`, `column`, `pinnable`, `hidden`. Both take `container:` for the box inside the `<th>` or `<td>`. `tk:table.columns`, `tk:table.rows`, `tk:table.row` and `tk:table.footer` render `<thead>`, `<tbody>`, `<tr>` and `<tfoot>`.
+For tables written by hand. `tk:table.column`: `name`, `label`, `sortable` (`true`, `asc`, `desc`), `sortableHref`, `sortableAction`, `align`, `sticky`, `draggable`, `resizable`, `toggleable`, `pinnable`, `hidden`, and a `handle` slot shown after the header's controls. `tk:table.cell`: `align`, `label`, `sticky`, `column`, `toggleable`, `pinnable`, `hidden`. Both take `container:` for the box inside the `<th>` or `<td>`. `tk:table.columns`, `tk:table.rows`, `tk:table.row` and `tk:table.footer` render `<thead>`, `<tbody>`, `<tr>` and `<tfoot>`.
 
 ## Slots
 

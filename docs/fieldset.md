@@ -108,7 +108,7 @@ A native `<fieldset>` with a `<legend>`, which gives the group its name. The des
 ## Behavior notes
 
 - Without `label` and `description` no `<legend>` is rendered; a `tk:legend` can be placed in the slot instead.
-- The spacing between fields applies to the form fields placed directly inside, so nested layouts keep their own.
+- Every field inside gets a bottom margin, nested ones included; fields placed directly inside also get extra space after a help text, and the last one none.
 
 ## Related
 

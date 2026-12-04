@@ -49,7 +49,7 @@ Outside a group the item has a border and rounded corners of its own.
 |------|------|---------|-------------|
 | `icon` | string \| slot | `null` | An icon name, or any content (an avatar, an image), at the start. |
 | `title` | string \| slot | `null` | The title, translated, one size below `size`. |
-| `description` | string \| slot | `null` | Muted text under the title, translated. |
+| `description` | string \| slot \| array | `null` | Muted text under the title, translated. An array renders as a list (`list:` prefix). |
 | `actions` | slot | `null` | Buttons, a switch or a badge at the end of the row. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Inherited from the group. |
 
@@ -69,7 +69,7 @@ Outside a group the item has a border and rounded corners of its own.
 
 ## Customization
 
-Classes on `tk:item` go to the row and on `tk:item.group` to the box. An item takes the prefixes of [Content](content.md#customization): `icon:`, `container:`, `title:`, `description:` and `actions:`.
+Classes on `tk:item` go to the row and on `tk:item.group` to the box. An item takes the prefixes of [Content](content.md#customization): `icon:`, `container:`, `title:`, `description:`, `list:` and `actions:`.
 
 ```blade
 <tk:item.group class="bg-white dark:bg-zinc-900">

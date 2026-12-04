@@ -115,7 +115,7 @@ The bell's accessible name includes the unread count, and when the count goes up
 - With `items`, the actions still call the same methods, which act on the user's database notifications with those ids, and "Mark all as read" marks only the listed ones; outside that case they only hide the item.
 - Without a logged-in user and without `items`, the panel shows its empty messages ("No new notifications").
 - A `url` with an unsafe scheme (`javascript:`...) is ignored.
-- A `tallkit:dismiss` event dispatched on an item hides it, as "Mark all as read" does with the items of its tab.
+- Inside a Livewire component, a `tallkit:dismiss` event dispatched on an item hides it, as "Mark all as read" does with the items of its tab.
 - A component method named `notificationMarkAsRead`, `notificationMarkAllAsRead` or `notificationDelete` is called instead of the built-in action, with the same arguments (`$id` or `$ids`, then `$guard`), unvalidated: they come from the browser, so the method checks them itself (an id is a string or int, `$ids` a list of limited size, `$guard` one of the app's guards). `TALLKit\Livewire\NotificationActions::user($this, $guard)` returns the user the built-in actions would use (honoring `$notificationGuard` and checking the guard), or `null`.
 
 ## Related
