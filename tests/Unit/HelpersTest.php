@@ -54,6 +54,7 @@ test('make model', function () {
     $this->assertInstanceOf(HelperModel::class, TALLKit::makeModel('tallkit_helper_widget'));
     $this->assertNull(TALLKit::makeModel('tallkit_missing_model'));
     $this->assertNull(TALLKit::makeModel(HtmlString::class));
+    $this->assertNull(TALLKit::makeModel(HelperAbstractModel::class));
 });
 
 test('make model uses the app namespace', function () {
@@ -129,3 +130,5 @@ test('toast and alert helpers', function () {
 });
 
 class HelperModel extends Model {}
+
+abstract class HelperAbstractModel extends Model {}
