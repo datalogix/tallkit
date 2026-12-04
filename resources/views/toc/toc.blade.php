@@ -12,13 +12,13 @@
         ->sort()
         ->values()
         ->all() ?: [2, 3];
-    $text = has_content($label) ? TALLKit::translate($label) : __('On this page');
+    $text = TALLKit::hasContent($label) ? TALLKit::translate($label) : __('On this page');
     $labelId = ($attributes->get('id') ?? TALLKit::stableId('toc')).'-label';
 @endphp
 {{-- Hidden until the script finds headings, so a page without them shows no empty box. --}}
 <nav
     wire:ignore.self
-    x-data="toc({{ Js::from(['target' => has_content($target) ? $target : 'main', 'levels' => $levels]) }})"
+    x-data="toc({{ Js::from(['target' => TALLKit::hasContent($target) ? $target : 'main', 'levels' => $levels]) }})"
     x-bind:hidden="! items.length"
     hidden
     {{
@@ -26,7 +26,7 @@
             ->dataKey('toc')
             ->whereDoesntStartWith(['heading:', 'list:', 'item:'])
             ->merge($label === false ? ['aria-label' => $text] : ['aria-labelledby' => $labelId])
-            ->classes('flex flex-col', TALLKit::gap(size: $size), TALLKit::fontSize(size: $size), TALLKit::textNeutral(variant: 'subtle'))
+            ->classes('flex flex-col', TALLKit::gap(size: $size), TALLKit::fontSize(size: $size), TALLKit::neutralText(variant: 'subtle'))
     }}
 >
     @if ($label !== false)
@@ -65,8 +65,8 @@
                                 data-current:font-medium
                             ',
                             TALLKit::paddingBlock(size: $size),
-                            TALLKit::textNeutral(variant: 'strong', prefix: 'hover:'),
-                            TALLKit::textNeutral(variant: 'strong', prefix: 'data-current:'),
+                            TALLKit::neutralText(variant: 'strong', prefix: 'hover:'),
+                            TALLKit::neutralText(variant: 'strong', prefix: 'data-current:'),
                         )
                     }}
                 ></a>

@@ -3,6 +3,7 @@
 namespace TALLKit\Concerns;
 
 use Illuminate\View\ComponentAttributeBag;
+use Illuminate\View\ComponentSlot;
 
 trait InteractsWithAttributes
 {
@@ -43,5 +44,26 @@ trait InteractsWithAttributes
             static fn (mixed $value): mixed => is_string($value) ? e($value) : $value,
             is_array($item) ? $item : [$key => $item],
         );
+    }
+
+    public function isSlot(mixed $slot): bool
+    {
+        return $slot instanceof ComponentSlot;
+    }
+
+    public function hasContent(mixed ...$values): bool
+    {
+        foreach ($values as $value) {
+            if ($this->isSlot($value) ? $value->hasActualContent() : $value !== false && filled($value)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function stringValue(mixed $value, mixed $default = null): mixed
+    {
+        return is_string($value) && $value !== '' ? $value : $default;
     }
 }

@@ -27,7 +27,7 @@ class PruneUploadsCommand extends Command
             return self::FAILURE;
         }
 
-        if (! TALLKit::hasUploadsInUse()) {
+        if (! TALLKit::hasUploadsInUseResolver()) {
             $this->components->error('Tell TALLKit which uploads are in use first, in a service provider: TALLKit::resolveUploadsInUseUsing(fn (array $paths, string $disk) => /* the ones your content uses */)');
 
             return self::FAILURE;

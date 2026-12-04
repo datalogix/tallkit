@@ -8,6 +8,6 @@
 @endphp
 @if ($time)
     <time {{ $attributes->merge(['datetime' => $time->toIso8601String(), 'title' => $time->isoFormat($format)]) }}>{{ $slot->hasActualContent() ? $slot : $time->diffForHumans() }}</time>
-@elseif (has_content($fallback))
+@elseif (TALLKit::hasContent($fallback))
     <span {{ $attributes }}>{{ TALLKit::translate($fallback) }}</span>
 @endif

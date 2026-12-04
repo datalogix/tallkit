@@ -7,7 +7,7 @@ use Illuminate\View\ComponentAttributeBag;
 
 trait InteractsWithTooltip
 {
-    public function tooltip(mixed $tooltip, ComponentAttributeBag $attributes, ?string $name = null, bool $isName = false): array
+    public function parseTooltip(mixed $tooltip, ComponentAttributeBag $attributes, ?string $name = null, bool $isName = false): array
     {
         [$text, $html] = $this->tooltipContent($tooltip);
 

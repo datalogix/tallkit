@@ -5,6 +5,7 @@ namespace TALLKit\Concerns;
 use BackedEnum;
 use Carbon\Carbon;
 use DateTimeInterface;
+use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Model;
@@ -222,5 +223,17 @@ trait InteractsWithTable
         };
 
         return $html($value);
+    }
+
+    public function makeModel(string $class): ?Model
+    {
+        try {
+            $class = class_exists($class) ? $class : app()->getNamespace().'Models\\'.Str::studly($class);
+
+            // Only a model: any other class name is never instantiated.
+            return is_subclass_of($class, Model::class) ? app($class) : null;
+        } catch (BindingResolutionException|\RuntimeException) {
+            return null;
+        }
     }
 }

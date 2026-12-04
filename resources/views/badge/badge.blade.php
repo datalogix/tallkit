@@ -16,7 +16,7 @@
         :attributes="$attributes
             ->dataKey('badge')
             ->dataKey('badge-dot')
-            ->merge(has_content($label) ? ['role' => 'img'] : ['aria-hidden' => 'true'])
+            ->merge(TALLKit::hasContent($label) ? ['role' => 'img'] : ['aria-hidden' => 'true'])
             ->classes(
                 'relative inline-flex shrink-0 rounded-full [print-color-adjust:exact]',
                 TALLKit::generateClassBySize(size: $size, name: 'size', values: ['2', '2', '2.5', '3', '3.5', '4', '4.5']),
@@ -28,7 +28,7 @@
     />
 @else
     @php
-        $closeIcon = string_value($closable);
+        $closeIcon = TALLKit::stringValue($closable);
         $hasOwnClose = Str::contains($slot, TALLKit::dataKey('badge-close'));
         $closable = $closable || $hasOwnClose;
 

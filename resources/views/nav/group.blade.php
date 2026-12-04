@@ -42,7 +42,7 @@
                     {{
                         $attributes->prefixed('line:')->classes(
                             'absolute inset-y-[3px] w-px start-0',
-                            TALLKit::backgroundNeutral(variant: 'strong'),
+                            TALLKit::neutralBackground(variant: 'strong'),
                             TALLKit::generateClassBySize(size: $size, name: 'ms', values: ['4', '4.5', '5', '5.5', '6', '6.5', '7']),
                         )
                     }}
@@ -55,7 +55,7 @@
 @elseif ($label)
     <div {{ $attributes->whereDoesntStartWith($parts)->classes('block space-y-[2px]') }}>
         <tk:heading
-            :attributes="$attributes->prefixed('heading:')->classes('p-2.5 leading-none truncate', TALLKit::textNeutral(variant: 'subtle'))"
+            :attributes="$attributes->prefixed('heading:')->classes('p-2.5 leading-none truncate', TALLKit::neutralText(variant: 'subtle'))"
             :size="TALLKit::adjustSize(size: $size)"
             :$label
         />

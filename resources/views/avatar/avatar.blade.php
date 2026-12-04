@@ -15,7 +15,7 @@
     $singleInitials = $attributes->pull('initials:single');
     $colorSeed = $attributes->pull('color:seed');
     $initials = match (true) {
-        has_content($initials) => trim((string) $initials),
+        TALLKit::hasContent($initials) => trim((string) $initials),
         $slot->hasActualContent() => null,
         default => TALLKit::avatarInitials(value: $name ?? $email ?? $username, singleInitials: $singleInitials),
     };
@@ -32,7 +32,7 @@
         $tooltip = $name ?? false;
     }
 
-    $avatarName = $alt ?? $name ?? string_value($tooltip) ?? $email ?? $username;
+    $avatarName = $alt ?? $name ?? TALLKit::stringValue($tooltip) ?? $email ?? $username;
 @endphp
 <tk:element
     kind="avatar"
@@ -47,14 +47,14 @@
                 after:absolute after:inset-0 after:inset-ring-[1px] after:inset-ring-black/5 dark:after:inset-ring-white/5
                 [:where(&)]:bg-zinc-200 dark:[:where(&)]:bg-zinc-800
             ',
-            TALLKit::textNeutral(variant: 'strong', prefix: '[:where(&)]:'),
+            TALLKit::neutralText(variant: 'strong', prefix: '[:where(&)]:'),
             TALLKit::fontSize(size: $size, weight: true),
             TALLKit::roundedSize(size: $square ? $size : 'full', after: true),
             TALLKit::widthHeight(size: $size, mode: 'large'),
             match ($color) {
                 'accent' => 'bg-[var(--color-accent)] text-[var(--color-accent-foreground)]',
                 'inverse' => 'text-white bg-zinc-800 dark:text-zinc-800 dark:bg-white',
-                'filled' => TALLKit::backgroundNeutral(variant: 'faint'),
+                'filled' => TALLKit::neutralBackground(variant: 'faint'),
                 'outline' => 'bg-transparent after:inset-ring-zinc-300 dark:after:inset-ring-zinc-600',
                 'ghost' => 'bg-transparent',
                 'subtle' => 'bg-transparent text-zinc-500',
@@ -77,15 +77,15 @@
                 ])
         }} />
     @endif
-    @if ((has_content($initials) || $slot->hasActualContent()) && ! $icon)
+    @if ((TALLKit::hasContent($initials) || $slot->hasActualContent()) && ! $icon)
         <span {{ $attributes->prefixed('initials:')->classes('select-none truncate m-px')->merge(['hidden' => (bool) $src]) }}>
-            {{ has_content($initials) ? $initials : $slot }}
+            {{ TALLKit::hasContent($initials) ? $initials : $slot }}
         </span>
     @else
         <tk:icon
             :attributes="$attributes->prefixed('icon:')->classes('shrink-0 opacity-75')"
             :hidden="(bool) $src"
-            :icon="string_value($icon, 'mdi:user')"
+            :icon="TALLKit::stringValue($icon, 'mdi:user')"
             :$size
         />
     @endif

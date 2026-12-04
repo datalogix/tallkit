@@ -7,7 +7,7 @@
     'submit' => null,
 ])
 @php
-    $boxPlaceholder = string_value($placeholder);
+    $boxPlaceholder = TALLKit::stringValue($placeholder);
     [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
 
     $format ??= str_repeat(match ($charset) {
@@ -32,7 +32,7 @@
                 ->whereDoesntStartWith('wire:model')
                 ->merge([
                     'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
-                    ...(has_content($label) ? ['aria-labelledby' => $id.'-label'] : ['aria-label' => __('One-time passcode')]),
+                    ...(TALLKit::hasContent($label) ? ['aria-labelledby' => $id.'-label'] : ['aria-label' => __('One-time passcode')]),
                 ])
         }}
     >
@@ -43,7 +43,7 @@
                     ->dataKey('otp-field')
                     ->merge([
                         'name' => $name,
-                        'value' => unless_livewire($value, $attributes, $wireModel),
+                        'value' => TALLKit::unlessLivewire($value, $attributes, $wireModel),
                     ])
                 // The code's binding goes here, whole, or it never reaches its property.
                     ->merge($attributes->whereStartsWith(['wire:model', 'x-model'])->getAttributes() ?: array_filter(['wire:model' => $wireModel]), false)

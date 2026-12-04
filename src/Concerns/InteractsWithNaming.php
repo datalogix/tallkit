@@ -59,7 +59,7 @@ trait InteractsWithNaming
     {
         $name = $name === null ? null : Str::slug(str_replace(['.', '[', ']'], '-', $name));
         $name = $name === '' ? null : $name;
-        $scope = $this->isRenderingLivewire() ? $this->livewireComponent()?->getId() : null;
+        $scope = $this->inLivewire() ? $this->livewireComponent()?->getId() : null;
         $counts = $this->state('ids');
         $key = $prefix.'|'.$scope.'|'.$name.'|'.$suffix;
 

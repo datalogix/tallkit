@@ -43,12 +43,12 @@
         }})"
         x-modelable="current"
         x-cloak
-        role="{{ has_content($label) ? 'region' : 'group' }}"
+        role="{{ TALLKit::hasContent($label) ? 'region' : 'group' }}"
         {{
             TALLKit::attributesMerge($attributes->whereStartsWith(['wire:model', 'x-model']), $attributes->prefixed('container:'))
                 ->dataKey('carousel')
                 ->classes('flex flex-col gap-2 min-w-0')
-                ->merge(['aria-label' => has_content($label) ? TALLKit::translate($label) : null, 'aria-roledescription' => __('carousel')])
+                ->merge(['aria-label' => TALLKit::hasContent($label) ? TALLKit::translate($label) : null, 'aria-roledescription' => __('carousel')])
         }}
     >
         <div {{

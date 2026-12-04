@@ -7,7 +7,7 @@
 @php
     [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
     $value = TALLKit::fieldOldValue($fieldName, $value);
-    $hasControl = has_content($prepend, $icon, $append, $loading, $iconTrailing, $kbd) || $attributes->has('class');
+    $hasControl = TALLKit::hasContent($prepend, $icon, $append, $loading, $iconTrailing, $kbd) || $attributes->has('class');
 @endphp
 <tk:field.wrapper
     :$name
@@ -23,7 +23,7 @@
                 {{ TALLKit::dataKey('slider-value') }}="{{ $id }}"
                 wire:ignore
                 aria-hidden="true"
-                {{ $attributes->prefixed('value:')->classes(TALLKit::fontSize(size: TALLKit::adjustSize(size: $size)), TALLKit::textNeutral(variant: 'subtle'), 'tabular-nums') }}
+                {{ $attributes->prefixed('value:')->classes(TALLKit::fontSize(size: TALLKit::adjustSize(size: $size)), TALLKit::neutralText(variant: 'subtle'), 'tabular-nums') }}
             >{{ $value }}</span>
         </x-slot:labelAppend>
     @endif
@@ -63,11 +63,11 @@
                         ->merge([
                             'name' => $name,
                             'id' => $id,
-                            'value' => unless_livewire($value, $attributes, $wireModel),
+                            'value' => TALLKit::unlessLivewire($value, $attributes, $wireModel),
                             'wire:model' => $wireModel,
                             'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
                             'aria-readonly' => $attributes->isEnabled('readonly') ? 'true' : null,
-                            ...TALLKit::fieldInvalid($invalid),
+                            ...TALLKit::fieldInvalidAttributes($invalid),
                         ])
                         ->withoutFieldPrefixes(['slider:', 'ticks:', 'tick:', 'value:'])
                         ->except(['class', 'wire:key'])

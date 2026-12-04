@@ -22,8 +22,8 @@
         in_array($variant, ['info', 'success', 'danger', 'warning'], true) => ['info' => 'blue', 'success' => 'green', 'danger' => 'red', 'warning' => 'yellow'][$variant],
         default => null,
     };
-    $hasContent = has_content($slot, $label);
-    $square ??= ! ($hasContent || has_content($badge));
+    $hasContent = TALLKit::hasContent($slot, $label);
+    $square ??= ! ($hasContent || TALLKit::hasContent($badge));
     $isTypeSubmitAndNotDisabledOnRender = $type === 'submit' && ! $attributes->hasAny(['disabled', ':disabled', 'x-bind:disabled']);
     $click = $attributes->whereStartsWith('wire:click')->first() ?? ($href ? null : $attributes->get('action'));
     $isJsMethod = Str::startsWith((string) $click, '$js.');
@@ -46,7 +46,7 @@
     :icon:size="TALLKit::adjustSize(size: $size)"
     :icon-trailing:size="TALLKit::adjustSize(size: $size)"
     :badge:size="TALLKit::adjustSize(size: $size)"
-    :content:class="($loading && $hasContent) || has_content($badge, $iconTrailing) ? 'flex-1' : null"
+    :content:class="($loading && $hasContent) || TALLKit::hasContent($badge, $iconTrailing) ? 'flex-1' : null"
     :attributes="$attributes->withElementProps(get_defined_vars(), ['href' => null, 'tooltip' => null])
         ->whereDoesntStartWith(['loading-indicator:', 'loading:'])
         ->classes([
@@ -82,7 +82,7 @@
                 $variant === 'primary' => '[:where(&)]:text-[var(--color-accent-foreground)]',
                 default => match ($variant) {
                     'accent' => '[:where(&)]:text-[var(--color-accent-foreground)]',
-                    'filled', 'outline', 'ghost' => TALLKit::textNeutral(variant: 'strong', prefix: '[:where(&)]:'),
+                    'filled', 'outline', 'ghost' => TALLKit::neutralText(variant: 'strong', prefix: '[:where(&)]:'),
                     'inverse' => '[:where(&)]:text-white dark:[:where(&)]:text-zinc-800',
                     'subtle', 'none' => '
                         [:where(&)]:text-zinc-600

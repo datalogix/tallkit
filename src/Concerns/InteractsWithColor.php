@@ -121,7 +121,7 @@ trait InteractsWithColor
         return $this->colorClass($color, 'text-(--tallkit-on-soft)');
     }
 
-    public function textNeutral(?string $variant = null, ?string $prefix = null): string
+    public function neutralText(?string $variant = null, ?string $prefix = null): string
     {
         $value = match ($variant) {
             'emphasis' => 'text-zinc-900 dark:text-white',
@@ -134,7 +134,7 @@ trait InteractsWithColor
         return $prefix ? str_replace('text-', "{$prefix}text-", $value) : $value;
     }
 
-    public function backgroundNeutral(?string $variant = null, ?string $prefix = null): string
+    public function neutralBackground(?string $variant = null, ?string $prefix = null): string
     {
         $value = match ($variant) {
             'faint' => 'bg-zinc-800/5 dark:bg-white/10',

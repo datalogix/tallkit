@@ -18,9 +18,9 @@
     $checked = TALLKit::fieldOldChecked($fieldName, (bool) $checked, $value);
     $iconOn ??= $icon;
     $iconOff ??= $icon;
-    $hasStateLabel = has_content($labelOn, $labelOff);
+    $hasStateLabel = TALLKit::hasContent($labelOn, $labelOff);
     $content = $slot->hasActualContent() ? $slot : $label;
-    $hasContent = has_content($content) || $hasStateLabel;
+    $hasContent = TALLKit::hasContent($content) || $hasStateLabel;
     $isColored = $color && TALLKit::isColor($color) && ! in_array($color, ['slate', 'gray', 'zinc', 'stone'], true);
 
     $liveModel = TALLKit::livewireLiveModel($attributes);
@@ -29,7 +29,7 @@
     $loading ??= $hasWireChange || $liveModel !== null;
     $loadingAction = $hasWireChange ? $attributes->whereStartsWith('wire:change')->first() : null;
 
-    $tip = TALLKit::tooltip($tooltip, $attributes, name: $hasContent ? strip_tags((string) $content) : null, isName: ! $hasContent);
+    $tip = TALLKit::parseTooltip($tooltip, $attributes, name: $hasContent ? strip_tags((string) $content) : null, isName: ! $hasContent);
     $tipText = $tip['attributes'][TALLKit::dataKey('tooltip')] ?? null;
 @endphp
 <tk:field.wrapper
@@ -112,7 +112,7 @@
                     $isColored
                     ? 'tallkit-color-'.$color.' has-[input:checked]:bg-(--tallkit-soft) has-[input:checked]:text-(--tallkit-on-soft)'
                     : TALLKit::classes(
-                        TALLKit::textNeutral(variant: 'strong', prefix: 'has-[input:checked]:'),
+                        TALLKit::neutralText(variant: 'strong', prefix: 'has-[input:checked]:'),
                         'has-[input:checked]:bg-zinc-800/10 dark:has-[input:checked]:bg-white/15',
                     ),
                 ])
@@ -135,7 +135,7 @@
                         'wire:model' => $wireModel,
                         // The state text is aria-hidden, so the name stays the same when the state changes.
                         'aria-label' => match (true) {
-                            $hasStateLabel => has_content($content) ? trim(strip_tags((string) (is_string($content) ? TALLKit::translate($content) : $content))) : ($tipText ?: __('Toggle')),
+                            $hasStateLabel => TALLKit::hasContent($content) ? trim(strip_tags((string) (is_string($content) ? TALLKit::translate($content) : $content))) : ($tipText ?: __('Toggle')),
                             $hasContent => null,
                             default => $tipText ?: __('Toggle'),
                         },
@@ -143,7 +143,7 @@
                             TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
                             $tip['describedBy'],
                         ])->filter()->implode(' ') ?: null,
-                        ...TALLKit::fieldInvalid($invalid),
+                        ...TALLKit::fieldInvalidAttributes($invalid),
                     ])
                     ->withoutFieldPrefixes([
                         'icon-on:', 'icon-off:', 'label-checked:', 'label-unchecked:',
@@ -159,7 +159,7 @@
                 :attributes="$attributes->prefixed('icon-on:')
                     ->classes(
                         'hidden peer-checked:inline-flex [&_*]:fill-current',
-                        $isColored ? TALLKit::mutedText(color: $color) : TALLKit::textNeutral(variant: 'strong'),
+                        $isColored ? TALLKit::mutedText(color: $color) : TALLKit::neutralText(variant: 'strong'),
                     )
                     ->when($loading, fn ($attrs) => $attrs->merge(['x-show' => '!busy']))
                 "
@@ -194,7 +194,7 @@
                 :attributes="$attributes->prefixed('label-unchecked:')->classes('label-unchecked inline peer-checked:hidden')->merge(['aria-hidden' => 'true'])"
                 :label="$labelOff"
             />
-        @elseif (has_content($content))
+        @elseif (TALLKit::hasContent($content))
             <tk:element
                 :attributes="$attributes->prefixed('label:')"
                 :label="$content"

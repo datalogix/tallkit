@@ -7,7 +7,7 @@
 @php
     [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
     $value = TALLKit::optionValue(TALLKit::fieldOldValue($fieldName, $value));
-    $hasControl = has_content($prepend, $icon, $append, $loading, $iconTrailing, $kbd) || $attributes->has('class');
+    $hasControl = TALLKit::hasContent($prepend, $icon, $append, $loading, $iconTrailing, $kbd) || $attributes->has('class');
     $options = TALLKit::parseOptions(attributes: $attributes);
 
     $valueStrings = array_map('strval', Arr::wrap($value));
@@ -44,7 +44,7 @@
                         'size' => $multiple ? ($rows ?? 5) : null,
                         'wire:model' => $wireModel,
                         'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
-                        ...TALLKit::fieldInvalid($invalid),
+                        ...TALLKit::fieldInvalidAttributes($invalid),
                     ])
                     ->withoutFieldPrefixes(['select:', 'placeholder:', 'optgroup:', 'option:'])
                     ->except('class')
@@ -102,7 +102,7 @@
             @if (($placeholder ?? true) && ! $multiple)
                 <tk:select.option
                     :attributes="$attributes->prefixed('placeholder:')->classes('placeholder')"
-                    :label="string_value($placeholder, '---')"
+                    :label="TALLKit::stringValue($placeholder, '---')"
                     :selected="! $hasMatchingOption"
                     :value="''"
                 />

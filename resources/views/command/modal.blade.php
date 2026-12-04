@@ -20,7 +20,7 @@
         @if (! $slot->hasActualContent())
             <tk:button
                 :attributes="$attributes->prefixed('trigger:')->merge(
-                    has_content($shortcut) && ! $attributes->has('trigger:kbd') ? ['kbd' => $shortcut, 'kbd:shortcut' => $shortcut] : [],
+                    TALLKit::hasContent($shortcut) && ! $attributes->has('trigger:kbd') ? ['kbd' => $shortcut, 'kbd:shortcut' => $shortcut] : [],
                 )"
                 label="Search"
                 :$size

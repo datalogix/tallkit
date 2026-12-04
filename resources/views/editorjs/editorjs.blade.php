@@ -56,17 +56,17 @@
                             'id' => $id,
                             'wire:model' => $wireModel,
                             'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
-                            ...TALLKit::fieldInvalid($invalid),
+                            ...TALLKit::fieldInvalidAttributes($invalid),
                         ])
                         ->withoutFieldPrefixes(['editor:'])
                         ->except(['class', 'wire:key'])
                         ->class('hidden')
                 }}
-            >{{ unless_livewire($value ?? $slot, $attributes, $wireModel) }}</textarea>
+            >{{ TALLKit::unlessLivewire($value ?? $slot, $attributes, $wireModel) }}</textarea>
             <div
                 x-ref="root"
                 role="group"
-                @if (has_content($label)) aria-labelledby="{{ $id }}-label" @endif
+                @if (TALLKit::hasContent($label)) aria-labelledby="{{ $id }}-label" @endif
             ></div>
         </div>
     </tk:field.control>

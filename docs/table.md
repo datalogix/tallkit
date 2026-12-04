@@ -121,7 +121,7 @@ Each header gets a button to pin the column to the left, a grip to drag it to an
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `rows` | array \| Collection \| Paginator \| query \| model | `null` | The rows. A query or model is paginated (15 per page). |
-| `resource` | string \| model | `null` | A model class or instance, used as `rows`. |
+| `resource` | string \| model | `null` | A model class, its short name (`user` for `App\Models\User`) or an instance, used as `rows`. Any other class gives no rows. |
 | `cols` | array | from the rows | The columns: `key => label`, a list of keys, or `key => [props]` (`label`, `sortable`, `align`, `sticky`, `hidden`, `translate`...). Give a column that is not a database column (an accessor) `'sortable' => false`, so a query is not ordered by it, and one the user must always see `'toggleable' => false`, so it has no hide button. |
 | `sortable` | bool | `false` | Makes every column but `actions` and related ones (`customer.name`) sortable through the URL (`sortBy`, `sortDirection`), and sorts a query by it. |
 | `pagination` | bool | `true` | `false` hides the pagination under the table. |

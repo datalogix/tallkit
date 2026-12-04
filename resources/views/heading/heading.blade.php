@@ -11,7 +11,7 @@
     $anchorId = null;
     $anchorText = '';
 
-    if ($anchor !== false && $anchor !== null && $anchor !== '' && ($slot->hasActualContent() || has_content($label))) {
+    if ($anchor !== false && $anchor !== null && $anchor !== '' && ($slot->hasActualContent() || TALLKit::hasContent($label))) {
         $anchorText = trim(html_entity_decode(strip_tags((string) ($slot->hasActualContent() ? $slot : (is_string($label) ? e(TALLKit::translate($label)) : $label))), ENT_QUOTES | ENT_HTML5));
         $anchorId = (string) ($attributes->get('id') ?: (is_string($anchor) ? $anchor : Str::slug($anchorText)));
         $anchorId = $anchorId !== '' ? $anchorId : null;
@@ -29,9 +29,9 @@
             TALLKit::text(color: $color) ?? match ($variant) {
                 'none' => '',
                 'accent' => 'text-[var(--color-accent-content)]',
-                'strong' => TALLKit::textNeutral(variant: 'emphasis', prefix: '[:where(&)]:'),
-                'subtle' => TALLKit::textNeutral(variant: 'subtle', prefix: '[:where(&)]:'),
-                default => TALLKit::textNeutral(variant: 'strong', prefix: '[:where(&)]:'),
+                'strong' => TALLKit::neutralText(variant: 'emphasis', prefix: '[:where(&)]:'),
+                'subtle' => TALLKit::neutralText(variant: 'subtle', prefix: '[:where(&)]:'),
+                default => TALLKit::neutralText(variant: 'strong', prefix: '[:where(&)]:'),
             },
             ['group/heading [:where(&)]:scroll-mt-24' => $anchorId !== null],
         )"

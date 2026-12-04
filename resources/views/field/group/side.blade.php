@@ -12,7 +12,7 @@
             border-zinc-200 dark:border-white/10
             border-t border-b shadow-xs
         ',
-        TALLKit::backgroundNeutral(variant: 'faint', prefix: '[:where(&)]:'),
+        TALLKit::neutralBackground(variant: 'faint', prefix: '[:where(&)]:'),
         $side === 'suffix' ? 'rounded-e-lg border-e' : 'rounded-s-lg border-s',
         TALLKit::fontSize(size: $size),
     )"

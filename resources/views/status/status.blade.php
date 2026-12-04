@@ -69,7 +69,7 @@
                 :label="$value"
             />
 
-            @if (has_content($trend))
+            @if (TALLKit::hasContent($trend))
                 <tk:text
                     :attributes="$attributes->prefixed('trend:')->dataKey('status-trend')->classes('justify-center')"
                     :icon="match ($trendSign) { 1 => 'mdi:trending-up', -1 => 'mdi:trending-down', default => null }"

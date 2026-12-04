@@ -7,7 +7,7 @@
     'border' => null,
 ])
 @php
-    $title = has_content($title) ? $title : 'No records found';
+    $title = TALLKit::hasContent($title) ? $title : 'No records found';
 @endphp
 <div {{
     $attributes->prefixed('container:')

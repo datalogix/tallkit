@@ -48,7 +48,7 @@ class Upload implements ValidationRule, ValidatorAwareRule
         }
 
         $rules = $value instanceof UploadedFile
-            ? [...$this->rules, 'max:'.TALLKit::uploadMaxSize($this->type ?? TALLKit::uploadedFileType($value), $this->maxSize)]
+            ? [...$this->rules, 'max:'.TALLKit::uploadMaxSize($this->type ?? TALLKit::uploadTypeOfFile($value), $this->maxSize)]
             : ['file'];
 
         $check = Validator::make(

@@ -68,7 +68,7 @@
         container
     > {{ $slot }} </tk:main>
 
-    @if (has_content($aside ?? null))
+    @if (TALLKit::hasContent($aside ?? null))
         <tk:aside
             :attributes="$attributes->prefixed('aside:')"
             sticky

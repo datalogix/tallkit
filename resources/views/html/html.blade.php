@@ -108,7 +108,7 @@
     <title>{{ $title }}</title>
     {{ $head ?? '' }}
     @if ($appearance)
-        <tk:appearance :nonce="string_value($appearance, $nonce)" />
+        <tk:appearance :nonce="TALLKit::stringValue($appearance, $nonce)" />
     @endif
     @if ($consent && (($gtag === true ? config('services.google.gtag') : $gtag) || ($gtm === true ? config('services.google.gtm') : $gtm)))
         <tk:google.consent :$nonce />

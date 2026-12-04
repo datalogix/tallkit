@@ -59,7 +59,7 @@
                 'p-2.5' => $dense,
                 'tallkit-table-sticky-column' => $sticky && ! $isPinned,
                 '[:where(&)]:font-medium [:where(&)]:text-sm',
-                TALLKit::textNeutral(variant: 'strong', prefix: '[:where(&)]:'),
+                TALLKit::neutralText(variant: 'strong', prefix: '[:where(&)]:'),
             ])
             ->merge($columnAttributes->getAttributes(), escape: false)
             ->merge([

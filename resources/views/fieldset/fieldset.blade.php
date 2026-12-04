@@ -29,11 +29,11 @@
             ->except('aria-describedby')
             ->merge([
                 'id' => $id,
-                'aria-describedby' => collect([$attributes->get('aria-describedby'), has_content($description) ? $descriptionId : null])->filter()->implode(' ') ?: null,
+                'aria-describedby' => collect([$attributes->get('aria-describedby'), TALLKit::hasContent($description) ? $descriptionId : null])->filter()->implode(' ') ?: null,
             ])
     }}
 >
-    @if (has_content($label, $description))
+    @if (TALLKit::hasContent($label, $description))
         <tk:legend
             :attributes="$attributes->prefixed('label:', with: ['badge', 'info'])"
             :$label
@@ -43,7 +43,7 @@
         <tk:text
             :attributes="$attributes->prefixed('description:')
                 ->classes('mb-4')
-                ->when(has_content($description), fn ($attrs) => $attrs->merge(['id' => $descriptionId]))
+                ->when(TALLKit::hasContent($description), fn ($attrs) => $attrs->merge(['id' => $descriptionId]))
             "
             :label="$description"
             :$size

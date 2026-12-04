@@ -19,7 +19,7 @@
         )"
     variant="none"
     icon="mdi:close"
-    :tooltip="has_content($label, $slot) ? null : 'Clear input'"
+    :tooltip="TALLKit::hasContent($label, $slot) ? null : 'Clear input'"
 >
     {{ $slot }}
 </tk:button>

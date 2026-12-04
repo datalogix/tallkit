@@ -18,7 +18,7 @@
                     match ($variant) {
                         'line' => 'flex border-zinc-800/10 dark:border-white/20',
                         'pills' => 'flex',
-                        'segmented' => TALLKit::classes('inline-flex p-1 rounded-lg', TALLKit::backgroundNeutral()),
+                        'segmented' => TALLKit::classes('inline-flex p-1 rounded-lg', TALLKit::neutralBackground()),
                         default => 'flex border-zinc-800/10 dark:border-white/20'
                     },
                 )

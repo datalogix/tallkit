@@ -220,7 +220,7 @@ trait InteractsWithIcon
         }
     }
 
-    public function iconRebuildManifest(): int
+    public function rebuildIconManifest(): int
     {
         $icons = [];
         $root = dirname($this->iconManifestPath());

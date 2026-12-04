@@ -8,7 +8,7 @@
 @php
     $country = is_string($country) ? strtolower(trim($country)) : null;
     $country = $country !== null && preg_match('/^[a-z]{2}$/', $country) ? $country : null;
-    $label = has_content($alt) ? TALLKit::translate($alt) : null;
+    $label = TALLKit::hasContent($alt) ? TALLKit::translate($alt) : null;
     // Plain classes, not [:where(&)]: they beat the square size tk:icon gives every icon.
     $height = match ($size) {
         'xs' => 'h-3',
@@ -20,7 +20,7 @@
         default => 'h-4',
     };
 @endphp
-@if (has_content($src))
+@if (TALLKit::hasContent($src))
     <img {{
         $attributes->dataKey('flag')
             ->merge(['src' => $src, 'alt' => $label ?? ''])

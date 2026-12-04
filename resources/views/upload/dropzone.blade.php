@@ -21,7 +21,7 @@
         'xl', '2xl', '3xl' => ['size-6! p-0!', 'size-3.5!'],
         default => ['size-5! p-0!', 'size-3!'],
     };
-    $ariaLabel ??= in_array($variant, ['avatar', 'button', 'list'], true) || has_content($label) ? null : ($multiple ? 'Add files' : 'Add file');
+    $ariaLabel ??= in_array($variant, ['avatar', 'button', 'list'], true) || TALLKit::hasContent($label) ? null : ($multiple ? 'Add files' : 'Add file');
 
     $button = $attributes->withElementProps(get_defined_vars(), ['tooltip' => null])
         ->whereDoesntStartWith(['container:', 'edit:', 'remove:', 'cancel:', 'progress:']);
@@ -145,7 +145,7 @@
 
             <span
                 class="min-w-0 flex-1 truncate {{ TALLKit::fontSize(size: $size) }}"
-                :class="files.length ? '{{ TALLKit::textNeutral() }}' : '{{ TALLKit::textNeutral(variant: 'subtle') }}'"
+                :class="files.length ? '{{ TALLKit::neutralText() }}' : '{{ TALLKit::neutralText(variant: 'subtle') }}'"
                 x-text="files.length === 0 ? {{ Js::from(__('No file selected')) }} : files.length === 1 ? files[0].name : {{ Js::from(__(':count files')) }}.replace(':count', files.length)"
                 :title="files.map((file) => file.name).join(', ')"
             ></span>
@@ -216,7 +216,7 @@
                 x-show="files.length === 0"
                 icon="mdi:file-document-outline"
                 :size="TALLKit::adjustSize(size: $size, move: 3)"
-                :class="TALLKit::textNeutral(variant: 'subtle')"
+                :class="TALLKit::neutralText(variant: 'subtle')"
             />
             <tk:icon
                 x-show="files.length > 0"
@@ -241,7 +241,7 @@
             />
             <span
                 x-show="files.length > 0"
-                class="max-w-full truncate {{ TALLKit::fontSize(size: TALLKit::adjustSize(size: $size)) }} {{ TALLKit::textNeutral(variant: 'subtle') }}"
+                class="max-w-full truncate {{ TALLKit::fontSize(size: TALLKit::adjustSize(size: $size)) }} {{ TALLKit::neutralText(variant: 'subtle') }}"
                 x-text="files.map((file) => file.name).join(', ')"
             ></span>
 

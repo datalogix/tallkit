@@ -16,9 +16,9 @@
 
     $listName = $multiple && $name ? Str::finish(Str::before($name, '[]'), '[]') : null;
 
-    $hasControl = has_content($prepend, $icon, $append, $loading, $iconTrailing, $kbd) || $attributes->has('class');
+    $hasControl = TALLKit::hasContent($prepend, $icon, $append, $loading, $iconTrailing, $kbd) || $attributes->has('class');
     $options = TALLKit::parseOptions(attributes: $attributes);
-    $placeholderText = TALLKit::translate(string_value($placeholder, '---'));
+    $placeholderText = TALLKit::translate(TALLKit::stringValue($placeholder, '---'));
     $isInputTrigger = $trigger === 'input';
     $disabled = $attributes->isEnabled('disabled');
     $readonly = $attributes->isEnabled('readonly');
@@ -101,7 +101,7 @@
                                 ->dataKey('combobox-field')
                                 ->merge([
                                     'name' => $multiple ? null : $name,
-                                    'value' => unless_livewire(is_array($value) ? implode(',', $value) : $value, $attributes, $wireModel),
+                                    'value' => TALLKit::unlessLivewire(is_array($value) ? implode(',', $value) : $value, $attributes, $wireModel),
                                     'wire:model' => $wireModel,
                                 ])
                                 ->withoutFieldPrefixes([
@@ -112,7 +112,7 @@
                         }}
                     />
 
-                    @if ($listName && ! in_livewire())
+                    @if ($listName && ! TALLKit::inLivewire())
                         <template
                             x-for="item in value"
                             :key="item"
@@ -168,7 +168,7 @@
                                 ->merge([
                                     'id' => $id,
                                     'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
-                                    ...TALLKit::fieldInvalid($invalid),
+                                    ...TALLKit::fieldInvalidAttributes($invalid),
                                     'aria-readonly' => $readonly ? 'true' : null,
                                     'disabled' => $disabled ?: null,
                                     'readonly' => $readonly ?: null,
@@ -216,7 +216,7 @@
                 <div
                     tabindex="{{ $disabled ? '-1' : '0' }}"
                     role="combobox"
-                    @if (has_content($label)) aria-labelledby="{{ $id }}-label" @endif
+                    @if (TALLKit::hasContent($label)) aria-labelledby="{{ $id }}-label" @endif
                     aria-haspopup="listbox"
                     :aria-expanded="opened ? 'true' : 'false'"
                     aria-controls="{{ $id.'-listbox' }}"
@@ -228,7 +228,7 @@
                             ->merge([
                                 'id' => $id,
                                 'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
-                                ...TALLKit::fieldInvalid($invalid),
+                                ...TALLKit::fieldInvalidAttributes($invalid),
                                 'aria-readonly' => $readonly ? 'true' : null,
                                 'disabled' => $disabled ?: null,
                                 'aria-disabled' => $disabled ? 'true' : null,
@@ -278,7 +278,7 @@
                                 ->dataKey('combobox-field')
                                 ->merge([
                                     'name' => $multiple ? null : $name,
-                                    'value' => unless_livewire(is_array($value) ? implode(',', $value) : $value, $attributes, $wireModel),
+                                    'value' => TALLKit::unlessLivewire(is_array($value) ? implode(',', $value) : $value, $attributes, $wireModel),
                                     'wire:model' => $wireModel,
                                 ])
                                 ->withoutFieldPrefixes([
@@ -289,7 +289,7 @@
                         }}
                     />
 
-                    @if ($listName && ! in_livewire())
+                    @if ($listName && ! TALLKit::inLivewire())
                         <template
                             x-for="item in value"
                             :key="item"
@@ -305,7 +305,7 @@
 
                     @if ($multiple)
                         <span
-                            {{ $attributes->prefixed('selected-label:')->classes('truncate', TALLKit::textNeutral(variant: 'muted')) }}
+                            {{ $attributes->prefixed('selected-label:')->classes('truncate', TALLKit::neutralText(variant: 'muted')) }}
                             x-show="selectedValues().length === 0"
                             x-text="{{ Js::from($placeholderText) }}"
                         ></span>
@@ -341,7 +341,7 @@
                             <span
                                 {{ $attributes->prefixed('selected-label:')->classes('truncate flex-1') }}
                                 x-text="selectedLabel() ?? {{ Js::from($placeholderText) }}"
-                                :class="{ '{{ TALLKit::textNeutral(variant: 'muted') }}': ! selectedLabel() }"
+                                :class="{ '{{ TALLKit::neutralText(variant: 'muted') }}': ! selectedLabel() }"
                             ></span>
 
                             <tk:button
@@ -379,7 +379,7 @@
                     :search:color="$color"
                     items:class="focus-visible:ring-0!"
                     items:id="{{ $id.'-listbox' }}"
-                    :items:aria-labelledby="has_content($label) ? $id.'-label' : null"
+                    :items:aria-labelledby="TALLKit::hasContent($label) ? $id.'-label' : null"
                 >
                     {{ $slot }}
 
@@ -433,7 +433,7 @@
                             }
 
                             $key = TALLKit::generateId(prefix: 'combobox-option', name: $id.'-'.$value);
-                            $livewire = in_livewire();
+                            $livewire = TALLKit::inLivewire();
                             $text = e(TALLKit::translate($label));
 
                             return strtr($optionTemplate, [

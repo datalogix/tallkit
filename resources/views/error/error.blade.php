@@ -31,7 +31,7 @@
         @if ($message && $icon !== false)
             <tk:icon
                 :attributes="$attributes->prefixed('icon:')"
-                :icon="string_value($icon, 'mdi:alert-outline')"
+                :icon="TALLKit::stringValue($icon, 'mdi:alert-outline')"
             />
         @endif
 

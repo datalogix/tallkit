@@ -17,7 +17,7 @@
         class="flex shrink-0 flex-col items-center {{ TALLKit::generateClassBySize(size: $size, name: 'w', values: ['5', '6', '7', '8', '9', '10', '12']) }}"
         aria-hidden="true"
     >
-        @if (has_content($icon))
+        @if (TALLKit::hasContent($icon))
             <span {{
                 $attributes->prefixed('marker:')
                     ->classes(
@@ -59,7 +59,7 @@
             weight
         />
 
-        @if (has_content($time))
+        @if (TALLKit::hasContent($time))
             <tk:text
                 :attributes="$attributes->prefixed('time:')"
                 :$size

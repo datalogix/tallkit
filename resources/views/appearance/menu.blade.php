@@ -3,7 +3,7 @@
     'items' => null,
 ])
 @php
-    $hasMenu = $items || has_content($slot);
+    $hasMenu = $items || TALLKit::hasContent($slot);
 @endphp
 
 @if ($control === 'toggle' || (($control === null || $control === true) && ! $hasMenu))

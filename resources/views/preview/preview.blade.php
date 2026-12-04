@@ -45,7 +45,7 @@
         {{ $slot }}
     </div>
 
-    @if (has_content($code))
+    @if (TALLKit::hasContent($code))
         <tk:code
             :attributes="$attributes->prefixed('code:')->classes('rounded-none ring-0 border-t border-zinc-950/10 dark:border-white/10')"
             :$code

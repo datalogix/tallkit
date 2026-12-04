@@ -11,10 +11,10 @@
 @php
     [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
     $value = TALLKit::fieldOldValue($fieldName, $value);
-    $hasControl = has_content($prepend, $icon, $append) || $loading || $iconTrailing || $kbd || $copyable || $attributes->has('class');
+    $hasControl = TALLKit::hasContent($prepend, $icon, $append) || $loading || $iconTrailing || $kbd || $copyable || $attributes->has('class');
     $maxlength = (int) $maxlength;
     $hasCounter = (bool) ($counter ?? $maxlength);
-    $initialLength = mb_strlen((string) unless_livewire($value ?? $slot, $attributes, $wireModel));
+    $initialLength = mb_strlen((string) TALLKit::unlessLivewire($value ?? $slot, $attributes, $wireModel));
     $counterExpression = $maxlength ? sprintf("length + ' / %d'", $maxlength) : 'length';
 @endphp
 @if ($hasCounter || $maxRows)
@@ -55,7 +55,7 @@
                     ->merge([
                         'name' => $name,
                         'id' => $id,
-                        'placeholder' => has_content($placeholder) ? TALLKit::translate((string) $placeholder) : null,
+                        'placeholder' => TALLKit::hasContent($placeholder) ? TALLKit::translate((string) $placeholder) : null,
                         'rows' => is_numeric($rows) || $rows === null ? ($rows ?? 3) : null,
                         // Taken as a prop for the counter: put back, or nothing stops typing past it.
                         'maxlength' => $maxlength ?: null,
@@ -64,7 +64,7 @@
                             TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
                             $hasCounter && $id ? $id.'-counter' : null,
                         ])->filter()->implode(' ') ?: null,
-                        ...TALLKit::fieldInvalid($invalid),
+                        ...TALLKit::fieldInvalidAttributes($invalid),
                     ])
                     ->withoutFieldPrefixes(['area:', 'counter:', 'textarea:', 'copyable:'])
                     ->except('class')
@@ -95,7 +95,7 @@
                         ),
                     )
             }}
-        >{{ unless_livewire($value ?? $slot, $attributes, $wireModel) }}</textarea>
+        >{{ TALLKit::unlessLivewire($value ?? $slot, $attributes, $wireModel) }}</textarea>
         @if ($copyable)
             <x-slot:append>
                 {{ $append ?? '' }}
@@ -103,7 +103,7 @@
                 <tk:copyable
                     :attributes="$attributes->prefixed('copyable:')"
                     :$size
-                    :label="string_value($copyable)"
+                    :label="TALLKit::stringValue($copyable)"
                 />
             </x-slot:append>
         @endif
