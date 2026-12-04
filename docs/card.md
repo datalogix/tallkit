@@ -27,7 +27,7 @@ The title sits at the top in bold, the subtitle under it in muted text, and a th
     From $35 per night.
 
     <x-slot:footer>
-        <div class="border-t border-zinc-100 px-4 py-3">
+        <div class="border-t border-zinc-100 px-4 py-3 dark:border-white/10">
             <tk:button variant="primary">
                 Book
             </tk:button>
