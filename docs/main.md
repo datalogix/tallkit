@@ -24,7 +24,13 @@ The parent `<div>` becomes a grid: the header across the top, the main area fill
 ### Centered column
 
 ```blade
-<tk:main container="lg"> ... </tk:main>
+<tk:main container="lg">
+    <tk:heading
+        level="1"
+        label="Orders"
+    />
+    <tk:text label="Every order placed in the last 30 days." />
+</tk:main>
 ```
 
 The content is held in a centered column of that width, as [`tk:container`](container.md) sizes it. `container` alone (`true`) uses the container's default width.

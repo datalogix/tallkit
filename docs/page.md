@@ -19,8 +19,29 @@ tk:page.error
         ['label' => 'Notifications', 'href' => '/settings/notifications'],
     ]"
 >
-    <tk:form wire:submit="save">...</tk:form>
+    <tk:form wire:submit="save">
+        <tk:input
+            wire:model="name"
+            label="Name"
+        />
+        <tk:input
+            wire:model="email"
+            type="email"
+            label="Email"
+        />
+    </tk:form>
 </tk:page>
+```
+
+```php
+public string $name = '';
+
+public string $email = '';
+
+public function save(): void
+{
+    $this->validate(['name' => 'required', 'email' => 'required|email']);
+}
 ```
 
 A titled page with a vertical menu on the left, 220px wide, the current section highlighted, and the content beside it. Below `md`, the menu turns into a select at the top that navigates when changed.

@@ -43,11 +43,11 @@ The first shows "Delete" in a tooltip on hover and on keyboard focus (it becomes
 ### An image or any content
 
 ```blade
-<tk:icon name="https://example.com/logo.png" />
+<tk:icon name="https://picsum.photos/seed/logo/64" />
 <tk:icon tooltip="Celebrate">🎉</tk:icon>
 ```
 
-A URL is shown as an image, cropped to the icon size. Without a name, the slot is rendered in place of the icon.
+An absolute URL (starting with `https://` or another scheme) is shown as an image, cropped to the icon size; a path such as `/logo.png` is read as an icon name, so pass it in `image` instead. Without a name, the slot is rendered in place of the icon.
 
 ## Props
 

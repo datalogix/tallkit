@@ -133,7 +133,7 @@ Classes and attributes on `tk:clearable` go to its `<button>`, which is a `tk:bu
     name="search"
     clearable
     clearable:class="text-red-500"
-    clearable:icon="mdi:trash"
+    clearable:icon="mdi:trash-can"
     clearable:tooltip="Remove"
 />
 ```

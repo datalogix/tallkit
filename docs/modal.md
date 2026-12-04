@@ -35,16 +35,24 @@ Clicking Invite opens a centered white box over a dimmed page, with the title, t
 ### Opening from the server or from JavaScript
 
 ```php
+public ?int $editing = null;
+
+public string $name = '';
+
 public function edit(int $id): void
 {
     $this->editing = $id;
+    $this->name = User::find($id)->name;
 
     $this->modal('edit-user')->show();
 }
 
 public function save(): void
 {
-    // ...
+    $this->validate(['name' => 'required']);
+
+    User::find($this->editing)->update(['name' => $this->name]);
+
     $this->modal('edit-user')->close();
 }
 ```
@@ -54,7 +62,16 @@ public function save(): void
     name="edit-user"
     title="Edit user"
 >
-    ...
+    <tk:input
+        name="name"
+        label="Name"
+    />
+
+    <tk:button
+        wire:click="save"
+        variant="primary"
+        label="Save"
+    />
 </tk:modal>
 
 <tk:button
@@ -81,7 +98,15 @@ Inside Livewire, `$this->modal($name)->show()` and `->close()` open and close th
         />
     </x-slot:trigger>
 
-    ...
+    <tk:select
+        name="status"
+        label="Status"
+        :options="['open' => 'Open', 'closed' => 'Closed']"
+    />
+    <tk:checkbox
+        name="unread"
+        label="Unread only"
+    />
 </tk:modal>
 ```
 
@@ -111,7 +136,11 @@ The button opens a small dialog asking "Do you really want to delete this record
     shortcut="mod.k"
     variant="bare"
 >
-    ...
+    <tk:input
+        name="query"
+        icon="mdi:magnify"
+        placeholder="Search orders"
+    />
 </tk:modal>
 ```
 

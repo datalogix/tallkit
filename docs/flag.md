@@ -31,7 +31,7 @@ A larger Portuguese flag that screen readers read as "Portugal", and a round Ame
 
 ```blade
 <tk:flag
-    src="/flags/catalonia.svg"
+    src="https://upload.wikimedia.org/wikipedia/commons/c/ce/Flag_of_Catalonia.svg"
     alt="Catalonia"
 />
 ```

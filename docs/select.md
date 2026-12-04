@@ -62,7 +62,7 @@ Nested arrays become `<optgroup>`s labelled by their key. The first option reads
     wire:model="tags"
     multiple
     rows="4"
-    :options="$tags"
+    :options="['php' => 'PHP', 'laravel' => 'Laravel', 'livewire' => 'Livewire', 'alpine' => 'Alpine.js', 'tailwind' => 'Tailwind CSS']"
 />
 ```
 

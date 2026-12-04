@@ -33,7 +33,12 @@ tk:sidebar.toggle (open button, in the header)
         <tk:sidebar.toggle class="lg:hidden" />
     </tk:header>
 
-    <tk:main>...</tk:main>
+    <tk:main>
+        <tk:heading
+            level="1"
+            label="Dashboard"
+        />
+    </tk:main>
 </div>
 ```
 
@@ -47,7 +52,14 @@ On large screens, a 16rem gray column on the left with the brand and the menu, s
     stashable
     aria-label="Filters"
 >
-    ...
+    <tk:checkbox
+        name="in_stock"
+        label="In stock"
+    />
+    <tk:checkbox
+        name="on_sale"
+        label="On sale"
+    />
 </tk:sidebar>
 
 <tk:sidebar.toggle

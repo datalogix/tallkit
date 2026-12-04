@@ -34,7 +34,9 @@ A round placeholder next to two lines of different widths, and a large box under
     wire:loading.remove
     wire:target="search"
 >
-    @foreach ($results as $result) ... @endforeach
+    @foreach ($results as $result)
+        <p>{{ $result }}</p>
+    @endforeach
 </div>
 
 <tk:skeleton.group
@@ -48,7 +50,7 @@ A round placeholder next to two lines of different widths, and a large box under
 </tk:skeleton.group>
 ```
 
-Three pulsing lines take the place of the results while `search` runs.
+`$results` and `search` belong to the Livewire component: `search` is the action that fills `$results`, here an array of strings. Three pulsing lines take the place of the results while it runs.
 
 ### Lazy components
 

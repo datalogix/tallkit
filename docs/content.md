@@ -65,10 +65,10 @@ The `icon` slot takes any content in place of an icon name, here the avatar with
 ### Rendering from data
 
 ```blade
-<div class="divide-y divide-zinc-100">
+<div class="divide-y divide-zinc-100 dark:divide-white/10">
     @foreach ($members as $member)
         <tk:content
-            icon="mdi:user"
+            icon="mdi:account"
             :title="$member->name"
             :description="$member->email"
             class="py-3"

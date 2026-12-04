@@ -25,16 +25,23 @@ The paragraph fades in over half a second when the button is clicked, and fades 
 ### Sliding
 
 ```blade
-<tk:transition
-    animation="slide-down"
-    x-show="open"
-    class="fixed inset-x-0 top-0"
->
-    <tk:alert
-        message="Connection lost."
-        type="warning"
+<div x-data="{ open: false }">
+    <tk:button
+        x-on:click="open = !open"
+        label="Toggle the warning"
     />
-</tk:transition>
+
+    <tk:transition
+        animation="slide-down"
+        x-show="open"
+        class="fixed inset-x-0 top-0"
+    >
+        <tk:alert
+            message="Connection lost."
+            type="warning"
+        />
+    </tk:transition>
+</div>
 ```
 
 The alert slides down a short distance, half its height, as it fades in, and back up when it leaves; `slide-down-full` brings it from fully above its place.

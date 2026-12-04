@@ -42,7 +42,7 @@ Two fields and a full-width "Send" button under them. Submitting with empty fiel
 
 ```blade
 <tk:form
-    wire:submit="save"
+    wire:submit="saveProfile"
     success-message="Profile saved."
 >
     <tk:input
@@ -77,7 +77,7 @@ A `<form method="POST">` to the `profile.update` route, with the CSRF token and 
 
 ```blade
 <tk:form.section
-    wire:submit="save"
+    wire:submit="saveProfile"
     title="Profile"
     description="How others see you on the site."
 >
@@ -88,7 +88,7 @@ A `<form method="POST">` to the `profile.update` route, with the CSRF token and 
 </tk:form.section>
 
 <tk:form.card
-    wire:submit="save"
+    wire:submit="updatePassword"
     title="Password"
 >
     <tk:input
@@ -128,7 +128,7 @@ The fields side by side, each at least 12rem wide and sharing the line, wrapping
 ```blade
 <tk:form.section
     :readonly="! $editing"
-    wire:submit="save"
+    wire:submit="saveOrder"
     title="Order"
 >
     <tk:input

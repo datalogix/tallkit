@@ -48,24 +48,28 @@ Each entry is a string (the label) or an array of `tk:listbox.item` props and at
 ### Without search
 
 ```blade
-<tk:listbox
-    :searchable="false"
-    label="Sort by"
->
-    <tk:listbox.item
-        icon="mdi:sort-alphabetical-ascending"
-        label="Name"
-        x-on:click="sort = 'name'"
-    />
-    <tk:listbox.item
-        icon="mdi:calendar"
-        label="Date"
-        x-on:click="sort = 'date'"
-    />
-</tk:listbox>
+<div x-data="{ sort: 'name' }">
+    <tk:listbox
+        :searchable="false"
+        label="Sort by"
+    >
+        <tk:listbox.item
+            icon="mdi:sort-alphabetical-ascending"
+            label="Name"
+            x-on:click="sort = 'name'"
+        />
+        <tk:listbox.item
+            icon="mdi:calendar"
+            label="Date"
+            x-on:click="sort = 'date'"
+        />
+    </tk:listbox>
+
+    <p>Sorted by <span x-text="sort"></span></p>
+</div>
 ```
 
-Only the list. It takes the focus itself: Arrow keys move through the options and Enter or Space picks one.
+Only the list, here setting `sort` in the surrounding Alpine scope. It takes the focus itself: Arrow keys move through the options and Enter or Space picks one.
 
 ## Props
 

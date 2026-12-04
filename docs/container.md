@@ -54,7 +54,7 @@ Each section gets its own width. The container holds no state, so a Livewire upd
 </tk:container.wrapper>
 ```
 
-`tk:container.wrapper` renders a `tk:container` around its content only when `container` is set, and passes its attributes to it. With `$boxed` set to `'md'` the content gets the `md` container with `py-4`; with `false` or `null` the content renders alone, with no element around it. It is what `tk:header` and `tk:footer` use for their `container` prop.
+`tk:container.wrapper` renders a `tk:container` around its content only when `container` is set, and passes its attributes to it. With `$boxed` set to `'md'` the content gets the `md` container with `py-4`; with `false`, `null` or `''` the content renders alone, with no element around it. It is what `tk:header` and `tk:footer` use for their `container` prop.
 
 ## Props
 

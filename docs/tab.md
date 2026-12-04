@@ -43,7 +43,28 @@ Three tabs over a panel. Profile starts selected and its panel is shown; clickin
 ### Bound to Livewire
 
 ```blade
-<tk:tab.group wire:model="section">...</tk:tab.group>
+<tk:tab.group wire:model="section">
+    <tk:tab.tabs>
+        <tk:tab
+            name="profile"
+            label="Profile"
+        />
+        <tk:tab
+            name="billing"
+            label="Billing"
+        />
+        <tk:tab
+            name="team"
+            label="Team"
+        />
+    </tk:tab.tabs>
+
+    <tk:tab.panels>
+        <tk:tab.panel name="profile">Profile settings</tk:tab.panel>
+        <tk:tab.panel name="billing">Billing settings</tk:tab.panel>
+        <tk:tab.panel name="team">Team settings</tk:tab.panel>
+    </tk:tab.panels>
+</tk:tab.group>
 ```
 
 ```php
@@ -55,13 +76,66 @@ The group opens on the tab named by `$section`, and selecting another tab sets i
 ### Styles and orientation
 
 ```blade
-<tk:tab.group variant="segmented">...</tk:tab.group>
-<tk:tab.group variant="line">...</tk:tab.group>
+<tk:tab.group variant="segmented">
+    <tk:tab.tabs>
+        <tk:tab
+            name="monthly"
+            label="Monthly"
+        />
+        <tk:tab
+            name="yearly"
+            label="Yearly"
+        />
+    </tk:tab.tabs>
+
+    <tk:tab.panels>
+        <tk:tab.panel name="monthly">$12 per month.</tk:tab.panel>
+        <tk:tab.panel name="yearly">$120 per year, two months free.</tk:tab.panel>
+    </tk:tab.panels>
+</tk:tab.group>
+
+<tk:tab.group variant="line">
+    <tk:tab.tabs>
+        <tk:tab
+            name="overview"
+            label="Overview"
+        />
+        <tk:tab
+            name="activity"
+            label="Activity"
+        />
+    </tk:tab.tabs>
+
+    <tk:tab.panels>
+        <tk:tab.panel name="overview">3 open issues, 12 closed this week.</tk:tab.panel>
+        <tk:tab.panel name="activity">Ana closed "Fix the login redirect".</tk:tab.panel>
+    </tk:tab.panels>
+</tk:tab.group>
+
 <tk:tab.group
     orientation="vertical"
     variant="pills"
 >
-    ...
+    <tk:tab.tabs>
+        <tk:tab
+            name="general"
+            label="General"
+        />
+        <tk:tab
+            name="security"
+            label="Security"
+        />
+        <tk:tab
+            name="notifications"
+            label="Notifications"
+        />
+    </tk:tab.tabs>
+
+    <tk:tab.panels>
+        <tk:tab.panel name="general">Name, language and time zone.</tk:tab.panel>
+        <tk:tab.panel name="security">Password and two-factor authentication.</tk:tab.panel>
+        <tk:tab.panel name="notifications">Emails about new comments and mentions.</tk:tab.panel>
+    </tk:tab.panels>
 </tk:tab.group>
 ```
 

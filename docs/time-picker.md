@@ -15,7 +15,7 @@ A time field: a button that opens a list of times in steps (every 30 minutes by 
 public ?string $startsAt = '09:00';
 ```
 
-A button showing "09:00" with a chevron. Clicking it opens a list from 00:00 to 23:30, scrolled to the chosen time; picking one closes the list and sets `$startsAt`, e.g. `'14:30'`. Arrow keys move through the list and Enter picks.
+A button showing "9:00 AM" with a chevron: times are shown in the app's locale, in 12 hours with the default `en` and in 24 hours, without AM or PM, in locales such as `pt_BR`. Clicking it opens a list from 12:00 AM to 11:30 PM (to 23:30 in 24 hours), scrolled to the chosen time; picking one closes the list and sets `$startsAt`, e.g. `'14:30'`. Arrow keys move through the list and Enter picks.
 
 ### Typing the time
 
@@ -30,7 +30,7 @@ A button showing "09:00" with a chevron. Clicking it opens a list from 00:00 to 
 />
 ```
 
-The first is a text input that also opens the list. It is masked as `99:99` (`99:99 AM` in 12-hour locales): typing the four digits, `1430`, gives `14:30`. A complete time is set as it is typed (in 12-hour locales only once AM or PM is typed, or when the user leaves the field or presses Enter, where it counts as AM); an incomplete or invalid time puts the previous one back, and an emptied input clears it. The second is the input alone, with no list.
+The first is a text input that also opens the list. It is masked as `99:99 AM` in 12-hour locales such as the default `en` (typing `0230PM` gives `02:30 PM`) and as `99:99` in 24-hour ones (typing `1430` gives `14:30`). A complete time is set as it is typed (in 12-hour locales only once AM or PM is typed, or when the user leaves the field or presses Enter, where it counts as AM); an incomplete or invalid time puts the previous one back, and an emptied input clears it. The second is the input alone, with no list.
 
 ### Limits and steps
 

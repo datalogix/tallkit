@@ -26,11 +26,11 @@ A red box titled "Danger Zone", with a message saying the record and its data wi
     title="Delete project"
     message="The project, its tasks and its files are removed for everyone."
     trigger:label="Delete project"
-    trigger:icon="mdi:trash"
+    trigger:icon="mdi:trash-can"
     modal:title="Delete this project?"
     modal:subtitle="Its 12 tasks go with it."
     modal:confirm:label="Delete project"
-    modal:confirm="deleteProject"
+    modal:confirm="deleteProject(1)"
 />
 ```
 
