@@ -90,7 +90,7 @@ trait InteractsWithLivewire
 
         $directive = $attributes->wire('model');
 
-        return $directive?->directive && $directive->hasModifier('live') ? $directive->value() : null;
+        return $directive->directive && $directive->hasModifier('live') ? $directive->value() : null;
     }
 
     public function isLivewirePropertyOfType(string $name, string $class): bool
