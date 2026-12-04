@@ -68,5 +68,5 @@ Node `^20.19.0 || ^22.13.0 || >=24`; Vitest needs `^22.12.0 || ^24.0.0 || >=26.0
 - `resources/boost/guidelines/core.blade.php` ships with the package (Laravel Boost): keep it in step with the API it shows, and add a new component to its component list.
 - `docs/` ships with the package (the Boost guideline points agents to `vendor/datalogix/tallkit/docs/`). `tests/`, `.claude/` and the dev-only config files (`package.json`, `eslint.config*`, `phpstan.neon*`...) are `export-ignore`d in `.gitattributes`; keep new dev-only files listed there.
 - Public API is what `docs/` names (helpers, facade methods, props, slots, events); other `TALLKit` methods are internal and may change in a minor release. Renaming or removing public API needs a major.
-- Commits: Conventional Commits
 - Issues and pull requests: English
+- Commits: Conventional Commits
