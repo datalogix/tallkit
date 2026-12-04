@@ -79,7 +79,7 @@
                     'scripts' => $scripts ?? [],
                     'styles' => $styles ?? [],
                     'upload' => $upload,
-                    'labelledBy' => has_content($label) ? $id.'-label' : null,
+                    'labelledBy' => TALLKit::hasContent($label) ? $id.'-label' : null,
                     'messages' => [
                         'linkUrl' => __('Link URL'),
                         ...TALLKit::editorUploadMessages(),
@@ -113,13 +113,13 @@
                             'id' => $id,
                             'wire:model' => $wireModel,
                             'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
-                            ...TALLKit::fieldInvalid($invalid),
+                            ...TALLKit::fieldInvalidAttributes($invalid),
                         ])
                         ->withoutFieldPrefixes(['editor:', 'toolbar'])
                         ->except(['class', 'wire:key'])
                         ->class('hidden')
                 }}
-            >{{ unless_livewire($value ?? $slot, $attributes, $wireModel) }}</textarea>
+            >{{ TALLKit::unlessLivewire($value ?? $slot, $attributes, $wireModel) }}</textarea>
             <input
                 type="file"
                 accept="image/*"

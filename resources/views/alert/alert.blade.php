@@ -56,8 +56,8 @@
             'relative overflow-hidden transition-all duration-300 ease-out opacity-100',
             TALLKit::padding(size: $size),
             match ($variant) {
-                'outline' => 'bg-transparent '.TALLKit::textNeutral(),
-                'subtle' => TALLKit::backgroundNeutral('faint').' '.TALLKit::textNeutral(),
+                'outline' => 'bg-transparent '.TALLKit::neutralText(),
+                'subtle' => TALLKit::neutralBackground('faint').' '.TALLKit::neutralText(),
                 default => TALLKit::mutedBackground(color: $palette).' '.TALLKit::mutedText(color: $palette),
             },
             match ($border) {
@@ -72,7 +72,7 @@
                 'top', 'left', 'right', 'bottom' => '',
                 default => TALLKit::roundedSize(size: $size, mode: 'small'),
             },
-            has_content($title) ? 'items-start' : 'items-center',
+            TALLKit::hasContent($title) ? 'items-start' : 'items-center',
         )
         ->when(
             $border,
@@ -100,7 +100,7 @@
 >
     {{ $slot }}
 
-    @if (has_content($prepend) || $progress)
+    @if (TALLKit::hasContent($prepend) || $progress)
         <x-slot:prepend>
             {{ $prepend }}
 
@@ -125,16 +125,16 @@
         </x-slot:prepend>
     @endif
 
-    @if (has_content($actions) || $closable)
+    @if (TALLKit::hasContent($actions) || $closable)
         <x-slot:actions>
             {{ $actions }}
 
             @if ($closable)
                 <tk:alert.close
                     :attributes="$attributes->prefixed('close:')
-                        ->when($variant !== 'soft', fn ($attrs) => $attrs->classes('text-current', TALLKit::backgroundNeutral('faint', 'hover:')))
+                        ->when($variant !== 'soft', fn ($attrs) => $attrs->classes('text-current', TALLKit::neutralBackground('faint', 'hover:')))
                     "
-                    :icon="string_value($closable)"
+                    :icon="TALLKit::stringValue($closable)"
                     :$size
                 />
             @endif

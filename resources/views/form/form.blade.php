@@ -20,7 +20,7 @@
 
     $wireSubmit = $attributes->whereStartsWith('wire:submit')->first();
     $action ??= $wireSubmit ? trim(Str::before($wireSubmit, '(')) : null;
-    $action = in_livewire() ? ($action ?: 'submit') : route_detect(routes: [$route, $action], default: $action ?: request()->url());
+    $action = TALLKit::inLivewire() ? ($action ?: 'submit') : TALLKit::routeDetect(routes: [$route, $action], default: $action ?: request()->url());
     $layout = $inline
         ? 'flex flex-wrap items-end gap-4 *:flex-1 *:min-w-48 [&>[type=submit]]:flex-none [&>[type=submit]]:min-w-0 [&>[data-tallkit-alert]]:basis-full [&>[data-tallkit-error-group]]:basis-full'
         : '[:where(&)]:space-y-6';
@@ -28,7 +28,7 @@
 <form
     x-data="form({{
         Js::from([
-            'action' => in_livewire() ? $action : null,
+            'action' => TALLKit::inLivewire() ? $action : null,
             'focusError' => $focusError !== false,
             'clearErrorsOnSubmit' => $clearErrorsOnSubmit !== false,
             'toast' => $toast ?? ($successMessage ? true : 'error'),
@@ -48,7 +48,7 @@
                 }
             )
             ->when(
-                in_livewire(),
+                TALLKit::inLivewire(),
                 // Its own wire:submit stays the only one: a second would submit twice.
                 // POST here too: a submit before Livewire loads would put the fields (a password) in the URL.
                 fn ($attrs) => ($wireSubmit ? $attrs : $attrs->merge(['wire:submit' => $action]))
@@ -62,7 +62,7 @@
             )
     }}
 >
-    @unless (in_livewire())
+    @unless (TALLKit::inLivewire())
         @unless (in_array($method, ['HEAD', 'GET', 'OPTIONS']))
             @csrf
         @endunless

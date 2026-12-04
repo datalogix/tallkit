@@ -15,12 +15,12 @@
         ->dataKey('copyable-target', $target)
         ->classes('min-w-6 min-h-6')
     "
-    :x-bind:aria-label="has_content($ariaLabel, $label, $slot)
+    :x-bind:aria-label="TALLKit::hasContent($ariaLabel, $label, $slot)
         ? null
         : 'copied ? '.Js::from(__('Copied')).' : '.Js::from(__('Copy'))"
     variant="none"
     tooltip="Copied"
-    :aria-label="has_content($ariaLabel, $label, $slot) ? $ariaLabel : 'Copy'"
+    :aria-label="TALLKit::hasContent($ariaLabel, $label, $slot) ? $ariaLabel : 'Copy'"
     tooltip:open="manual"
     icon="mdi:clipboard-multiple"
     icon:class="hidden"

@@ -21,7 +21,7 @@
         )
     }}
 >
-    @if (has_content($slot) && $current === null && $elementAttributes->isEmpty())
+    @if (TALLKit::hasContent($slot) && $current === null && $elementAttributes->isEmpty())
         {{ $slot }}
     @else
         <tk:element

@@ -8,7 +8,7 @@
     'thumbnail' => null,
 ])
 @php
-    $hasContent = has_content($slot, $content);
+    $hasContent = TALLKit::hasContent($slot, $content);
     $position = in_array($position, ['top', 'bottom', 'above', 'below'], true) ? $position : 'center';
     $stacked = $src && $hasContent && in_array($position, ['above', 'below'], true);
     $overlay = $src && $hasContent && ! $stacked;
@@ -25,10 +25,10 @@
                     mx-auto shrink-0 [:where(&)]:min-w-0
                     [:where(&)]:basis-[calc((100%_-_(var(--tallkit-carousel-per-view,1)_-_1)_*_var(--tallkit-carousel-gap,0px))_/_var(--tallkit-carousel-per-view,1))]
                 ',
-                'text-center' => ! $src && has_content($content),
+                'text-center' => ! $src && TALLKit::hasContent($content),
                 'relative' => $overlay,
                 'flex flex-col' => $stacked,
-                'px-14' => ! $src && has_content($content) && $arrowsInside,
+                'px-14' => ! $src && TALLKit::hasContent($content) && $arrowsInside,
                 '[grid-area:1/1] opacity-0 first:opacity-100 transition-opacity duration-300 ease-in-out' => $fade,
             ])
             ->wireKey($name ?? TALLKit::stableId('carousel-slide'))

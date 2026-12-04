@@ -130,7 +130,7 @@ A check mark shows next to the chosen sort and next to each visible column. Choo
 | `items` | array | `null` | Items rendered before the slot. Each is an array of `tk:menu.item` props; `null` is a separator. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Inherited by the items. |
 | `keepOpen` | bool | `false` | Keeps the menu open when an item is chosen. |
-| `animation` | string | scale | How the menu appears. See [Dropdown](dropdown.md#props). |
+| `animation` | string | scale | How the menu appears. See [Dropdown](dropdown.md#props), which passes it down. |
 
 ### `tk:menu.item`
 

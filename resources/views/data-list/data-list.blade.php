@@ -48,7 +48,7 @@
     @else
         <tk:empty
             :attributes="TALLKit::attributesMerge(['container:class' => $attributes->get('class')], $attributes->prefixed('empty:'))"
-            :title="has_content($empty) ? $empty : null"
+            :title="TALLKit::hasContent($empty) ? $empty : null"
             :$size
         />
     @endif

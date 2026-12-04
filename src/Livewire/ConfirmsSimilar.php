@@ -20,7 +20,7 @@ trait ConfirmsSimilar
 
     public function saveSimilar()
     {
-        $attribute = $this->attributeSimilar();
+        $attribute = $this->similarAttribute();
         $field = $attribute?->getName();
 
         if ($field && is_string($this->{$field})) {
@@ -36,7 +36,7 @@ trait ConfirmsSimilar
 
         $this->similar = $unchanged ? [] : collect($this->findSimilar())->values()->all();
 
-        return $this->similar ? null : $this->persistSimilar();
+        return $this->similar ? null : $this->tryStoreSimilar();
     }
 
     public function confirmSimilar()
@@ -55,7 +55,7 @@ trait ConfirmsSimilar
 
         $this->reset('similar');
 
-        return $this->persistSimilar();
+        return $this->tryStoreSimilar();
     }
 
     public function cancelSimilar(): void
@@ -65,7 +65,7 @@ trait ConfirmsSimilar
 
     protected function querySimilar(Builder|Relation $query, ?string $column = null, int $threshold = 75, int $minLength = 3): Collection
     {
-        $attribute = $this->attributeSimilar();
+        $attribute = $this->similarAttribute();
         $field = $attribute?->getName();
         $record = $attribute?->getRecord();
         $column ??= $field;
@@ -99,17 +99,17 @@ trait ConfirmsSimilar
             ->values();
     }
 
-    protected function attributeSimilar(): ?Similar
+    protected function similarAttribute(): ?Similar
     {
         return $this->getAttributes()->whereInstanceOf(Similar::class)->first();
     }
 
-    protected function persistSimilar()
+    protected function tryStoreSimilar()
     {
         try {
             return $this->storeSimilar();
         } catch (UniqueConstraintViolationException $e) {
-            if (! $field = $this->attributeSimilar()?->getName()) {
+            if (! $field = $this->similarAttribute()?->getName()) {
                 throw $e;
             }
 

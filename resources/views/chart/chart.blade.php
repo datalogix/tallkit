@@ -6,7 +6,7 @@
 ])
 @php
     $tag = $library === 'chartjs' ? 'canvas' : 'div';
-    $descriptionId = has_content($description) ? TALLKit::stableId('chart', null, 'description') : null;
+    $descriptionId = TALLKit::hasContent($description) ? TALLKit::stableId('chart', null, 'description') : null;
 @endphp
 <tk:loadable
     :x-data="Str::camel($library)"

@@ -26,7 +26,7 @@
 ])
 @php
     $locale = TALLKit::resolveLocale($locale);
-    $startDay ??= TALLKit::localeFirstDay($locale);
+    $startDay ??= TALLKit::localeFirstDayOfWeek($locale);
 
     [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
     $value = TALLKit::fieldOldValue($fieldName, $value);
@@ -44,7 +44,7 @@
         $value = array_values(array_filter(explode(',', $value)));
     }
 
-    $placeholderText = TALLKit::translate(string_value($placeholder, 'Select date'));
+    $placeholderText = TALLKit::translate(TALLKit::stringValue($placeholder, 'Select date'));
     $disabled = $attributes->isEnabled('disabled');
     $readonly = $attributes->isEnabled('readonly');
     $describedBy = TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError);
@@ -62,7 +62,7 @@
     $presetLabels = \TALLKit\Livewire\DateRangePreset::pickerLabels();
     $defaultPresets = 'today yesterday thisWeek last7Days last14Days last30Days thisMonth lastMonth thisYear lastYear';
     $presetKeys = $presets && $range
-        ? array_values(array_filter(explode(' ', string_value($presets, $defaultPresets)), fn ($key) => isset($presetLabels[$key])))
+        ? array_values(array_filter(explode(' ', TALLKit::stringValue($presets, $defaultPresets)), fn ($key) => isset($presetLabels[$key])))
         : [];
     $showPresets = count($presetKeys) > 0;
 @endphp
@@ -123,7 +123,7 @@
                         ->dataKey('date-picker')
                         ->merge([
                             'name' => $name,
-                            'value' => unless_livewire($initialCommittedString, $attributes, $wireModel),
+                            'value' => TALLKit::unlessLivewire($initialCommittedString, $attributes, $wireModel),
                             'wire:model' => $wireModel,
                         ])
                         ->withoutFieldPrefixes([
@@ -150,7 +150,7 @@
                                 'id' => $id,
                                 'placeholder' => $placeholderText,
                                 'aria-describedby' => $describedBy,
-                                ...TALLKit::fieldInvalid($invalid),
+                                ...TALLKit::fieldInvalidAttributes($invalid),
                                 'aria-readonly' => $readonly ? 'true' : null,
                                 'disabled' => $disabled ?: null,
                                 'readonly' => ($multiple || $readonly) ?: null,
@@ -177,15 +177,15 @@
                 <tk:button
                     :attributes="$attributes->prefixed('trigger:')
                         ->dataKey('control')
-                        ->merge(TALLKit::fieldInvalid($invalid))
+                        ->merge(TALLKit::fieldInvalidAttributes($invalid))
                         ->classes(
                             '
                                 [:where(&)]:w-full
                                 [:where(&)]:justify-start
                                 [:where(&)]:font-normal
                             ',
-                            TALLKit::textNeutral(prefix: '[:where(&)]:'),
-                            TALLKit::textNeutral(prefix: 'hover:[:where(&)]:'),
+                            TALLKit::neutralText(prefix: '[:where(&)]:'),
+                            TALLKit::neutralText(prefix: 'hover:[:where(&)]:'),
                             TALLKit::height(size: $size),
                             TALLKit::paddingInline(size: $size, mode: 'large'),
                             TALLKit::fontSize(size: $size, mode: 'large'),
@@ -193,7 +193,7 @@
                     "
                     variant="none"
                     :$id
-                    :aria-labelledby="has_content($label) ? $id.'-label '.$id.'-value' : null"
+                    :aria-labelledby="TALLKit::hasContent($label) ? $id.'-label '.$id.'-value' : null"
                     :aria-describedby="$describedBy"
                     :aria-readonly="$readonly ? 'true' : null"
                     :$disabled
@@ -203,7 +203,7 @@
                         x-show="! formatted()"
                         {{
                             $attributes->prefixed('placeholder:')
-                                ->classes(TALLKit::textNeutral(variant: 'muted'))
+                                ->classes(TALLKit::neutralText(variant: 'muted'))
                         }}
                     >{{ $placeholderText }}</span>
                     <span
@@ -225,8 +225,8 @@
             animation="none"
             keep-open
             role="dialog"
-            :aria-labelledby="has_content($label) ? $id.'-label' : null"
-            :aria-label="has_content($label) ? null : __('Calendar')"
+            :aria-labelledby="TALLKit::hasContent($label) ? $id.'-label' : null"
+            :aria-label="TALLKit::hasContent($label) ? null : __('Calendar')"
         >
             <div {{
                 $attributes->prefixed('layout:')
@@ -296,7 +296,7 @@
                                     aria-hidden="true"
                                     {{
                                         $attributes->prefixed('divider:')
-                                            ->classes(TALLKit::textNeutral(variant: 'muted'))
+                                            ->classes(TALLKit::neutralText(variant: 'muted'))
                                     }}
                                 >&ndash;</span>
                                 <input
@@ -375,7 +375,7 @@
                         <tk:clearable
                             :attributes="$attributes->prefixed('clearable:')->classes(['me-auto' => $confirm])"
                             :size="$innerSize"
-                            :label="string_value($clearable, 'Clear')"
+                            :label="TALLKit::stringValue($clearable, 'Clear')"
                             :icon="false"
                             action="clear()"
                         />

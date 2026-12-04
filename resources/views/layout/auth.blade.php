@@ -34,7 +34,7 @@
         }
     }
 
-    $hasHero = $bg || has_content($hero ?? null) || $attributes->prefixed('hero:')->isNotEmpty();
+    $hasHero = $bg || TALLKit::hasContent($hero ?? null) || $attributes->prefixed('hero:')->isNotEmpty();
 @endphp
 <div {{
     $attributes

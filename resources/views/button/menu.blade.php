@@ -11,7 +11,7 @@
             ->whereDoesntStartWith(['dropdown:', 'menu:'])"
         variant="ghost"
         icon="mdi:ellipsis-vertical"
-        :tooltip="has_content($label) ? null : 'More options'"
+        :tooltip="TALLKit::hasContent($label) ? null : 'More options'"
         :$size
     />
 

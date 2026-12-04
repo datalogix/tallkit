@@ -23,13 +23,13 @@
             )
     }}
 >
-    @if (has_content($header))
+    @if (TALLKit::hasContent($header))
         <div {{ $attributes->prefixed('header:')->classes('mb-2') }}>{{ $header }}</div>
     @endif
 
     {{ $slot }}
 
-    @if (has_content($footer))
+    @if (TALLKit::hasContent($footer))
         <div {{ $attributes->prefixed('footer:')->classes('mt-2') }}>{{ $footer }}</div>
     @endif
 </{{ $tag }}>

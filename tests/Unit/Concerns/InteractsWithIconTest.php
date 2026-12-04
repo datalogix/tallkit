@@ -518,7 +518,7 @@ test('unsafe svg body fails', function () {
 });
 
 test('rebuild manifest from stored files', function () {
-    $this->assertSame(0, TALLKit::iconRebuildManifest());
+    $this->assertSame(0, TALLKit::rebuildIconManifest());
     $this->assertSame([], manifestOnDisk());
 
     writeManifest(['stale:icon' => '<svg/>']);
@@ -527,7 +527,7 @@ test('rebuild manifest from stored files', function () {
     storeIcon('mdi/broken.svg', '<svg>');
     storeIcon('mdi/notes.txt', svg('<g/>'));
 
-    $this->assertSame(2, TALLKit::iconRebuildManifest());
+    $this->assertSame(2, TALLKit::rebuildIconManifest());
     $this->assertSame(['mdi:home' => svg('<g/>'), 'ph:sub:deep' => svg('<g/>')], manifestOnDisk());
     $this->assertSame(manifestOnDisk(), TALLKit::iconManifest());
 });

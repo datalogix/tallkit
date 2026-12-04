@@ -6,11 +6,11 @@
     $vertical = (bool) $vertical;
 
     $lineClasses = TALLKit::classes(
-        TALLKit::backgroundNeutral(variant: 'strong'),
+        TALLKit::neutralBackground(variant: 'strong'),
         'border-0 [print-color-adjust:exact]',
     );
 @endphp
-@if ($slot->hasActualContent() || has_content($label))
+@if ($slot->hasActualContent() || TALLKit::hasContent($label))
     <div
         role="separator"
         @if ($vertical) aria-orientation="vertical" @endif
@@ -28,7 +28,7 @@
             :attributes="$attributes->prefixed('content:')->classes(
                 'shrink whitespace-nowrap',
                 $vertical ? 'my-2' : 'mx-6',
-                TALLKit::textNeutral(variant: 'subtle'),
+                TALLKit::neutralText(variant: 'subtle'),
                 TALLKit::fontSize(weight: true),
             )"
         >

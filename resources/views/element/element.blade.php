@@ -27,11 +27,11 @@
 ])
 @php
     $as ??= 'span';
-    $href ??= route_detect($route, $parameters, $href);
+    $href ??= TALLKit::routeDetect($route, $parameters, $href);
     $href = TALLKit::safeHref($href);
     $ariaLabel = $ariaLabel === true || $ariaLabel === null
         ? (in_array($as, ['a', 'button'], true) || $href || $type || $action || $attributes->has('role')
-            ? string_value($label, $slot->hasActualContent() ? null : $tooltip)
+            ? TALLKit::stringValue($label, $slot->hasActualContent() ? null : $tooltip)
             : null)
         : $ariaLabel;
     $current ??= TALLKit::isCurrentHref($href, $exact, $matchQuery);
@@ -52,10 +52,10 @@
         $attributes = $attributes->except('disabled')->merge(['role' => 'link', 'aria-disabled' => 'true']);
     }
 
-    $hasIcon = has_content($icon);
+    $hasIcon = TALLKit::hasContent($icon);
     $iconDotLabel = (is_string($iconDot) || is_int($iconDot)) && strlen((string) $iconDot) <= 2 ? (string) $iconDot : null;
-    $hasInfo = has_content($info);
-    $tip = TALLKit::tooltip($tooltip, $attributes, name: $ariaLabel ? TALLKit::translate($ariaLabel) : (is_string($label) && $label !== '' ? TALLKit::translate($label) : strip_tags((string) $slot)));
+    $hasInfo = TALLKit::hasContent($info);
+    $tip = TALLKit::parseTooltip($tooltip, $attributes, name: $ariaLabel ? TALLKit::translate($ariaLabel) : (is_string($label) && $label !== '' ? TALLKit::translate($label) : strip_tags((string) $slot)));
 @endphp
 <{{ $as }}
     {{
@@ -68,7 +68,7 @@
                 'aria-current' => $current === true ? 'page' : $current,
             ]))
             ->classes('[:where(&)]:[overflow-wrap:anywhere]')
-            ->when($as !== 'p' || $hasIcon || $hasInfo || has_content($iconTrailing), fn ($attrs) => $attrs->classes('
+            ->when($as !== 'p' || $hasIcon || $hasInfo || TALLKit::hasContent($iconTrailing), fn ($attrs) => $attrs->classes('
         [:where(&)]:inline-flex
         [:where(&)]:items-center
         [:where(&)]:gap-2
@@ -95,7 +95,7 @@
 
     {{ $prepend ?? '' }}
 
-    @if ($hasIcon && has_content($iconDot))
+    @if ($hasIcon && TALLKit::hasContent($iconDot))
         <span {{ $attributes->prefixed('icon-wrapper:')->classes('relative') }}>
             @if (is_string($icon) && $icon !== '')
                 <tk:icon
@@ -109,7 +109,7 @@
                 />
             @endif
 
-            @if (has_content($iconDot))
+            @if (TALLKit::hasContent($iconDot))
                 <span class="absolute -top-2">
                     <tk:element
                         :attributes="$attributes->prefixed('icon-dot:')->classes([
@@ -141,7 +141,7 @@
         {{ $iconEmpty ?? '' }}
     @endif
 
-    @if (has_content($prefix))
+    @if (TALLKit::hasContent($prefix))
         <tk:element
             :attributes="$attributes->prefixed('prefix:')
                 ->classes(
@@ -150,14 +150,14 @@
                         [:where(&)]:font-medium
                         [:where(&)]:text-xs
                     ',
-                    TALLKit::textNeutral(variant: 'subtle', prefix: '[:where(&)]:'),
+                    TALLKit::neutralText(variant: 'subtle', prefix: '[:where(&)]:'),
                 )
             "
             :label="$prefix"
         />
     @endif
 
-    @if ($attributes->prefixed('content:')->isNotEmpty() && ($slot->hasActualContent() || has_content($label)))
+    @if ($attributes->prefixed('content:')->isNotEmpty() && ($slot->hasActualContent() || TALLKit::hasContent($label)))
         <tk:element
             :attributes="$attributes->prefixed('content:')"
             :$label
@@ -176,7 +176,7 @@
         {!! e(TALLKit::translate($label)) !!}
     @endif
 
-    @if (has_content($suffix))
+    @if (TALLKit::hasContent($suffix))
         <tk:element
             :attributes="$attributes->prefixed('suffix:')
                 ->classes(
@@ -185,7 +185,7 @@
                         [:where(&)]:font-medium
                         [:where(&)]:text-xs
                     ',
-                    TALLKit::textNeutral(variant: 'subtle', prefix: '[:where(&)]:'),
+                    TALLKit::neutralText(variant: 'subtle', prefix: '[:where(&)]:'),
                 )
             "
             :label="$suffix"
@@ -199,7 +199,7 @@
             :icon="$hasInfo ? 'mdi:help' : $iconTrailing"
             :tooltip="$info"
         />
-    @elseif (has_content($iconTrailing))
+    @elseif (TALLKit::hasContent($iconTrailing))
         <tk:element
             :attributes="$attributes->prefixed('icon-trailing:')->classes('[:where(&)]:ms-auto')"
             :label="$iconTrailing"
@@ -208,14 +208,14 @@
         {{ $iconTrailingEmpty ?? '' }}
     @endif
 
-    @if (has_content($badge))
+    @if (TALLKit::hasContent($badge))
         <tk:badge
             :attributes="$attributes->prefixed('badge:')->classes('[:where(&)]:ms-auto')"
             :label="$badge"
         />
     @endif
 
-    @if (has_content($kbd))
+    @if (TALLKit::hasContent($kbd))
         <tk:kbd
             :attributes="$attributes->prefixed('kbd:')->classes('[:where(&)]:ms-auto')"
             :label="$kbd"

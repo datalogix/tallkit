@@ -236,7 +236,7 @@ implementing, and also when everything was rejected.
 
 - Only the approved items, in small focused changes; no unrelated refactoring
 - Follow the project conventions (naming helpers instead of literals, `emit()` for events,
-  props forwarding rules, `has_content()` for string|slot props)
+  props forwarding rules, `TALLKit::hasContent()` for string|slot props)
 - Views are formatted by `composer format` (`pint --blade`, then `scripts/format-views.php`); formatting is
   never reported as a finding on its own
 - Fix in place, with the smallest edit to the existing lines. Do not add variables, properties,

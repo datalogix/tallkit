@@ -12,7 +12,7 @@
     $lines = substr_count($text, "\n") + 1;
     $collapsed = is_numeric($maxLines) && $lines > (int) $maxLines;
     $bodyId = TALLKit::stableId('code');
-    $hasHeader = has_content($title) || $copyable || isset($actions);
+    $hasHeader = TALLKit::hasContent($title) || $copyable || isset($actions);
 @endphp
 <figure
     {{
@@ -34,12 +34,12 @@
                 ->dataKey('code-header')
                 ->classes('flex min-h-10 items-center gap-2 border-b border-zinc-950/5 py-1 ps-4 pe-1.5 dark:border-white/5')
         }}>
-            @if (has_content($title))
+            @if (TALLKit::hasContent($title))
                 <span
                     {{
                         $attributes->prefixed('title:')->classes(
                             'min-w-0 truncate font-mono text-xs',
-                            TALLKit::textNeutral(variant: 'subtle'),
+                            TALLKit::neutralText(variant: 'subtle'),
                         )
                     }}
                 >{{ is_string($title) ? TALLKit::translate($title) : $title }}</span>

@@ -37,7 +37,7 @@ function tipId(string $text, ?string $kbd = null): string
 test('empty tooltip returns nothing', function (mixed $tooltip) {
     $this->assertSame(
         ['attributes' => [], 'describedBy' => null, 'html' => null],
-        TALLKit::tooltip($tooltip, new ComponentAttributeBag(['tooltip:position' => 'bottom'])),
+        TALLKit::parseTooltip($tooltip, new ComponentAttributeBag(['tooltip:position' => 'bottom'])),
     );
 })->with('emptyTooltips');
 
@@ -51,15 +51,15 @@ test('plain text tooltip describes the element', function () {
         ],
         'describedBy' => $id,
         'html' => null,
-    ], TALLKit::tooltip('Save', new ComponentAttributeBag));
+    ], TALLKit::parseTooltip('Save', new ComponentAttributeBag));
 });
 
 test('numeric tooltip is cast to string', function () {
-    $this->assertSame('42', TALLKit::tooltip(42, new ComponentAttributeBag)['attributes']['data-tallkit-tooltip']);
+    $this->assertSame('42', TALLKit::parseTooltip(42, new ComponentAttributeBag)['attributes']['data-tallkit-tooltip']);
 });
 
 test('htmlable tooltip keeps html', function () {
-    $result = TALLKit::tooltip(new HtmlString(' <b>Bold</b> &amp; more '), new ComponentAttributeBag);
+    $result = TALLKit::parseTooltip(new HtmlString(' <b>Bold</b> &amp; more '), new ComponentAttributeBag);
 
     $this->assertSame('Bold & more', $result['attributes']['data-tallkit-tooltip']);
     $this->assertSame('<b>Bold</b> &amp; more', $result['html']);
@@ -67,7 +67,7 @@ test('htmlable tooltip keeps html', function () {
 });
 
 test('htmlable tooltip without tags has no html', function () {
-    $result = TALLKit::tooltip(new HtmlString('Plain'), new ComponentAttributeBag);
+    $result = TALLKit::parseTooltip(new HtmlString('Plain'), new ComponentAttributeBag);
 
     $this->assertSame('Plain', $result['attributes']['data-tallkit-tooltip']);
     $this->assertNull($result['html']);
@@ -79,12 +79,12 @@ test('translated tooltip', function () {
         'tips.plain' => 'Translated plain',
     ], 'en');
 
-    $html = TALLKit::tooltip('tips.save', new ComponentAttributeBag);
+    $html = TALLKit::parseTooltip('tips.save', new ComponentAttributeBag);
 
     $this->assertSame('Save S', $html['attributes']['data-tallkit-tooltip']);
     $this->assertSame('Save <kbd>S</kbd>', $html['html']);
 
-    $plain = TALLKit::tooltip('tips.plain', new ComponentAttributeBag);
+    $plain = TALLKit::parseTooltip('tips.plain', new ComponentAttributeBag);
 
     $this->assertSame('Translated plain', $plain['attributes']['data-tallkit-tooltip']);
     $this->assertNull($plain['html']);
@@ -93,7 +93,7 @@ test('translated tooltip', function () {
 test('translation returning array falls back to the key', function () {
     app('translator')->addLines(['tips.save' => 'Save'], 'en');
 
-    $result = TALLKit::tooltip('tips', new ComponentAttributeBag);
+    $result = TALLKit::parseTooltip('tips', new ComponentAttributeBag);
 
     $this->assertSame('tips', $result['attributes']['data-tallkit-tooltip']);
     $this->assertNull($result['html']);
@@ -133,11 +133,11 @@ test('options become data attributes', function () {
         ],
         'describedBy' => $id,
         'html' => null,
-    ], TALLKit::tooltip('Save', $attributes));
+    ], TALLKit::parseTooltip('Save', $attributes));
 });
 
 test('arrow options', function () {
-    $arrow = fn (array $options) => TALLKit::tooltip('Tip', new ComponentAttributeBag($options))['attributes']['data-tallkit-tooltip-arrow'] ?? null;
+    $arrow = fn (array $options) => TALLKit::parseTooltip('Tip', new ComponentAttributeBag($options))['attributes']['data-tallkit-tooltip-arrow'] ?? null;
 
     $this->assertNull($arrow([]));
     $this->assertSame('true', $arrow(['tooltip:arrow' => true]));
@@ -150,13 +150,13 @@ test('arrow options', function () {
 });
 
 test('delay', function (mixed $delay, int|string|null $expected) {
-    $attributes = TALLKit::tooltip('Tip', new ComponentAttributeBag(['tooltip:delay' => $delay]))['attributes'];
+    $attributes = TALLKit::parseTooltip('Tip', new ComponentAttributeBag(['tooltip:delay' => $delay]))['attributes'];
 
     $this->assertSame($expected, $attributes['data-tallkit-tooltip-delay'] ?? null);
 })->with('delays');
 
 test('kbd must be a non empty string', function () {
-    $kbd = fn (mixed $value) => TALLKit::tooltip('Tip', new ComponentAttributeBag(['tooltip:kbd' => $value]))['attributes']['data-tallkit-tooltip-kbd'] ?? null;
+    $kbd = fn (mixed $value) => TALLKit::parseTooltip('Tip', new ComponentAttributeBag(['tooltip:kbd' => $value]))['attributes']['data-tallkit-tooltip-kbd'] ?? null;
 
     $this->assertNull($kbd(''));
     $this->assertNull($kbd(true));
@@ -164,7 +164,7 @@ test('kbd must be a non empty string', function () {
 });
 
 test('an invalid kbd does not change the id', function () {
-    $id = fn (mixed $value) => TALLKit::tooltip('Tip', new ComponentAttributeBag(['tooltip:kbd' => $value]))['describedBy'];
+    $id = fn (mixed $value) => TALLKit::parseTooltip('Tip', new ComponentAttributeBag(['tooltip:kbd' => $value]))['describedBy'];
 
     $this->assertSame(tipId('Tip'), $id(true));
     $this->assertSame(tipId('Tip'), $id(['K']));
@@ -172,18 +172,18 @@ test('an invalid kbd does not change the id', function () {
 });
 
 test('tooltip does not describe when it repeats the name', function () {
-    $result = TALLKit::tooltip('<b>Save</b>  File', new ComponentAttributeBag, ' save FILE ');
+    $result = TALLKit::parseTooltip('<b>Save</b>  File', new ComponentAttributeBag, ' save FILE ');
 
     $this->assertNull($result['describedBy']);
     $this->assertArrayNotHasKey('data-tallkit-tooltip-id', $result['attributes']);
 
-    $this->assertNotNull(TALLKit::tooltip('Save', new ComponentAttributeBag, 'Delete')['describedBy']);
+    $this->assertNotNull(TALLKit::parseTooltip('Save', new ComponentAttributeBag, 'Delete')['describedBy']);
 });
 
 test('tooltip does not describe when it is the name or manual', function () {
-    $this->assertNull(TALLKit::tooltip('Save', new ComponentAttributeBag, isName: true)['describedBy']);
+    $this->assertNull(TALLKit::parseTooltip('Save', new ComponentAttributeBag, isName: true)['describedBy']);
 
-    $manual = TALLKit::tooltip('Save', new ComponentAttributeBag(['tooltip:open' => 'manual']));
+    $manual = TALLKit::parseTooltip('Save', new ComponentAttributeBag(['tooltip:open' => 'manual']));
 
     $this->assertNull($manual['describedBy']);
     $this->assertSame('manual', $manual['attributes']['data-tallkit-tooltip-open']);
@@ -191,7 +191,7 @@ test('tooltip does not describe when it is the name or manual', function () {
 
 test('with tooltip returns same bag when there is nothing', function () {
     $attributes = new ComponentAttributeBag(['class' => 'a']);
-    $tooltip = TALLKit::tooltip(null, $attributes);
+    $tooltip = TALLKit::parseTooltip(null, $attributes);
 
     $this->assertSame($attributes, TALLKit::withTooltip($attributes, $tooltip));
 });
@@ -199,14 +199,14 @@ test('with tooltip returns same bag when there is nothing', function () {
 test('with tooltip strips options even without tooltip', function () {
     $attributes = new ComponentAttributeBag(['class' => 'a', 'tooltip:position' => 'top']);
 
-    $result = TALLKit::withTooltip($attributes, TALLKit::tooltip(null, $attributes));
+    $result = TALLKit::withTooltip($attributes, TALLKit::parseTooltip(null, $attributes));
 
     $this->assertSame(['class' => 'a'], $result->getAttributes());
 });
 
 test('with tooltip merges attributes and described by', function () {
     $attributes = new ComponentAttributeBag(['aria-describedby' => 'hint', 'tooltip:position' => 'left']);
-    $tooltip = TALLKit::tooltip('Save', $attributes);
+    $tooltip = TALLKit::parseTooltip('Save', $attributes);
     $id = $tooltip['describedBy'];
 
     $result = TALLKit::withTooltip($attributes, $tooltip);

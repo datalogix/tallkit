@@ -12,11 +12,11 @@
     $model = $modelAttributes ? reset($modelAttributes) : null;
     $fieldName = $name ?? $model;
     $initial = $model === null ? TALLKit::fieldOldValue($fieldName, $value) : null;
-    $initial = $initial instanceof DateTimeInterface ? $initial->format('Y-m-d H:i') : string_value($initial);
+    $initial = $initial instanceof DateTimeInterface ? $initial->format('Y-m-d H:i') : TALLKit::stringValue($initial);
 @endphp
 <div
     {{ new \Illuminate\View\ComponentAttributeBag($modelAttributes) }}
-    x-data="datetimePicker({{ Js::from(['value' => $initial, 'defaultTime' => string_value($defaultTime), 'range' => (bool) $range]) }})"
+    x-data="datetimePicker({{ Js::from(['value' => $initial, 'defaultTime' => TALLKit::stringValue($defaultTime), 'range' => (bool) $range]) }})"
     x-modelable="value"
     {{ TALLKit::dataKey('datetime-picker') }}
 >

@@ -22,7 +22,7 @@
     $sortable ??= (bool) $multiple && ! in_array($variant, ['avatar', 'button']);
     $disk = TALLKit::uploadDisk($disk);
     $missing = '__tallkit_upload_missing__';
-    $boundValue = in_livewire() && $fieldName && data_get($this, $fieldName, $missing) !== $missing ? data_get($this, $fieldName) : null;
+    $boundValue = TALLKit::inLivewire() && $fieldName && data_get($this, $fieldName, $missing) !== $missing ? data_get($this, $fieldName) : null;
     $stored = is_string($stored) || $stored === true ? $stored : false;
 
     if ($boundValue !== null && $stored === false) {
@@ -32,7 +32,7 @@
     $keptName = null;
     $keptField = null;
 
-    if (! in_livewire() && $name) {
+    if (! TALLKit::inLivewire() && $name) {
         $baseName = Str::before($name, '[]');
         $keptName = (str_ends_with($baseName, ']') ? substr($baseName, 0, -1).'_kept]' : $baseName.'_kept');
         $keptField = Str::replace(['[', ']'], ['.', ''], $keptName);
@@ -51,7 +51,7 @@
 
     $files = TALLKit::uploadedFiles(value: $value ?? $boundValue, disk: $disk, stored: $stored);
     $previewName = TALLKit::stableId('upload-preview');
-    $hintText = $hint === false ? null : (has_content($hint) ? $hint : TALLKit::uploadHintText($accept, $maxSize, $maxFiles, (bool) $multiple));
+    $hintText = $hint === false ? null : (TALLKit::hasContent($hint) ? $hint : TALLKit::uploadHintText($accept, $maxSize, $maxFiles, (bool) $multiple));
 @endphp
 {{-- In the document variant the label is the card's title: the field's own stays for screen readers. --}}
 <tk:field.wrapper
@@ -93,7 +93,7 @@
                 ->merge(['wire:key' => $attributes->get('wire:key')])
                 ->classes('flex flex-col gap-4 has-[>input[type=file]:disabled]:opacity-disabled', $attributes->get('class'))
                 ->merge([
-                    ...TALLKit::fieldInvalid($invalid),
+                    ...TALLKit::fieldInvalidAttributes($invalid),
                 ])
         }}
     >
@@ -106,7 +106,7 @@
                     'id' => $id,
                     'accept' => $accept,
                     'multiple' => $multiple,
-                    ...TALLKit::fieldInvalid($invalid),
+                    ...TALLKit::fieldInvalidAttributes($invalid),
                     'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError, hint: $hintText),
                 ])
                     ->except(['class', 'wire:key'])
@@ -137,8 +137,8 @@
 
         <tk:upload.dropzone
             :attributes="$attributes->prefixed('dropzone:')"
-            :label="match (true) { $variant === 'document' => $label, has_content($slot) => $slot, default => null }"
-            :icon="has_content($slot) ? false : null"
+            :label="match (true) { $variant === 'document' => $label, TALLKit::hasContent($slot) => $slot, default => null }"
+            :icon="TALLKit::hasContent($slot) ? false : null"
             :$size
             :$multiple
             :$variant
@@ -217,7 +217,7 @@
             </template>
         @endif
 
-        @if (has_content($hintText))
+        @if (TALLKit::hasContent($hintText))
             <tk:upload.hint
                 :attributes="$attributes->prefixed('hint:')"
                 :label="$hintText"

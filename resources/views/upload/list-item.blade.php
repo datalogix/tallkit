@@ -35,7 +35,7 @@
     @keydown.alt.right.prevent="moveByKey(index, 'right')"
 >
     <tk:upload.type-icon
-        :attributes="$attributes->prefixed('icon:')->classes('shrink-0', TALLKit::textNeutral(variant: 'muted'))"
+        :attributes="$attributes->prefixed('icon:')->classes('shrink-0', TALLKit::neutralText(variant: 'muted'))"
         :$size
     />
 
@@ -84,7 +84,7 @@
                 {{
                     $attributes->prefixed('file-size:')
                         ->classes(
-                            TALLKit::textNeutral(variant: 'subtle'),
+                            TALLKit::neutralText(variant: 'subtle'),
                             TALLKit::fontSize(size: TALLKit::adjustSize(size: $size))
                         )
                 }}

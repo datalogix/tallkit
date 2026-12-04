@@ -10,7 +10,7 @@
 ])
 @php
     $value = $slot->hasActualContent() ? $slot : $value;
-    $hasValue = has_content($value);
+    $hasValue = TALLKit::hasContent($value);
 @endphp
 @if ($hasValue || $placeholder !== false)
     <div {{

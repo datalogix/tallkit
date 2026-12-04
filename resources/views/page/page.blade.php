@@ -52,7 +52,7 @@
                 />
                 @php
                     $options = collect($menu)->map(fn ($item) => [
-                        'id' => data_get($item, 'href') ?? route_detect(data_get($item, 'route'), data_get($item, 'parameters'), null),
+                        'id' => data_get($item, 'href') ?? TALLKit::routeDetect(data_get($item, 'route'), data_get($item, 'parameters'), null),
                         'name' => data_get($item, 'label') ?? data_get($item, 'name') ?? data_get($item, 'title'),
                         'current' => data_get($item, 'current'),
                     ]);
@@ -72,7 +72,7 @@
                     :placeholder="false"
                     :aria-label="__('Sections')"
                     x-data
-                    x-on:change="{{ in_livewire() ? 'Livewire.navigate($el.value)' : 'window.location.href = $el.value' }}"
+                    x-on:change="{{ TALLKit::inLivewire() ? 'Livewire.navigate($el.value)' : 'window.location.href = $el.value' }}"
                 />
             </div>
         @endif

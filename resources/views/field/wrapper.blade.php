@@ -5,15 +5,15 @@
     'name' => null,
 ])
 @php
-    $hasPrefix = ! $inline && (has_content($prefix) || $attributes->prefixed('prefix:')->isNotEmpty());
-    $hasSuffix = ! $inline && (has_content($suffix) || $attributes->prefixed('suffix:')->isNotEmpty());
+    $hasPrefix = ! $inline && (TALLKit::hasContent($prefix) || $attributes->prefixed('prefix:')->isNotEmpty());
+    $hasSuffix = ! $inline && (TALLKit::hasContent($suffix) || $attributes->prefixed('suffix:')->isNotEmpty());
 
     // Same check as element.wrapper's (keep the lists alike): empty, each would still cost two components.
-    $shows = fn ($text, string $prefix) => has_content($text) || $attributes->prefixed($prefix)->only(['label', 'icon', 'prefix', 'suffix', 'icon-trailing', 'info', 'badge', 'prepend', 'append', 'kbd'])->filter(fn ($value) => (bool) $value)->isNotEmpty();
+    $shows = fn ($text, string $prefix) => TALLKit::hasContent($text) || $attributes->prefixed($prefix)->only(['label', 'icon', 'prefix', 'suffix', 'icon-trailing', 'info', 'badge', 'prepend', 'append', 'kbd'])->filter(fn ($value) => (bool) $value)->isNotEmpty();
     $hasDescription = $shows($description, 'description:');
     $hasHelp = $shows($help, 'help:');
 @endphp
-@if (has_content($label, $description, $help) || $hasPrefix || $hasSuffix)
+@if (TALLKit::hasContent($label, $description, $help) || $hasPrefix || $hasSuffix)
     {{-- The row's outer element takes the control's wire:key: Livewire pairs unkeyed loop rows by position. --}}
     <tk:field
         :$inline

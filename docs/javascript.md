@@ -112,7 +112,7 @@ Components that take commands or report what happened through events document th
 
 - `tallkit:open` and `tallkit:close` on the trigger of a [Dropdown](dropdown.md) or a [Context](context.md) menu.
 - `tallkit:dismiss` on an [Alert](alert.md), a [Badge](badge.md) or a [Notification](notification.md) item; `tallkit:pause` and `tallkit:resume` on an [Alert](alert.md).
-- `tallkit:sidebar-toggle`, `tallkit:sidebar-close` and `tallkit:sidebar-state` for the [Sidebar](sidebar.md).
+- `tallkit:sidebar-toggle`, `tallkit:sidebar-close`, `tallkit:sidebar-state`, `tallkit:sidebar-collapse` and `tallkit:sidebar-collapsed` for the [Sidebar](sidebar.md).
 - `tallkit:table-reset` for the [Table](table.md).
 - `tallkit:consent` after [`consent()`](google.md#recording-the-users-consent).
 - The events without a prefix (`picked`, `changed`, `loaded`...) in the Events section of each component.

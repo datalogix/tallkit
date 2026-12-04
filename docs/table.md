@@ -121,7 +121,7 @@ Each header gets a button to pin the column to the left, a grip to drag it to an
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `rows` | array \| Collection \| Paginator \| query \| model | `null` | The rows. A query or model is paginated (15 per page). |
-| `resource` | string \| model | `null` | A model class or instance, used as `rows`. |
+| `resource` | string \| model | `null` | A model class, its short name (`user` for `App\Models\User`) or an instance, used as `rows`. Any other class gives no rows. |
 | `cols` | array | from the rows | The columns: `key => label`, a list of keys, or `key => [props]` (`label`, `sortable`, `align`, `sticky`, `hidden`, `translate`...). Give a column that is not a database column (an accessor) `'sortable' => false`, so a query is not ordered by it, and one the user must always see `'toggleable' => false`, so it has no hide button. |
 | `sortable` | bool | `false` | Makes every column but `actions` and related ones (`customer.name`) sortable through the URL (`sortBy`, `sortDirection`), and sorts a query by it. |
 | `pagination` | bool | `true` | `false` hides the pagination under the table. |
@@ -143,7 +143,7 @@ Each header gets a button to pin the column to the left, a grip to drag it to an
 
 ### `tk:table.column` and `tk:table.cell`
 
-For tables written by hand. `tk:table.column`: `name`, `label`, `sortable` (`true`, `asc`, `desc`), `sortableHref`, `sortableAction`, `align`, `sticky`, `draggable`, `resizable`, `pinnable`, `hidden`, and a `handle` slot shown after the header's controls. `tk:table.cell`: `align`, `label`, `sticky`, `column`, `pinnable`, `hidden`. Both take `container:` for the box inside the `<th>` or `<td>`. `tk:table.columns`, `tk:table.rows`, `tk:table.row` and `tk:table.footer` render `<thead>`, `<tbody>`, `<tr>` and `<tfoot>`.
+For tables written by hand. `tk:table.column`: `name`, `label`, `sortable` (`true`, `asc`, `desc`), `sortableHref`, `sortableAction`, `align`, `sticky`, `draggable`, `resizable`, `toggleable`, `pinnable`, `hidden`, and a `handle` slot shown after the header's controls. `tk:table.cell`: `align`, `label`, `sticky`, `column`, `toggleable`, `pinnable`, `hidden`. Both take `container:` for the box inside the `<th>` or `<td>`. `tk:table.columns`, `tk:table.rows`, `tk:table.row` and `tk:table.footer` render `<thead>`, `<tbody>`, `<tr>` and `<tfoot>`.
 
 ## Slots
 

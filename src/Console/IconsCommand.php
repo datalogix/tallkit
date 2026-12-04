@@ -45,7 +45,7 @@ class IconsCommand extends Command
 
         // It runs inside `optimize`: an exception (no writable storage, no cache store yet) would stop the deploy.
         try {
-            TALLKit::iconRebuildManifest();
+            TALLKit::rebuildIconManifest();
 
             $results = TALLKit::iconLookup($names->all(), retry: true);
         } catch (\Throwable $e) {

@@ -161,7 +161,7 @@ With `readonly` the same form shows the values without letting them change: ever
 | `alert` | bool \| slot | `true` | Shows the flashed session message (`status`) as an alert at the top. `false` removes it; a slot is the alert's body. |
 | `errorGroup` | bool \| string | `false` | Shows a summary of all validation errors at the top. `only` shows only the summary, hiding the messages under the fields. |
 | `errorBag` | string | `default` | The error bag the fields inside read their messages from. |
-| `focusError` | bool | `true` | Moves the focus to the first invalid field after a failed submit, or on page load when there are errors. |
+| `focusError` | bool | `true` | Moves the focus to the first invalid field after a failed submit; outside Livewire, also on page load when there are errors. |
 | `clearErrorsOnSubmit` | bool | `true` | Clears the error state of the fields when the form is sent, inside Livewire. |
 | `toast` | bool \| string | `error` | Which toasts show after a Livewire submit: `error`, `success`, `true` for both, `false` for none. With `successMessage` the default is `true`. |
 | `errorMessage` | string | `There was an error submitting the form.` | The text of the error toast. |

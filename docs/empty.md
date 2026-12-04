@@ -67,7 +67,7 @@ Only the title, smaller, centered in the card, with no icon.
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `title` | string \| slot | `No records found` | The title in bold, one size below `size` (body text at `md`), translated. An empty title shows the default. |
-| `description` | string \| slot | `null` | Muted text under the title, translated. |
+| `description` | string \| slot \| array | `null` | Muted text under the title, translated. An array renders as a list (`list:` prefix). |
 | `icon` | string \| slot \| false | `mdi:inbox-outline` | An icon above the title, three sizes larger than `size`, in muted gray. `false` removes it. |
 | `border` | bool \| string | `false` | `dashed`, `dotted`, `solid` or `true` (solid) draws a rounded border around it. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets the icon, text, padding, corners and spacing. |
@@ -90,6 +90,7 @@ Classes and attributes on `tk:empty` go to the block holding the icon and texts;
 | `icon:` | `tk:empty` | The icon (`icon:size="sm"`, `icon:class="text-red-500"`). |
 | `title:` | `tk:empty` | The title, a `<p>`; `title:level="2"` makes it an `<h2>`, and `title:size` sets its size apart from `size`. |
 | `description:` | `tk:empty` | The description (`description:variant="strong"`). |
+| `list:` | `tk:empty` | The list a `description` array renders. |
 | `actions:` | `tk:empty` | The element wrapping the actions. |
 
 ```blade

@@ -116,8 +116,14 @@ Also accepts the [element props](shared-props.md#element-props); `icon` defaults
 | `lookup` | bool \| string \| array | `config('tallkit.address.lookup')`, `true` | `true` looks the zipcode up in ViaCEP, then BrasilAPI. A string is the URL of your own endpoint. `false` turns it off. An array sets options, below. |
 | `card` | bool | `false` | Wraps the fields in a `tk:card` in place of a `tk:section`. |
 | `size` | string | `md` | The size of the inputs and of the section. |
+| `title` | string \| slot | `null` | The title of the section or card. |
+| `subtitle` | string \| slot | `null` | The subtitle of the section or card. |
+| `description` | string \| slot | `null` | The description of the section or card. |
+| `prepend` | slot | `null` | Content before the title of the section or card. |
+| `append` | slot | `null` | Content after the description, in the header. |
+| `actions` | slot | `null` | Controls at the end of the title row. |
 
-Other attributes go to the section or card: `title`, `subtitle`, `description`...
+Classes and other attributes go to the section or card.
 
 Keys of `lookup` as an array:
 

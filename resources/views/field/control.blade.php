@@ -18,8 +18,8 @@
         }
     }
 
-    $hasPrepend = has_content($prepend, $icon);
-    $hasAppend = has_content($append);
+    $hasPrepend = TALLKit::hasContent($prepend, $icon);
+    $hasAppend = TALLKit::hasContent($append);
 @endphp
 @if ($hasPrepend || $hasAppend || $loading || $iconTrailing || $kbd || $attributes->has('class'))
     <div
@@ -48,7 +48,7 @@
                     ->dataKey('field-control-prepend')
                     ->classes(
                         'flex items-center justify-center gap-x-1.5 ps-3',
-                        TALLKit::textNeutral(variant: 'subtle'),
+                        TALLKit::neutralText(variant: 'subtle'),
                     )
             }}>
                 {{ $prepend ?? '' }}
@@ -76,7 +76,7 @@
                     ->dataKey('field-control-append')
                     ->classes([
                         'flex items-center justify-center gap-x-1.5 pe-3',
-                        TALLKit::textNeutral(variant: 'subtle'),
+                        TALLKit::neutralText(variant: 'subtle'),
                         '[&:has([data-tallkit-loading].hidden)]:pe-0' => ! $hasAppend && $loading && ! $iconTrailing && ! $kbd,
                     ])
             }}>
@@ -102,7 +102,7 @@
                     />
                 @endif
 
-                @if (has_content($kbd))
+                @if (TALLKit::hasContent($kbd))
                     <tk:kbd
                         :attributes="$attributes->prefixed('kbd:')"
                         :size="$innerSize"

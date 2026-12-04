@@ -21,7 +21,7 @@ trait InteractsWithUpload
         $this->uploadsInUse = $callback(...);
     }
 
-    public function hasUploadsInUse(): bool
+    public function hasUploadsInUseResolver(): bool
     {
         return $this->uploadsInUse !== null;
     }
@@ -58,7 +58,7 @@ trait InteractsWithUpload
                     'name' => $file->getClientOriginalName(),
                     'url' => $this->temporaryUploadUrl($file),
                     'size' => $file->getSize(),
-                    'type' => $this->uploadFileType($file->getClientOriginalExtension()),
+                    'type' => $this->uploadTypeOfExtension($file->getClientOriginalExtension()),
                     'status' => 'done',
                     'progress' => 100,
                     'value' => null,
@@ -158,7 +158,7 @@ trait InteractsWithUpload
             'name' => File::basename($path),
             'url' => Storage::disk($disk)->url($path),
             'size' => Storage::disk($disk)->size($path),
-            'type' => $this->uploadFileType(File::extension($path)),
+            'type' => $this->uploadTypeOfExtension(File::extension($path)),
             'status' => 'done',
             'progress' => 100,
             'tmpFilename' => null,
@@ -294,7 +294,7 @@ trait InteractsWithUpload
         return $types;
     }
 
-    public function uploadFileType(?string $extension): string
+    public function uploadTypeOfExtension(?string $extension): string
     {
         return $this->uploadExtensionTypes()[Str::lower((string) $extension)] ?? 'unknown';
     }
@@ -312,14 +312,14 @@ trait InteractsWithUpload
         return $types;
     }
 
-    public function uploadedFileType(?UploadedFile $file): string
+    public function uploadTypeOfFile(?UploadedFile $file): string
     {
         if (! $file) {
             return 'unknown';
         }
 
         if (! $file->isValid()) {
-            return $this->uploadFileType($file->getClientOriginalExtension());
+            return $this->uploadTypeOfExtension($file->getClientOriginalExtension());
         }
 
         $category = match (Str::before((string) $file->getMimeType(), '/')) {
@@ -331,7 +331,7 @@ trait InteractsWithUpload
 
         // From the content, like the "mimes" rule: by renaming the file,
         // the client could pick the type with the largest limit.
-        return $category ?? $this->uploadFileType($file->guessExtension());
+        return $category ?? $this->uploadTypeOfExtension($file->guessExtension());
     }
 
     public function uploadAllowedExtensions(?string $type = null): array
@@ -399,7 +399,7 @@ trait InteractsWithUpload
         foreach (array_filter(array_map(trim(...), explode(',', (string) $accept))) as $rule) {
             if (str_starts_with($rule, '.')) {
                 $extension = strtolower(substr($rule, 1));
-                $kinds[$this->uploadFileType($extension)][] = strtoupper($extension);
+                $kinds[$this->uploadTypeOfExtension($extension)][] = strtoupper($extension);
             } elseif (in_array($rule, ['image/*', 'video/*', 'audio/*'], true)) {
                 $kind = Str::before($rule, '/');
                 $kinds[$kind][] = match ($kind) {
@@ -409,7 +409,7 @@ trait InteractsWithUpload
                 };
             } elseif (str_contains($rule, '/') && ! str_ends_with($rule, '/*')) {
                 $extension = MimeTypes::getDefault()->getExtensions(strtolower($rule))[0] ?? null;
-                $kinds[$extension ? $this->uploadFileType($extension) : 'unknown'][] = strtoupper($extension ?? Str::after($rule, '/'));
+                $kinds[$extension ? $this->uploadTypeOfExtension($extension) : 'unknown'][] = strtoupper($extension ?? Str::after($rule, '/'));
             }
         }
 

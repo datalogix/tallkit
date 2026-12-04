@@ -114,7 +114,7 @@ Pass `alt` or `aria-label` to say something else. The name is a `<span>`, not a 
 
 ## Behavior notes
 
-- The link uses `wire:navigate`, except with `external` or a `target`.
+- The link uses `wire:navigate`, except with `external`, `target="_blank"` or `:navigate="false"`, or when it points to a file.
 - `logo` and `logoDark` given as props win over the files; the files are only searched for when the prop is missing and the default slot is empty.
 - With only `logoDark` (and `:logo="false"`), nothing shows in light mode. Give both, or use the slot for the light version.
 - A long name is cut with an ellipsis when the brand has no room, also as an item of a flex row such as a header: the brand shrinks to fit instead of pushing the row wider.

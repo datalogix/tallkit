@@ -954,7 +954,7 @@
 		const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
 		return Math.ceil(((d - yearStart) / 864e5 + 1) / 7);
 	}
-	function localeFirstDay(locale) {
+	function localeFirstDayOfWeek(locale) {
 		try {
 			const intlLocale = new Intl.Locale(locale);
 			const info = intlLocale.weekInfo ?? intlLocale.getWeekInfo?.();
@@ -4939,7 +4939,7 @@
 				emit(this.$root, "picked", { value });
 			},
 			init() {
-				this.startDay = toNumber(startDay) ?? localeFirstDay(this.locale);
+				this.startDay = toNumber(startDay) ?? localeFirstDayOfWeek(this.locale);
 				this.value = this.parseInitialValue(value);
 				_bindableField.init.call(this);
 				this.followServerOptions((next) => this.setLimits(next));

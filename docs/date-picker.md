@@ -121,7 +121,7 @@ Also accepts the [field props](shared-props.md#field-props) and the [field contr
 
 | Event | Detail | When |
 |-------|--------|------|
-| `picked` | `{ value }`, the new selection | The user clicked a day, chose a preset, typed a complete date or changed a native date input. The value is the date, or `null` when the selected day was clicked again; the sorted array of dates with `multiple`; `{ start, end }` with `range`, fired only when the range is complete. With `confirm` it fires on the click, before Apply. Not fired by Clear, nor when the value changes through `wire:model` or `x-model`. |
+| `picked` | `{ value }`, the new selection | The user clicked a day, chose a preset, typed a complete date, emptied the typed input (`trigger="input"`) or changed a native date input. The value is the date, or `null` when the selected day was clicked again or the typed input was emptied; the sorted array of dates with `multiple`; `{ start, end }` with `range`, fired only when the range is complete. With `confirm` it fires on the click, before Apply. Not fired by Clear, nor when the value changes through `wire:model` or `x-model`. |
 
 With Alpine:
 

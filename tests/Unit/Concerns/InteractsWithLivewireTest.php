@@ -68,7 +68,7 @@ class InteractsWithLivewireProbe extends Component
     public static function capture(): void
     {
         static::$captured[] = [
-            'rendering' => TALLKit::isRenderingLivewire(),
+            'rendering' => TALLKit::inLivewire(),
             'component' => TALLKit::livewireComponent()?->getId(),
             'livewire-request' => request()->hasHeader('X-Livewire'),
             'sort-state' => TALLKit::tableSortState(),
@@ -165,7 +165,7 @@ function setInstalled(?bool $installed): void
 
 test('outside a component', function () {
     $this->assertTrue(TALLKit::isLivewireInstalled());
-    $this->assertFalse(TALLKit::isRenderingLivewire());
+    $this->assertFalse(TALLKit::inLivewire());
     $this->assertNull(TALLKit::livewireComponent());
     $this->assertFalse(TALLKit::hasRenderedLivewireComponent());
     $this->assertFalse(TALLKit::isLivewirePropertyOfType('date', \DateTimeInterface::class));
@@ -187,7 +187,7 @@ test('inside a component', function () {
         'form.missing' => false,
         'nothing.date' => false,
     ], $captured['is']);
-    $this->assertFalse(TALLKit::isRenderingLivewire());
+    $this->assertFalse(TALLKit::inLivewire());
 });
 
 test('component rendered', function () {
@@ -260,7 +260,7 @@ test('auto wire model checks every segment on forms', function () {
 });
 
 test('livewire property without a current component', function () {
-    $this->assertFalse((fn () => $this->hasLivewireProperty('count'))->call(app('tallkit')));
+    $this->assertFalse((fn () => $this->isLivewirePropertyBindable('count'))->call(app('tallkit')));
 });
 
 test('query of a livewire request without component', function () {
@@ -289,7 +289,7 @@ test('without livewire installed', function () {
         $this->app->instance('request', Request::create('/users?sortBy=name', server: ['HTTP_X_LIVEWIRE' => '1']));
 
         $this->assertFalse(TALLKit::isLivewireInstalled());
-        $this->assertFalse(TALLKit::isRenderingLivewire());
+        $this->assertFalse(TALLKit::inLivewire());
         $this->assertNull(TALLKit::livewireComponent());
         $this->assertFalse(TALLKit::hasRenderedLivewireComponent());
         $this->assertNull(TALLKit::livewireLiveModel(new ComponentAttributeBag(['wire:model.live' => 'search'])));

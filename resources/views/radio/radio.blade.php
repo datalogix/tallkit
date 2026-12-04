@@ -37,8 +37,8 @@
                         'value' => $value,
                         'wire:model' => $wireModel,
                         'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
-                        ...TALLKit::fieldInvalid($invalid),
-                        'aria-label' => has_content($label, $slot) ? null : __('Radio'),
+                        ...TALLKit::fieldInvalidAttributes($invalid),
+                        'aria-label' => TALLKit::hasContent($label, $slot) ? null : __('Radio'),
                     ])
                     ->withoutFieldPrefixes(['icon-area:'])
                     ->classes(

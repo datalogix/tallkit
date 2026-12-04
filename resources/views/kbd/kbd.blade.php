@@ -5,9 +5,9 @@
     'shortcut' => null,
 ])
 @php
-    $shortcut = has_content($shortcut) ? (string) $shortcut : (TALLKit::isShortcut($label) ? $label : null);
+    $shortcut = TALLKit::hasContent($shortcut) ? (string) $shortcut : (TALLKit::isShortcut($label) ? $label : null);
 @endphp
-@if ($slot->hasActualContent() || has_content($label) || $shortcut !== null)
+@if ($slot->hasActualContent() || TALLKit::hasContent($label) || $shortcut !== null)
     <tk:element
         kind="kbd"
         as="kbd"
@@ -20,7 +20,7 @@
                 default => TALLKit::classes(
                     TALLKit::paddingInline(size: TALLKit::adjustSize(size: $size), mode: 'small'),
                     TALLKit::paddingBlock(size: TALLKit::adjustSize(size: $size), mode: 'smallest'),
-                    TALLKit::backgroundNeutral(),
+                    TALLKit::neutralBackground(),
                 ),
             },
         )"

@@ -18,7 +18,7 @@
     $fieldAttributes = $standalone !== false
         ? $attributes->filter(fn ($value, $key) => in_array($key, ['name', 'disabled', 'readonly']) || str_starts_with($key, 'wire:model') || str_starts_with($key, 'x-model'))
         : null;
-    $ariaLabelBinding = has_content($ariaLabel) ? Js::from(TALLKit::translate($ariaLabel))." + (shownValue() ? ', ' + shownValue() : '')" : null;
+    $ariaLabelBinding = TALLKit::hasContent($ariaLabel) ? Js::from(TALLKit::translate($ariaLabel))." + (shownValue() ? ', ' + shownValue() : '')" : null;
 @endphp
 @if ($standalone !== false)
     <div
@@ -36,7 +36,7 @@
             {{
                 $fieldAttributes
                     ->dataKey('color-picker')
-                    ->merge(['value' => unless_livewire($value)])
+                    ->merge(['value' => TALLKit::unlessLivewire($value)])
             }}
         />
 @endif
@@ -132,7 +132,7 @@
                 <tk:clearable
                     :attributes="$attributes->prefixed('clearable:')"
                     :size="TALLKit::adjustSize(size: $size)"
-                    :label="string_value($clearable, 'Clear')"
+                    :label="TALLKit::stringValue($clearable, 'Clear')"
                     :icon="false"
                     action="clear()"
                     x-bind:class="{ hidden: ! value }"

@@ -113,7 +113,7 @@ The editing area is a `role="textbox"` named by the label and described by the h
 
 - Tiptap and its extensions are imported from esm.sh at the chosen `version`, only for the groups in the toolbar.
 - `disabled` and `readonly` lock the editor and the toolbar, also when toggled later.
-- Inside a Livewire component, `value` and the slot are ignored: the bound property is the value.
+- Inside a Livewire component, when the field is bound (`wire:model`, or the automatic binding from `name`), `value` and the slot are ignored: the bound property is the value.
 - The HTML the field sends comes from the browser and can hold anything: sanitize it on the server before showing it to other users.
 
 ## Related

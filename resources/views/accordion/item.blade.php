@@ -25,7 +25,7 @@
             ])
     }}
 >
-    @if (has_content($label))
+    @if (TALLKit::hasContent($label))
         <tk:accordion.heading
             :attributes="$attributes->prefixed('trigger:')"
             :$size

@@ -12,7 +12,7 @@
 @php
     // Pulled before tk:field.wrapper starts: the children's errors are keyed by this view's component stack depth.
     $childErrors = TALLKit::pullFieldGroupErrors();
-    $groupId = has_content($label, $description, $help) && ! $attributes->has('label:for') ? ($attributes->get('id') ?? TALLKit::stableId('field-group')) : null;
+    $groupId = TALLKit::hasContent($label, $description, $help) && ! $attributes->has('label:for') ? ($attributes->get('id') ?? TALLKit::stableId('field-group')) : null;
 @endphp
 <tk:field.wrapper
     :attributes="$attributes->withProps(get_defined_vars(), ['label' => null, 'labelAppend' => null, 'labelPrepend' => null, 'description' => null, 'help' => null, 'badge' => null, 'info' => null, 'showError' => null])->whereDoesntStartWith(['prefix:', 'suffix:'])->except('id')"
@@ -33,11 +33,11 @@
             },
         )->merge($groupId ? [
             'role' => 'group',
-            'aria-labelledby' => has_content($label) ? $groupId.'-label' : null,
+            'aria-labelledby' => TALLKit::hasContent($label) ? $groupId.'-label' : null,
             'aria-describedby' => TALLKit::fieldDescribedBy(id: $groupId, description: $description, help: $help),
         ] : [])
     }}>
-        @if (has_content($prefix) || $attributes->prefixed('prefix:')->isNotEmpty())
+        @if (TALLKit::hasContent($prefix) || $attributes->prefixed('prefix:')->isNotEmpty())
             <tk:field.group.prefix
                 :attributes="$attributes->prefixed('prefix:')"
                 :$size
@@ -48,7 +48,7 @@
 
         {{ $slot }}
 
-        @if (has_content($suffix) || $attributes->prefixed('suffix:')->isNotEmpty())
+        @if (TALLKit::hasContent($suffix) || $attributes->prefixed('suffix:')->isNotEmpty())
             <tk:field.group.suffix
                 :attributes="$attributes->prefixed('suffix:')"
                 :$size

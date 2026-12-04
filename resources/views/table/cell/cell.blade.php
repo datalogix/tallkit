@@ -28,7 +28,7 @@
                 '
                     [:where(&)]:font-normal [:where(&)]:text-sm
                 ',
-                TALLKit::textNeutral(prefix: '[:where(&)]:'),
+                TALLKit::neutralText(prefix: '[:where(&)]:'),
             ])
             ->merge($columnAttributes->getAttributes(), escape: false)
     }}

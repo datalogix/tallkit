@@ -2,7 +2,7 @@
 <tfoot {{
     $attributes
         ->whereDoesntStartWith(['row:', 'cell:'])
-        ->classes('*:font-semibold', TALLKit::textNeutral(variant: 'strong', prefix: '*:'))
+        ->classes('*:font-semibold', TALLKit::neutralText(variant: 'strong', prefix: '*:'))
 }}>
     @if ($slotHas('tr'))
         {{ $slot }}

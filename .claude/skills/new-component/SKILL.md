@@ -44,7 +44,7 @@ Follow `CLAUDE.md` and the existing components; the points that are easy to miss
 - **View**: `resources/views/<component>/<component>.blade.php`, sub-parts as sibling files
   (`<component>/item.blade.php`). Use `...TALLKit::elementProps()` (or the field groups) when
   the component renders through `tk:element`, put the props back with
-  `with*Props(get_defined_vars())`, test `string|slot` props with `has_content()`, expose
+  `with*Props(get_defined_vars())`, test `string|slot` props with `TALLKit::hasContent()`, expose
   inner elements through prefixed attributes (`icon:`, `content:`), and send a key in a merged
   bag only when it has a value. Text shown to the user goes through `__()` and gets its
   `lang/pt_BR.json` entry.

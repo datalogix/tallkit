@@ -5,6 +5,7 @@ namespace TALLKit\Concerns;
 use BackedEnum;
 use Carbon\Carbon;
 use DateTimeInterface;
+use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Model;
@@ -159,9 +160,9 @@ trait InteractsWithTable
             // By word, in snake_case and camelCase: a substring would also hide "footprint" (otp) or "hotpot".
             ->reject(fn ($column) => collect([strtolower($column), Str::snake($column)])->contains(
                 fn ($name) => preg_match('/(^|_)(passwords?|tokens?|secrets?|api_?keys?|private_?keys?|remember(_token)?|two_factor\w*|recovery_codes?|otps?)(_|$)/', $name),
-            )
-                // Glued words (accesstoken, secretkey, passwordhash): a sensitive word at the end, or password first.
-                || preg_match('/(tokens?|secrets?|passwords?|(api|secret|private)keys?)$|^passwords?/', strtolower($column)))
+            ))
+            // Glued words (accesstoken, secretkey, passwordhash): a sensitive word at the end, or password first.
+            ->reject(fn ($column) => preg_match('/(tokens?|secrets?|passwords?|(api|secret|private)keys?)$|^passwords?/', strtolower($column)))
             ->unique()
             ->values()
             ->all();
@@ -222,5 +223,17 @@ trait InteractsWithTable
         };
 
         return $html($value);
+    }
+
+    public function makeModel(string $class): ?Model
+    {
+        try {
+            $class = class_exists($class) ? $class : app()->getNamespace().'Models\\'.Str::studly($class);
+
+            // Only a model: any other class name is never instantiated.
+            return is_subclass_of($class, Model::class) ? app($class) : null;
+        } catch (BindingResolutionException|\RuntimeException) {
+            return null;
+        }
     }
 }

@@ -254,9 +254,9 @@ test('field described by', function () {
 });
 
 test('field invalid', function () {
-    $this->assertSame(['aria-invalid' => 'true', 'data-invalid' => true], TALLKit::fieldInvalid(true));
-    $this->assertSame(['aria-invalid' => null, 'data-invalid' => null], TALLKit::fieldInvalid(false));
-    $this->assertSame(['aria-invalid' => null, 'data-invalid' => null], TALLKit::fieldInvalid(null));
+    $this->assertSame(['aria-invalid' => 'true', 'data-invalid' => true], TALLKit::fieldInvalidAttributes(true));
+    $this->assertSame(['aria-invalid' => null, 'data-invalid' => null], TALLKit::fieldInvalidAttributes(false));
+    $this->assertSame(['aria-invalid' => null, 'data-invalid' => null], TALLKit::fieldInvalidAttributes(null));
 });
 
 test('field type', function () {

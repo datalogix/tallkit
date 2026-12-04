@@ -23,18 +23,18 @@
 
             [&[data-active]_[data-tallkit-icon]]:text-current
         ',
-        TALLKit::textNeutral(variant: 'muted', prefix: '*:[data-tallkit-icon]:'),
+        TALLKit::neutralText(variant: 'muted', prefix: '*:[data-tallkit-icon]:'),
         TALLKit::roundedSize(size: $size),
         TALLKit::paddingBlock(size: $size, mode: 'large'),
         TALLKit::paddingInline(size: $size, mode: 'largest'),
         match ($variant) {
             'danger' => TALLKit::classes(
-                TALLKit::textNeutral(),
+                TALLKit::neutralText(),
                 'tallkit-color-red data-active:text-(--tallkit-on-soft) data-active:bg-(--tallkit-soft)',
             ),
             default => TALLKit::classes(
-                TALLKit::textNeutral(),
-                TALLKit::textNeutral(variant: 'strong', prefix: 'data-active:'),
+                TALLKit::neutralText(),
+                TALLKit::neutralText(variant: 'strong', prefix: 'data-active:'),
                 'data-active:bg-zinc-100 dark:data-active:bg-white/10',
             ),
         },

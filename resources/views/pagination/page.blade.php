@@ -9,8 +9,8 @@
     :data-current="$isCurrent ? true : false"
     :tooltip="$isCurrent ? false : __('Go to page :page', ['page' => $page])"
     :disabled="$isCurrent"
-    :href="(in_livewire() || $isCurrent) ? false : $paginator->url($page)"
-    :wire:loading.attr="in_livewire() ? 'disabled' : false"
+    :href="(TALLKit::inLivewire() || $isCurrent) ? false : $paginator->url($page)"
+    :wire:loading.attr="TALLKit::inLivewire() ? 'disabled' : false"
     :label="$page"
     action="setPage({{ $page }}, '{{ $paginator->getPageName() }}')"
 >

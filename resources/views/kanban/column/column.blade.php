@@ -19,7 +19,7 @@
             TALLKit::gap(size: $size),
         )
 }}>
-    @if (has_content($heading, $subheading, $actions) || $count !== null)
+    @if (TALLKit::hasContent($heading, $subheading, $actions) || $count !== null)
         <header {{ $attributes->prefixed('header:')->classes('flex items-start', TALLKit::gap(size: $size), TALLKit::paddingInline(size: $size, mode: 'smallest')) }}>
             <div class="min-w-0 flex-1">
                 <div class="flex items-center {{ TALLKit::gap(size: $size, mode: 'small') }}">
@@ -35,7 +35,7 @@
                             :label="(string) $count"
                         />
                     @endif
-                    @if (has_content($badge))
+                    @if (TALLKit::hasContent($badge))
                         <tk:badge
                             :attributes="$attributes->prefixed('badge:')"
                             :size="TALLKit::adjustSize(size: $size, move: -2)"
@@ -50,7 +50,7 @@
                 />
             </div>
 
-            @if (has_content($actions))
+            @if (TALLKit::hasContent($actions))
                 <div class="flex shrink-0 items-center">{{ $actions }}</div>
             @endif
         </header>
@@ -69,7 +69,7 @@
         {{ $slot }}
     </div>
 
-    @if (has_content($footer))
+    @if (TALLKit::hasContent($footer))
         <footer {{ $attributes->prefixed('footer:')->classes(TALLKit::paddingInline(size: $size, mode: 'smallest')) }}>
             {{ $footer }}
         </footer>

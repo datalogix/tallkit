@@ -44,11 +44,11 @@ function withLivewireUpdateRequest(array $input): void
 }
 
 test('uploads in use callback', function () {
-    $this->assertFalse(TALLKit::hasUploadsInUse());
+    $this->assertFalse(TALLKit::hasUploadsInUseResolver());
 
     TALLKit::resolveUploadsInUseUsing(fn (array $paths, string $disk) => ['x' => $paths[0].'@'.$disk]);
 
-    $this->assertTrue(TALLKit::hasUploadsInUse());
+    $this->assertTrue(TALLKit::hasUploadsInUseResolver());
     $this->assertSame(['a.png@public'], TALLKit::uploadsInUseOf(['a.png'], 'public'));
 });
 
@@ -500,23 +500,23 @@ test('upload file types merge config', function () {
 });
 
 test('upload file type', function () {
-    $this->assertSame('image', TALLKit::uploadFileType('PNG'));
-    $this->assertSame('code', TALLKit::uploadFileType('json'));
-    $this->assertSame('unknown', TALLKit::uploadFileType('exe'));
-    $this->assertSame('unknown', TALLKit::uploadFileType(null));
+    $this->assertSame('image', TALLKit::uploadTypeOfExtension('PNG'));
+    $this->assertSame('code', TALLKit::uploadTypeOfExtension('json'));
+    $this->assertSame('unknown', TALLKit::uploadTypeOfExtension('exe'));
+    $this->assertSame('unknown', TALLKit::uploadTypeOfExtension(null));
 });
 
 test('uploaded file type', function () {
-    $this->assertSame('unknown', TALLKit::uploadedFileType(null));
-    $this->assertSame('image', TALLKit::uploadedFileType(UploadedFile::fake()->image('a.png')));
-    $this->assertSame('video', TALLKit::uploadedFileType(UploadedFile::fake()->create('a.bin', 1, 'video/mp4')));
-    $this->assertSame('audio', TALLKit::uploadedFileType(UploadedFile::fake()->create('a.bin', 1, 'audio/mpeg')));
-    $this->assertSame('pdf', TALLKit::uploadedFileType(UploadedFile::fake()->create('a.pdf', 1, 'application/pdf')));
-    $this->assertSame('archive', TALLKit::uploadedFileType(UploadedFile::fake()->create('a.pdf', 1, 'application/zip')));
+    $this->assertSame('unknown', TALLKit::uploadTypeOfFile(null));
+    $this->assertSame('image', TALLKit::uploadTypeOfFile(UploadedFile::fake()->image('a.png')));
+    $this->assertSame('video', TALLKit::uploadTypeOfFile(UploadedFile::fake()->create('a.bin', 1, 'video/mp4')));
+    $this->assertSame('audio', TALLKit::uploadTypeOfFile(UploadedFile::fake()->create('a.bin', 1, 'audio/mpeg')));
+    $this->assertSame('pdf', TALLKit::uploadTypeOfFile(UploadedFile::fake()->create('a.pdf', 1, 'application/pdf')));
+    $this->assertSame('archive', TALLKit::uploadTypeOfFile(UploadedFile::fake()->create('a.pdf', 1, 'application/zip')));
 
     $invalid = new UploadedFile(__FILE__, 'clip.MOV', null, UPLOAD_ERR_NO_FILE, true);
 
-    $this->assertSame('video', TALLKit::uploadedFileType($invalid));
+    $this->assertSame('video', TALLKit::uploadTypeOfFile($invalid));
 });
 
 test('upload allowed extensions', function () {

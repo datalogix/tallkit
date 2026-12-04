@@ -42,7 +42,7 @@ class UploadController extends Controller
 
         $types = array_filter(explode(',', (string) ($params['types'] ?? '')));
         // Several files (an array) are refused by the "file" rule below.
-        $type = TALLKit::uploadedFileType(($file = $request->file('file')) instanceof UploadedFile ? $file : null);
+        $type = TALLKit::uploadTypeOfFile(($file = $request->file('file')) instanceof UploadedFile ? $file : null);
 
         $signedMax = $params['max_size'] ?? null;
         // A kind the map doesn't name gets its smallest size: the content may not be the kind the app signed for.

@@ -97,7 +97,7 @@ TinyMCE's own: the editing area is an `iframe` with a labelled body, following t
 - The language follows the app's locale; a language with no translation stays in English.
 - The skin follows the `dark` class of `<html>`: when it changes, the editor is created again with the other skin, keeping its content.
 - `disabled` and `readonly` switch the editor to read-only mode, also when toggled later.
-- Inside a Livewire component, `value` and the slot are ignored: the bound property is the value.
+- Inside a Livewire component, when the field is bound (`wire:model`, or the automatic binding from `name`), `value` and the slot are ignored: the bound property is the value.
 - The HTML the field sends comes from the browser and can hold anything: sanitize it on the server before showing it to other users.
 
 ## Related
