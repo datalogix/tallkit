@@ -1,3 +1,4 @@
+@aware(['animation'])
 @props([
     'items' => null,
     'size' => null,
