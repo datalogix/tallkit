@@ -130,25 +130,17 @@ behavior notes that are still true as they are; do not rewrite text that is corr
 ## 4. Update the site
 
 The TALLKit site (`datalogix/tallkit-site`, cloned next to the package as `../tallkit-site`)
-builds each component page from `docs/<component>.md`: the Usage examples (rendered live when they
-need nothing from the page, as code otherwise), their text and the reference. It reads them from
-the TALLKit release it requires from Packagist (`vendor/datalogix/tallkit/docs/`), so a doc change
-reaches the site only after the package is released and the site runs
-`composer update datalogix/tallkit`. To check an unreleased doc or component there, add
-`../tallkit` as a `path` repository in the site for the session and restore its
-`composer.json`/`composer.lock` afterwards. The site's page only adds what the doc cannot show
-(see the site's `CLAUDE.md`), and this step keeps it in step with the doc:
+reads `docs/<component>.md` for each page's reference, so that part follows by itself. Its
+examples are written by hand, and this step keeps them in step with the doc:
 
 - A component with no page: create `resources/views/pages/<component>.blade.php` in the site,
-  a Livewire single-file component holding `<x-showcase.page slug="<component>" from-docs>`, and
-  add the slug to a category in `app/Support/Showcase.php` (`CATEGORIES`).
-- Each Usage example of the doc that shows as code only (it uses `wire:`, `$wire` or data from
-  outside) and should be seen working: write an `<x-showcase.example>` with the same title in the
-  page, showing that same case with the Livewire state it needs (`php="..."` shows that state).
-  It keeps the doc's text, so it must match it.
-- Extras (`<x-showcase.example>` with a title of their own) only for what the doc does not show,
-  such as every color or size; remove an extra that the doc now covers.
-- Then build the site's CSS (`npm run build`), open the page in the browser (clean console,
+  a Livewire single-file component holding `<x-showcase.page slug="<component>">` with one
+  `<x-showcase.example>` per notable example (the first is the demo; `php="..."` shows the
+  state a Livewire example uses), and add the slug to a category in
+  `app/Support/Showcase.php` (`CATEGORIES`).
+- A page that exists: add or adjust the examples for what changed (a new prop, slot, default
+  or behavior); leave the others as they are.
+- Then build the site's CSS (`pnpm build`), open the page in the browser (clean console,
   Livewire examples work) and run the site's `visual-test` skill on it
   (`VISUAL_ONLY=<component>`).
 
