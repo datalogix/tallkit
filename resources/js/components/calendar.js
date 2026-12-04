@@ -8,7 +8,7 @@ import {
   isSameMonth,
   diffDays,
   isoWeekNumber,
-  localeFirstDay,
+  localeFirstDayOfWeek,
   parseCommaList,
   normalizeIsoDate,
   emit,
@@ -105,7 +105,7 @@ export function calendar({
     },
 
     init() {
-      this.startDay = toNumber(startDay) ?? localeFirstDay(this.locale)
+      this.startDay = toNumber(startDay) ?? localeFirstDayOfWeek(this.locale)
       this.value = this.parseInitialValue(value)
 
       _bindableField.init.call(this)

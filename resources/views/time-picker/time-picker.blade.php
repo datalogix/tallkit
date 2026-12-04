@@ -25,7 +25,7 @@
 
     $disabled = $attributes->isEnabled('disabled');
     $readonly = $attributes->isEnabled('readonly');
-    $placeholderText = TALLKit::translate(string_value($placeholder, 'Select time'));
+    $placeholderText = TALLKit::translate(TALLKit::stringValue($placeholder, 'Select time'));
     $describedBy = TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError);
 @endphp
 <tk:field.wrapper
@@ -74,7 +74,7 @@
                         ->dataKey('time-picker')
                         ->merge([
                             'name' => $name,
-                            'value' => unless_livewire(is_array($value) ? implode(',', $value) : $value, $attributes, $wireModel),
+                            'value' => TALLKit::unlessLivewire(is_array($value) ? implode(',', $value) : $value, $attributes, $wireModel),
                             'wire:model' => $wireModel,
                         ])
                         ->withoutFieldPrefixes([
@@ -99,7 +99,7 @@
                                 'id' => $id,
                                 'placeholder' => $placeholderText,
                                 'aria-describedby' => $describedBy,
-                                ...TALLKit::fieldInvalid($invalid),
+                                ...TALLKit::fieldInvalidAttributes($invalid),
                                 'aria-readonly' => $readonly ? 'true' : null,
                                 'disabled' => $disabled ?: null,
                                 'readonly' => ($multiple || $readonly) ?: null,
@@ -126,15 +126,15 @@
                 <tk:button
                     :attributes="$attributes->prefixed('trigger:')
                         ->dataKey('control')
-                        ->merge(TALLKit::fieldInvalid($invalid))
+                        ->merge(TALLKit::fieldInvalidAttributes($invalid))
                         ->classes(
                             '
                                 [:where(&)]:w-full
                                 [:where(&)]:justify-start
                                 [:where(&)]:font-normal
                             ',
-                            TALLKit::textNeutral(prefix: '[:where(&)]:'),
-                            TALLKit::textNeutral(prefix: 'hover:[:where(&)]:'),
+                            TALLKit::neutralText(prefix: '[:where(&)]:'),
+                            TALLKit::neutralText(prefix: 'hover:[:where(&)]:'),
                             TALLKit::height(size: $size),
                             TALLKit::paddingInline(size: $size, mode: 'large'),
                             TALLKit::fontSize(size: $size, mode: 'large'),
@@ -142,7 +142,7 @@
                     "
                     variant="none"
                     :$id
-                    :aria-labelledby="has_content($label) ? $id.'-label '.$id.'-value' : null"
+                    :aria-labelledby="TALLKit::hasContent($label) ? $id.'-label '.$id.'-value' : null"
                     :aria-describedby="$describedBy"
                     :aria-readonly="$readonly ? 'true' : null"
                     :$disabled
@@ -152,7 +152,7 @@
                         x-show="! formatted()"
                         {{
                             $attributes->prefixed('placeholder:')
-                                ->classes('min-w-0 flex-1 truncate text-start', TALLKit::textNeutral(variant: 'muted'))
+                                ->classes('min-w-0 flex-1 truncate text-start', TALLKit::neutralText(variant: 'muted'))
                         }}
                     >{{ $placeholderText }}</span>
                     <span

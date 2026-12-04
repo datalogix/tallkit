@@ -8,9 +8,9 @@
     'multiple' => true,
 ])
 @php
-    $hint = has_content($label) ? $label : TALLKit::uploadHintText($accept, $maxSize, $maxFiles, (bool) $multiple);
+    $hint = TALLKit::hasContent($label) ? $label : TALLKit::uploadHintText($accept, $maxSize, $maxFiles, (bool) $multiple);
 @endphp
-@if (has_content($hint))
+@if (TALLKit::hasContent($hint))
     <tk:text
         :attributes="$attributes->withElementProps(get_defined_vars())"
         variant="subtle"

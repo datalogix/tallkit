@@ -16,7 +16,7 @@
     }
 
     $named = $attributes->has('aria-label') || $attributes->has('aria-labelledby');
-    $tip = TALLKit::tooltip($tooltip, $attributes, name: $named ? $attributes->get('aria-label') : null, isName: ! $named);
+    $tip = TALLKit::parseTooltip($tooltip, $attributes, name: $named ? $attributes->get('aria-label') : null, isName: ! $named);
     $tipText = $tip['attributes'][TALLKit::dataKey('tooltip')] ?? null;
     $isDecorative = ! $tipText && ! $named;
     $ariaLabel = ! $named ? $tipText : null;

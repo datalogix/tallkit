@@ -79,8 +79,8 @@ trait InteractsWithField
             && ! $xModel
             && $fieldName
             && ! Str::contains($fieldName, '*')
-            && $this->isRenderingLivewire()
-            && $this->hasLivewireProperty($fieldName)
+            && $this->inLivewire()
+            && $this->isLivewirePropertyBindable($fieldName)
             ? $fieldName
             : false;
         $id ??= $this->fieldId($fieldName ?: null);
@@ -90,7 +90,7 @@ trait InteractsWithField
         }
 
         // tk:error renders nothing without a message, so aria-describedby must not point at it.
-        $this->state('field-errors')[$id] = $hasError || has_content($attributes->get('error:message'));
+        $this->state('field-errors')[$id] = $hasError || $this->hasContent($attributes->get('error:message'));
 
         return [
             $name,
@@ -182,7 +182,7 @@ trait InteractsWithField
 
     protected function hasOldInput(): bool
     {
-        return ! $this->isRenderingLivewire()
+        return ! $this->inLivewire()
             && request()->hasSession()
             && request()->session()->has('_old_input');
     }
@@ -200,16 +200,16 @@ trait InteractsWithField
         }
 
         $ids = collect([
-            has_content($description) ? "{$id}-description" : null,
-            has_content($help) ? "{$id}-help" : null,
-            has_content($hint) ? "{$id}-hint" : null,
+            $this->hasContent($description) ? "{$id}-description" : null,
+            $this->hasContent($help) ? "{$id}-help" : null,
+            $this->hasContent($hint) ? "{$id}-hint" : null,
             $invalid && $showError !== false && ($this->state('field-errors')[$id] ?? true) ? "{$id}-error" : null,
         ])->filter();
 
         return $ids->isNotEmpty() ? $ids->implode(' ') : null;
     }
 
-    public function fieldInvalid(mixed $invalid): array
+    public function fieldInvalidAttributes(mixed $invalid): array
     {
         return [
             'aria-invalid' => $invalid ? 'true' : null,

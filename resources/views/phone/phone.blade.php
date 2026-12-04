@@ -26,7 +26,7 @@
 @endphp
 <div
     {{ new \Illuminate\View\ComponentAttributeBag($modelAttributes) }}
-    x-data="phone({{ Js::from(['dials' => $options->pluck('dial', 'code'), 'country' => $country, 'value' => $model === null ? string_value($value) : null]) }})"
+    x-data="phone({{ Js::from(['dials' => $options->pluck('dial', 'code'), 'country' => $country, 'value' => $model === null ? TALLKit::stringValue($value) : null]) }})"
     x-modelable="value"
     {{ TALLKit::dataKey('phone') }}
 >

@@ -9,19 +9,19 @@
     'srOnly' => null,
 ])
 @php
-    $hasPrepend = has_content($labelPrepend);
-    $hasAppend = has_content($labelAppend);
+    $hasPrepend = TALLKit::hasContent($labelPrepend);
+    $hasAppend = TALLKit::hasContent($labelAppend);
     $hasPrependOrAppend = $hasPrepend || $hasAppend;
     $tag = $as ?? ($for ? 'label' : 'span');
 @endphp
-@if ($slot->hasActualContent() || has_content($label))
+@if ($slot->hasActualContent() || TALLKit::hasContent($label))
     @if ($hasPrependOrAppend)
         <div {{
             $attributes->prefixed('area:')
                 ->dataKey('label')
                 ->classes(
                     'flex items-center gap-4',
-                    TALLKit::textNeutral(variant: 'strong', prefix: '[:where(&)]:'),
+                    TALLKit::neutralText(variant: 'strong', prefix: '[:where(&)]:'),
                     TALLKit::fontSize(size: $size, weight: true),
                     ['sr-only' => $srOnly],
                 )
@@ -58,7 +58,7 @@
                     $attributes->prefixed('info:', keepPrefix: 'icon-trailing:'),
                 )
                 ->classes(
-                    TALLKit::textNeutral(variant: 'strong', prefix: '[:where(&)]:'),
+                    TALLKit::neutralText(variant: 'strong', prefix: '[:where(&)]:'),
                     TALLKit::fontSize(size: $size, weight: true)
                 )
             "

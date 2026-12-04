@@ -40,7 +40,7 @@ trait InteractsWithEditor
             ->values();
     }
 
-    protected function uploadUrl(
+    protected function editorUploadUrl(
         ?string $disk = null,
         ?string $directory = null,
         bool $guest = false,
@@ -100,7 +100,7 @@ trait InteractsWithEditor
             ])->filter()->min())])
             ->all();
 
-        $upload['url'] ??= $this->uploadUrl(
+        $upload['url'] ??= $this->editorUploadUrl(
             disk: $upload['disk'] ?? null,
             directory: $upload['directory'] ?? null,
             guest: $guest,

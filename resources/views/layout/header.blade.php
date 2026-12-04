@@ -12,7 +12,7 @@
         ])
         ->classes('min-h-screen')
 }}>
-    <tk:header :attributes="$attributes->prefixed('header:')->classes(['flex-col items-start' => has_content($header ?? null)])">
+    <tk:header :attributes="$attributes->prefixed('header:')->classes(['flex-col items-start' => TALLKit::hasContent($header ?? null)])">
         <div {{ $attributes->prefixed('area:')->classes('flex-1 w-full flex items-center gap-2') }}>
             <tk:sidebar.toggle :attributes="$attributes->prefixed('sidebar-open:')->classes('lg:hidden')" />
 
@@ -55,7 +55,7 @@
             </tk:appearance.menu>
         </div>
 
-        @if (has_content($header ?? null) && (has_content($nav ?? null) || filled($menu)))
+        @if (TALLKit::hasContent($header ?? null) && (TALLKit::hasContent($nav ?? null) || filled($menu)))
             <div class="hidden lg:block">
                 <tk:nav
                     :attributes="$attributes->prefixed('menu:')"

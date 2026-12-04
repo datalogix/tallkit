@@ -84,7 +84,7 @@ enum DateRangePreset: string
 
     protected static function week(Carbon $date): array
     {
-        $weekStart = TALLKit::localeFirstDay();
+        $weekStart = TALLKit::localeFirstDayOfWeek();
 
         return [$date->copy()->startOfWeek($weekStart), $date->copy()->endOfWeek(($weekStart + 6) % 7)];
     }

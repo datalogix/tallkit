@@ -139,8 +139,8 @@
         )
             ->merge([
                 TALLKit::dataKey(name: 'modal') => $name,
-                'aria-labelledby' => has_content($title) ? $titleId : null,
-                'aria-describedby' => has_content($subtitle) ? $subtitleId : null,
+                'aria-labelledby' => TALLKit::hasContent($title) ? $titleId : null,
+                'aria-describedby' => TALLKit::hasContent($subtitle) ? $subtitleId : null,
             ])
     }}
 >

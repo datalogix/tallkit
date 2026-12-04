@@ -84,7 +84,7 @@ On large screens a button with a double chevron narrows the sidebar to a 4rem co
 <button x-on:click="$dispatch('tallkit:sidebar-toggle', { name: 'filters' })">Filters</button>
 ```
 
-`tallkit:sidebar-toggle` and `tallkit:sidebar-close` events dispatched with the sidebar's `name` open or close a stashable sidebar. Each change, and the start of a stashable sidebar, dispatches `tallkit:sidebar-state` on `window` with `{ name, opened }`.
+`tallkit:sidebar-toggle` and `tallkit:sidebar-close` events dispatched with the sidebar's `name` open or close a stashable sidebar. Each change, and the start of a stashable sidebar, dispatches `tallkit:sidebar-state` on `window` with `{ name, opened }`. A `tallkit:sidebar-collapse` event on `window` with the sidebar's `name` collapses or expands a collapsible sidebar, as `tk:sidebar.collapse` does; each change, and its start, dispatches `tallkit:sidebar-collapsed` on `window` with `{ name, collapsed }`.
 
 ### Kept across pages
 
@@ -148,6 +148,7 @@ A [`tk:button`](button.md) with a menu icon and a "Toggle sidebar" tooltip; take
 | Tag | Event | Detail | When |
 |-----|-------|--------|------|
 | `window` | `tallkit:sidebar-state` | `{ name, opened }` | A stashable sidebar started, opened or closed. |
+| `window` | `tallkit:sidebar-collapsed` | `{ name, collapsed }` | A collapsible sidebar started, collapsed or expanded. |
 | `tk:sidebar` | `opened`, `closed` | | The drawer opened or closed. Dispatched on the sidebar; do not bubble. |
 
 ## Customization

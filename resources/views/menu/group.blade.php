@@ -4,7 +4,7 @@
     'size' => null,
 ])
 @php
-    $hasLabel = has_content($label);
+    $hasLabel = TALLKit::hasContent($label);
     $headingId = $hasLabel ? TALLKit::stableId('menu-group', $label) : null;
 @endphp
 <div

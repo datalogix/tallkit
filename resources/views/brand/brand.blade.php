@@ -8,14 +8,14 @@
     'href' => null,
 ])
 @php
-    $hasSlot = has_content($slot);
+    $hasSlot = TALLKit::hasContent($slot);
     $logo ??= $hasSlot ? null : TALLKit::findImage('logo', extensions: ['svg', 'webp', 'png', 'jpg', 'jpeg']);
     $logoDark ??= $hasSlot ? null : TALLKit::findImage('logo-dark', extensions: ['svg', 'webp', 'png', 'jpg', 'jpeg']);
     $name = $name === true || ($name === null && ! $logo && ! $logoDark && ! $hasSlot) ? config('app.name') : $name;
     $alt ??= $name ? '' : config('app.name');
-    $href ??= route_detect('home');
+    $href ??= TALLKit::routeDetect('home');
 
-    if ($href && ! has_content($name) && (TALLKit::isSlot(slot: $logo) || (! $logo && $hasSlot))) {
+    if ($href && ! TALLKit::hasContent($name) && (TALLKit::isSlot(slot: $logo) || (! $logo && $hasSlot))) {
         $ariaLabel ??= config('app.name');
     }
 @endphp

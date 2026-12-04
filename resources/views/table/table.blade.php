@@ -34,7 +34,7 @@
 
     $slotHas = fn (string $tag) => Str::contains($slot, '<'.$tag, true);
     $cols = collect($cols);
-    $rows ??= is_string($resource) ? make_model($resource) : $resource;
+    $rows ??= is_string($resource) ? TALLKit::makeModel($resource) : $resource;
 
     // Full class names: a compiled view has no use statements, and instanceof an unknown class is just false.
     $query = match (true) {
@@ -150,7 +150,7 @@
                             divide-y divide-zinc-800/10 dark:divide-white/20
                             whitespace-nowrap
                         ',
-                        TALLKit::textNeutral(variant: 'strong'),
+                        TALLKit::neutralText(variant: 'strong'),
                     )
             }}
         >

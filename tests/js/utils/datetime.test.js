@@ -8,7 +8,7 @@ import {
   formatTypedDate,
   isSameMonth,
   isoWeekNumber,
-  localeFirstDay,
+  localeFirstDayOfWeek,
   normalizeIsoDate,
   parseIsoDate,
   parseTypedDate,
@@ -88,15 +88,15 @@ describe('months', () => {
   })
 })
 
-describe('localeFirstDay', () => {
+describe('localeFirstDayOfWeek', () => {
   it('reads the first day of the week of the locale', () => {
-    expect(localeFirstDay('en-US')).toBe(0)
-    expect(localeFirstDay('pt-BR')).toBe(0)
-    expect(localeFirstDay('en-GB')).toBe(1)
+    expect(localeFirstDayOfWeek('en-US')).toBe(0)
+    expect(localeFirstDayOfWeek('pt-BR')).toBe(0)
+    expect(localeFirstDayOfWeek('en-GB')).toBe(1)
   })
 
   it('falls back to sunday', () => {
-    expect(localeFirstDay('not a locale!')).toBe(0)
+    expect(localeFirstDayOfWeek('not a locale!')).toBe(0)
   })
 })
 

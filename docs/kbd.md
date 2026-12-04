@@ -66,7 +66,7 @@ The button shows the hint after its label; the input, at the end of the box. Bot
 | `label` | string \| slot | `null` | The key text, translated. The default slot takes its place. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets the font size and padding. |
 | `variant` | string | box | `text` renders the text only, without background or padding. |
-| `shortcut` | string | `null` | A shortcut in Alpine's key modifier syntax (`mod.k`, `ctrl.shift.p`, `alt.enter`, `slash`), shown with the keys of the user's platform. `mod` is ⌘ on Apple platforms and Ctrl elsewhere. Takes the place of `label` and the slot. A `label` written this way with at least one modifier (`mod`, `ctrl`, `cmd`, `meta`, `alt`, `shift`) is read as a shortcut too. |
+| `shortcut` | string | `null` | A shortcut in Alpine's key modifier syntax (`mod.k`, `ctrl.shift.p`, `alt.enter`, `slash`), shown with the keys of the user's platform. `mod` is ⌘ on Apple platforms and Ctrl elsewhere. Takes the place of `label` and the slot. A `label` written this way with at least one modifier (`mod`, `ctrl`, `cmd`, `super`, `meta`, `alt`, `shift`) is read as a shortcut too. |
 
 Also accepts the [element props](shared-props.md#element-props) (`icon`, `prefix`, `suffix`...).
 

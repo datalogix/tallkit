@@ -21,7 +21,7 @@
         'month' => TALLKit::fieldDateValue($value, 'Y-m'),
         default => $value,
     };
-    $hasControl = $clearable || $copyable || $viewable || has_content($prepend, $icon, $append) || $loading || $iconTrailing || $kbd || $attributes->has('class');
+    $hasControl = $clearable || $copyable || $viewable || TALLKit::hasContent($prepend, $icon, $append) || $loading || $iconTrailing || $kbd || $attributes->has('class');
 @endphp
 @if ($type === 'file')
     <tk:upload
@@ -94,15 +94,15 @@
                             'type' => $type,
                             'name' => $name,
                             'id' => $id,
-                            'value' => unless_livewire($value ?? $slot, $attributes, $wireModel),
-                            'placeholder' => has_content($placeholder) ? TALLKit::translate((string) $placeholder) : null,
+                            'value' => TALLKit::unlessLivewire($value ?? $slot, $attributes, $wireModel),
+                            'placeholder' => TALLKit::hasContent($placeholder) ? TALLKit::translate((string) $placeholder) : null,
                             'wire:model' => $wireModel,
                             'x-data' => $mask ? true : null,
                             'x-mask' => $mask,
                             'maxlength' => in_array('cc-name', preg_split('/\s+/', (string) $attributes->get('autocomplete')), true) ? 26 : null,
                             'inputmode' => $mask && $type === 'text' && preg_match('/^[^a-zA-Z*]*$/', $mask) ? 'numeric' : null,
                             'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
-                            ...TALLKit::fieldInvalid($invalid),
+                            ...TALLKit::fieldInvalidAttributes($invalid),
                         ])
                         ->withoutFieldPrefixes(['input:', 'clearable:', 'copyable:', 'viewable:'])
                         ->except('class')
@@ -116,7 +116,7 @@
                             TALLKit::paddingStart(size: $size, mode: 'large'),
                             TALLKit::paddingEnd(size: $size, mode: 'large'),
                             match ($type) {
-                                'color' => has_content($prepend, $icon) ? '' : 'ps-1 pe-1',
+                                'color' => TALLKit::hasContent($prepend, $icon) ? '' : 'ps-1 pe-1',
                                 default => '',
                             },
                             $attributes->pull('input:class'),
@@ -140,7 +140,7 @@
                         <tk:clearable
                             :attributes="$attributes->prefixed('clearable:')"
                             :$size
-                            :label="string_value($clearable)"
+                            :label="TALLKit::stringValue($clearable)"
                         />
                     @endif
 
@@ -148,7 +148,7 @@
                         <tk:copyable
                             :attributes="$attributes->prefixed('copyable:')"
                             :$size
-                            :label="string_value($copyable)"
+                            :label="TALLKit::stringValue($copyable)"
                         />
                     @endif
 
@@ -156,7 +156,7 @@
                         <tk:input.viewable
                             :attributes="$attributes->prefixed('viewable:')"
                             :$size
-                            :label="string_value($viewable)"
+                            :label="TALLKit::stringValue($viewable)"
                         />
                     @endif
                 </x-slot:append>

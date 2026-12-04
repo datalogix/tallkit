@@ -111,7 +111,7 @@ test('wire key only while rendering livewire', function () {
 
     $this->assertSame($bag, $bag->wireKey('k'));
 
-    TALLKit::partialMock()->shouldReceive('isRenderingLivewire')->andReturn(true);
+    TALLKit::partialMock()->shouldReceive('inLivewire')->andReturn(true);
 
     $this->assertEquals(['id' => 'a', 'wire:key' => 'k'], $bag->wireKey('k')->getAttributes());
     $this->assertSame($bag, $bag->wireKey(null));

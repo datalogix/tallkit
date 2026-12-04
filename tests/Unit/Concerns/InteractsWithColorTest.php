@@ -108,19 +108,19 @@ test('frame classes', function (?string $variant, string $expected) {
 })->with('frameVariants');
 
 test('text neutral', function () {
-    $this->assertSame('text-zinc-900 dark:text-white', TALLKit::textNeutral('emphasis'));
-    $this->assertSame('text-zinc-800 dark:text-white', TALLKit::textNeutral('strong'));
-    $this->assertSame('text-zinc-500 dark:text-zinc-400', TALLKit::textNeutral('subtle'));
-    $this->assertSame('text-zinc-500 dark:text-zinc-400', TALLKit::textNeutral('muted'));
-    $this->assertSame('text-zinc-700 dark:text-white/80', TALLKit::textNeutral());
-    $this->assertSame('hover:text-zinc-900 dark:hover:text-white', TALLKit::textNeutral('emphasis', 'hover:'));
+    $this->assertSame('text-zinc-900 dark:text-white', TALLKit::neutralText('emphasis'));
+    $this->assertSame('text-zinc-800 dark:text-white', TALLKit::neutralText('strong'));
+    $this->assertSame('text-zinc-500 dark:text-zinc-400', TALLKit::neutralText('subtle'));
+    $this->assertSame('text-zinc-500 dark:text-zinc-400', TALLKit::neutralText('muted'));
+    $this->assertSame('text-zinc-700 dark:text-white/80', TALLKit::neutralText());
+    $this->assertSame('hover:text-zinc-900 dark:hover:text-white', TALLKit::neutralText('emphasis', 'hover:'));
 });
 
 test('background neutral', function () {
-    $this->assertSame('bg-zinc-800/5 dark:bg-white/10', TALLKit::backgroundNeutral('faint'));
-    $this->assertSame('bg-zinc-800/20 dark:bg-white/20', TALLKit::backgroundNeutral('strong'));
-    $this->assertSame('bg-zinc-800/10 dark:bg-white/10', TALLKit::backgroundNeutral());
-    $this->assertSame('hover:bg-zinc-800/10 dark:hover:bg-white/10', TALLKit::backgroundNeutral(null, 'hover:'));
+    $this->assertSame('bg-zinc-800/5 dark:bg-white/10', TALLKit::neutralBackground('faint'));
+    $this->assertSame('bg-zinc-800/20 dark:bg-white/20', TALLKit::neutralBackground('strong'));
+    $this->assertSame('bg-zinc-800/10 dark:bg-white/10', TALLKit::neutralBackground());
+    $this->assertSame('hover:bg-zinc-800/10 dark:hover:bg-white/10', TALLKit::neutralBackground(null, 'hover:'));
 });
 
 test('every generated class reaches the tailwind build', function () {
@@ -167,11 +167,11 @@ test('every generated class reaches the tailwind build', function () {
         ['strong', null], ['strong', '[:where(&)]:'], ['strong', '[&:is(a,button)]:hover:'], ['strong', '*:'], ['strong', 'data-active:'],
         ['strong', 'data-current:'], ['strong', 'has-[input:checked]:'], ['subtle', null], ['subtle', '[:where(&)]:'],
     ] as [$variant, $prefix]) {
-        $classes[] = TALLKit::textNeutral($variant, $prefix);
+        $classes[] = TALLKit::neutralText($variant, $prefix);
     }
 
     foreach ([[null, null], [null, '[&:is(a,button)]:hover:'], [null, 'data-current:'], ['faint', null], ['faint', 'hover:'], ['faint', '[:where(&)]:'], ['strong', null]] as [$variant, $prefix]) {
-        $classes[] = TALLKit::backgroundNeutral($variant, $prefix);
+        $classes[] = TALLKit::neutralBackground($variant, $prefix);
     }
 
     $missing = collect($classes)

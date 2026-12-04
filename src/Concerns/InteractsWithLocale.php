@@ -17,7 +17,7 @@ trait InteractsWithLocale
         return str_replace('_', '-', $locale ?: $this->locale());
     }
 
-    public function localeFirstDay(?string $locale = null): int
+    public function localeFirstDayOfWeek(?string $locale = null): int
     {
         $locale = str_replace('-', '_', $locale ?: $this->locale());
         $firstDay = Carbon::now()->locale($locale)->getTranslationMessage('first_day_of_week');

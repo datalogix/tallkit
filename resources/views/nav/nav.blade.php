@@ -21,13 +21,13 @@
                 $attributes
                     ->dataKey('nav')
                     ->whereDoesntStartWith(['item:', 'indicator:'])
-                    ->merge(['aria-label' => has_content($label) ? TALLKit::translate($label) : null])
+                    ->merge(['aria-label' => TALLKit::hasContent($label) ? TALLKit::translate($label) : null])
                     ->classes(
                         '
                             relative flex flex-1
                             border-zinc-800/10 dark:border-white/10
                         ',
-                        TALLKit::textNeutral(),
+                        TALLKit::neutralText(),
                         TALLKit::fontSize(size: $size, weight: true),
                         TALLKit::gap(size: $size),
                     )

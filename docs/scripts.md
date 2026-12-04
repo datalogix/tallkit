@@ -60,8 +60,9 @@ Set `inject_assets` to `false` in this case, so the script tag is not added as w
 
 A CSP nonce set through `Vite::useCspNonce()` is applied to the tag automatically; `@tallkitScripts(['nonce' => $nonce])` passes one explicitly. The tags the package adds later take the page's nonce. A strict policy needs:
 
-- `script-src`: `unpkg.com` and `'unsafe-eval'` when the package loads Alpine; `cdn.jsdelivr.net` and `esm.sh` (tiptap) for the editors, charts, highlight.js and the calendar, which load their libraries from there.
+- `script-src`: `unpkg.com` and `'unsafe-eval'` when the package loads Alpine; `cdn.jsdelivr.net` and `esm.sh` (tiptap) for the editors, charts, highlight.js, pretty-print-json and the calendar, which load their libraries from there.
 - `style-src`: `cdn.jsdelivr.net`, and `'unsafe-inline'` for the styles those libraries inject themselves. With a nonce in `style-src`, browsers ignore `'unsafe-inline'`, so those styles are blocked.
 - `connect-src`: `cdn.jsdelivr.net` and `esm.sh`, plus `viacep.com.br` and `brasilapi.com.br` for the zipcode lookup of `tk:address` (`address.lookup`).
 - `img-src`: the hosts of the avatar images unavatar.io answers with (`avatar.unavatar`).
+- `frame-src`: the hosts of the services `tk:editorjs` embeds (YouTube, Vimeo...), when its media tools are used.
 - For `tk:google` and `tk:html`: `www.googletagmanager.com` in `script-src` (and Google Analytics' hosts in `connect-src`), `fonts.googleapis.com` in `style-src` and `fonts.gstatic.com` in `font-src`; `use.typekit.net` for an Adobe Fonts kit.

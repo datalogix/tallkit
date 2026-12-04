@@ -5,9 +5,9 @@
     'privacyPolicy' => null,
 ])
 @php
-    $termsOfService = TALLKit::safeHref($termsOfService ?? route_detect(['terms-of-service', 'terms.terms-of-service'], default: null));
-    $termsOfUse = TALLKit::safeHref($termsOfUse ?? route_detect(['terms-of-use', 'terms.terms-of-use'], default: null));
-    $privacyPolicy = TALLKit::safeHref($privacyPolicy ?? route_detect(['privacy-policy', 'terms.privacy-policy'], default: null));
+    $termsOfService = TALLKit::safeHref($termsOfService ?? TALLKit::routeDetect(['terms-of-service', 'terms.terms-of-service'], default: null));
+    $termsOfUse = TALLKit::safeHref($termsOfUse ?? TALLKit::routeDetect(['terms-of-use', 'terms.terms-of-use'], default: null));
+    $privacyPolicy = TALLKit::safeHref($privacyPolicy ?? TALLKit::routeDetect(['privacy-policy', 'terms.privacy-policy'], default: null));
 
     $link = fn (string $url, string $label) => '<a class="underline" href="'.e($url).'" target="_blank" rel="noopener noreferrer">'.TALLKit::translate($label).'</a>';
 

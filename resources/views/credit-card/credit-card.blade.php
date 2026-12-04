@@ -125,7 +125,7 @@
             @endforeach
         </div>
 
-        @if (has_content($frontSvg ?? null))
+        @if (TALLKit::hasContent($frontSvg ?? null))
             {{ $frontSvg }}
         @else
             <svg
@@ -261,7 +261,7 @@
         class="absolute inset-0 rotate-y-180 backface-hidden"
         aria-hidden="true"
     >
-        @if (has_content($backSvg ?? null))
+        @if (TALLKit::hasContent($backSvg ?? null))
             {{ $backSvg }}
         @else
             <svg

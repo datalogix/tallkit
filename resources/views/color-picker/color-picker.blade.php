@@ -49,7 +49,7 @@
                         ->dataKey('color-picker')
                         ->merge([
                             'name' => $name,
-                            'value' => unless_livewire($value, $attributes, $wireModel),
+                            'value' => TALLKit::unlessLivewire($value, $attributes, $wireModel),
                             'wire:model' => $wireModel,
                             'data-invalid' => $invalid ? true : null,
                         ])
@@ -67,7 +67,7 @@
                     )
                     ->dataKey('control')
                     ->merge([
-                        ...TALLKit::fieldInvalid($invalid),
+                        ...TALLKit::fieldInvalidAttributes($invalid),
                         TALLKit::dataKey('group-target') => true,
                     ])
                     ->classes(
@@ -86,7 +86,7 @@
                 variant="subtle"
                 :$id
                 :aria-describedby="TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError)"
-                :aria-label="! has_content($label) && ! $attributes->has('trigger:tooltip') ? 'Pick color' : null"
+                :aria-label="! TALLKit::hasContent($label) && ! $attributes->has('trigger:tooltip') ? 'Pick color' : null"
                 :$preview
                 :$icon
                 :$swatches
@@ -155,10 +155,10 @@
                             ->merge([
                                 'name' => $name,
                                 'id' => $id,
-                                'value' => unless_livewire($value, $attributes, $wireModel),
+                                'value' => TALLKit::unlessLivewire($value, $attributes, $wireModel),
                                 'wire:model' => $wireModel,
                                 'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
-                                ...TALLKit::fieldInvalid($invalid),
+                                ...TALLKit::fieldInvalidAttributes($invalid),
                             ])
                             ->withoutFieldPrefixes([
                                 'picker:', 'trigger:', 'copyable:', 'input:',
@@ -187,7 +187,7 @@
                             <tk:clearable
                                 :attributes="$attributes->prefixed('clearable:')"
                                 :$size
-                                :label="string_value($clearable)"
+                                :label="TALLKit::stringValue($clearable)"
                                 action="clear()"
                             />
                         @endif
@@ -196,7 +196,7 @@
                             <tk:copyable
                                 :attributes="$attributes->prefixed('copyable:')"
                                 :$size
-                                :label="string_value($copyable)"
+                                :label="TALLKit::stringValue($copyable)"
                             />
                         @endif
                     </x-slot:append>

@@ -26,7 +26,7 @@
                         default => 'bg-[var(--color-accent-content)]',
                     },
                     default => match ($mode) {
-                        'bg' => TALLKit::backgroundNeutral(),
+                        'bg' => TALLKit::neutralBackground(),
                         default => 'bg-zinc-800 dark:bg-white',
                     },
                 },

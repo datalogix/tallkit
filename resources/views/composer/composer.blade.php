@@ -28,7 +28,7 @@
                 ->dataKey('control')
                 ->dataKey('group-target')
                 ->merge([
-                    'aria-labelledby' => has_content($label) ? $id.'-label' : null,
+                    'aria-labelledby' => TALLKit::hasContent($label) ? $id.'-label' : null,
                     'data-invalid' => $invalid ? true : null,
                     'data-inline' => $inline ? true : null,
                 ])
@@ -67,13 +67,13 @@
                     ->dataKey('composer')
                     ->merge([
                         'name' => $name,
-                        'value' => unless_livewire($value, $attributes, $wireModel),
+                        'value' => TALLKit::unlessLivewire($value, $attributes, $wireModel),
                         'wire:model' => $wireModel,
                     ])
             }}
         />
 
-        @if (has_content($header) && ! $inline)
+        @if (TALLKit::hasContent($header) && ! $inline)
             <div {{
                 $attributes->prefixed('header:')->classes(
                     'flex items-center col-span-3',
@@ -136,7 +136,7 @@
             @endisset
         </tk:field.control>
 
-        @if (has_content($footer) && ! $inline)
+        @if (TALLKit::hasContent($footer) && ! $inline)
             <div {{
                 $attributes->prefixed('footer:')->classes(
                     'flex items-center col-span-3',
@@ -148,7 +148,7 @@
             </div>
         @endif
 
-        @if (has_content($actionsLeading ?? null))
+        @if (TALLKit::hasContent($actionsLeading ?? null))
             <div
                 {{
                     $attributes->prefixed('actions-leading:')->classes(
@@ -167,7 +167,7 @@
             </div>
         @endif
 
-        @if (has_content($actionsTrailing ?? null))
+        @if (TALLKit::hasContent($actionsTrailing ?? null))
             <div
                 {{
                     $attributes->prefixed('actions-trailing:')->classes(

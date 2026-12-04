@@ -15,7 +15,7 @@
     [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
     $checked = is_array($checked) ? in_array($value, $checked) : (bool) $checked;
     $checked = TALLKit::fieldOldChecked($fieldName, $checked, $value);
-    $hasStateLabel = has_content($labelOn, $labelOff);
+    $hasStateLabel = TALLKit::hasContent($labelOn, $labelOff);
     $labelText = $slot->hasActualContent() ? $slot : (is_string($label) ? TALLKit::translate($label) : $label);
 
     $liveModel = TALLKit::livewireLiveModel($attributes);
@@ -114,12 +114,12 @@
                         TALLKit::dataKey(name: 'switch-group') => $group,
                         // The state text is aria-hidden, so the name stays the same when the state changes.
                         'aria-label' => match (true) {
-                            $hasStateLabel => has_content($labelText) ? trim(strip_tags((string) $labelText)) : __('Switch'),
-                            has_content($labelText) => null,
+                            $hasStateLabel => TALLKit::hasContent($labelText) ? trim(strip_tags((string) $labelText)) : __('Switch'),
+                            TALLKit::hasContent($labelText) => null,
                             default => __('Switch'),
                         },
                         'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
-                        ...TALLKit::fieldInvalid($invalid),
+                        ...TALLKit::fieldInvalidAttributes($invalid),
                     ])
                     ->withoutFieldPrefixes([
                         'icon-on:', 'icon-off:', 'state:', 'state-group:', 'label-checked:', 'label-unchecked:',

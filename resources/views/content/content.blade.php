@@ -9,12 +9,12 @@
 ])
 @php
     $hasContent = $slot->hasActualContent();
-    $hasIcon = has_content($icon);
-    $hasPrepend = has_content($prepend);
-    $hasTitle = has_content($title);
-    $hasDescription = has_content($description);
-    $hasAppend = has_content($append);
-    $hasActions = has_content($actions);
+    $hasIcon = TALLKit::hasContent($icon);
+    $hasPrepend = TALLKit::hasContent($prepend);
+    $hasTitle = TALLKit::hasContent($title);
+    $hasDescription = TALLKit::hasContent($description);
+    $hasAppend = TALLKit::hasContent($append);
+    $hasActions = TALLKit::hasContent($actions);
     $descriptionIsString = is_string($description) && filled($description);
 @endphp
 @if ($hasIcon || $hasPrepend || $hasTitle || $hasDescription || $hasAppend || $hasActions || $hasContent)
@@ -61,7 +61,7 @@
                 :$size
             />
 
-            @php($descriptionIsContent = $description !== null && ! is_string($description) && ! is_array($description) && has_content($description))
+            @php($descriptionIsContent = $description !== null && ! is_string($description) && ! is_array($description) && TALLKit::hasContent($description))
             @if ($descriptionIsString || $descriptionIsContent)
                 <tk:text
                     :attributes="$attributes->prefixed('description:')"

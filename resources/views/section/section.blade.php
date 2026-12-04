@@ -10,9 +10,9 @@
     'content' => null,
 ])
 @php
-    $hasTitle = has_content($title);
-    $hasDetails = has_content($subtitle, $description, $append);
-    $hasActions = has_content($actions);
+    $hasTitle = TALLKit::hasContent($title);
+    $hasDetails = TALLKit::hasContent($subtitle, $description, $append);
+    $hasActions = TALLKit::hasContent($actions);
 @endphp
 <section {{
     $attributes
@@ -61,14 +61,14 @@
             (
                 $separator === null &&
                 ($hasTitle && $hasDetails || $hasActions) &&
-                ($slot->hasActualContent() || has_content($content))
+                ($slot->hasActualContent() || TALLKit::hasContent($content))
             )
         )
             <tk:separator :attributes="$attributes->prefixed('separator:')" />
         @endif
     @endif
 
-    @if ($slot->hasActualContent() || has_content($content))
+    @if ($slot->hasActualContent() || TALLKit::hasContent($content))
         <div {{
             $attributes->prefixed('content:')
                 ->dataKey('section-content')

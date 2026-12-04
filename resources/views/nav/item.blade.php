@@ -8,7 +8,7 @@
 ])
 @php
     $list = (bool) $list;
-    $square ??= ! has_content($slot, $label);
+    $square ??= ! TALLKit::hasContent($slot, $label);
 @endphp
 <tk:element
     kind="nav-item"
@@ -33,8 +33,8 @@
                 [&[disabled]]:opacity-disabled
                 [&[disabled]]:cursor-default [&[disabled]]:pointer-events-none
             ',
-            TALLKit::textNeutral(variant: 'strong', prefix: '[&:is(a,button)]:hover:'),
-            TALLKit::backgroundNeutral(prefix: '[&:is(a,button)]:hover:') => $indicator && $indicator !== 'bg',
+            TALLKit::neutralText(variant: 'strong', prefix: '[&:is(a,button)]:hover:'),
+            TALLKit::neutralBackground(prefix: '[&:is(a,button)]:hover:') => $indicator && $indicator !== 'bg',
             // Fainter than the current item's background, which is also a background in these modes.
             '
                 [&:is(a,button):not([data-current])]:hover:bg-zinc-800/5
@@ -50,7 +50,7 @@
                     hover:data-current:text-[var(--color-accent-content)]
                     hover:data-current:bg-[color-mix(in_oklab,_var(--color-accent-content),_transparent_90%)]
                 ',
-                default => TALLKit::textNeutral(variant: 'strong', prefix: 'data-current:'),
+                default => TALLKit::neutralText(variant: 'strong', prefix: 'data-current:'),
             },
         ])
         ->when(
@@ -58,7 +58,7 @@
             fn ($c) => $c->classes(
                 match ($variant) {
                     'accent' => 'data-current:bg-[color-mix(in_oklab,_var(--color-accent-content),_transparent_90%)]',
-                    default => TALLKit::backgroundNeutral(prefix: 'data-current:'),
+                    default => TALLKit::neutralBackground(prefix: 'data-current:'),
                 }
             )
         )

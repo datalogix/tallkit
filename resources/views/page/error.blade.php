@@ -6,7 +6,7 @@
     'homeUrl' => null,
 ])
 @php
-    $homeUrl ??= route_detect('home', default: '/');
+    $homeUrl ??= TALLKit::routeDetect('home', default: '/');
     $title ??= match ((string) $code) {
         '400' => "That request didn't quite work",
         '401' => 'Please sign in to continue',

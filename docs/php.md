@@ -10,11 +10,9 @@ The global helpers, the `TALLKit` facade and the Artisan commands.
 | `alert()` | Flashes an alert that `tk:alert.session` shows on the next page. See [Alert](alert.md). |
 | `route_detect($routes, $parameters = null, $default = '/')` | The URL of the first route in `$routes` that exists. Without one it returns `$default`; the default `'/'` returns `url('/')`, so it keeps the app's subdirectory. |
 
-`has_content()`, `string_value()`, `in_livewire()`, `unless_livewire()` and `make_model()` are global too, but they exist for the package views and may change.
-
 ## Facade
 
-The `TALLKit` facade (`TALLKit\Facades\TALLKit`, aliased as `TALLKit`, so views can use it without an import) gives the same methods (`TALLKit::toast()`, `TALLKit::alert()`, `TALLKit::modal($name)->show()`, `TALLKit::routeDetect()`) and the others the component docs name. Inside a Livewire component, `$this->toast()`, `$this->alert()`, `$this->modal($name)` and `$this->modals()` do the same; `$this->modal($name)` reaches only the modals that component renders. The `TALLKit\Livewire\ConfirmsSimilar` trait and its `#[Similar]` attribute run the check for similar records before creating one; see [Similar](similar.md).
+The `TALLKit` facade (`TALLKit\Facades\TALLKit`, aliased as `TALLKit`, so views can use it without an import) gives the same methods (`TALLKit::toast()`, `TALLKit::alert()`, `TALLKit::modal($name)->show()`, `TALLKit::routeDetect()`) and the others the component docs name. Inside a Livewire component, `$this->toast()`, `$this->alert()`, `$this->modal($name)` and `$this->modals()` do the same; `$this->modal($name)` reaches only the modals that component renders. Livewire components also get `$this->notificationMarkAsRead()`, `notificationMarkAllAsRead()` and `notificationDelete()` ([Notification](notification.md)), and `$this->uploadPrune()` and `uploadKept()` ([Upload](upload.md)). A property typed as `TALLKit\Livewire\DateRange` holds a date range from the date picker and the calendar; see [DateRange properties](date-picker.md#daterange-properties). The `TALLKit\Livewire\ConfirmsSimilar` trait and its `#[Similar]` attribute run the check for similar records before creating one; see [Similar](similar.md).
 
 Only the methods these guides and the component docs name are stable API. The facade's other public methods exist for the package views and may change in a minor release.
 

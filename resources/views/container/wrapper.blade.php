@@ -4,7 +4,7 @@
 @if ($container)
     <tk:container
         :$attributes
-        :size="string_value($container)"
+        :size="TALLKit::stringValue($container)"
     > {{ $slot }} </tk:container>
 @else
     {{ $slot }}

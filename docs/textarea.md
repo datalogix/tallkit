@@ -97,7 +97,7 @@ The label points to the textarea, and `aria-describedby` lists the description, 
 ## Behavior notes
 
 - The counter and the height follow Livewire updates and form resets.
-- Inside a Livewire component, `value` and the slot are ignored: the bound property is the value.
+- Inside a Livewire component, when the field is bound (`wire:model`, or the automatic binding from `name`), `value` and the slot are ignored: the bound property is the value.
 
 ## Related
 

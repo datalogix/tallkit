@@ -21,7 +21,7 @@
     $id = $attributes->get('id') ?? TALLKit::stableId('similar');
     $message ??= match (true) {
         $same => 'Use the existing record or change the name.',
-        ! has_content($value) => 'Do you want to continue anyway?',
+        ! TALLKit::hasContent($value) => 'Do you want to continue anyway?',
         $updating => __('Do you want to save ":value" anyway?', ['value' => $value]),
         default => __('Do you want to create ":value" anyway?', ['value' => $value]),
     };

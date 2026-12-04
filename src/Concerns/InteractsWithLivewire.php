@@ -20,9 +20,26 @@ trait InteractsWithLivewire
         return static::$livewireInstalled ??= class_exists(Livewire::class);
     }
 
-    public function isRenderingLivewire(): bool
+    public function inLivewire(): bool
     {
         return $this->isLivewireInstalled() && ExtendBlade::isRenderingLivewireComponent();
+    }
+
+    /**
+     * Drops the value inside Livewire, where wire:model fills the field. With $attributes, only
+     * a field bound by wire:model (explicit, or the automatic $wireModel) loses it.
+     */
+    public function unlessLivewire(mixed $value, ?ComponentAttributeBag $attributes = null, mixed $wireModel = null): mixed
+    {
+        if (! $this->inLivewire()) {
+            return $value;
+        }
+
+        if ($attributes === null) {
+            return null;
+        }
+
+        return $wireModel || $attributes->whereStartsWith('wire:model')->isNotEmpty() ? null : $value;
     }
 
     public function livewireComponent(): ?Component
@@ -98,7 +115,7 @@ trait InteractsWithLivewire
         return false;
     }
 
-    protected function hasLivewireProperty(string $name): bool
+    protected function isLivewirePropertyBindable(string $name): bool
     {
         $target = $this->livewireComponent();
 

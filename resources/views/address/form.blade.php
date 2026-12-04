@@ -24,7 +24,7 @@
         'failed' => __('Zipcode lookup failed. Fill in the address.'),
     ]];
 
-    $titleId = has_content($title) ? TALLKit::stableId('address-form', $name, 'title') : null;
+    $titleId = TALLKit::hasContent($title) ? TALLKit::stableId('address-form', $name, 'title') : null;
     $named = $attributes->has('aria-label') || $attributes->has('aria-labelledby');
 
     $prefixes = ['zipcode:', 'address:', 'number:', 'complement:', 'neighborhood:', 'city:', 'state:', 'error:'];

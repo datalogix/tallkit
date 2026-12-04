@@ -24,7 +24,7 @@
 ])
 @php
     $locale = TALLKit::resolveLocale($locale);
-    $startDay ??= TALLKit::localeFirstDay($locale);
+    $startDay ??= TALLKit::localeFirstDayOfWeek($locale);
 
     [$name, $fieldName, , , $invalid, $wireModel, $id] = $attributes->fieldContext(label: false, id: $id);
     $value = TALLKit::fieldOldValue($fieldName, $value);
@@ -108,7 +108,7 @@
                     ->dataKey('calendar-field')
                     ->merge([
                         'name' => $name,
-                        'value' => unless_livewire($initialValueString, $attributes, $wireModel),
+                        'value' => TALLKit::unlessLivewire($initialValueString, $attributes, $wireModel),
                         'wire:model' => $wireModel,
                     ])
             }}
@@ -164,7 +164,7 @@
                 </tk:select>
             @elseif ($monthsCount === 1)
                 <div
-                    {{ $attributes->prefixed('month-label:')->classes(TALLKit::fontSize(size: $size, weight: true), TALLKit::textNeutral(variant: 'strong')) }}
+                    {{ $attributes->prefixed('month-label:')->classes(TALLKit::fontSize(size: $size, weight: true), TALLKit::neutralText(variant: 'strong')) }}
                     aria-live="polite"
                     x-text="monthLabel(0)"
                 ></div>
@@ -242,7 +242,7 @@
                                 ->classes(
                                     'text-center',
                                     TALLKit::fontSize(size: $size, weight: true),
-                                    TALLKit::textNeutral(variant: 'strong'),
+                                    TALLKit::neutralText(variant: 'strong'),
                                 )
                         }}
                         aria-live="polite"
@@ -256,7 +256,7 @@
                         $attributes->prefixed('weekdays:')
                             ->classes(
                                 'grid text-center',
-                                TALLKit::textNeutral(variant: 'muted'),
+                                TALLKit::neutralText(variant: 'muted'),
                                 $weekNumbers ? 'grid-cols-8' : 'grid-cols-7',
                                 TALLKit::fontSize(size: $size, mode: 'small'),
                             )
@@ -299,7 +299,7 @@
                                     $attributes->prefixed('week-number:')
                                         ->classes([
                                             'flex items-center justify-center',
-                                            TALLKit::textNeutral(variant: 'muted'),
+                                            TALLKit::neutralText(variant: 'muted'),
                                             TALLKit::fontSize(size: $size, mode: 'smallest'),
                                         ])
                                 }}

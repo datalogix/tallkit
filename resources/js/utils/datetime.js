@@ -108,7 +108,7 @@ export function isoWeekNumber(date) {
   return Math.ceil(((d - yearStart) / 86400000 + 1) / 7)
 }
 
-export function localeFirstDay(locale) {
+export function localeFirstDayOfWeek(locale) {
   try {
     const intlLocale = new Intl.Locale(locale)
     const info = intlLocale.weekInfo ?? intlLocale.getWeekInfo?.()

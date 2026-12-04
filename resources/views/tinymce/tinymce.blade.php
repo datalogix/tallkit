@@ -31,7 +31,7 @@
                         'scripts' => $scripts ?? [],
                         'styles' => $styles ?? [],
                         'upload' => $upload,
-                        'title' => has_content($label) ? trim(strip_tags(is_string($label) ? TALLKit::translate($label) : (string) $label)) : null,
+                        'title' => TALLKit::hasContent($label) ? trim(strip_tags(is_string($label) ? TALLKit::translate($label) : (string) $label)) : null,
                         'messages' => TALLKit::editorUploadMessages(),
                         'locale' => TALLKit::resolveLocale(),
                     ])
@@ -53,12 +53,12 @@
                             'id' => $id,
                             'wire:model' => $wireModel,
                             'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
-                            ...TALLKit::fieldInvalid($invalid),
+                            ...TALLKit::fieldInvalidAttributes($invalid),
                         ])
                         ->withoutFieldPrefixes(['editor:'])
                         ->except(['class', 'wire:key'])
                 }}
-            >{{ unless_livewire($value ?? $slot, $attributes, $wireModel) }}</textarea>
+            >{{ TALLKit::unlessLivewire($value ?? $slot, $attributes, $wireModel) }}</textarea>
         </div>
     </tk:field.control>
 </tk:field.wrapper>

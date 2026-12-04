@@ -17,7 +17,7 @@
     $scrollIntoViewJsSnippet = '$el.closest(\'nav\')?.focus({ preventScroll: true })'.(($scrollTo !== false) ? '; ($el.closest('.Js::from($scrollTo).') || document.querySelector('.Js::from($scrollTo).'))?.scrollIntoView()' : '');
     $isPaginator = $paginator instanceof \Illuminate\Contracts\Pagination\Paginator || $paginator instanceof \Illuminate\Contracts\Pagination\CursorPaginator;
     $isArrayable = Arr::arrayable($paginator);
-    $textColors = TALLKit::classes(TALLKit::textNeutral());
+    $textColors = TALLKit::classes(TALLKit::neutralText());
 @endphp
 @if ($total !== false || ($isPaginator && $paginator->hasPages()) || $isArrayable)
     <div {{

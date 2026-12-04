@@ -52,7 +52,7 @@ Collect, per tag (`tk:<component>` and each sub-component):
 - **Model binding**: `x-modelable`, `wire:model` and `x-model` support and the shape of the
   value.
 - **Slots**: the default slot and each named slot, and which props also accept a slot
-  (`has_content()`).
+  (`TALLKit::hasContent()`).
 - **Events**: every `emit()` reachable from the component, including the ones in its mixins:
   name, detail and when it fires. Events are dispatched on the component's element and do not
   bubble unless `emit()` is called with `bubbles: true`; say which is the case.

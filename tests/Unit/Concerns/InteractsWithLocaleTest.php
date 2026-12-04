@@ -21,21 +21,21 @@ test('resolve locale uses dashes', function () {
 test('locale first day', function () {
     app()->setLocale('en_US');
 
-    $this->assertSame(0, TALLKit::localeFirstDay());
-    $this->assertSame(1, TALLKit::localeFirstDay('pt_PT'));
-    $this->assertSame(1, TALLKit::localeFirstDay('de'));
-    $this->assertSame(6, TALLKit::localeFirstDay('ar_EG'));
+    $this->assertSame(0, TALLKit::localeFirstDayOfWeek());
+    $this->assertSame(1, TALLKit::localeFirstDayOfWeek('pt_PT'));
+    $this->assertSame(1, TALLKit::localeFirstDayOfWeek('de'));
+    $this->assertSame(6, TALLKit::localeFirstDayOfWeek('ar_EG'));
 });
 
 test('locale first day defaults to monday when unknown', function () {
-    $this->assertSame(1, TALLKit::localeFirstDay('zz_unknown'));
-    $this->assertSame(1, TALLKit::localeFirstDay('gsw'));
+    $this->assertSame(1, TALLKit::localeFirstDayOfWeek('zz_unknown'));
+    $this->assertSame(1, TALLKit::localeFirstDayOfWeek('gsw'));
 });
 
 test('locale first day is sunday for languages carbon leaves without one', function () {
-    $this->assertSame(0, TALLKit::localeFirstDay('ja'));
-    $this->assertSame(0, TALLKit::localeFirstDay('ko-KR'));
-    $this->assertSame(0, TALLKit::localeFirstDay('he_IL'));
+    $this->assertSame(0, TALLKit::localeFirstDayOfWeek('ja'));
+    $this->assertSame(0, TALLKit::localeFirstDayOfWeek('ko-KR'));
+    $this->assertSame(0, TALLKit::localeFirstDayOfWeek('he_IL'));
 });
 
 test('translate keeps a text that names a translation file', function () {

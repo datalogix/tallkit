@@ -14,10 +14,10 @@
         TALLKit::iconSize(size: $size, mode: $scale),
         TALLKit::text(color: $color) ?? match ($variant) {
             'accent' => 'text-[var(--color-accent-content)]',
-            'strong' => TALLKit::textNeutral(variant: 'strong', prefix: '[:where(&)]:'),
-            'subtle' => TALLKit::textNeutral(variant: 'subtle', prefix: '[:where(&)]:'),
+            'strong' => TALLKit::neutralText(variant: 'strong', prefix: '[:where(&)]:'),
+            'subtle' => TALLKit::neutralText(variant: 'subtle', prefix: '[:where(&)]:'),
             'none' => '',
-            default => TALLKit::textNeutral(prefix: '[:where(&)]:'),
+            default => TALLKit::neutralText(prefix: '[:where(&)]:'),
         }
     )"
 >

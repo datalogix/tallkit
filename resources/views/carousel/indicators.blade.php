@@ -17,7 +17,7 @@
         <span
             {{
                 $attributes->prefixed('counter:')
-                    ->classes('tabular-nums', TALLKit::fontSize(size: 'sm'), TALLKit::textNeutral(variant: 'muted'))
+                    ->classes('tabular-nums', TALLKit::fontSize(size: 'sm'), TALLKit::neutralText(variant: 'muted'))
             }}
             x-text="`${currentPage() + 1} / ${pageCount()}`"
         ></span>

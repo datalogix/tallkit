@@ -579,13 +579,13 @@ skip code that has not changed since.
 - resources/views/main/main.blade.php 308e582174201b92335684cd4aa3fcbf2fa96aa7
 
 ## menu
-- 2026-11-26 — bugs, a11y, perf (quick), code, api
-- resources/views/menu/menu.blade.php 4ae350bbb25adcc817d5e93b6e14bc5c03537c1f
-- resources/views/menu/item.blade.php 04685c89cf707205351d68b713279ce02b348788
-- resources/views/menu/submenu.blade.php 1ad27cf19327820be284aaacc25ed60bd94785ce
-- resources/views/menu/group.blade.php cbe91b5a328d807cc800daa1289eca552042ab2d
-- resources/views/menu/heading.blade.php 10eda766112ac68d30222022545b532c0ecf02db
-- resources/views/menu/separator.blade.php 9df38c77c05e3cadac7aedbaade353d99d3218c9
+- 2026-12-04 — bugs, perf (quick) — @aware animation from tk:dropdown; callers button.menu, avatar.menu, nav.menu, submenu, tiptap unchanged
+- resources/views/menu/menu.blade.php dfdcc3c39f5aeafd99119e8f3e464668c929b551
+- resources/views/menu/item.blade.php a5cf1533587e47f7d2829eff78143f895d4e2533
+- resources/views/menu/submenu.blade.php 85994d739d214adb4f5521fa662ac525da831c59
+- resources/views/menu/group.blade.php b724e68b300be1c42d329c8197d367af3e6c9afd
+- resources/views/menu/heading.blade.php 609f49cfebbc6ce25392dd9dfad28a09ac31f318
+- resources/views/menu/separator.blade.php 0e3f22eb8e17167f83774aeb18fb885314a7fb79
 - resources/views/menu/choice.blade.php 600217300430d995eff058866bd69c99b3c3773b
 - resources/views/menu/choice-group.blade.php 1d969b3fc07e1953e1fc011cdf02518f6bd74dde
 - resources/views/menu/checkbox/checkbox.blade.php 38fe968660ec9b3ade92c68e8a6c7b239ca11616
