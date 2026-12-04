@@ -33,7 +33,7 @@ With no `name`, `email`, `username` or `user`, the avatar shows the authenticate
 ```blade
 <tk:avatar
     name="Ada Lovelace"
-    src="/photos/ada.jpg"
+    src="https://i.pravatar.cc/150?img=47"
 />
 
 <tk:avatar
@@ -197,7 +197,7 @@ Classes and attributes on `tk:avatar` and `tk:avatar.group` go to the root eleme
 ```blade
 <tk:avatar
     name="Ada Lovelace"
-    src="/photos/ada.jpg"
+    src="https://i.pravatar.cc/150?img=47"
     class="ring-2 ring-white"
     image:class="grayscale"
 />

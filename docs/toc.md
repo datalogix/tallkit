@@ -66,7 +66,12 @@ Lists the `h2` and `h3` with an `id` inside `<main>`, the `h3` one step in. Head
 ### Under a sticky header
 
 ```blade
-<main class="[&_:is(h2,h3)]:scroll-mt-20"> ... </main>
+<main class="[&_:is(h2,h3)]:scroll-mt-20">
+    <h2 id="setup">Setup</h2>
+    <p>Install the package and publish its config.</p>
+    <h2 id="deploy">Deploy</h2>
+    <p>Build the assets and run the migrations.</p>
+</main>
 ```
 
 The current section is the last heading that reached the top of the scrolling area, below the heading's `scroll-margin-top` and the scroller's `scroll-padding-top`. Give the headings (or the page, with `scroll-pt-20` on `<html>`) the height of a sticky header: the browser uses the same values when it scrolls to the heading, so the link turns current exactly when its heading stops under the header.

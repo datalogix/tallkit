@@ -24,13 +24,13 @@ Each item is a `tk:listbox.item`. Selecting it clicks it, so what it does is wri
         New invoice
     </tk:listbox.item>
     <tk:listbox.item
-        icon="mdi:user"
+        icon="mdi:account"
         wire:click="inviteMember"
     >
         Invite member
     </tk:listbox.item>
     <tk:listbox.item
-        icon="mdi:settings"
+        icon="mdi:cog"
         wire:click="openSettings"
     >
         Settings
@@ -52,7 +52,7 @@ A bordered box with a search box over the three items. Typing `inv` leaves New i
             New invoice
         </tk:listbox.item>
         <tk:listbox.item
-            icon="mdi:settings"
+            icon="mdi:cog"
             wire:click="openSettings"
         >
             Settings
@@ -71,7 +71,7 @@ Renders a "Search" button with the shortcut hint, "⌘K" on macOS and "Ctrl K" e
     :close-on-select="false"
 >
     <tk:button
-        icon="mdi:search"
+        icon="mdi:magnify"
         label="Find a page"
     />
 

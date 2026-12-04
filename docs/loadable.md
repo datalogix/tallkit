@@ -22,29 +22,35 @@ A spinner for one second, then "Loaded!". `load(callback)` shows the spinner, ru
 </div>
 ```
 
-The callback stores what it fetched in the outer Alpine scope, and the content reads it once loading finishes. A failed request (a network error, or a JSON parse error) shows the error message instead.
+`/api/report` stands for an endpoint of your app that returns JSON with a `total`. The callback stores what it fetched in the outer Alpine scope, and the content reads it once loading finishes. A failed request (a network error, or a JSON parse error) shows the error message instead.
 
 ### Your own states
 
 ```blade
-<tk:loadable x-init="load(fetchItems)">
-    <x-slot:loading>
-        <tk:skeleton class="h-24" />
-    </x-slot:loading>
+<div x-data="{ items: [], async fetchItems() { this.items = await (await fetch('/api/items')).json() } }">
+    <tk:loadable x-init="load(() => fetchItems())">
+        <x-slot:loading>
+            <tk:skeleton class="h-24" />
+        </x-slot:loading>
 
-    <x-slot:error>
-        <p>Could not load. <button x-on:click="load(fetchItems)">Try again</button></p>
-    </x-slot:error>
+        <x-slot:error>
+            <p>Could not load. <button x-on:click="load(() => fetchItems())">Try again</button></p>
+        </x-slot:error>
 
-    <x-slot:empty>
-        <p>No items yet.</p>
-    </x-slot:empty>
+        <x-slot:empty>
+            <p>No items yet.</p>
+        </x-slot:empty>
 
-    <ul>...</ul>
-</tk:loadable>
+        <ul>
+            <template x-for="item in items">
+                <li x-text="item.name"></li>
+            </template>
+        </ul>
+    </tk:loadable>
+</div>
 ```
 
-Each named slot replaces the default content of that state.
+`/api/items` stands for an endpoint of your app that returns a JSON list of items with a `name`. Each named slot replaces the default content of that state: the skeleton while loading, the message with a retry button when the request fails, and "No items yet." after `clear()`.
 
 ## Props
 

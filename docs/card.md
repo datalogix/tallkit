@@ -19,19 +19,16 @@ The title sits at the top in bold, the subtitle under it in muted text, and a th
 
 ```blade
 <tk:card
-    image="/img/cabin.jpg"
-    alt="Wooden cabin by a lake"
-    title="Lakeside cabin"
-    description="Sleeps four, two bedrooms."
+    image="https://picsum.photos/id/1043/800/400"
+    alt="Pine forest by a river under granite cliffs"
+    title="Valley campsite"
+    description="Riverside pitch, room for two tents."
 >
-    From $120 per night.
+    From $35 per night.
 
     <x-slot:footer>
         <div class="border-t border-zinc-100 px-4 py-3">
-            <tk:button
-                variant="primary"
-                href="/cabins/lakeside"
-            >
+            <tk:button variant="primary">
                 Book
             </tk:button>
         </div>

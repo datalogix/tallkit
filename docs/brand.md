@@ -22,8 +22,8 @@ The logo with "Acme" next to it. `:name="true"` uses the name of the app.
 
 ```blade
 <tk:brand
-    logo="/imgs/acme.svg"
-    logo-dark="/imgs/acme-white.svg"
+    logo="https://placehold.co/64x64/18181b/ffffff/svg?text=A"
+    logo-dark="https://placehold.co/64x64/ffffff/18181b/svg?text=A"
     name="Acme"
 />
 ```

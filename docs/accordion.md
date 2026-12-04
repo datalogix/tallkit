@@ -39,13 +39,13 @@ Billing starts open and Shipping closed. Each header toggles its own panel, and 
         name="billing"
         label="Billing"
     >
-        ...
+        Your invoices are issued on the first day of each month.
     </tk:accordion.item>
     <tk:accordion.item
         name="shipping"
         label="Shipping"
     >
-        ...
+        Orders leave the warehouse within two business days.
     </tk:accordion.item>
 </tk:accordion>
 ```

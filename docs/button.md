@@ -24,7 +24,7 @@ A `<button type="button">` with a white background and a thin border (the `outli
 <tk:button variant="primary">Save</tk:button>
 <tk:button
     variant="danger"
-    icon="mdi:trash"
+    icon="mdi:trash-can"
 >
     Delete
 </tk:button>
@@ -125,7 +125,7 @@ A split button: Save and a narrow arrow button joined into one block, rounded on
                 ['label' => 'Edit', 'icon' => 'mdi:pencil', 'href' => '/orders/'.$order->id.'/edit'],
                 ['label' => 'Duplicate', 'icon' => 'mdi:content-copy', 'action' => 'duplicate('.$order->id.')'],
                 null,
-                ['label' => 'Delete', 'icon' => 'mdi:trash', 'variant' => 'danger', 'action' => 'delete('.$order->id.')'],
+                ['label' => 'Delete', 'icon' => 'mdi:trash-can', 'variant' => 'danger', 'action' => 'delete('.$order->id.')'],
             ]"
         />
     </div>

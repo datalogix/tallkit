@@ -90,7 +90,7 @@ Items in the slot take the [element props](shared-props.md#element-props). A dis
     name="tag"
     label="Add a tag"
     clear-on-select
-    :options="$tags"
+    :options="['bug', 'feature', 'docs', 'urgent']"
     x-on:selected="$wire.addTag($event.detail.item.title)"
 />
 ```

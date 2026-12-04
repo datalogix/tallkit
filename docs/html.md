@@ -26,7 +26,12 @@ A page in the app's language (`<html lang="pt-BR">`, `dir="rtl"` for Arabic, Per
     :title="$post->title"
     :meta="['description' => $post->excerpt, 'image' => $post->cover_url, 'type' => 'article']"
 >
-    ...
+    <tk:main>
+        <tk:heading
+            level="1"
+            :label="$post->title"
+        />
+    </tk:main>
 </tk:html>
 ```
 
@@ -42,7 +47,7 @@ A page in the app's language (`<html lang="pt-BR">`, `dir="rtl"` for Arabic, Per
     :scripts="['https://cdn.example.com/widget.js']"
     theme-color="#0ea5e9"
 >
-    ...
+    {{ $slot }}
 </tk:html>
 ```
 
@@ -59,7 +64,7 @@ Google Fonts with the Inter family, Google Analytics with Consent Mode (every si
         />
     </x-slot:head>
 
-    ...
+    {{ $slot }}
 </tk:html>
 ```
 

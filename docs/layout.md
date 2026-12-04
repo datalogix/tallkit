@@ -52,7 +52,7 @@ The brand, the menu as horizontal links and the account menu in one header bar; 
 <tk:layout.sidebar :menu="$menu">
     <x-slot:brand>
         <tk:brand
-            logo="/logo.svg"
+            logo="https://placehold.co/64x64/18181b/ffffff/svg?text=A"
             name="Acme"
         />
     </x-slot:brand>

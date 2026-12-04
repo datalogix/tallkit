@@ -49,17 +49,17 @@ The popover has a column of presets on the left (Today, Yesterday, This week, La
 
 ```blade
 <tk:date-picker
-    wire:model="date"
+    wire:model="birthDate"
     trigger="input"
-    label="Date"
+    label="Birth date"
 />
 ```
 
 ```php
-public ?string $date = null;
+public ?string $birthDate = null;
 ```
 
-The button becomes a text input masked in the locale's date order and separator (`dd/mm/yyyy` in `pt_BR`, `mm/dd/yyyy` in `en`, `dd.mm.yyyy` in `de`). As soon as a whole valid date is typed, it is selected and `$date` is set; Enter closes the popover. Text that is not a valid date goes back to the current value when the user presses Enter or leaves the input, and an emptied input clears the date. With `range` the mask holds two dates, `start – end`, applied together.
+The button becomes a text input masked in the locale's date order and separator (`dd/mm/yyyy` in `pt_BR`, `mm/dd/yyyy` in `en`, `dd.mm.yyyy` in `de`). As soon as a whole valid date is typed, it is selected and `$birthDate` is set; Enter closes the popover. Text that is not a valid date goes back to the current value when the user presses Enter or leaves the input, and an emptied input clears the date. With `range` the mask holds two dates, `start – end`, applied together.
 
 ### Confirming a stay
 

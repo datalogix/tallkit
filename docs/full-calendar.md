@@ -8,6 +8,7 @@ An event calendar drawn by [FullCalendar](https://fullcalendar.io) 7, with month
 <tk:full-calendar
     :options="[
         'initialView' => 'dayGridMonth',
+        'headerToolbar' => ['start' => 'prev,next', 'center' => 'title'],
         'events' => [
             ['title' => 'Kick-off', 'start' => '2026-10-12'],
             ['title' => 'Review', 'start' => '2026-10-20T14:00:00', 'end' => '2026-10-20T15:30:00'],
@@ -16,7 +17,7 @@ An event calendar drawn by [FullCalendar](https://fullcalendar.io) 7, with month
 />
 ```
 
-A spinner shows while the library loads, then a month grid with the two events on their days, the toolbar with previous and next buttons and the month name in the app's language. `options` is what FullCalendar takes in `new FullCalendar.Calendar(element, options)`, as a PHP array.
+A spinner shows while the library loads, then a month grid with the two events on their days, under a toolbar with the previous and next buttons and the month name in the app's language; FullCalendar 7 shows no toolbar without `headerToolbar`. `options` is what FullCalendar takes in `new FullCalendar.Calendar(element, options)`, as a PHP array.
 
 ### Events from Livewire
 

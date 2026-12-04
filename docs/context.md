@@ -52,7 +52,7 @@ A dashed box. Right-clicking anywhere in it opens the menu with its top-left cor
                 </tk:menu.item>
                 <tk:menu.separator />
                 <tk:menu.item
-                    icon="mdi:trash"
+                    icon="mdi:trash-can"
                     variant="danger"
                     wire:click="delete({{ $file->id }})"
                 >

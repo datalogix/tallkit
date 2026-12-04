@@ -22,7 +22,7 @@ tk:table
 />
 ```
 
-A table with Name, Email and Joined headers, 15 users per page and the pagination under it. Each header is a link that sorts by its column (`?sortBy=email&sortDirection=asc`), showing the direction and setting `aria-sort`; dates are shown in the app's locale, booleans as a check or a cross, and every value is escaped (an `Htmlable` value and a `translate` column's translation are printed as HTML).
+A table with Name, Email and Joined headers, 15 users per page and the pagination under it. Each header is a link that sorts by its column (`?sortBy=email&sortDirection=asc`), showing the direction and setting `aria-sort`; dates are shown in the app's locale, booleans as a check or a cross, and every value is escaped (an `Htmlable` value and a `translate` column's translation are printed as HTML). Inside a Livewire component, add the `WithPagination` trait to it: the page links call its `setPage()` and change the page without a reload.
 
 ### Rows from data
 
