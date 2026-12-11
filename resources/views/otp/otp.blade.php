@@ -68,7 +68,7 @@
                             {{-- Counted here: inside a bound attribute, ++ runs twice. --}}
                             @php($digitIndex++)
                             <tk:otp.input
-                                :attributes="$attributes->whereDoesntStartWith(['wire:', 'x-model', 'hidden:'])->except('class')"
+                                :attributes="$attributes->whereDoesntStartWith(['wire:', 'x-model', 'hidden:'])->except($digitIndex === 1 ? ['class'] : ['class', 'autofocus'])"
                                 :$invalid
                                 :placeholder="$boxPlaceholder"
                                 :aria-label="__('Digit :n of :total', ['n' => $digitIndex, 'total' => $digitCount])"
@@ -92,7 +92,7 @@
                     {{-- Counted here: inside a bound attribute, ++ runs twice. --}}
                     @php($digitIndex++)
                     <tk:otp.input
-                        :attributes="$attributes->whereDoesntStartWith(['wire:', 'x-model', 'hidden:'])->except('class')"
+                        :attributes="$attributes->whereDoesntStartWith(['wire:', 'x-model', 'hidden:'])->except($digitIndex === 1 ? ['class'] : ['class', 'autofocus'])"
                         :$invalid
                         :placeholder="$boxPlaceholder"
                         :aria-label="__('Digit :n of :total', ['n' => $digitIndex, 'total' => $digitCount])"
