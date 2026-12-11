@@ -177,21 +177,22 @@ skip code that has not changed since.
 - resources/views/notification/item.blade.php a8b1ad34523f1a98ddd213341a95fe17f2053edd
 
 ## badge
-- 2026-11-30 — bugs, a11y, perf (quick), code, api
-- resources/views/badge/badge.blade.php 663fd855416aeb070a04b58bbbba819dc1af4ac1
+- 2026-12-09 — bugs, a11y, perf (quick), code, api
+- resources/views/badge/badge.blade.php 92ed7dee7f7eefc0f2e0354e1b8f7934ec7c8d72
 - resources/views/badge/close.blade.php c4da4d186a64d9443b11d7ffe4e44c58b1ab1acd
+- resources/views/badge/group.blade.php 361ccfb6e9e89ef1d6d11530f2334b089f437eaa
 - resources/js/components/badge.js ca018bc4c39230b058214acc08efa703f7988b93
 - resources/js/mixins/dismissible.js 34a8b6e36caa41c729bf5c369ee144ff3c1487b5
 - resources/js/utils/animation.js 5aa243cf62546114e857029c634d6f1ef67866e3
 - resources/js/utils/livewire.js 3d6eb34f2b8075cebc02603cce4384d4fffdd105
-- resources/views/element/element.blade.php efa2cf6db0d89103669001cb6ac8c7e439f0ba8d
-- resources/views/button/button.blade.php 19471379043dc765626ac7bb04d007f45ff947c0
+- resources/views/element/element.blade.php 3a62227fd777616ea3c99834e5349a3df289762d
+- resources/views/button/button.blade.php ad309209cf00a61c375fdcd751608eba09ba31c4
 - resources/css/focus.css 4a7b1f5fef7a2f1f9c51aeacd02410a2e0e4912c
 - resources/css/forced-colors.css 8470575bde692b04024c3c024804ac9f89779059
 - resources/css/colors.css 63c460264d2f103f74674ccbd518e1988e5701ee
-- src/Concerns/InteractsWithColor.php 8e4d699427fc115830198c1e95bda6b8e85a9cc3
+- src/Concerns/InteractsWithColor.php 6e1d561af434f56fe2f100fe938aea60c39f76cd
 - src/Concerns/InteractsWithElement.php 542f26daf13b8429dad3e327f256c06b63a94c65
-- resources/views/combobox/combobox.blade.php 6c16798391d1b47f5986c0f71e60c09bd35727fb
+- resources/views/combobox/combobox.blade.php 3aa9780479ec7a6c3f9b6e4425715eb508fefe3a
 
 ## brand
 - 2026-10-14 — bugs, a11y, perf, code, api
@@ -303,6 +304,18 @@ skip code that has not changed since.
 - resources/views/listbox/item.blade.php 0d882d4fbef6b6cbb239a5e43a471025d3e21169
 - resources/js/components/listbox.js 4ed3dd306d2fbd5518147ce6b5e25fd2db225dc3
 - resources/views/modal/modal.blade.php 2c8474e3dc563f1a1da3e240271ff5d19c37623e
+
+## confirm
+- 2026-12-09 — bugs, a11y, perf (quick), code, api
+- resources/views/confirm/confirm.blade.php 348d1028f220e97047b156857b131fc614bec092
+- resources/js/confirm.js a186a0cbde86cd9300e42550e0c327723a41cb21
+- resources/js/components/confirm.js 081efde9915030ddb485f2783011882d94b83efb
+- src/Concerns/InteractsWithConfirm.php fb1c7da6c8682a541466da4557cf625bc596c255
+- resources/views/element/element.blade.php 3a62227fd777616ea3c99834e5349a3df289762d
+- resources/views/button/button.blade.php ad309209cf00a61c375fdcd751608eba09ba31c4
+- resources/views/menu/item.blade.php b8f63b417ceabcd1c34b85b3eb5117a09e4fb117
+- resources/views/html/html.blade.php 8722d86c7310d5681d5000f7a006da30ebc11886
+- resources/views/modal/confirm.blade.php 95b70a9bb94f8f8c77f79817325347bbfaed6bf0
 
 ## card
 - 2026-10-14 — bugs, a11y, perf (quick), code, api
@@ -654,14 +667,17 @@ skip code that has not changed since.
 - resources/views/page/error.blade.php 5a08156860cb63b6cd446e186d2498804a95babc
 
 ## pagination
-- 2026-11-23 — bugs, a11y, perf (quick), code, api
-- resources/views/pagination/first-page.blade.php a7ba6506fb85ae9595a393807c70e5a6149c4842
-- resources/views/pagination/last-page.blade.php 41771677ec53cbdab05c9183411491c5c8bf09bd
-- resources/views/pagination/next-page.blade.php 60e9124677430c2a8bc709d3036f7b82fb76a5aa
-- resources/views/pagination/page.blade.php 5d8bf81a10d30dd3bc3a30f28c133b1a23ce8483
-- resources/views/pagination/pagination.blade.php 7ba653fcd6e3b7a2352f8c1efeded54d4954eb9b
-- resources/views/pagination/per-page.blade.php 3b0da6d10131ac92be4a4543a3cb90d83c4896ab
-- resources/views/pagination/prev-page.blade.php f51bd28ed4c0119d8f498bd4cd210e1c0a63481b
+- 2026-12-09 — bugs, a11y, perf (quick), code, api
+- resources/views/pagination/pagination.blade.php fe892e1bb6f5830f8e7faab94bc2817a012f0f84
+- resources/views/pagination/first-page.blade.php 0f4557b0ec0e6ec6fd762ca8e540e4d59ec396ee
+- resources/views/pagination/last-page.blade.php 7e599786c2357cf4d41345584aa7d0032b8b31f9
+- resources/views/pagination/next-page.blade.php 67eb60340583b685cef2ada3b91957b044a37ba1
+- resources/views/pagination/prev-page.blade.php 22d77cf49bc6cdc691d77c2bcf9c8f243006dd30
+- resources/views/pagination/page.blade.php dabaaf10293834fa1024bde718e7776e1719743f
+- resources/views/pagination/per-page.blade.php f4ecdc168dc5798ec1ade12ce3dc0a69619a3af1
+- resources/views/pagination/jump.blade.php a8ab7b418ccd96cc22970731d19c3fc299998aec
+- src/Concerns/InteractsWithPagination.php 0d662eda40fbb01feab66e569ea1a9bdb64b6508
+- src/Concerns/InteractsWithNumber.php c332ee42511124a05a9ebc7d181f55ad516bbc34
 
 ## password
 - 2026-10-14 — bugs, a11y, perf (quick), code, api

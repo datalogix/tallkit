@@ -17,7 +17,7 @@ component goes through `review-component`.
 ## 1. Agree on the API, without editing anything
 
 - Find the closest existing components (same kind of UI, same field or menu or disclosure
-  family) and read their views, scripts and `docs/<other>.md`. The new component follows how
+  family) and read their views, scripts and `docs/components/<other>.md`. The new component follows how
   they name and shape props, slots, events and sub-components (`size`, `color`, `label`,
   `icon`, `disabled`, `<tk:x.item>`...); say which ones it mirrors.
 - Find the WAI-ARIA APG pattern it implements, if any, and the roles, states and keyboard
@@ -64,7 +64,7 @@ Follow `CLAUDE.md` and the existing components; the points that are easy to miss
   markup); a new JS util or mixin gets a Vitest file in `tests/js/`.
 - **Shipped guides**: add the component to the list in `resources/boost/guidelines/core.blade.php`,
   in its category, with a short hint in parentheses when the name alone doesn't say what it
-  does. If it uses a config key (`config/tallkit.php`, `docs/configuration.md`), update them.
+  does. If it uses a config key (`config/tallkit.php`, `docs/getting-started/configuration.md`), update them.
 
 Then run `composer format`, `npm run format` if any JS or CSS changed, `composer lint`,
 `composer test` and `npm test`, and fix what fails.
@@ -80,7 +80,7 @@ Each step uses the result of the previous one, so do not reorder or skip them:
 2. **Review** with the `review-component` skill, as `<component> full`. Report its findings,
    wait for the user's answer and implement what was approved, as that skill says. The
    documentation must describe the code after these fixes.
-3. **Document** with the `document-component` skill: it writes `docs/<component>.md`
+3. **Document** with the `document-component` skill: it writes `docs/components/<component>.md`
    and creates its page on the site.
 
 ## 4. Report

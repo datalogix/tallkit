@@ -98,7 +98,7 @@ The `label` slot replaces the text with any markup; here the count sits next to 
 | `expanded` | bool | `false` | Opens the branch on the first render. |
 | `disabled` | bool | `false` | Disables this item and its children. |
 
-`size` is inherited from the tree. Also accepts the [element props](shared-props.md#element-props) (`icon`, `badge`, `suffix`...).
+`size` is inherited from the tree. Also accepts the [element props](../guides/shared-props.md#element-props) (`icon`, `badge`, `suffix`...).
 
 ## Slots
 

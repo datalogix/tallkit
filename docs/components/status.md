@@ -1,0 +1,275 @@
+# Status
+
+A stat tile: a large value with a title and a description under it, on a soft colored background, for dashboards ("Revenue R$ 12k, +8% this month"). `tk:status.group` lays several of them out in a row that wraps.
+
+```
+tk:status.group
+└── tk:status ...
+```
+
+## Usage
+
+```blade
+<tk:status
+    value="R$ 12.480"
+    title="Revenue"
+    description="+8% this month"
+    color="green"
+/>
+```
+
+A rounded tile with a light green background, "R$ 12.480" large in the middle, "Revenue" under it and "+8% this month" in muted text.
+
+### A row from data
+
+```blade
+<tk:status.group
+    :items="[
+        ['title' => 'Revenue', 'value' => $revenue, 'color' => 'green'],
+        ['title' => 'Orders', 'value' => $orders, 'href' => '/orders', 'icon' => 'mdi:cart'],
+        ['title' => 'Refunds', 'value' => $refunds, 'color' => 'red'],
+    ]"
+/>
+```
+
+```php live
+public string $revenue = 'R$ 12.480';
+
+public int $orders = 342;
+
+public int $refunds = 3;
+```
+
+Three tiles in a row, each at least 10rem wide, wrapping on narrow screens. The Orders tile is a link with a cart icon and darkens on hover.
+
+### With a trend
+
+```blade
+<tk:status
+    value="34"
+    title="Cancellations"
+    trend="-3%"
+    trend-inverse
+/>
+```
+
+"-3%" under the value with a downward arrow, in green: with `trend-inverse`, falling is good.
+
+### With extra content
+
+```blade
+<tk:status
+    value="99.98%"
+    title="Uptime"
+>
+    <tk:badge
+        color="green"
+        label="All systems normal"
+    />
+</tk:status>
+```
+
+The slot goes under the texts.
+
+### Colors and icons
+
+```blade
+<tk:status.group>
+    <tk:status
+        color="green"
+        value="R$ 12k"
+        title="Revenue"
+        description="+8% this month"
+        icon="mdi:cash"
+    />
+    <tk:status
+        color="blue"
+        value="1,204"
+        title="Visitors"
+        description="+3% this week"
+        icon="mdi:account-group"
+    />
+    <tk:status
+        color="red"
+        value="3"
+        title="Refunds"
+        description="-2 since yesterday"
+        icon="mdi:cash-refund"
+    />
+    <tk:status
+        color="amber"
+        value="18"
+        title="Pending"
+        icon="mdi:clock-outline"
+    />
+    <tk:status
+        color="violet"
+        value="4.8"
+        title="Rating"
+        icon="mdi:star"
+    />
+    <tk:status
+        value="27"
+        title="Tickets"
+        icon="mdi:lifebuoy"
+    />
+</tk:status.group>
+```
+
+`color` tints the background and the value; without it the tile is gray. `icon` sits before the texts.
+
+### Trend colors
+
+```blade
+<tk:status.group>
+    <tk:status
+        value="R$ 12k"
+        title="Revenue"
+        trend="+8%"
+    />
+    <tk:status
+        value="18"
+        title="Refunds"
+        trend="-2%"
+    />
+    <tk:status
+        value="1,204"
+        title="Visitors"
+        trend="0%"
+    />
+</tk:status.group>
+```
+
+The trend's color comes from its sign: "+8%" is green with an upward arrow, "-2%" red with a downward one, and "0%" has neither color nor arrow.
+
+### Sizes
+
+```blade
+<tk:status.group>
+    @foreach (['sm', 'md', 'lg'] as $size)
+        <tk:status
+            :$size
+            value="42"
+            :title="'Size '.$size"
+        />
+    @endforeach
+</tk:status.group>
+```
+
+`size` sets the value size and the padding of the tile.
+
+### Prepend, append and actions
+
+```blade
+<tk:status
+    value="99%"
+    title="Availability"
+>
+    <x-slot:prepend>
+        <tk:badge
+            size="sm"
+            color="green"
+        >
+            Live
+        </tk:badge>
+    </x-slot:prepend>
+    <x-slot:append>
+        <tk:text
+            size="xs"
+            variant="subtle"
+            label="Last 30 days"
+        />
+    </x-slot:append>
+    <x-slot:actions>
+        <tk:button
+            size="sm"
+            label="Details"
+        />
+    </x-slot:actions>
+</tk:status>
+```
+
+`prepend` goes before the value, `append` after the texts and `actions` holds the tile's buttons.
+
+### Group size
+
+```blade
+<tk:status.group size="sm">
+    <tk:status
+        value="128"
+        title="Active users"
+    />
+    <tk:status
+        value="12"
+        title="New today"
+        color="green"
+    />
+    <tk:status
+        value="2"
+        title="Churned"
+        color="red"
+    />
+</tk:status.group>
+```
+
+`size` on the group is passed to every tile, written by hand or from `items`, and also sets the gap between them.
+
+## Props
+
+### `tk:status`
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `value` | string \| int \| slot | `null` | The large value. |
+| `title` | string \| slot | `null` | The text under the value, translated. |
+| `description` | string \| slot | `null` | Muted text under the title, translated. |
+| `trend` | string \| int \| float \| slot | `null` | A change shown under the value (`+8%`), with an arrow and a color from its sign: up and green for `+` or a positive number, down and red for `-` or a negative one, no arrow and no color for `0` or text without a sign. |
+| `trendInverse` | bool | `false` | Swaps the colors, for a number that is better when it falls (cancellations, response time). |
+| `icon` | string \| slot | `null` | An icon before the texts. |
+| `color` | string | gray | A color name for the background and the value (`green`, `red`, `blue`...). |
+| `href` | string | `null` | Makes the tile a link. |
+| `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets the value size and the padding. Inherited from the group. |
+| `prepend`, `append`, `actions` | slot | `null` | Content before the value, after the texts, and actions. |
+
+### `tk:status.group`
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `items` | array | `null` | The tiles, as arrays of `tk:status` props. |
+| `size` | string | `md` | Passed to every tile; also sets the gap. |
+
+## Slots
+
+| Tag | Slot | Description |
+|-----|------|-------------|
+| `tk:status` | default | Content under the texts. |
+| `tk:status.group` | default | Tiles written by hand, after those from `items`. |
+
+## Customization
+
+Classes and attributes on `tk:status` go to the texts block; the tile itself and the value take prefixes:
+
+| Prefix | Tag | Goes to |
+|--------|-----|---------|
+| `container:` | `tk:status` | The tile (`container:class="min-h-32"`). |
+| `value:` | `tk:status` | The large value. |
+| `trend:` | `tk:status` | The trend text. |
+
+```blade
+<tk:status
+    value="342"
+    title="Orders"
+    container:class="border"
+    value:class="tabular-nums"
+/>
+```
+
+## Accessibility
+
+The value and texts are read in order, as plain text; a tile with `href` is a link whose name is its whole text. The value is not a heading: put a heading above the group when the dashboard needs one.
+
+## Related
+
+- [Card](card.md): a box for any content.
+- [Badge](badge.md): a small label for a state.
+- [Chart](chart.md): the trend behind the numbers.

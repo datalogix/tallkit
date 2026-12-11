@@ -1,0 +1,53 @@
+# PHP
+
+The global helpers, the `TALLKit` facade and the Artisan commands.
+
+## Helpers
+
+| Helper | What it does |
+|--------|--------------|
+| `toast()` | Shows a toast: in the same response inside a Livewire action; otherwise flashed and shown by the next page rendered (this request's view, or the page after a redirect). See [Toast](../components/toast.md). |
+| `alert()` | Flashes an alert that `tk:alert.session` shows on the next page. See [Alert](../components/alert.md). |
+| `route_detect($routes, $parameters = null, $default = '/')` | The URL of the first route in `$routes` that exists. Without one it returns `$default`; the default `'/'` returns `url('/')`, so it keeps the app's subdirectory. |
+
+## Facade
+
+The `TALLKit` facade (`TALLKit\Facades\TALLKit`, aliased as `TALLKit`, so views can use it without an import) gives the same methods (`TALLKit::toast()`, `TALLKit::alert()`, `TALLKit::modal($name)->show()`, `TALLKit::routeDetect()`) and the others the component docs name. Inside a Livewire component, `$this->toast()`, `$this->alert()`, `$this->modal($name)` and `$this->modals()` do the same; `$this->modal($name)` reaches only the modals that component renders. Livewire components also get `$this->notificationMarkAsRead()`, `notificationMarkAllAsRead()` and `notificationDelete()` ([Notification](../components/notification.md)), and `$this->uploadPrune()` and `uploadKept()` ([Upload](../components/upload.md)). A property typed as `TALLKit\Livewire\DateRange` holds a date range from the date picker and the calendar; see [DateRange properties](../components/date-picker.md#daterange-properties). The `TALLKit\Livewire\ConfirmsSimilar` trait and its `#[Similar]` attribute run the check for similar records before creating one; see [Similar](../components/similar.md).
+
+Numbers and files, as the components write them:
+
+| Method | What it does |
+|--------|--------------|
+| `TALLKit::formatNumber($number, $decimals = 0)` | The number in the app's locale with up to `$decimals` decimals: `1.234,5` in pt_BR. Takes the `tallkit.number` separators when set ([Configuration](../getting-started/configuration.md)). Without the intl extension, the separators are those, else `.` and `,`. |
+| `TALLKit::numberFormatter($style, $fractionDigits, $maxFractionDigits, $currency)` | A `NumberFormatter` for the app's locale with those separators, shared by the calls asking for the same one, or `null` without intl. Ask for digits and currency through the arguments rather than changing the one returned. |
+| `TALLKit::numberSeparators()` | `[$decimal, $thousands]` the two above use. |
+| `TALLKit::formatFileSize($bytes, $decimals = 1)` | A readable size in units of 1024, as the upload writes it: `512 B`, `15,3 MB`. |
+| `TALLKit::hasIntl()` | Whether the intl extension is loaded, which the number formats above and the country names use. |
+| `TALLKit::fileIcon($filename)` | The icon of a file by its extension, as the upload shows it: `ph:file-pdf`, `ph:file-image`..., or `ph:file`. |
+
+Only the methods these guides and the component docs name are stable API. The facade's other public methods exist for the package views and may change in a minor release.
+
+## Commands
+
+| Command | Options | What it does |
+|---------|---------|--------------|
+| `php artisan tallkit:icons` | `icons*`, `--path=*`, `--missing` | Fetches the icons the views use ahead of time, so they render on the first page load. Names given as arguments are fetched too; `--path` adds folders of views to scan. `--missing` only lists the icons that can't be found and fails when there are any or when Iconify does not answer. Also runs with `php artisan optimize`. |
+| `php artisan tallkit:prune-uploads` | `--days=1`, `--disk=`, `--dry-run` | Deletes the files sent to the upload route that nothing uses anymore, only inside `tallkit.upload.directory`. `--days` keeps files newer than that many days; `--dry-run` only lists them. |
+
+### Icons in CI
+
+`php artisan optimize` ignores the exit code of `tallkit:icons`, so run `php artisan tallkit:icons --missing` in CI to catch icon names that don't exist.
+
+### Pruning uploads
+
+`tallkit:prune-uploads` refuses to run until your app tells it which uploads are in use, in a service provider (see [Upload](../components/upload.md#storing-and-pruning-uploads)):
+
+```php
+TALLKit::resolveUploadsInUseUsing(fn (array $paths, string $disk) => /* the paths your content still uses */);
+```
+
+Then schedule it, in `routes/console.php`:
+
+```php
+Schedule::command('tallkit:prune-uploads')->daily();
+```
