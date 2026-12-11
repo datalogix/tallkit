@@ -81,10 +81,33 @@ test('safe href', function () {
     $this->assertSame('mailto:a@b.c', TALLKit::safeHref('mailto:a@b.c'));
     $this->assertSame(' /a ', TALLKit::safeHref(' /a '));
     $this->assertSame('#top', TALLKit::safeHref(str('#top')));
+    $this->assertNull(TALLKit::safeHref(null));
+    $this->assertNull(TALLKit::safeHref(['/a']));
+    $this->assertNull(TALLKit::safeHref(7));
     $this->assertNull(TALLKit::safeHref(' JavaScript:alert(1)'));
     $this->assertNull(TALLKit::safeHref("jav\nascript:alert(1)"));
     $this->assertNull(TALLKit::safeHref('vbscript:x'));
     $this->assertNull(TALLKit::safeHref('data:text/html,x'));
+    $this->assertSame('tel:+5511999999999', TALLKit::safeHref('tel:+5511999999999'));
+    $this->assertSame('HTTPS://example.com', TALLKit::safeHref('HTTPS://example.com'));
+    $this->assertSame('//cdn.example.com/a.png', TALLKit::safeHref('//cdn.example.com/a.png'));
+    $this->assertSame('users/1?tab=a:b', TALLKit::safeHref('users/1?tab=a:b'));
+    $this->assertNull(TALLKit::safeHref('file:///etc/passwd'));
+    $this->assertNull(TALLKit::safeHref('ms-msdt:/id PCWDiagnostic'));
+    $this->assertSame('sms:+5511999999999', TALLKit::safeHref('sms:+5511999999999'));
+    $this->assertSame('whatsapp://send?phone=5511999999999', TALLKit::safeHref('whatsapp://send?phone=5511999999999'));
+    $this->assertNull(TALLKit::safeHref('skype:someone?call'));
+});
+
+test('safe href takes the configured schemes but never a script one', function () {
+    config(['tallkit.url.allowed_schemes' => ['https', 'SKYPE', 'javascript', 'data']]);
+
+    $this->assertSame('skype:someone?call', TALLKit::safeHref('skype:someone?call'));
+    $this->assertNull(TALLKit::safeHref('sms:+5511999999999'));
+    $this->assertNull(TALLKit::safeHref('mailto:a@b.c'));
+    $this->assertNull(TALLKit::safeHref('javascript:alert(1)'));
+    $this->assertNull(TALLKit::safeHref('data:text/html,x'));
+    $this->assertSame('/a', TALLKit::safeHref('/a'));
     $this->assertNull(TALLKit::safeHref(''));
     $this->assertNull(TALLKit::safeHref(null));
 });
