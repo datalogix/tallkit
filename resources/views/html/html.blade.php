@@ -26,6 +26,7 @@
     'stackScripts' => 'scripts',
     'components' => [],
     'toast' => true,
+    'confirm' => true,
     'livewire' => null,
     'appearance' => true,
     'nonce' => null,
@@ -144,7 +145,7 @@
 </head>
 <body {{
     $attributes
-        ->whereDoesntStartWith(['html:', 'head:', 'meta:', 'google-fonts:', 'components:', 'toast:'])
+        ->whereDoesntStartWith(['html:', 'head:', 'meta:', 'google-fonts:', 'components:', 'toast:', 'confirm:'])
         ->classes(
             'min-h-dvh',
             '[:where(&)]:bg-white dark:[:where(&)]:bg-zinc-900',
@@ -183,6 +184,10 @@
     @endif
     @if ($toast && ! $livewire)
         <tk:toast :attributes="$attributes->prefixed('toast:')" />
+    @endif
+    @if ($confirm)
+        {{-- The dialog tallkit.confirm() asks through. --}}
+        <tk:confirm :attributes="$attributes->prefixed('confirm:')" />
     @endif
     {!! TALLKit::scripts(['nonce' => $nonce]) !!}
     @foreach ($scripts as $script)

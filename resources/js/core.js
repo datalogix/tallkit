@@ -1,5 +1,6 @@
 import { install } from './alpine'
 import { appearance } from './appearance'
+import { confirm } from './confirm'
 import { consent } from './consent'
 import { toast } from './toast'
 import { tooltip } from './tooltip'
@@ -10,6 +11,7 @@ export const tallkit = {
   copy: (text) => copyText(text),
   plugin,
   appearance,
+  confirm,
   consent,
   toast,
   tooltip,

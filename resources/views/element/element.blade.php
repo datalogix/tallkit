@@ -24,6 +24,7 @@
     'prepend' => null,
     'append' => null,
     'kbd' => null,
+    'confirm' => null,
 ])
 @php
     $as ??= 'span';
@@ -45,11 +46,18 @@
     $external ??= $attributes->get('target') === '_blank';
 
     $linksToFile = $href && preg_match('/\.(?!html?$|php$)[a-z0-9]{2,5}$/i', (string) parse_url((string) $href, PHP_URL_PATH));
+    $navigable = ! $external && $navigate !== false && ($navigate === true || ! $linksToFile);
 
     $isDisabledLink = $as === 'a' && $attributes->isEnabled('disabled');
 
     if ($isDisabledLink) {
         $attributes = $attributes->except('disabled')->merge(['role' => 'link', 'aria-disabled' => 'true']);
+    }
+
+    // confirm: the click asks through tallkit.confirm() before acting, so the action and wire:navigate leave the element.
+    if (! $isDisabledLink && ($confirmOptions = TALLKit::confirmOptions($confirm))) {
+        $attributes = TALLKit::withConfirm($attributes, $confirmOptions, as: $as, type: $type, action: $action, navigable: $navigable);
+        [$action, $navigable] = [null, false];
     }
 
     $hasIcon = TALLKit::hasContent($icon);
@@ -76,7 +84,7 @@
             ->when($as !== 'p', fn ($attrs) => $attrs->classes('[:where(&)]:justify-center'))
             ->when($as === 'a' && ! $isDisabledLink, fn ($attrs) => $attrs->merge([
                 'target' => $external === true ? '_blank' : $external,
-                'wire:navigate' => ! $external && $navigate !== false && ($navigate === true || ! $linksToFile),
+                'wire:navigate' => $navigable,
                 'href' => $href,
             ]))
             ->when($as === 'button', fn ($attrs) => $attrs->merge([

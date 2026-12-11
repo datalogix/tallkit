@@ -13,6 +13,7 @@
 ])
 @php
     $variant = $variant ?: 'outline';
+    $attributes = $variant === 'danger' ? TALLKit::withDangerConfirm($attributes) : $attributes;
     $isColored = $color
         && TALLKit::isColor($color)
         && ! in_array($color, ['slate', 'gray', 'zinc', 'stone'], true)

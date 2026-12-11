@@ -102,6 +102,8 @@
 | data-list | `:items="[]"` (the empty state) | 0.38 ms | 2026-11-27 |
 | timeline | `:items` with 3 events (icon, time, description) | 1.36 ms | 2026-11-27 |
 | badge | `dot color label` | 0.148 ms | 2026-11-27 |
+| confirm | `<tk:confirm />` (once per page, rendered by tk:html) | 1.942 ms | 2026-12-09 |
+| confirm | `<tk:button confirm action="save">Save</tk:button>` (0.33 ms without confirm) | 0.35 ms | 2026-12-09 |
 | rating | field with 5 stars | 0.94 ms | 2026-11-27 |
 | rating | `readonly` with a half star | 0.235 ms | 2026-11-27 |
 | range | `name label` (two number inputs) | 1.34 ms | 2026-11-27 |

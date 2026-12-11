@@ -5,6 +5,9 @@
     'size' => null,
     'keepOpen' => null,
 ])
+@php
+    $attributes = $variant === 'danger' ? TALLKit::withDangerConfirm($attributes) : $attributes;
+@endphp
 <tk:element
     kind="menu-item"
     role="menuitem"
