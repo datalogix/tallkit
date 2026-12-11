@@ -3,7 +3,7 @@
     'variable' => 'file',
 ])
 @php
-    $knownTypes = ['image', 'video', 'audio', 'pdf', 'doc', 'xls', 'ppt', 'archive', 'text', 'csv', 'code'];
+    $knownTypes = TALLKit::fileIconTypes();
     $unknown = "!['".implode("', '", $knownTypes)."'].includes({$variable}.type)";
 @endphp
 @foreach ([...$knownTypes, 'unknown'] as $type)
