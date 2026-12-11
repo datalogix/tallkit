@@ -6358,6 +6358,43 @@ function composer({ submit = false } = {}) {
 		}
 	};
 }
+// resources/js/components/confirm.js
+var confirm_exports = /* @__PURE__ */ __exportAll({ confirmDialog: () => confirmDialog });
+function confirmDialog({ name, title, message, confirmLabel, cancelLabel }) {
+	const defaults = {
+		title,
+		message,
+		confirmLabel,
+		cancelLabel,
+		danger: false
+	};
+	return {
+		...defaults,
+		pending: null,
+		ask({ title, message, confirm, cancel, danger } = {}) {
+			this.answer(false);
+			Object.assign(this, defaults);
+			Object.entries({
+				title,
+				message,
+				confirmLabel: confirm,
+				cancelLabel: cancel,
+				danger
+			}).forEach(([key, value]) => {
+				if (value !== null && value !== void 0) this[key] = value;
+			});
+			return new Promise((resolve) => {
+				this.pending = resolve;
+				emit(document, eventName("modal-show"), { name });
+			});
+		},
+		answer(confirmed) {
+			const resolve = this.pending;
+			this.pending = null;
+			resolve?.(confirmed);
+		}
+	};
+}
 // resources/js/tooltip.js
 var DEFAULTS = {
 	delay: 200,
@@ -9253,9 +9290,10 @@ function range({ message = "" } = {}) {
 			this.stopMorphed?.();
 		},
 		check() {
-			const [from, to] = this.$root.querySelectorAll("input[type=number]");
+			const [from, to] = this.$root.querySelectorAll("input:is([type=number],[type=date],[type=datetime-local],[type=time],[type=month],[type=week])");
 			if (!from || !to) return;
-			this.invalid = from.value !== "" && to.value !== "" && Number(from.value) > Number(to.value);
+			const isGreater = from.type === "number" ? Number(from.value) > Number(to.value) : from.value > to.value;
+			this.invalid = from.value !== "" && to.value !== "" && isGreater;
 			to.setCustomValidity(this.invalid ? message : "");
 			for (const input of [from, to]) {
 				if (this.invalid) {
@@ -12263,6 +12301,7 @@ function registerAlpineComponents(Alpine) {
 		color_picker_exports,
 		combobox_exports,
 		composer_exports,
+		confirm_exports,
 		copyable_exports,
 		credit_card_exports,
 		date_picker_exports,
@@ -12383,6 +12422,13 @@ var appearance = {
 		}).catch(() => {});
 	}
 };
+// resources/js/confirm.js
+function confirm(options = {}) {
+	const question = typeof options === "string" ? { message: options } : { ...options };
+	const dialog = document.querySelector(dataSelector("confirm"));
+	if (!dialog || !window.Alpine) return Promise.resolve(window.confirm(question.message ?? question.title ?? ""));
+	return window.Alpine.$data(dialog).ask(question);
+}
 // resources/js/consent.js
 function consent(state = "granted") {
 	const value = state === "granted" ? "granted" : "denied";
@@ -12410,6 +12456,7 @@ var tallkit = {
 	copy: (text) => copyText(text),
 	plugin,
 	appearance,
+	confirm,
 	consent,
 	toast: toast$1,
 	tooltip,
