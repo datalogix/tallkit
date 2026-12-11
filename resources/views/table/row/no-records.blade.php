@@ -1,3 +1,6 @@
+@props([
+    'actions' => null,
+])
 <tk:table.row
     :attributes="$attributes->prefixed('row:')"
     data-role="no-records"
@@ -9,6 +12,7 @@
         <tk:empty
             :attributes="$attributes->prefixed('empty:')"
             :title="$slot->hasActualContent() ? $slot : null"
+            :$actions
         />
     </tk:table.cell>
 </tk:table.row>

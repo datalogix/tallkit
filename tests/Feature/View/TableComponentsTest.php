@@ -193,3 +193,11 @@ test('a column can be kept from being hidden', function () {
     $this->assertMatchesRegularExpression('/<th[^>]*data-tallkit-column-key="v"(?:(?!<\/th>).)*Hide column/s', $html);
     $this->assertDoesNotMatchRegularExpression('/<td[^>]*data-tallkit-column-key="name"[^>]*x-bind:hidden/', $html);
 });
+
+test('no records row has no hover and takes actions', function () {
+    $html = Blade::render('<tk:table hover><tk:table.rows><tk:table.row.no-records>Nothing<x-slot:actions><button>Clear</button></x-slot:actions></tk:table.row.no-records><tk:table.row><tk:table.cell>A</tk:table.cell></tk:table.row></tk:table.rows></tk:table>');
+
+    $this->assertMatchesRegularExpression('/<tr(?![^>]*hover:bg-zinc-50)[^>]*data-role="no-records"/', $html);
+    $this->assertStringContainsString('hover:bg-zinc-50', $html);
+    $this->assertStringContainsString('<button>Clear</button>', $html);
+});
