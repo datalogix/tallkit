@@ -125,3 +125,23 @@ test('a badge dot is a colored dot named by its label', function () {
     $this->assertStringContainsString('aria-hidden="true"', $plain);
     $this->assertStringNotContainsString('role="img"', $plain);
 });
+
+test('badge group shows up to max badges and counts the rest', function () {
+    $html = Blade::render('<tk:badge.group :items="$items" max="2" color="blue" more:data-more="1" />', ['items' => ['PHP', 'Go', 'Rust', '<b>C</b>']]);
+
+    $this->assertStringContainsString('PHP', $html);
+    $this->assertStringContainsString('Go', $html);
+    $this->assertStringNotContainsString('Rust', $html);
+    $this->assertStringContainsString('<span aria-hidden="true">+2</span>', $html);
+    $this->assertStringContainsString('2 more', $html);
+    $this->assertStringContainsString('data-more="1"', $html);
+    $this->assertStringNotContainsString('more:', $html);
+});
+
+test('badge group without max shows every badge and escapes them', function () {
+    $html = Blade::render('<tk:badge.group :items="$items" />', ['items' => ['PHP', '<b>C</b>']]);
+
+    $this->assertStringContainsString('&lt;b&gt;C&lt;/b&gt;', $html);
+    $this->assertStringNotContainsString('aria-hidden="true">+', $html);
+    $this->assertStringContainsString('<span aria-hidden="true">+1</span>', Blade::render('<tk:badge.group :items="[\'a\']" :max="0" />'));
+});
