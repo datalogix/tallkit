@@ -27,10 +27,6 @@ trait InteractsWithLocale
     }
 
     /**
-     * Translates a text the app wrote (a label, a placeholder). A text that is also the name of a
-     * translation file (`Pagination`, `Validation`) would give that file's array: the text is kept instead.
-     */
-    /**
      * Countries for tk:phone: ISO code => ['dial' => calling code, 'name' => name in the locale (with intl)].
      *
      * @return array<string, array{dial: string, name: string}>
@@ -46,13 +42,17 @@ trait InteractsWithLocale
         foreach ($table as $code => [$dial, $name]) {
             $countries[$code] = [
                 'dial' => $dial,
-                'name' => extension_loaded('intl') ? (\Locale::getDisplayRegion('-'.strtoupper($code), $locale) ?: $name) : $name,
+                'name' => $this->hasIntl() ? (\Locale::getDisplayRegion('-'.strtoupper($code), $locale) ?: $name) : $name,
             ];
         }
 
         return $countries;
     }
 
+    /**
+     * Translates a text the app wrote (a label, a placeholder). A text that is also the name of a
+     * translation file (`Pagination`, `Validation`) would give that file's array: the text is kept instead.
+     */
     public function translate(mixed $text, array $replace = []): mixed
     {
         if (! is_string($text) || $text === '') {

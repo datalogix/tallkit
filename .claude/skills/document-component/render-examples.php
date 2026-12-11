@@ -1,6 +1,6 @@
 <?php
 
-// XDEBUG_MODE=off php .claude/skills/document-component/render-examples.php docs/<component>.md [data.php]
+// XDEBUG_MODE=off php .claude/skills/document-component/render-examples.php docs/components/<component>.md [data.php]
 // data.php returns the variables the examples use: return ['users' => ...];
 require dirname(__DIR__, 3).'/vendor/autoload.php';
 

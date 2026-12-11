@@ -272,7 +272,7 @@ function format_doc(string $s): string
 }
 
 $files = blade_files($root, $dirs);
-$docs = ['README.md', ...array_map(fn ($path) => substr($path, strlen($root) + 1), glob("$root/docs/*.md"))];
+$docs = ['README.md', ...array_map(fn ($path) => substr($path, strlen($root) + 1), [...glob("$root/docs/*.md"), ...glob("$root/docs/*/*.md")])];
 
 if (! in_array('--test', $argv, true)) {
     foreach ([...$files, ...$docs] as $file) {

@@ -34,17 +34,17 @@
         "guzzlehttp/promises": "^2.0.3|^3.0",
         "larastan/larastan": "^3.14",
         "laravel/pint": "^1.30",
-        "livewire/livewire": "^4.2",
+        "livewire/livewire": "^4.4.8",
         "orchestra/testbench": "^10.0|^11.0",
         "pestphp/pest": "^3.8|^4.0|^5.0",
         "rector/rector": "^2.8"
     },
     "suggest": {
-        "livewire/livewire": "Required (^4.2) for the Livewire features: wire:model on the fields, uploads, toasts and modals from components, notifications and DateRange properties.",
-        "livewire/blaze": "Compiles the components with Blaze for faster rendering (see docs/configuration.md#blaze)."
+        "livewire/livewire": "Required (^4.4.8) for the Livewire features: wire:model on the fields, uploads, toasts and modals from components, notifications and DateRange properties.",
+        "livewire/blaze": "Compiles the components with Blaze for faster rendering (see docs/getting-started/configuration.md#blaze)."
     },
     "conflict": {
-        "livewire/livewire": "<4.2"
+        "livewire/livewire": "<4.4.8"
     },
     "autoload": {
         "psr-4": {

@@ -51,11 +51,22 @@ trait InteractsWithUrl
         return $url === '' || ($scheme !== null && ! in_array($scheme, ['http', 'https'], true)) ? null : $url;
     }
 
-    public function safeHref(string|\Stringable|null $href): ?string
+    /**
+     * $href when a link can point to it: a relative URL, or one with a scheme in tallkit.url.allowed_schemes (http,
+     * https, mailto, tel, sms and whatsapp by default). Any other scheme is dropped: others (file:, ms-msdt:...) open
+     * the system's handlers, and javascript:, vbscript: and data:, which run a script, are dropped even when listed.
+     * Anything but a string (null, an array...) is no link either.
+     */
+    public function safeHref(mixed $href): ?string
     {
-        [$url, $scheme] = $this->urlScheme((string) $href);
+        if (! is_string($href) && ! $href instanceof \Stringable) {
+            return null;
+        }
 
-        return $url === '' || in_array($scheme, ['javascript', 'vbscript', 'data'], true) ? null : (string) $href;
+        [$url, $scheme] = $this->urlScheme((string) $href);
+        $allowed = array_diff(array_map(strtolower(...), (array) config('tallkit.url.allowed_schemes', ['http', 'https', 'mailto', 'tel', 'sms', 'whatsapp'])), ['javascript', 'vbscript', 'data']);
+
+        return $url === '' || ($scheme !== null && ! in_array($scheme, $allowed, true)) ? null : (string) $href;
     }
 
     protected function urlScheme(?string $url): array

@@ -294,6 +294,34 @@ trait InteractsWithUpload
         return $types;
     }
 
+    /**
+     * The icon of a file by its name's extension: ph:file-pdf, ph:file-image..., ph:file for a kind it doesn't know.
+     * The kinds are the upload's (tallkit.upload.file_types included), plus some only shown, never let in by the
+     * upload: an .svg can carry a script.
+     */
+    public function fileIcon(?string $filename): string
+    {
+        $extension = Str::lower(pathinfo((string) $filename, PATHINFO_EXTENSION));
+        $shownOnly = [
+            'svg' => 'image', 'bmp' => 'image', 'avi' => 'video', 'mkv' => 'video', 'ogg' => 'audio', 'flac' => 'audio',
+            'odt' => 'doc', 'ods' => 'xls', 'odp' => 'ppt', 'tar' => 'archive', 'gz' => 'archive',
+        ];
+        $type = $this->uploadExtensionTypes()[$extension] ?? $shownOnly[$extension] ?? null;
+
+        // A kind of the app's own (tallkit.upload.file_types) has no icon of its own: the plain file's.
+        return in_array($type, $this->fileIconTypes(), true) ? "ph:file-{$type}" : 'ph:file';
+    }
+
+    /**
+     * The kinds of file with an icon of their own, ph:file-<kind>: the others get ph:file.
+     *
+     * @return list<string>
+     */
+    public function fileIconTypes(): array
+    {
+        return ['image', 'video', 'audio', 'pdf', 'doc', 'xls', 'ppt', 'archive', 'text', 'csv', 'code'];
+    }
+
     public function uploadTypeOfExtension(?string $extension): string
     {
         return $this->uploadExtensionTypes()[Str::lower((string) $extension)] ?? 'unknown';

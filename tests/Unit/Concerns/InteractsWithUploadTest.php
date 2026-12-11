@@ -626,3 +626,20 @@ test('upload rules without allowed extensions', function () {
 
     TALLKit::uploadRules('file', 'code');
 });
+
+test('file icon by the name extension', function () {
+    $this->assertSame('ph:file-pdf', TALLKit::fileIcon('report.PDF'));
+    $this->assertSame('ph:file-image', TALLKit::fileIcon('photos/logo.svg'));
+    $this->assertSame('ph:file-archive', TALLKit::fileIcon('backup.tar'));
+    $this->assertSame('ph:file', TALLKit::fileIcon('setup.exe'));
+    $this->assertSame('ph:file', TALLKit::fileIcon(null));
+
+    config(['tallkit.upload.file_types' => ['design' => ['fig']]]);
+
+    $this->assertSame('ph:file', TALLKit::fileIcon('mockup.fig'));
+});
+
+test('file icon types are the kinds with an icon of their own', function () {
+    $this->assertContains('pdf', TALLKit::fileIconTypes());
+    $this->assertNotContains('unknown', TALLKit::fileIconTypes());
+});

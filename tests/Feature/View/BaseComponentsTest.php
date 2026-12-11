@@ -158,3 +158,69 @@ test('heading anchor is translated and absent without anchor or text', function 
     $this->assertStringNotContainsString('id=', Blade::render('<tk:heading level="2" label="Faturas" />'));
     $this->assertSame('', trim(Blade::render('<tk:heading anchor />')));
 });
+
+test('a button with confirm asks before its action', function () {
+    $html = Blade::render('<tk:button confirm="Can\'t undo?" action="delete(1)" x-on:click="done = true" label="Delete" />');
+
+    $this->assertStringContainsString('x-data=""', $html);
+    $this->assertStringContainsString('x-on:click="$tallkit.confirm(', $html);
+    $this->assertStringContainsString('Can\\\\u0027t undo?', $html);
+    $this->assertStringContainsString("(() => { Alpine.evaluate(\$el, 'done = true', { scope: { \$event }, params: [\$event] }); \$wire.delete(1) })()", $html);
+    $this->assertStringNotContainsString('wire:click', $html);
+    $this->assertStringContainsString('wire:target="delete(1)"', $html);
+});
+
+test('a confirm action is escaped as text', function () {
+    $html = Blade::render('<tk:button confirm :action="$action" label="Find" />', ['action' => 'find(\'x" onfocus="alert(1)\')']);
+
+    $this->assertStringNotContainsString('onfocus="alert', $html);
+    $this->assertStringContainsString('$wire.find(&#039;x&quot; onfocus=&quot;alert(1)&#039;)', $html);
+});
+
+test('a confirm takes over clicks with modifiers and keeps prevent and stop', function () {
+    $html = Blade::render('<tk:button confirm wire:click.prevent="delete" x-on:click.stop="remove" label="Delete" />');
+
+    $this->assertStringContainsString('x-on:click.prevent.stop="$tallkit.confirm(', $html);
+    $this->assertStringContainsString("Alpine.evaluate(\$el, 'remove'", $html);
+    $this->assertStringContainsString('$wire.delete()', $html);
+    $this->assertStringNotContainsString('wire:click', $html);
+    $this->assertStringNotContainsString('x-on:click.stop=', $html);
+    $this->assertStringContainsString('x-on:click.outside="open = false"', Blade::render('<tk:button confirm action="save" x-on:click.outside="open = false" label="Save" />'));
+});
+
+test('a confirm reaches wire click and a call without parentheses', function () {
+    $this->assertStringContainsString('$wire.$refresh()', Blade::render('<tk:button confirm wire:click="$refresh" label="Reload" />'));
+    $this->assertStringNotContainsString('wire:click', Blade::render('<tk:button confirm wire:click="$refresh" label="Reload" />'));
+    $this->assertStringContainsString('$wire.save()', Blade::render('<div x-data="{}"><tk:button confirm action="save" label="Save" /></div>'));
+    $this->assertStringNotContainsString('x-data=""', Blade::render('<tk:button confirm x-data="{ a: 1 }" action="save" label="Save" />'));
+});
+
+test('a danger button or menu item asks with a danger look', function () {
+    $this->assertStringContainsString('danger\\u0022:true', Blade::render('<tk:button variant="danger" confirm action="delete" label="Delete" />'));
+    $this->assertStringContainsString('danger\\u0022:true', Blade::render('<tk:menu.item variant="danger" confirm="Sure?" action="delete">Delete</tk:menu.item>'));
+    $this->assertStringContainsString('danger\\u0022:false', Blade::render('<tk:button confirm action="save" label="Save" />'));
+});
+
+test('a link with confirm follows only once confirmed', function () {
+    $html = Blade::render('<tk:link href="/posts" confirm>Posts</tk:link>');
+
+    $this->assertStringContainsString('x-on:click.prevent="$tallkit.confirm(', $html);
+    $this->assertStringContainsString('(true && window.Livewire', $html);
+    $this->assertStringNotContainsString('wire:navigate', $html);
+    $this->assertStringContainsString('(false && window.Livewire', Blade::render('<tk:link href="/report.pdf" confirm>Report</tk:link>'));
+    $this->assertStringNotContainsString('$tallkit.confirm', Blade::render('<tk:link href="/posts" confirm disabled>Posts</tk:link>'));
+});
+
+test('a submit button with confirm submits once confirmed', function () {
+    $html = Blade::render('<tk:button type="submit" confirm label="Send" />');
+
+    $this->assertStringContainsString('x-on:click.prevent="$tallkit.confirm(', $html);
+    $this->assertStringContainsString('$el.form?.requestSubmit($el)', $html);
+});
+
+test('without confirm nothing asks', function () {
+    $html = Blade::render('<tk:button action="save" label="Save" />');
+
+    $this->assertStringNotContainsString('$tallkit.confirm', $html);
+    $this->assertStringContainsString('wire:click="save"', $html);
+});

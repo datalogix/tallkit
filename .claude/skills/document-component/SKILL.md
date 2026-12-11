@@ -1,6 +1,6 @@
 ---
 name: document-component
-description: Write or update the documentation of a single TALLKit component in docs/<component>.md (description, usage, props, slots, events, accessibility, behavior notes). Use when asked to document a component or to bring its docs up to date (e.g. "document the modal", "documenta o accordion").
+description: Write or update the documentation of a single TALLKit component in docs/components/<component>.md (description, usage, props, slots, events, accessibility, behavior notes). Use when asked to document a component or to bring its docs up to date (e.g. "document the modal", "documenta o accordion").
 argument-hint: <component>
 ---
 
@@ -12,7 +12,7 @@ The first word is the component name (e.g. `accordion`). If none was given, ask 
 stop. Document one component per run; if asked for several, do the first and list the rest as
 pending.
 
-The output is `docs/<component>.md`, named after the view folder in lowercase. Sub-components
+The output is `docs/components/<component>.md`, named after the view folder in lowercase. Sub-components
 (`accordion.item`, `accordion.content`) are documented in the parent's file, never in files of
 their own. The README only links to the site: do not list components in it.
 
@@ -42,10 +42,10 @@ Collect, per tag (`tk:<component>` and each sub-component):
   `@aware` keys are props inherited from the parent.
 - **Shared prop groups**: `...TALLKit::elementProps()`, `fieldProps()` and
   `fieldControlProps()` are not repeated per component. Name the group in one line under the
-  table and link to `docs/shared-props.md`. If that file does not cover the group yet, add the
+  table and link to `docs/guides/shared-props.md` (`../guides/shared-props.md#...` from the doc). If that file does not cover the group yet, add the
   group to it (create the file if missing), read from the method in `src/Concerns/`.
 - **Config keys**: each `config('tallkit.*')` the component reads. Say in a sentence what the
-  key changes for the component and link to `docs/configuration.md`; the key itself is
+  key changes for the component and link to `docs/getting-started/configuration.md`; the key itself is
   described there, not repeated here.
 - **Prefixed attributes**: each `$attributes->prefixed('x:')` forwards `x:*` attributes to an
   inner element; note which, for the Customization section.
@@ -59,7 +59,7 @@ Collect, per tag (`tk:<component>` and each sub-component):
 - **Accessibility**: roles and ARIA attributes the component sets, the keyboard interaction it
   implements, focus handling, and the WAI-ARIA APG pattern it follows when there is one.
 
-## 2. Write `docs/<component>.md`
+## 2. Write `docs/components/<component>.md`
 
 Sections, in this order, as in `example.md`. A section with nothing to say is left out
 entirely: no "None", no empty table.
@@ -89,10 +89,10 @@ entirely: no "None", no empty table.
    when two props conflict, how it behaves across Livewire updates, what nested instances
    inherit. Only things that hold in the code today, each one checked in step 3
 9. `## Related`: one line per similar component, saying when to use that one instead. Link to
-   its doc when `docs/<other>.md` exists; otherwise name the tag without a link
+   its doc when `docs/components/<other>.md` exists; otherwise name the tag without a link
 
 Blade blocks are written as `pint --blade` formats them, with each attribute of a tag with two or
-more on its own line (`scripts/format-views.php`, run by `composer format`, does it in `docs/*.md`
+more on its own line (`scripts/format-views.php`, run by `composer format`, does it in `docs/`
 and `composer lint` checks it); when unsure, run the block through `vendor/bin/pint --blade` on a
 copy in the scratchpad, then `composer format`. Undo by hand what Pint does to text
 and JavaScript: remove the spaces it adds around short inline text (`<tk:badge>New</tk:badge>`),
@@ -117,7 +117,7 @@ behavior notes that are still true as they are; do not rewrite text that is corr
 - **Completeness**: every key of every `@props` appears in a table or in a shared group, and
   nothing in the tables is absent from the code.
 - **Examples**: from the package root, run
-  `XDEBUG_MODE=off php .claude/skills/document-component/render-examples.php docs/<component>.md`
+  `XDEBUG_MODE=off php .claude/skills/document-component/render-examples.php docs/components/<component>.md`
   It renders each `blade` block and fails on the ones that throw. An example that needs data
   from outside (the `@foreach` one) is reported as skipped: write a PHP file in the scratchpad
   that returns the variables (`return ['users' => new LengthAwarePaginator(...)];`) and pass it
@@ -130,7 +130,7 @@ behavior notes that are still true as they are; do not rewrite text that is corr
 ## 4. Update the site
 
 The TALLKit site (`datalogix/tallkit-site`, cloned next to the package as `../tallkit-site`)
-builds each component page from `docs/<component>.md`: the Usage examples (rendered live when they
+builds each component page from `docs/components/<component>.md`: the Usage examples (rendered live when they
 need nothing from the page, as code otherwise), their text and the reference. It reads them from
 the TALLKit release it requires from Packagist (`vendor/datalogix/tallkit/docs/`), so a doc change
 reaches the site only after the package is released and the site runs

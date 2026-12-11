@@ -171,7 +171,7 @@ class IconsCommand extends Command
     protected function bundleNames(array $collections = []): array
     {
         return collect($this->iconsInViews([__DIR__.'/../../resources/views', __DIR__.'/..'], $collections))
-            ->merge(collect(array_keys(TALLKit::uploadFileTypes()))->map(fn ($type) => "ph:file-{$type}")->push('ph:file'))
+            ->merge(collect(TALLKit::fileIconTypes())->map(fn ($type) => "ph:file-{$type}")->push('ph:file'))
             ->filter(fn ($name) => TALLKit::isValidIconName($name))
             ->map(fn ($name) => Str::lower($name))
             ->unique()

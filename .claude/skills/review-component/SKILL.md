@@ -34,7 +34,7 @@ A finding is reported only if all of these hold:
   result someone would notice. "Could be more robust", "might break if" and "would be cleaner"
   are not scenarios.
 - It happens in a supported use of the component, not in misuse or in a combination the
-  component never claimed to handle. When `docs/<component>.md` exists, it says what is
+  component never claimed to handle. When `docs/components/<component>.md` exists, it says what is
   supported.
 - It is high or medium severity:
   - **high**: breaks the default usage, loses user input, or blocks keyboard or screen-reader
@@ -246,10 +246,10 @@ implementing, and also when everything was rejected.
   them just to avoid duplication or to name a step.
 - A new util is the rare case, for logic several components already repeat. If a fix does
   introduce one, replace every similar spot in the same change
-- Documentation: if `docs/<component>.md` exists and a fix changed something it describes (a
+- Documentation: if `docs/components/<component>.md` exists and a fix changed something it describes (a
   prop, slot, event, default or behavior), update only that part of it. Never create the file
   and never write documentation for what did not change; that belongs to another skill. The
-  same goes for the guides in `docs/` (`configuration.md`, `php.md`, `scripts.md`,
+  same goes for the guides in `docs/getting-started/` and `docs/guides/` (`configuration.md`, `php.md`, `scripts.md`,
   `javascript.md`, `colors.md`, `shared-props.md`) when the fix changed a config key, a
   helper, a command or the JavaScript API they describe. The same for
   `resources/boost/guidelines/core.blade.php`, which ships with the package, when the fix

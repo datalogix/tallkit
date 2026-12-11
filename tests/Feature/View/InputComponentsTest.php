@@ -107,6 +107,15 @@ test('otp is labelled by its label and custom boxes are numeric', function () {
     $this->assertStringNotContainsString('alphanumeric', $custom);
 });
 
+test('otp gives autofocus to its first box only', function () {
+    $html = Blade::render('<tk:otp name="code" autofocus />');
+    $grouped = Blade::render('<tk:otp name="code" format="999-999" autofocus />');
+
+    $this->assertSame(1, substr_count($html, 'autofocus='));
+    $this->assertSame(1, substr_count($grouped, 'autofocus='));
+    $this->assertMatchesRegularExpression('/<input(?=[^>]*autofocus=)(?=[^>]*aria-label="Digit 1 of 6")[^>]*>/', withoutClasses($html));
+});
+
 test('checkbox indeterminate init is a default', function () {
     $html = Blade::render('<tk:checkbox indeterminate x-init="mine()" />');
 

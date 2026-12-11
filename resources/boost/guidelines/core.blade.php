@@ -1,6 +1,6 @@
 ## TALLKit
 
-TALLKit (`datalogix/tallkit`) provides anonymous Blade components for the TALL stack, written as `<tk:name>` tags (`<tallkit:name>`, `<x-tallkit::name>` and `<x-tk::name>` work too). Each component is documented in `vendor/datalogix/tallkit/docs/<name>.md` (props, slots, events, examples); the same folder has the guides `scripts.md`, `configuration.md`, `php.md`, `shared-props.md`, `javascript.md` and `colors.md`.
+TALLKit (`datalogix/tallkit`) provides anonymous Blade components for the TALL stack, written as `<tk:name>` tags (`<tallkit:name>`, `<x-tallkit::name>` and `<x-tk::name>` work too). Each component is documented in `vendor/datalogix/tallkit/docs/components/<name>.md` (props, slots, events, examples); the guides are `vendor/datalogix/tallkit/docs/getting-started/` (`installation.md`, `scripts.md`, `configuration.md`, `recipes.md`), `docs/guides/` (`php.md`, `shared-props.md`, `javascript.md`, `colors.md`) and `docs/reference/` (`testing.md`, `troubleshooting.md`).
 
 ### Use a component before writing UI
 
@@ -24,6 +24,9 @@ Before writing markup, Alpine or JavaScript for any interface (a form, a field, 
 - Fields build their label, error and Livewire binding from the name or `wire:model`.
 - Text props (`label`, `placeholder`, `tooltip`, options) are passed through `__()`; slot content is printed as is, so translate it yourself or use the prop.
 - Feedback from PHP: `toast()`, `alert()` and `TALLKit::modal($name)->show()`; in a Livewire component `$this->toast()` and `$this->modal($name)->show()`.
+- `tk:pagination` uses `WithPagination` in Livewire; for a page kept in the component's own state, `action="goToPage(:page)"` replaces its calls, `per-page-name` binds the page size and `jump` adds a field to type the page.
+- To ask before a button, link or menu item acts, give it `confirm="The message."` (a `danger` variant asks with a red Confirm); from JavaScript, use `$tallkit.confirm({ message, danger }).then((confirmed) => ...)`. Not a modal of your own: `tk:html` renders the shared dialog.
+- Numbers and file sizes written by hand go through `TALLKit::formatNumber($n, $decimals)` and `TALLKit::formatFileSize($bytes)`, so they follow the locale and `tallkit.number`.
 - Override a view by copying it to `resources/views/tallkit/` with the same path.
 
 @verbatim

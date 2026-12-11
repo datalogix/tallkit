@@ -48,6 +48,19 @@ return [
         ],
     ],
 
+    // The schemes a link (href) may have besides a relative URL; any other is dropped. javascript:, vbscript: and data:
+    // are dropped even when listed: they run a script.
+    'url' => [
+        'allowed_schemes' => ['http', 'https', 'mailto', 'tel', 'sms', 'whatsapp'],
+    ],
+
+    // Separators of the numbers the components write (TALLKit::formatNumber()), whatever the locale. Null: the app
+    // locale's own (1.234,5 in pt_BR, 1,234.5 in en), or "." and "," without the intl extension.
+    'number' => [
+        'decimal_separator' => null,
+        'thousands_separator' => null,
+    ],
+
     'tooltip' => [
         // Milliseconds.
         'delay' => 200,

@@ -11,7 +11,7 @@ use Orchestra\Testbench\Foundation\Application;
 use Orchestra\Testbench\Foundation\Config;
 
 // Measures each component's render time on plain Blade and on livewire/blaze, using the first Blade example in the
-// Usage section of docs/<component>.md, and writes the result as JSON (the site's Blaze benchmark page reads it).
+// Usage section of docs/components/<component>.md, and writes the result as JSON (the site's Blaze benchmark page reads it).
 // Blaze is not a dependency: `composer require --dev livewire/blaze`, run this, then restore composer.json/lock.
 //
 //   XDEBUG_MODE=off php scripts/bench-blaze.php [output.json]
@@ -104,10 +104,11 @@ $vars = [
     'patient' => (object) ['name' => 'Ana Souza', 'tax_id' => '123.456.789-00', 'phone' => '(11) 99999-0000', 'city' => 'São Paulo'],
     'stages' => ['todo' => [(object) ['id' => 1, 'title' => 'Write'], (object) ['id' => 2, 'title' => 'Review']], 'done' => [(object) ['id' => 3, 'title' => 'Ship']]],
     'slot' => new HtmlString('Body'),
-    'users' => new LengthAwarePaginator(range(1, 15), 100, 15, 1, ['path' => '/users']),
+    'users' => new LengthAwarePaginator(collect(range(1, 15))->map(fn ($id) => new Fluent(['id' => $id, 'name' => 'User '.$id, 'email' => "user{$id}@example.com"])), 100, 15, 1, ['path' => '/users']),
     'order' => new Fluent(['id' => 1042, 'total' => 99.9, 'created_at' => now()->subDay(), 'paid_at' => now()->subHour()]),
     'menu' => [['label' => 'Dashboard', 'href' => '/'], ['label' => 'Orders', 'href' => '/orders']],
     'step' => 2,
+    'similar' => [],
     'comment' => new Fluent(['created_at' => now()->subHour()]),
     'rows' => collect(range(1, 10))->map(fn ($i) => ['name' => "User {$i}", 'email' => "user{$i}@example.com", 'created_at' => now()->subDays($i)->toDateString()]),
 ];
@@ -122,7 +123,7 @@ $results = [];
 
 foreach (glob($root.'/resources/views/*', GLOB_ONLYDIR) as $directory) {
     $name = basename($directory);
-    $doc = $root."/docs/{$name}.md";
+    $doc = $root."/docs/components/{$name}.md";
 
     if (! is_file($doc) || ! preg_match('/^## Usage\b.*?^```blade\n(.*?)\n```/ms', file_get_contents($doc), $match)) {
         continue;

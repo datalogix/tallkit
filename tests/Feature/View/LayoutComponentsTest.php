@@ -212,3 +212,13 @@ test('appearance view renders the slot in a dark and a light half', function () 
     $this->assertMatchesRegularExpression('/class="dark [^"]*".*Dark.*Light/s', $html);
     $this->assertStringNotContainsString(TALLKit::storageKey('appearance'), $html);
 });
+
+test('html renders the confirm dialog unless turned off', function () {
+    $html = Blade::render('<tk:html confirm:size="sm">x</tk:html>');
+
+    $this->assertStringContainsString('data-tallkit-confirm', $html);
+    $this->assertStringContainsString('x-data="confirmDialog(', $html);
+    $this->assertStringContainsString('role="alertdialog"', $html);
+    $this->assertStringNotContainsString('confirm:size', $html);
+    $this->assertStringNotContainsString('data-tallkit-confirm', Blade::render('<tk:html :confirm="false">x</tk:html>'));
+});
