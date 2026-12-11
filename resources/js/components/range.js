@@ -20,13 +20,18 @@ export function range({ message = '' } = {}) {
       this.stopMorphed?.()
     },
 
-    // Only number inputs: tk:money keeps its amount in its own script, so its range is left to the server.
+    // Only number, date and time inputs: tk:money keeps its amount in its own script, so its range is left to the
+    // server. A date or time value is ISO (2026-01-31, 13:45), so comparing it as text compares it in time.
     check() {
-      const [from, to] = this.$root.querySelectorAll('input[type=number]')
+      const [from, to] = this.$root.querySelectorAll(
+        'input:is([type=number],[type=date],[type=datetime-local],[type=time],[type=month],[type=week])'
+      )
 
       if (!from || !to) return
 
-      this.invalid = from.value !== '' && to.value !== '' && Number(from.value) > Number(to.value)
+      const isGreater = from.type === 'number' ? Number(from.value) > Number(to.value) : from.value > to.value
+
+      this.invalid = from.value !== '' && to.value !== '' && isGreater
       to.setCustomValidity(this.invalid ? message : '')
 
       for (const input of [from, to]) {

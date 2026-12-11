@@ -43,7 +43,7 @@
             @else
                 <tk:input
                     :attributes="$endAttributes"
-                    type="number"
+                    :type="$type ?: 'number'"
                     :label="$endLabel"
                     :$size
                 />
