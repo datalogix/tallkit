@@ -1,8 +1,9 @@
-@aware(['paginator'])
+@aware(['paginator', 'action'])
 @props([
     'paginator',
     'options',
     'name' => 'perPage',
+    'action' => null,
 ])
 @php
     $selectOptions = TALLKit::inLivewire()
@@ -20,9 +21,9 @@
             TALLKit::inLivewire(),
             fn ($attrs) => $attrs->merge([
                 'wire:model.live' => $name,
-                'x-on:change' => '$wire.setPage(1, '.Js::from($paginator->getPageName()).')',
+                'x-on:change' => '$wire.'.TALLKit::paginationAction($paginator, 1, $action),
             ], false),
-            fn ($attrs) => $attrs->merge(['x-on:change' => 'window.location.href = $el.value'], false),
+            fn ($attrs) => $attrs->merge(['x-data' => '', 'x-on:change' => 'window.location.href = $el.value'], false),
         )
     "
     :options="$selectOptions"

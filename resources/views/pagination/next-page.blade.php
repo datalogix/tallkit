@@ -1,7 +1,8 @@
-@aware(['paginator'])
+@aware(['paginator', 'action'])
 @props([
     ...TALLKit::elementProps(),
     'paginator',
+    'action' => null,
     'icon' => 'mdi:chevron-right',
     'tooltip' => 'Next page',
 ])
@@ -12,9 +13,7 @@
         ? 'cursor-'.$paginator->getCursorName().'-'.optional($paginator->nextCursor())->encode()
         : false;
 
-    $action = method_exists($paginator, 'getCursorName')
-        ? "setPage('{$paginator->nextCursor()?->encode()}','{$paginator->getCursorName()}')"
-        : "nextPage('{$paginator->getPageName()}')";
+    $pageAction = TALLKit::paginationAction($paginator, 'next', $action);
 @endphp
 <tk:button
     :attributes="$attributes->withElementProps(get_defined_vars(), ['tooltip' => null])"
@@ -22,7 +21,7 @@
     :disabled="$disabled"
     :rel="TALLKit::inLivewire() ? false : 'next'"
     :href="(TALLKit::inLivewire() || $disabled) ? false : $paginator->nextPageUrl()"
-    :action="$action"
+    :action="$pageAction"
     :wire:key="$wireKey"
     :wire:loading.attr="TALLKit::inLivewire() ? 'disabled' : false"
 >

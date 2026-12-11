@@ -1,6 +1,7 @@
-@aware(['paginator'])
-@props(['paginator', 'page' => 1])
+@aware(['paginator', 'action'])
+@props(['paginator', 'page' => 1, 'action' => null])
 @php
+    $pageAction = TALLKit::paginationAction($paginator, $page, $action);
     $isCurrent = $paginator->currentPage() === $page;
 @endphp
 <tk:button
@@ -12,7 +13,7 @@
     :href="(TALLKit::inLivewire() || $isCurrent) ? false : $paginator->url($page)"
     :wire:loading.attr="TALLKit::inLivewire() ? 'disabled' : false"
     :label="$page"
-    action="setPage({{ $page }}, '{{ $paginator->getPageName() }}')"
+    :action="$pageAction"
 >
     {{ $slot }}
 </tk:button>
