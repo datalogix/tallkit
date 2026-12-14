@@ -15,7 +15,8 @@ physical device), and then give the exact steps and the expected result.
 ## The workbench
 
 `workbench/` is an Orchestra Workbench app inside this package, served by Testbench, so it
-runs the working tree. It has no pages of its own: write the page each test needs.
+runs the working tree. Write the page each test needs: its only pages of its own are
+`/examples/<component>`, the still doc examples that the `visual-test` skill shoots.
 
 - Start it with `composer serve` (builds the Tailwind CSS, then `testbench serve`) in the
   background; the base URL is `http://127.0.0.1:8000`. Stop it when the tests are done with
