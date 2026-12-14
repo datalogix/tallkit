@@ -24,6 +24,7 @@ use TALLKit\View\BladeDirectives;
 use TALLKit\View\Compilers\ComponentTagCompiler;
 use TALLKit\View\Compilers\PreviewSourceCompiler;
 use TALLKit\View\Compilers\PropsCompiler;
+use TALLKit\View\Compilers\ScopeCompiler;
 use TALLKit\View\ComponentAttributeBagMixin;
 
 class TALLKitServiceProvider extends ServiceProvider
@@ -109,6 +110,9 @@ class TALLKitServiceProvider extends ServiceProvider
         // the source shown by <tk:preview>, then the tags, then @props.
         $bladeCompiler->prepareStringsForCompilationUsing(fn ($value) => PreviewSourceCompiler::compile($value));
         $bladeCompiler->prepareStringsForCompilationUsing(fn ($value) => ComponentTagCompiler::compile($value));
+
+        // Once the component tags are compiled, by Blaze or Blade.
+        $bladeCompiler->precompiler(fn ($value) => ScopeCompiler::compile($value));
 
         $packageViews = array_filter([realpath(__DIR__.'/../resources/views'), realpath(resource_path('views/tallkit'))]);
 
