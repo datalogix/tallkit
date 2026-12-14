@@ -2,3 +2,4 @@
 @import '../../../resources/css/tallkit.css';
 
 @source '../views';
+@source '../../../docs/components/*.md';
