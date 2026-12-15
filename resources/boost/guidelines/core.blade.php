@@ -1,6 +1,6 @@
 ## TALLKit
 
-TALLKit (`datalogix/tallkit`) provides anonymous Blade components for the TALL stack, written as `<tk:name>` tags (`<tallkit:name>`, `<x-tallkit::name>` and `<x-tk::name>` work too). Each component is documented in `vendor/datalogix/tallkit/docs/components/<name>.md` (props, slots, events, examples); the guides are `vendor/datalogix/tallkit/docs/getting-started/` (`installation.md`, `scripts.md`, `configuration.md`, `recipes.md`), `docs/guides/` (`php.md`, `shared-props.md`, `javascript.md`, `colors.md`) and `docs/reference/` (`testing.md`, `troubleshooting.md`).
+TALLKit (`datalogix/tallkit`) provides anonymous Blade components for the TALL stack, written as `&lt;tk:name>` tags (`&lt;tallkit:name>`, `<x-tallkit::name>` and `<x-tk::name>` work too). Each component is documented in `vendor/datalogix/tallkit/docs/components/<name>.md` (props, slots, events, examples); the guides are `vendor/datalogix/tallkit/docs/getting-started/` (`installation.md`, `scripts.md`, `configuration.md`, `recipes.md`), `docs/guides/` (`php.md`, `shared-props.md`, `javascript.md`, `colors.md`) and `docs/reference/` (`testing.md`, `troubleshooting.md`).
 
 ### Use a component before writing UI
 
