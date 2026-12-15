@@ -96,7 +96,7 @@
             :size="TALLKit::adjustSize(size: $size, move: $compact ? -2 : -1)"
             variant="subtle"
         >
-            {{ $created_at->diffForHumans() }}
+            {{ $created_at->diffForHumans(['options' => \Carbon\CarbonInterface::JUST_NOW]) }}
         </tk:text>
     </div>
 
