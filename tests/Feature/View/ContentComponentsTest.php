@@ -14,6 +14,19 @@ test('time shows the relative time with a markers only slot', function () {
     $this->assertStringContainsString('>0<', Blade::render('<tk:time fallback="0" />'));
 });
 
+test('time says just now for the current moment', function () {
+    $this->freezeTime();
+    $text = fn ($value) => trim(strip_tags(Blade::render('<tk:time :value="$v" />', ['v' => $value])));
+
+    $this->assertSame('just now', $text(now()));
+    $this->assertSame('5 seconds ago', $text(now()->subSeconds(5)));
+
+    app()->setLocale('pt_BR');
+
+    $this->assertSame('agora', $text(now()));
+    $this->assertSame('há 5 segundos', $text(now()->subSeconds(5)));
+});
+
 test('copyable keeps its name with a markers only slot', function () {
     $html = Blade::render('<tk:copyable value="x">'.MARKERS.'</tk:copyable>');
 

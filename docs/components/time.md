@@ -68,7 +68,7 @@ The slot replaces the relative text, here the date alone, while the element keep
 <tk:time :value="now()->addDays(2)" />
 ```
 
-Past dates read as "3 days ago" and future dates as "2 days from now".
+Past dates read as "3 days ago", future dates as "2 days from now" and the current moment as "just now".
 
 ### Tooltip format
 
