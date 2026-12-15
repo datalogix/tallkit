@@ -10,12 +10,34 @@ class BladeDirectives
     public static function register()
     {
         Blade::directive('scope', static::scope(...));
+        Blade::directive('scopeInto', static::scopeInto(...));
         Blade::directive('endscope', static::endscope(...));
     }
 
     public static function scope($expression)
     {
-        $arguments = array_pad(static::splitArguments($expression), 2, '()');
+        return static::compileScope(static::splitArguments($expression), fn (string $name, string $closure) => "\$__env->slot({$name}, {$closure}");
+    }
+
+    /**
+     * The @scope of a component compiled by Blaze (ScopeCompiler writes it), whose slots are in a variable, the first argument.
+     */
+    public static function scopeInto($expression)
+    {
+        $arguments = static::splitArguments($expression);
+        $slots = array_shift($arguments);
+
+        // In parentheses, so @endscope closes it as it closes the call above.
+        return static::compileScope($arguments, fn (string $name, string $closure) => "{$slots}[{$name}] = ({$closure}");
+    }
+
+    /**
+     * @param  array<int, string>  $arguments
+     * @param  callable(string, string): string  $assign
+     */
+    protected static function compileScope(array $arguments, callable $assign): string
+    {
+        $arguments = array_pad($arguments, 2, '()');
 
         [$name, $functionArguments, $functionUses] = Str::startsWith($arguments[1], '(')
             ? array_pad($arguments, 3, null)
@@ -24,9 +46,10 @@ class BladeDirectives
         $functionUses = array_filter(array_map(trim(...), explode(',', trim($functionUses ?? '', '()'))), fn ($use) => $use !== '');
         // A name already taken by a parameter or a use (even &$errors) can't be used again.
         preg_match_all('/\$\w+/', $functionArguments.' '.implode(' ', $functionUses), $taken);
-        $functionUses = implode(', ', [...$functionUses, ...array_diff(['$__env', '$__bladeCompiler', '$errors'], $taken[0])]);
+        $functionUses = implode(', ', [...$functionUses, ...array_diff(['$__env', '$__bladeCompiler', '$__blaze', '$errors'], $taken[0])]);
 
-        return "<?php \$__bladeCompiler = \$__bladeCompiler ?? null; \$errors = \$errors ?? null; \$__env->slot({$name}, function {$functionArguments} use ({$functionUses}) { ?>";
+        return '<?php $__bladeCompiler = $__bladeCompiler ?? null; $__blaze = $__blaze ?? null; $errors = $errors ?? null; '
+            .$assign($name, "function {$functionArguments} use ({$functionUses}) { ?>");
     }
 
     protected static function splitArguments(string $expression): array
