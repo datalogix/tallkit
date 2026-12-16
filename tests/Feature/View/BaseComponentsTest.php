@@ -4,6 +4,7 @@ namespace TALLKit\Tests\Feature\View;
 
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\HtmlString;
+use Illuminate\View\ViewException;
 
 test('separator label can be a slot', function () {
     $html = Blade::render('<tk:separator><x-slot:label class="text-red-600"><b>or</b></x-slot:label></tk:separator>');
@@ -224,3 +225,40 @@ test('without confirm nothing asks', function () {
     $this->assertStringNotContainsString('$tallkit.confirm', $html);
     $this->assertStringContainsString('wire:click="save"', $html);
 });
+
+test('fab is a fixed round link named by its label, above the safe area', function () {
+    $html = Blade::render('<tk:fab label="New task" href="/tasks/create" />');
+
+    $this->assertMatchesRegularExpression('/<a[^>]*data-tallkit-fab/s', $html);
+    $this->assertStringContainsString('aria-label="New task"', $html);
+    $this->assertStringContainsString('href="/tasks/create"', $html);
+    $this->assertStringContainsString('wire:navigate', $html);
+    $this->assertStringContainsString('fixed end-4 bottom-[calc(1rem+env(safe-area-inset-bottom))]', $html);
+    $this->assertStringContainsString('size-14', $html);
+    $this->assertStringContainsString('rounded-full', $html);
+    $this->assertStringContainsString('print:hidden', $html);
+    $this->assertMatchesRegularExpression('/<div[^>]*aria-hidden="true"[^>]*data-tallkit-fab-spacer/s', $html);
+});
+
+test('fab without href is a button and takes an action', function () {
+    $html = Blade::render('<tk:fab label="New task" icon="mdi:pencil" wire:click="create" :spacer="false" />');
+
+    $this->assertStringStartsWith('<button', trim($html));
+    $this->assertStringContainsString('type="button" wire:click="create"', $html);
+    $this->assertStringNotContainsString('fab-spacer', $html);
+});
+
+test('fab hides from a breakpoint up, spacer included', function () {
+    $html = Blade::render('<tk:fab label="New task" href="/tasks/create" hide-from="lg" spacer:class="h-40" />');
+
+    $this->assertSame(2, substr_count($html, 'lg:hidden'));
+    $this->assertStringContainsString('h-40', $html);
+    $this->assertStringNotContainsString('spacer:class', $html);
+});
+
+test('fab needs a label and a known breakpoint', function (string $tag) {
+    Blade::render($tag);
+})->with([
+    'no label' => '<tk:fab href="/tasks/create" />',
+    'unknown breakpoint' => '<tk:fab label="New task" hide-from="huge" />',
+])->throws(ViewException::class, 'tk:fab');
