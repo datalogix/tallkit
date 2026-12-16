@@ -3,6 +3,7 @@
 namespace TALLKit\Tests\Feature\View;
 
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Str;
 use TALLKit\Facades\TALLKit;
 
 test('unnamed sidebar toggle and backdrop have their data key', function () {
@@ -221,4 +222,46 @@ test('html renders the confirm dialog unless turned off', function () {
     $this->assertStringContainsString('role="alertdialog"', $html);
     $this->assertStringNotContainsString('confirm:size', $html);
     $this->assertStringNotContainsString('data-tallkit-confirm', Blade::render('<tk:html :confirm="false">x</tk:html>'));
+});
+
+test('page header has the title as h1, the subtitle and the breadcrumbs without the current page', function () {
+    $html = Blade::render(<<<'BLADE'
+        <tk:page.header
+            title="Edit project"
+            subtitle="Acme website"
+            :breadcrumbs="['Home' => url('/'), 'Projects' => '/projects', ['label' => 'Acme', 'href' => '/projects/1', 'icon' => 'mdi:folder']]"
+        />
+        BLADE);
+
+    $this->assertMatchesRegularExpression('/<header\s'.TALLKit::dataKey('page-header').'[\s=>]/', $html);
+    $this->assertMatchesRegularExpression('/<h1[^>]*>\s*Edit project\s*<\/h1>/', $html);
+    $this->assertStringContainsString('Acme website', $html);
+    $this->assertMatchesRegularExpression('/<nav[^>]*aria-label="Breadcrumb"/', $html);
+    $this->assertStringContainsString('href="'.url('/').'"', $html);
+    $this->assertStringContainsString('href="/projects"', $html);
+    $this->assertStringContainsString('href="/projects/1"', $html);
+    $this->assertSame(3, substr_count($html, '<li'));
+    $this->assertStringNotContainsString('aria-current="page"', $html);
+    $this->assertStringNotContainsString('<h1', Str::before($html, '<nav'));
+});
+
+test('page header puts the actions under the title on small screens', function () {
+    $html = Blade::render(<<<'BLADE'
+        <tk:page.header title="Projects" actions:class="actions-x">
+            <x-slot:subtitle><b>12</b> projects</x-slot:subtitle>
+            <x-slot:actions><tk:button label="New project" /></x-slot:actions>
+        </tk:page.header>
+        BLADE);
+
+    $this->assertStringContainsString('flex flex-col sm:flex-row', $html);
+    $this->assertMatchesRegularExpression('/<div[^>]*class="[^"]*actions-x[^"]*"[^>]*>\s*<button/', $html);
+    $this->assertStringContainsString('<b>12</b> projects', $html);
+    $this->assertStringNotContainsString('<nav', $html);
+    $this->assertTrue(strpos($html, '</h1>') < strpos($html, 'New project'));
+});
+
+test('page header without actions has no actions wrapper', function () {
+    $html = Blade::render('<tk:page.header title="Projects" actions:class="actions-x" />');
+
+    $this->assertStringNotContainsString('actions-x', $html);
 });

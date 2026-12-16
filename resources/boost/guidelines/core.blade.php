@@ -13,7 +13,7 @@ Before writing markup, Alpine or JavaScript for any interface (a form, a field, 
 - Charts: chart, apexcharts, chartjs, echarts, frappe-charts
 - Feedback: alert, toast, notification, modal, popover, loading, empty (empty state with an action), loadable (loading/empty/error states), fetchable (fetch a URL and show it)
 - Navigation: nav, breadcrumb, pagination, tab, stepper, sidebar, toc
-- Layout and text: html (page shell), google (Fonts, Analytics, Tag Manager and Consent Mode tags in the `<head>`), layout, page, header, main, aside, footer, container, section, content, heading, text, separator, spacer, element, brand, appearance (light/dark switch), transition
+- Layout and text: html (page shell), google (Fonts, Analytics, Tag Manager and Consent Mode tags in the `<head>`), layout, page (and `page.header`: breadcrumbs, `h1` title, subtitle and actions), header, main, aside, footer, container, section, content, heading, text, separator, spacer, element, brand, appearance (light/dark switch), transition
 
 ### Setup and behavior
 
