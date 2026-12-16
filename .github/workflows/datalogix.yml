@@ -1,12 +1,22 @@
 name: datalogix
 
-# The only workflow file a package needs, as .github/workflows/datalogix.yml. Every event below is handled by
-# datalogix/workflows; jobs that do not apply to an event are skipped. With the Claude layers or the risk gate, the
-# file is examples/package-claude.yml instead (setup writes it).
+# The workflow file of a package with the Claude layers, as .github/workflows/datalogix.yml. Every event below is
+# handled by datalogix/workflows; jobs that do not apply to an event are skipped. The tests keep contents: read; only
+# the claude job gets the permissions of Claude.
 on:
+  issues:
+    types: [assigned, labeled]
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  pull_request_review:
+    types: [submitted, dismissed]
   push:
     branches: [main]
+  # ready_for_review: the tests (drafts: false) and Claude's code review skip drafts, so they run once it is marked ready
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   # Required when the repository uses a merge queue
   merge_group:
   workflow_dispatch:
@@ -20,6 +30,7 @@ jobs:
     # Only CODECOV_TOKEN is used, for coverage reports
     secrets: inherit
     with:
+      drafts: false
       # Pint's own step runs pint --test --blade, which joins the tags scripts/format-views.php breaks.
       pint: false
       lint-command: npm ci --ignore-scripts && vendor/bin/pint --test && php scripts/format-views.php --test
@@ -34,3 +45,24 @@ jobs:
     #   min-coverage: 90   # 100 by default; 0 turns the coverage check off
     #   api-check: true    # fail on pull requests that break the public API (js: check what is published)
     #   variants: '[{"name": "octane", "require": "laravel/octane"}]'   # laravel and php: the tests again with optional packages
+
+  claude:
+    # After the tests, also when they fail, so Claude can fix the tests of its own pull requests (fix-ci)
+    needs: pipeline
+    if: ${{ !cancelled() }}
+    # GitHub checks the permissions of every layer of package-claude.yml, even the ones that are off
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: read
+      id-token: write
+    uses: datalogix/workflows/.github/workflows/package-claude.yml@v2
+    # CLAUDE_CODE_OAUTH_TOKEN, for the Claude layers
+    secrets: inherit
+    with:
+      tests-result: ${{ needs.pipeline.result }}
+      claude: true
+      review: true
+      security-review: true
+      language: en
