@@ -1,6 +1,6 @@
 # Item
 
-A row with an icon, a title, a description and actions, for settings and account pages and lists of things to manage. `tk:item.group` lays several on one surface, divided by lines.
+A row with an icon, a title, a description and actions, for settings and account pages and lists of things to manage. With an `href`, the whole row is a link, for lists of records (open tasks, users, contracts, documents). `tk:item.group` lays several on one surface, divided by lines, and shows an empty state when it has no rows.
 
 ```
 tk:item.group
@@ -40,6 +40,45 @@ A bordered box with two rows divided by a line: an envelope, "Email" in bold wit
 ```
 
 Outside a group the item has a border and rounded corners of its own.
+
+### Linked rows in a card
+
+```blade
+<tk:card title="Open tasks">
+    <tk:item.group>
+        @foreach ([
+            ['id' => 1, 'title' => 'Review the contract', 'client' => 'Acme', 'hours' => '2h'],
+            ['id' => 2, 'title' => 'Send the invoice', 'client' => 'Globex', 'hours' => '30min'],
+            ['id' => 3, 'title' => 'Call the supplier', 'client' => 'Initech', 'hours' => '1h'],
+        ] as $task)
+            <tk:item
+                :href="'#task-'.$task['id']"
+                :title="$task['title']"
+                :description="$task['client']"
+                wire:key="task-{{ $task['id'] }}"
+            >
+                <x-slot:actions>
+                    <tk:badge size="sm">{{ $task['hours'] }}</tk:badge>
+                </x-slot:actions>
+            </tk:item>
+        @endforeach
+    </tk:item.group>
+</tk:card>
+```
+
+A card titled "Open tasks" with three rows divided by lines, the last one without a line under it. Each row shows the task in bold, the client under it in muted text and the hours in a badge at the end. The whole row is a link: it is at least 44px tall, lightens on hover and shows a focus ring when the keyboard reaches it. Internal links navigate with `wire:navigate` when Livewire is on the page. On a narrow screen the badge moves under the texts.
+
+### No rows
+
+```blade
+<tk:item.group empty="No open tasks">
+    @foreach ([] as $task)
+        <tk:item :title="$task" />
+    @endforeach
+</tk:item.group>
+```
+
+A group with no rows shows an [empty state](empty.md) in their place: an inbox icon and "No open tasks", centered. Without `empty` it says "No records found".
 
 ### A switch in the actions
 
@@ -103,14 +142,22 @@ The `icon` slot takes any content, such as an avatar: one row per member, with t
 | `icon` | string \| slot | `null` | An icon name, or any content (an avatar, an image), at the start. |
 | `title` | string \| slot | `null` | The title, translated, one size below `size`. |
 | `description` | string \| slot \| array | `null` | Muted text under the title, translated. An array renders as a list (`list:` prefix). |
-| `actions` | slot | `null` | Buttons, a switch or a badge at the end of the row. |
+| `actions` | slot | `null` | Buttons, a switch, a badge, hours or a date at the end of the row. |
+| `href` | string | `null` | Makes the row a link: the title becomes the link and covers the row. Needs a `title`. |
+| `route` | string | `null` | A route name used for `href`, with `parameters`. |
+| `parameters` | array | `null` | The parameters of `route`. |
+| `navigate` | bool | `null` | `false` leaves out `wire:navigate`, which internal links get by default. |
+| `external` | bool | `null` | Opens the link in a new tab, without `wire:navigate`. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Inherited from the group. |
+
+`target`, `rel`, `download` and `wire:navigate` (with its modifiers, such as `wire:navigate.hover`) written on the item go to the link too.
 
 ### `tk:item.group`
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `size` | string | `md` | Passed to every item. |
+| `empty` | string \| slot \| false | `No records found` | With no rows: the title of the [empty state](empty.md) shown instead, or a slot that replaces it. `false` renders nothing. |
 
 ## Slots
 
@@ -119,10 +166,11 @@ The `icon` slot takes any content, such as an avatar: one row per member, with t
 | `tk:item` | default | Content under the description. |
 | `tk:item` | `actions` | Content at the end of the row. |
 | `tk:item.group` | default | The items. |
+| `tk:item.group` | `empty` | Replaces the empty state when there are no items. |
 
 ## Customization
 
-Classes on `tk:item` go to the row and on `tk:item.group` to the box. An item takes the prefixes of [Content](content.md#customization): `icon:`, `container:`, `title:`, `description:`, `list:` and `actions:`.
+Classes on `tk:item` go to the row and on `tk:item.group` to the box, and to the empty state's box when it shows instead. An item takes the prefixes of [Content](content.md#customization): `icon:`, `container:`, `title:` (the link, on a linked row), `description:`, `list:` and `actions:`. A group takes `empty:` for the [`tk:empty`](empty.md) shown with no rows (`empty:icon="mdi:check-all"`).
 
 ```blade
 <tk:item.group class="bg-white dark:bg-zinc-900">
@@ -136,6 +184,8 @@ Classes on `tk:item` go to the row and on `tk:item.group` to the box. An item ta
 ## Accessibility
 
 The rows are plain blocks read in order. The title is not a heading unless `title:level` makes it one, as for a settings page with a heading per row.
+
+On a linked row the title is the link, so screen readers announce it by the title alone, and its focus ring is drawn around the whole row. The link covers the row with a pseudo-element, so a click anywhere on it follows the link; links, buttons and form controls in `actions` sit above it and keep their own click, but give a row one destination and keep other actions out of it when you can.
 
 ## Related
 
