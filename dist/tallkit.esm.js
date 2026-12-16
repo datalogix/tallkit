@@ -1226,6 +1226,22 @@ function focusOnLabelClick(target, focus) {
 		if (labelTargets.size === 0) document.removeEventListener("click", onLabelClick);
 	};
 }
+// resources/js/utils/link.js
+function followLink(el) {
+	if (!el?.href) return;
+	if (el.target === "_blank") {
+		window.open(el.href, "_blank", "noopener");
+		return;
+	}
+	if (isNavigateLink(el) && window.Livewire?.navigate && el.origin === window.location.origin) {
+		window.Livewire.navigate(el.href);
+		return;
+	}
+	window.location.assign(el.href);
+}
+function isNavigateLink(el) {
+	return Array.from(el?.attributes ?? []).some(({ name }) => name === "wire:navigate" || name.startsWith("wire:navigate."));
+}
 // resources/js/utils/livewire.js
 function hasLivewire() {
 	return !!window.Livewire;
@@ -2763,7 +2779,9 @@ function popover({ mode = "hover", position = "bottom", align = "end", matchTrig
 					this.popoverElement.querySelector("[role=option][data-active]:not([data-active=\"false\"]), [role=option][aria-selected=\"true\"]")?.scrollIntoView({ block: "nearest" });
 					if (!focus) return;
 					const items = Array.from(this.popoverElement.querySelectorAll("[role=menuitem], [role=menuitemcheckbox], [role=menuitemradio], [role=option], [role=tab], [role=gridcell][tabindex=\"0\"]")).filter((item) => !item.disabled && item.getAttribute("aria-disabled") !== "true" && isRendered(item));
-					((focus === "last" ? null : items.find((item) => item.getAttribute("aria-selected") === "true")) ?? (focus === "last" ? items.at(-1) : items[0]) ?? this.popoverElement).focus();
+					const autofocus = Array.from(this.popoverElement.querySelectorAll("[autofocus]")).find((el) => !el.disabled && isRendered(el));
+					const selected = focus === "last" ? null : items.find((item) => item.getAttribute("aria-selected") === "true");
+					(autofocus ?? selected ?? (focus === "last" ? items.at(-1) : items[0]) ?? this.popoverElement).focus();
 				}));
 			});
 		},
@@ -4674,7 +4692,12 @@ function listbox({ hideEmpty = false, clearOnSelect = false, autoHighlight = tru
 			if (!item) return;
 			const button = item.el;
 			if (!button || button.hasAttribute("disabled")) return;
-			button.dispatchEvent(new Event("click", { bubbles: true }));
+			const click = new Event("click", {
+				bubbles: true,
+				cancelable: true
+			});
+			button.dispatchEvent(click);
+			if (button.matches("a[href]") && (isNavigateLink(button) || !click.defaultPrevented)) followLink(button);
 			if (clearOnSelect) setFieldValue(this.input, "");
 			emit(this.$root, "selected", {
 				index,

@@ -8,6 +8,8 @@ import {
   onLivewireCommit,
   generateId,
   emit,
+  followLink,
+  isNavigateLink,
   toNumber
 } from '../utils'
 
@@ -383,7 +385,14 @@ export function listbox({
       const button = item.el
       if (!button || button.hasAttribute('disabled')) return
 
-      button.dispatchEvent(new Event('click', { bubbles: true }))
+      const click = new Event('click', { bubbles: true, cancelable: true })
+      button.dispatchEvent(click)
+
+      // A synthetic click does not follow a link, and wire:navigate prevents it: follow it here, unless something
+      // else (a confirm) prevented it.
+      if (button.matches('a[href]') && (isNavigateLink(button) || !click.defaultPrevented)) {
+        followLink(button)
+      }
 
       if (clearOnSelect) {
         setFieldValue(this.input, '')
