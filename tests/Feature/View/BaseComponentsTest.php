@@ -124,6 +124,21 @@ test('kbd label in shortcut syntax is a shortcut, other labels are text', functi
     $this->assertStringContainsString('>CtrlK<', preg_replace('/\s+/', '', Blade::render('<tk:kbd label="Ctrl K" />')));
 });
 
+test('heading is aligned to the start unless a class or a centered view asks otherwise', function () {
+    $html = Blade::render('<tk:heading level="2" label="Billing" />');
+
+    $this->assertStringContainsString('[:where(&)]:justify-start', $html);
+    $this->assertStringContainsString('[:where(&)]:text-start', $html);
+    $this->assertStringNotContainsString('[:where(&)]:justify-center', $html);
+
+    $this->assertStringContainsString('text-center', Blade::render('<tk:heading level="2" label="Billing" class="text-center" />'));
+
+    foreach (['<tk:empty />', '<tk:status value="42" title="Sales" />'] as $tag) {
+        $this->assertStringContainsString('[&_[data-tallkit-heading]]:text-center', Blade::render($tag));
+        $this->assertStringContainsString('[&_[data-tallkit-heading]]:justify-center', Blade::render($tag));
+    }
+});
+
 test('heading anchor gives the heading an id and a link to it', function () {
     $html = Blade::render('<tk:heading level="2" label="Billing & Payments" anchor />');
 
