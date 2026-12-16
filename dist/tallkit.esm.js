@@ -12477,6 +12477,10 @@ function consent(state = "granted") {
 		window.dataLayer.push(arguments);
 	};
 	window.gtag("consent", "update", update);
+	window.dataLayer.push({
+		event: `${PREFIX}_consent`,
+		consent_state: value
+	});
 	setStoredText(storageKey("consent"), value);
 	emit(document, eventName("consent"), { state: value });
 }

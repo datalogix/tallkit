@@ -1,4 +1,4 @@
-import { emit, eventName, storageKey, getStoredText, setStoredText } from './utils'
+import { PREFIX, emit, eventName, storageKey, getStoredText, setStoredText } from './utils'
 
 export function consent(state = 'granted') {
   const value = state === 'granted' ? 'granted' : 'denied'
@@ -13,6 +13,7 @@ export function consent(state = 'granted') {
       window.dataLayer.push(arguments)
     }
   window.gtag('consent', 'update', update)
+  window.dataLayer.push({ event: `${PREFIX}_consent`, consent_state: value })
 
   setStoredText(storageKey('consent'), value)
 
