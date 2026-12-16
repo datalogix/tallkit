@@ -78,6 +78,60 @@ test('consent applies the stored choice per category', function () {
     $this->assertStringContainsString("ads: ['ad_storage', 'ad_user_data', 'ad_personalization']", $html);
 });
 
+test('cookie banner renders nothing without a gtag or gtm id', function () {
+    config(['services.google.gtag' => null, 'services.google.gtm' => null]);
+
+    $this->assertSame('', trim(Blade::render('<tk:cookie-banner />')));
+    $this->assertStringContainsString('data-tallkit-cookie-banner', Blade::render('<tk:cookie-banner gtm="GTM-XXXX" />'));
+    $this->assertSame('', trim(Blade::render('<tk:cookie-banner :gtag="false" />')));
+});
+
+test('cookie banner is a labelled region with the consent buttons', function () {
+    config(['services.google.gtag' => 'G-XXXX']);
+
+    $html = Blade::render('<tk:cookie-banner policy="/privacy" accept:class="font-bold" />');
+
+    $this->assertMatchesRegularExpression('/<section[^>]*aria-label="Cookie consent"/', $html);
+    $this->assertStringContainsString('x-data="{ open: $tk.consent.state() === null }"', $html);
+    $this->assertStringContainsString('x-cloak', $html);
+    $this->assertStringContainsString('x-on:tallkit:consent.document="open = false"', $html);
+    $this->assertStringContainsString('x-on:tallkit:consent-open.document="open = true"', $html);
+    $this->assertStringContainsString('We use cookies to measure traffic and improve your experience.', $html);
+    $this->assertMatchesRegularExpression('/<a[^>]*href="\/privacy"[^>]*>\s*Privacy Policy\s*<\/a>/', $html);
+    $this->assertMatchesRegularExpression('/<button[^>]*x-on:click="\$tk.consent\(\'denied\'\)"[^>]*>\s*Reject\s*<\/button>/', $html);
+    $this->assertMatchesRegularExpression('/<button[^>]*font-bold[^>]*x-on:click="\$tk.consent\(\'granted\'\)"[^>]*>\s*Accept\s*<\/button>/', $html);
+});
+
+test('cookie banner texts, link and buttons can be replaced', function () {
+    config(['services.google.gtag' => 'G-XXXX']);
+
+    $html = Blade::render(<<<'BLADE'
+        <tk:cookie-banner
+            label="Cookies"
+            message="Only what we need."
+            policy="/privacy"
+            policy-label="Read more"
+            accept="OK"
+        >
+            <x-slot:reject>
+                <a href="/settings">Settings</a>
+            </x-slot:reject>
+        </tk:cookie-banner>
+        BLADE);
+
+    $this->assertStringContainsString('aria-label="Cookies"', $html);
+    $this->assertStringContainsString('Only what we need.', $html);
+    $this->assertMatchesRegularExpression('/>\s*Read more\s*<\/a>/', $html);
+    $this->assertMatchesRegularExpression('/>\s*OK\s*<\/button>/', $html);
+    $this->assertStringContainsString('<a href="/settings">Settings</a>', $html);
+    $this->assertStringNotContainsString("consent('denied')", $html);
+
+    $html = Blade::render('<tk:cookie-banner><x-slot:policy><a href="/terms">Terms</a></x-slot:policy></tk:cookie-banner>');
+
+    $this->assertStringContainsString('<a href="/terms">Terms</a>', $html);
+    $this->assertStringNotContainsString('Privacy Policy', $html);
+});
+
 test('appearance puts the nonce on its style and script', function () {
     $html = Blade::render('<tk:appearance nonce="abc" />');
 
