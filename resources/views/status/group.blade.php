@@ -1,6 +1,7 @@
 @props([
     'items' => null,
     'size' => null,
+    'variant' => null,
 ])
 <div {{
     $attributes->classes(
@@ -12,6 +13,7 @@
         <tk:status
             :attributes="TALLKit::attributesMerge(TALLKit::attributesFromItem($status, 'title'))"
             :$size
+            :$variant
         />
     @endforeach
 
