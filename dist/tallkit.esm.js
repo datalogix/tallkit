@@ -12488,6 +12488,9 @@ consent.state = () => {
 	const value = getStoredText(storageKey("consent"));
 	return value === "granted" || value === "denied" ? value : null;
 };
+consent.open = () => {
+	emit(document, eventName("consent-open"), { state: consent.state() });
+};
 // resources/js/core.js
 var tallkit = {
 	announce,

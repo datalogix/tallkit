@@ -30,7 +30,7 @@ With the [ESM plugin](../getting-started/scripts.md#esm-plugin), the object is a
 | `announce(text, priority = 'polite')` | Reads `text` through a shared, visually hidden live region; `'assertive'` for something urgent. Texts sent together are read as one message. |
 | `copy(text)` | Copies `text` to the clipboard and resolves to `true` when it was copied. Works on plain HTTP too, where `navigator.clipboard` does not exist. `tk:copyable` uses it. |
 | `appearance` | Light and dark mode. See [Appearance](../components/appearance.md#a-control-of-your-own). |
-| `consent(state = 'granted')` | Records the user's consent for Google's tags: anything but `'granted'` counts as `'denied'`. Also pushes `{ event: 'tallkit_consent', consent_state }` to the `dataLayer`. `consent.state()` returns the stored choice, or `null`. See [Google](../components/google.md#recording-the-users-consent). |
+| `consent(state = 'granted')` | Records the user's consent for Google's tags: anything but `'granted'` counts as `'denied'`. Also pushes `{ event: 'tallkit_consent', consent_state }` to the `dataLayer`. `consent.state()` returns the stored choice, or `null`; `consent.open()` asks the banner to show again, keeping the stored choice until a new one. See [Google](../components/google.md#recording-the-users-consent). |
 | `tooltip` | `configure()`, `show()`, `hide()` and `refresh()`. See [Tooltips](#tooltips). |
 | `loadScript(src, { integrity, crossorigin })` | Adds a `<script>` once and returns a promise that resolves when it loads. An array loads the scripts in order. |
 | `loadStyle(href, { integrity, crossorigin })` | The same for a stylesheet. |
@@ -128,5 +128,5 @@ Components that take commands or report what happened through events document th
 - `tallkit:dismiss` on an [Alert](../components/alert.md), a [Badge](../components/badge.md) or a [Notification](../components/notification.md) item; `tallkit:pause` and `tallkit:resume` on an [Alert](../components/alert.md).
 - `tallkit:sidebar-toggle`, `tallkit:sidebar-close`, `tallkit:sidebar-state`, `tallkit:sidebar-collapse` and `tallkit:sidebar-collapsed` for the [Sidebar](../components/sidebar.md).
 - `tallkit:table-reset` for the [Table](../components/table.md).
-- `tallkit:consent` after [`consent()`](../components/google.md#recording-the-users-consent).
+- `tallkit:consent` after [`consent()`](../components/google.md#recording-the-users-consent), and `tallkit:consent-open` after [`consent.open()`](../components/google.md#changing-the-choice-later).
 - The events without a prefix (`picked`, `changed`, `loaded`...) in the Events section of each component.

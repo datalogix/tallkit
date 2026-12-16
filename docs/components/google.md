@@ -64,6 +64,7 @@ The first loads the container script in the `<head>`; the second is the `<noscri
     x-data="{ asked: $tk.consent.state() !== null }"
     x-show="! asked"
     x-on:tallkit:consent.document="asked = true"
+    x-on:tallkit:consent-open.document="asked = false"
     class="flex flex-wrap items-center gap-3 rounded-lg bg-white p-4 shadow-lg ring-1 ring-zinc-200 dark:bg-zinc-800 dark:ring-white/10"
 >
     <p class="min-w-48 flex-1 text-sm text-zinc-600 dark:text-zinc-300">We use cookies to measure traffic and improve the store.</p>
@@ -82,7 +83,20 @@ The first loads the container script in the `<head>`; the second is the `<noscri
 </div>
 ```
 
-A banner that shows only while `$tk.consent.state()` is `null` and hides itself on `tallkit:consent`, once the user picks either button. On the next pages the stored choice is applied before any Google tag runs and the banner stays hidden. In a layout it usually sits at the bottom of the window, with `fixed inset-x-4 bottom-4 z-50`.
+A banner that shows only while `$tk.consent.state()` is `null` and hides itself on `tallkit:consent`, once the user picks either button. On the next pages the stored choice is applied before any Google tag runs and the banner stays hidden. It shows again on `tallkit:consent-open`, so the user can change their choice (see below). In a layout it usually sits at the bottom of the window, with `fixed inset-x-4 bottom-4 z-50`.
+
+### Changing the choice later
+
+```blade
+<tk:button
+    variant="ghost"
+    size="sm"
+    x-on:click="$tallkit.consent.open()"
+    label="Cookie preferences"
+/>
+```
+
+Privacy laws such as the LGPD and the GDPR expect a way to change the choice later, usually a link in the footer. `tallkit.consent.open()` dispatches `tallkit:consent-open` on the document with `{ state }`, the stored choice, which the banner above listens to. It changes nothing else: Google's signals and `consent.state()` keep the last choice until the user picks again with `consent()`. To withdraw consent at once instead, call `$tallkit.consent('denied')`.
 
 ### Fonts with a stylesheet link
 
@@ -136,6 +150,7 @@ A banner that shows only while `$tk.consent.state()` is `null` and hides itself 
 | Tag | Event | Detail | When |
 |-----|-------|--------|------|
 | `document` | `tallkit:consent` | `{ state }`, `granted` or `denied` | `tallkit.consent()` was called. |
+| `document` | `tallkit:consent-open` | `{ state }`, `granted`, `denied` or `null` | `tallkit.consent.open()` was called, to show the choice again. |
 
 `tallkit.consent()` also pushes `{ event: 'tallkit_consent', consent_state }` to `window.dataLayer`, after the `consent update` command, with `consent_state` set to `granted` or `denied`. Google Tag Manager does not see DOM events: to fire a tag right after the visitor answers, use a Custom Event trigger on `tallkit_consent` (with a Data Layer Variable for `consent_state` to tell the two answers apart).
 
