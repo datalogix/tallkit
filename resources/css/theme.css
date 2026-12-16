@@ -4,6 +4,8 @@
   --color-accent: var(--color-zinc-800);
   --color-accent-content: var(--color-zinc-800);
   --color-accent-foreground: var(--color-white);
+  --color-focus: var(--color-blue-700);
+  --color-focus-dark: var(--color-blue-300);
   --opacity-disabled: 50%;
 }
 
@@ -15,5 +17,10 @@
       --color-accent-foreground: var(--color-zinc-800);
       --opacity-disabled: 40%;
     }
+  }
+
+  /* On every .dark element, not only the root, so a dark sidebar in a light page keeps a visible outline. */
+  .dark {
+    --color-focus: var(--color-focus-dark);
   }
 }

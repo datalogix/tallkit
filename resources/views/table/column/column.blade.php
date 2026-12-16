@@ -159,7 +159,7 @@
                 aria-orientation="vertical"
                 aria-valuemin="0"
                 aria-label="{{ __('Resize column') }}"
-                class="absolute inset-y-0 end-0 w-1.5 cursor-col-resize touch-none outline-none select-none hover:bg-zinc-500/30 focus-visible:bg-blue-700 active:bg-zinc-500/50 dark:hover:bg-white/30 dark:focus-visible:bg-blue-300 dark:active:bg-white/50"
+                class="focus-visible:bg-focus absolute inset-y-0 end-0 w-1.5 cursor-col-resize touch-none outline-none select-none hover:bg-zinc-500/30 active:bg-zinc-500/50 dark:hover:bg-white/30 dark:active:bg-white/50"
             ></span>
         @endif
 
