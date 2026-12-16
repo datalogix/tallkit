@@ -176,6 +176,7 @@ A native `popover` element: the trigger gets `aria-controls` and `aria-expanded`
 ## Behavior notes
 
 - The panel is in the browser's top layer, so `overflow: hidden` and `z-index` of its parents do not clip or cover it, and it follows the trigger on scroll and resize, flipping to the other side when there is no room.
+- On opening, the panel stays hidden until it is placed next to the trigger, so it never shows at the corner of the page first.
 - `data-keep-open` on one element inside the panel keeps it open for clicks on that element only.
 - The panel has `wire:ignore.self`: a Livewire update keeps it open.
 - A panel inside a `tk:modal` closes when the modal closes, also when the modal is closed by code.
