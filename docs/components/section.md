@@ -166,6 +166,7 @@ A title alone with content gets no line by default; `separator` draws it anyway.
 | `append` | slot | `null` | Content after the description, in the header. |
 | `content` | string \| slot | `null` | Content before the slot. |
 | `separator` | bool | auto | The line between the header and the content. By default it is drawn when the header has a title with other details, or actions, and there is content; never above a card or a table. |
+| `divided` | bool | `false` | A line between the children of the content in place of the gap, for a list of rows. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets the text sizes and the spacing. |
 
 `icon` and `badge` on the tag go to the title.
@@ -210,6 +211,7 @@ A native `<section>`. The title is styled as a heading but rendered as a paragra
 ## Behavior notes
 
 - Without a title, details or actions, no header and no line are rendered: only the content. A `prepend` alone does not render the header.
+- The content spaces its direct children apart by the size (`space-y-*`); `divided` draws a line between them instead, and `content:class="space-y-0"` only drops the gap.
 - A string `content` is translated.
 
 ## Related
