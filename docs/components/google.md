@@ -55,7 +55,7 @@ The first loads the container script in the `<head>`; the second is the `<noscri
 />
 ```
 
-`consent()` updates Google's consent signals, stores the choice in the browser and dispatches `tallkit:consent` on the document with `{ state }`. On the next pages `tk:google.consent` reads the stored choice and applies it before any Google tag runs, so the banner does not have to ask again: `tallkit.consent.state()` returns `'granted'`, `'denied'` or `null` (not asked yet), as in `x-show="! $tk.consent.state()"`.
+`consent()` updates Google's consent signals, stores the choice in the browser, pushes the `tallkit_consent` event to the `dataLayer` (for a Google Tag Manager trigger) and dispatches `tallkit:consent` on the document with `{ state }`. On the next pages `tk:google.consent` reads the stored choice and applies it before any Google tag runs, so the banner does not have to ask again: `tallkit.consent.state()` returns `'granted'`, `'denied'` or `null` (not asked yet), as in `x-show="! $tk.consent.state()"`.
 
 ### Cookie banner
 
@@ -137,6 +137,8 @@ A banner that shows only while `$tk.consent.state()` is `null` and hides itself 
 |-----|-------|--------|------|
 | `document` | `tallkit:consent` | `{ state }`, `granted` or `denied` | `tallkit.consent()` was called. |
 
+`tallkit.consent()` also pushes `{ event: 'tallkit_consent', consent_state }` to `window.dataLayer`, after the `consent update` command, with `consent_state` set to `granted` or `denied`. Google Tag Manager does not see DOM events: to fire a tag right after the visitor answers, use a Custom Event trigger on `tallkit_consent` (with a Data Layer Variable for `consent_state` to tell the two answers apart).
+
 With Alpine:
 
 ```blade
@@ -153,6 +155,7 @@ With Alpine:
 - `tk:google.consent` must come before `tk:google.gtag` and `tk:google.gtm`, so Google reads the default (denied) state before it starts. It renders once per page however many times it is written.
 - The consent defaults deny ad storage, ad user data, ad personalization and analytics storage, and wait 500 ms for an update. `consent()` and `consent('granted')` grant all four; any other value denies them.
 - The stored choice is kept in `localStorage`; when storage is blocked, the defaults stay denied on each page.
+- With `wire:navigate`, Livewire only adds the `<head>` scripts that are not on the page yet, so `tk:google.consent`, `tk:google.gtag` and `tk:google.gtm` do not run again: the loaded container and the consent state stay as they are, and navigating does not send a page view by itself. Count those page views with a History Change trigger in Google Tag Manager, or with gtag's enhanced measurement ("Page changes based on browser history events", on by default in GA4).
 - Without `families`, `tk:google.fonts` requests a URL with no family; always pass at least one.
 
 ## Related

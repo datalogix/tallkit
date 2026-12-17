@@ -30,7 +30,7 @@ With the [ESM plugin](../getting-started/scripts.md#esm-plugin), the object is a
 | `announce(text, priority = 'polite')` | Reads `text` through a shared, visually hidden live region; `'assertive'` for something urgent. Texts sent together are read as one message. |
 | `copy(text)` | Copies `text` to the clipboard and resolves to `true` when it was copied. Works on plain HTTP too, where `navigator.clipboard` does not exist. `tk:copyable` uses it. |
 | `appearance` | Light and dark mode. See [Appearance](../components/appearance.md#a-control-of-your-own). |
-| `consent(state = 'granted')` | Records the user's consent for Google's tags: anything but `'granted'` counts as `'denied'`. `consent.state()` returns the stored choice, or `null`. See [Google](../components/google.md#recording-the-users-consent). |
+| `consent(state = 'granted')` | Records the user's consent for Google's tags: anything but `'granted'` counts as `'denied'`. Also pushes `{ event: 'tallkit_consent', consent_state }` to the `dataLayer`. `consent.state()` returns the stored choice, or `null`. See [Google](../components/google.md#recording-the-users-consent). |
 | `tooltip` | `configure()`, `show()`, `hide()` and `refresh()`. See [Tooltips](#tooltips). |
 | `loadScript(src, { integrity, crossorigin })` | Adds a `<script>` once and returns a promise that resolves when it loads. An array loads the scripts in order. |
 | `loadStyle(href, { integrity, crossorigin })` | The same for a stylesheet. |
