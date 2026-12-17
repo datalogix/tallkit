@@ -137,6 +137,8 @@ test('heading is aligned to the start unless a class or a centered view asks oth
         $this->assertStringContainsString('[&_[data-tallkit-heading]]:text-center', Blade::render($tag));
         $this->assertStringContainsString('[&_[data-tallkit-heading]]:justify-center', Blade::render($tag));
     }
+
+    $this->assertMatchesRegularExpression('/<h1[^>]*class="[^"]* text-center"/', Blade::render('<tk:page.error code="503" />'));
 });
 
 test('heading anchor gives the heading an id and a link to it', function () {
