@@ -112,7 +112,10 @@
         <tk:appearance :nonce="TALLKit::stringValue($appearance, $nonce)" />
     @endif
     @if ($consent && (($gtag === true ? config('services.google.gtag') : $gtag) || ($gtm === true ? config('services.google.gtm') : $gtm)))
-        <tk:google.consent :$nonce />
+        <tk:google.consent
+            :attributes="$attributes->prefixed('consent:')"
+            :$nonce
+        />
     @endif
     @if ($gtag)
         <tk:google.gtag
@@ -145,7 +148,7 @@
 </head>
 <body {{
     $attributes
-        ->whereDoesntStartWith(['html:', 'head:', 'meta:', 'google-fonts:', 'components:', 'toast:', 'confirm:'])
+        ->whereDoesntStartWith(['html:', 'head:', 'meta:', 'google-fonts:', 'components:', 'toast:', 'confirm:', 'consent:'])
         ->classes(
             'min-h-dvh',
             '[:where(&)]:bg-white dark:[:where(&)]:bg-zinc-900',

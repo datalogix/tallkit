@@ -8,9 +8,20 @@ A banner fixed at the bottom of the window that asks the visitor to accept or re
 <tk:cookie-banner policy="/privacy" />
 ```
 
-A white box at the bottom of the window with "We use cookies to measure traffic and improve your experience.", a "Privacy Policy" link to `/privacy`, and Reject, Customize and Accept buttons. Accept calls `$tk.consent('granted')`, Reject `$tk.consent('denied')`; either one stores the choice and hides the banner, which stays hidden on the next pages. Customize opens a dialog with a switch for each category, Analytics and Advertising, and Save preferences, which calls `$tk.consent({ analytics, ads })` (see [Consent per category](google.md#consent-per-category)). Every default text is translated. With no gtag or GTM id configured (`config('services.google.gtag')`, `config('services.google.gtm')`) it renders nothing.
+A white box at the bottom of the window with "We use cookies to measure traffic and improve your experience.", a "Privacy Policy" link to `/privacy`, and Reject, Customize and Accept buttons, with Reject as visible as Accept (European regulators ask both choices to be equally easy to see). Accept calls `$tk.consent('granted')`, Reject `$tk.consent('denied')`; either one stores the choice and hides the banner, which stays hidden on the next pages. Customize opens a dialog with a switch for each category, Analytics and Advertising, and Save preferences, which calls `$tk.consent({ analytics, ads })` (see [Consent per category](google.md#consent-per-category)). Every default text is translated. With no gtag or GTM id configured (`config('services.google.gtag')`, `config('services.google.gtm')`) it renders nothing.
 
 Place it once in the layout, next to the other `<body>` content. [`tk:html`](../guides/html.md) adds `tk:google.consent` in the `<head>` when there is a gtag or GTM id; in a layout of your own, write `<tk:google.consent />` before the Google tags.
+
+### Position
+
+```blade
+<tk:cookie-banner
+    policy="/privacy"
+    position="bottom-end"
+/>
+```
+
+`position` moves the banner: `bottom-start` or `bottom-end` puts a narrower box in a bottom corner, full width on small screens; `bar` spans the whole bottom edge, with no rounded corners.
 
 ### Your own texts
 
@@ -93,6 +104,7 @@ Place it once in the layout, next to the other `<body>` content. [`tk:html`](../
 | `accept` | string \| slot | `Accept` | The label of the accept button, or a slot that takes its place. `false` or `''` leaves it out. |
 | `reject` | string \| slot | `Reject` | The label of the reject button, or a slot that takes its place. `false` or `''` leaves it out. |
 | `preferences` | string \| slot | `Customize` | The label of the button that opens the preferences dialog, or a slot that takes its place (open the dialog with `$tk.modal('cookie-preferences').show()`). `false` leaves out the button and the dialog. |
+| `position` | string | `bottom` | `bottom` centers a box at the bottom, `bottom-start` and `bottom-end` put a narrower box in a bottom corner (full width on small screens), `bar` spans the whole bottom edge. |
 | `label` | string | `Cookie consent` | The accessible name of the banner. |
 | `gtag` | string \| bool | `true` | The gtag id; `true` reads `config('services.google.gtag')`. |
 | `gtm` | string \| bool | `true` | The GTM id; `true` reads `config('services.google.gtm')`. The banner renders only when `gtag` or `gtm` has an id. |

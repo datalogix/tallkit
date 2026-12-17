@@ -6,6 +6,7 @@
     'accept' => 'Accept',
     'reject' => 'Reject',
     'preferences' => 'Customize',
+    'position' => null,
     'gtag' => true,
     'gtm' => true,
 ])
@@ -33,11 +34,14 @@
                     'x-on:keydown.escape' => 'open = $tk.consent.state() === null; open || opener?.focus()',
                 ])
                 ->classes(
-                    '
-                        fixed inset-x-4 bottom-4 z-50 mx-auto max-w-3xl
-                        flex flex-wrap items-center gap-3 p-4 rounded-lg shadow-lg
-                        bg-white dark:bg-zinc-800 ring-1 ring-zinc-200 dark:ring-white/10
-                    ',
+                    'fixed z-50 flex flex-wrap items-center gap-3 p-4 bg-white dark:bg-zinc-800',
+                    match ($position) {
+                        'bar' => 'inset-x-0 bottom-0 border-t border-zinc-200 dark:border-white/10 shadow-lg',
+                        'bottom-start' => 'inset-x-4 bottom-4 sm:end-auto sm:max-w-md',
+                        'bottom-end' => 'inset-x-4 bottom-4 sm:start-auto sm:max-w-md',
+                        default => 'inset-x-4 bottom-4 mx-auto max-w-3xl',
+                    },
+                    $position === 'bar' ? null : 'rounded-lg shadow-lg ring-1 ring-zinc-200 dark:ring-white/10',
                 )
         }}
     >
@@ -64,7 +68,7 @@
                     x-on:click="$tk.consent('denied')"
                     :label="$reject"
                     size="sm"
-                    variant="ghost"
+                    variant="primary"
                 />
             @elseif (TALLKit::hasContent($reject))
                 {{ $reject }}
