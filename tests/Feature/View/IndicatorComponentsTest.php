@@ -99,6 +99,43 @@ test('status group renders a status per item before the slot', function () {
     $this->assertMatchesRegularExpression('/Users.*Orders.*Manual/s', $html);
 });
 
+test('status card variant gives the tile a border and a shadow instead of the muted background', function () {
+    $tile = fn (string $html) => preg_match('/<(?:div|a)[^>]*data-tallkit-status[^>]*>/', $html, $m) ? $m[0] : '';
+
+    $default = $tile(Blade::render('<tk:status value="1" />'));
+    $this->assertStringContainsString('bg-zinc-400/20', $default);
+    $this->assertStringNotContainsString('shadow-sm', $default);
+
+    $card = $tile(Blade::render('<tk:status variant="card" value="1" />'));
+    $this->assertStringContainsString('bg-white', $card);
+    $this->assertStringContainsString('dark:bg-zinc-800', $card);
+    $this->assertStringContainsString('border-zinc-200', $card);
+    $this->assertStringContainsString('dark:border-zinc-700', $card);
+    $this->assertStringContainsString('shadow-sm', $card);
+    $this->assertStringNotContainsString('bg-zinc-400/20', $card);
+    $this->assertStringNotContainsString('variant=', $card);
+
+    $link = $tile(Blade::render('<tk:status variant="card" href="/orders" value="1" />'));
+    $this->assertStringStartsWith('<a', $link);
+    $this->assertStringContainsString('[&:is(a)]:hover:border-zinc-300', $link);
+    $this->assertStringNotContainsString('hover:bg-', $link);
+
+    $colored = Blade::render('<tk:status variant="card" color="green" value="1" />');
+    $this->assertStringNotContainsString('tallkit-color-green', $tile($colored));
+    $this->assertStringContainsString('bg-white', $tile($colored));
+    $this->assertStringContainsString('tallkit-color-green', $colored);
+});
+
+test('status group passes its variant to every tile', function () {
+    $html = Blade::render('<tk:status.group variant="card" :items="[[\'title\' => \'Users\', \'value\' => 10]]"><tk:status title="Manual" value="1" /></tk:status.group>');
+
+    $this->assertSame(2, substr_count($html, 'shadow-sm'));
+    $this->assertStringNotContainsString('bg-zinc-400/20', $html);
+
+    $html = Blade::render('<tk:status.group :items="[[\'title\' => \'Users\', \'value\' => 10, \'variant\' => \'card\']]" />');
+    $this->assertSame(1, substr_count($html, 'shadow-sm'));
+});
+
 test('progress takes the color of the highest threshold reached', function () {
     $bar = fn (string $html) => preg_match('/<div[^>]*data-tallkit-progress-bar[^>]*>/', $html, $m) ? $m[0] : '';
 

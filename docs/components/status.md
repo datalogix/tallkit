@@ -118,6 +118,30 @@ The slot goes under the texts.
 
 `color` tints the background and the value; without it the tile is gray. `icon` sits before the texts.
 
+### Card variant
+
+```blade
+<tk:status.group variant="card">
+    <tk:status
+        value="128"
+        title="Active users"
+    />
+    <tk:status
+        value="342"
+        title="Orders"
+        href="/orders"
+        icon="mdi:cart"
+    />
+    <tk:status
+        value="R$ 12k"
+        title="Revenue"
+        color="green"
+    />
+</tk:status.group>
+```
+
+`variant="card"` gives the tiles the look of `tk:card`, for dashboards that mix them: a white background (`zinc-800` in dark mode), a thin border and a soft shadow instead of the gray or tinted background. A tile with `href` darkens its border on hover; `color` still tints the value. On the group, it is passed to every tile, written by hand or from `items`.
+
 ### Trend colors
 
 ```blade
@@ -226,8 +250,9 @@ The trend's color comes from its sign: "+8%" is green with an upward arrow, "-2%
 | `trend` | string \| int \| float \| slot | `null` | A change shown under the value (`+8%`), with an arrow and a color from its sign: up and green for `+` or a positive number, down and red for `-` or a negative one, no arrow and no color for `0` or text without a sign. |
 | `trendInverse` | bool | `false` | Swaps the colors, for a number that is better when it falls (cancellations, response time). |
 | `icon` | string \| slot | `null` | An icon before the texts. |
-| `color` | string | gray | A color name for the background and the value (`green`, `red`, `blue`...). |
+| `color` | string | gray | A color name for the background and the value (`green`, `red`, `blue`...); with `variant="card"`, for the value only. |
 | `href` | string | `null` | Makes the tile a link. |
+| `variant` | string | `null` | `card`: a white tile with a border and a shadow, like `tk:card`, instead of the soft background. Inherited from the group. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets the value size and the padding. Inherited from the group. |
 | `prepend`, `append`, `actions` | slot | `null` | Content before the value, after the texts, and actions. |
 
@@ -237,6 +262,7 @@ The trend's color comes from its sign: "+8%" is green with an upward arrow, "-2%
 |------|------|---------|-------------|
 | `items` | array | `null` | The tiles, as arrays of `tk:status` props. |
 | `size` | string | `md` | Passed to every tile; also sets the gap. |
+| `variant` | string | `null` | Passed to every tile (`card`). |
 
 ## Slots
 
