@@ -70,6 +70,14 @@ test('consent renders once with its nonce', function () {
     $this->assertStringContainsString('nonce="abc"', $html);
 });
 
+test('consent applies the stored choice per category', function () {
+    $html = Blade::render('<tk:google.consent />');
+
+    $this->assertStringContainsString('JSON.parse(state)', $html);
+    $this->assertStringContainsString("analytics: ['analytics_storage']", $html);
+    $this->assertStringContainsString("ads: ['ad_storage', 'ad_user_data', 'ad_personalization']", $html);
+});
+
 test('appearance puts the nonce on its style and script', function () {
     $html = Blade::render('<tk:appearance nonce="abc" />');
 

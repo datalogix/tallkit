@@ -12464,29 +12464,62 @@ function confirm(options = {}) {
 	return window.Alpine.$data(dialog).ask(question);
 }
 // resources/js/consent.js
+var SIGNALS = {
+	analytics: ["analytics_storage"],
+	ads: [
+		"ad_storage",
+		"ad_user_data",
+		"ad_personalization"
+	]
+};
+var CATEGORIES = Object.keys(SIGNALS);
+var normalize = (value) => value === "granted" ? "granted" : "denied";
+function readCategories() {
+	const text = getStoredText(storageKey("consent"));
+	if (text === "granted" || text === "denied") return Object.fromEntries(CATEGORIES.map((category) => [category, text]));
+	let stored = null;
+	try {
+		stored = JSON.parse(text);
+	} catch {}
+	if (!stored || typeof stored !== "object") return {};
+	return Object.fromEntries(CATEGORIES.filter((category) => stored[category] === "granted" || stored[category] === "denied").map((category) => [category, stored[category]]));
+}
+function summarize(categories) {
+	if (!CATEGORIES.some((category) => category in categories)) return null;
+	const values = CATEGORIES.map((category) => categories[category] ?? "denied");
+	if (values.every((value) => value === "granted")) return "granted";
+	if (values.every((value) => value === "denied")) return "denied";
+	return "partial";
+}
 function consent(state = "granted") {
-	const value = state === "granted" ? "granted" : "denied";
+	const choice = state !== null && typeof state === "object" ? Object.fromEntries(CATEGORIES.filter((category) => state[category] !== void 0).map((category) => [category, normalize(state[category])])) : Object.fromEntries(CATEGORIES.map((category) => [category, normalize(state)]));
+	const update = {};
+	for (const category in choice) for (const signal of SIGNALS[category]) update[signal] = choice[category];
 	window.dataLayer = window.dataLayer || [];
-	const update = {
-		ad_storage: value,
-		ad_user_data: value,
-		ad_personalization: value,
-		analytics_storage: value
-	};
 	window.gtag = window.gtag || function() {
 		window.dataLayer.push(arguments);
 	};
-	window.gtag("consent", "update", update);
-	window.dataLayer.push({
+	if (Object.keys(update).length) window.gtag("consent", "update", update);
+	const categories = {
+		...readCategories(),
+		...choice
+	};
+	const summary = summarize(categories);
+	const complete = CATEGORIES.every((category) => category in categories);
+	if (summary !== null) setStoredText(storageKey("consent"), complete && summary !== "partial" ? summary : JSON.stringify(categories));
+	if (Object.keys(update).length) window.dataLayer.push({
 		event: `${PREFIX}_consent`,
-		consent_state: value
+		consent_state: summary
 	});
-	setStoredText(storageKey("consent"), value);
-	emit(document, eventName("consent"), { state: value });
+	emit(document, eventName("consent"), {
+		state: summary,
+		categories
+	});
 }
-consent.state = () => {
-	const value = getStoredText(storageKey("consent"));
-	return value === "granted" || value === "denied" ? value : null;
+consent.state = (category = null) => {
+	const categories = readCategories();
+	if (category !== null) return categories[category] ?? null;
+	return summarize(categories);
 };
 consent.open = () => {
 	emit(document, eventName("consent-open"), { state: consent.state() });
