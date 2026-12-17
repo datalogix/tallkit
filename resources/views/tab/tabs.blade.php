@@ -1,7 +1,8 @@
-@aware(['size', 'variant', 'orientation'])
+@aware(['size', 'variant', 'color', 'orientation'])
 @props([
     'size' => null,
     'variant' => null,
+    'color' => null,
     'orientation' => null,
 ])
 <div {{

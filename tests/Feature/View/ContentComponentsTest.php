@@ -333,3 +333,50 @@ test('a collapsible sidebar passes the option to its script, and the collapse bu
     $this->assertStringContainsString('aria-controls="tallkit-sidebar-main"', $html);
     $this->assertStringContainsString('data-tallkit-sidebar-collapse', $html);
 });
+
+test('consent denies by default only in the given regions', function () {
+    $html = Blade::render('<tk:google.consent region="BR, PT" />');
+
+    $this->assertStringContainsString("analytics_storage: 'granted'", $html);
+    $this->assertStringContainsString("region: JSON.parse('[\\u0022BR\\u0022,\\u0022PT\\u0022]')", $html);
+
+    $html = Blade::render('<tk:google.consent :region="[\'DE\']" />');
+    $this->assertStringContainsString("region: JSON.parse('[\\u0022DE\\u0022]')", $html);
+});
+
+test('consent denies everywhere without a region', function () {
+    $html = Blade::render('<tk:google.consent />');
+
+    $this->assertStringNotContainsString("analytics_storage: 'granted'", $html);
+    $this->assertStringNotContainsString('region:', $html);
+});
+
+test('html passes consent attributes to the consent tag and not the body', function () {
+    config(['services.google.gtag' => 'G-XXXX']);
+
+    $html = Blade::render('<tk:html consent:region="FR" />');
+
+    $this->assertStringContainsString("region: JSON.parse('[\\u0022FR\\u0022]')", $html);
+    $this->assertDoesNotMatchRegularExpression('/<body[^>]*region/', $html);
+});
+
+test('cookie banner reject is as prominent as accept', function () {
+    config(['services.google.gtag' => 'G-XXXX']);
+
+    $html = Blade::render('<tk:cookie-banner :preferences="false" />');
+
+    preg_match_all('/<button[^>]*class="([^"]*)"[^>]*x-on:click="\$tk.consent\(\'(granted|denied)\'\)"/', $html, $buttons);
+    $this->assertCount(2, $buttons[1]);
+    $this->assertSame($buttons[1][0], $buttons[1][1]);
+});
+
+test('cookie banner position moves the box', function () {
+    config(['services.google.gtag' => 'G-XXXX']);
+    $section = fn (string $position) => preg_match('/<section[^>]*>/', Blade::render('<tk:cookie-banner position="'.$position.'" />'), $m) ? $m[0] : '';
+
+    $this->assertStringContainsString('max-w-3xl', $section('bottom'));
+    $this->assertStringContainsString('sm:end-auto', $section('bottom-start'));
+    $this->assertStringContainsString('sm:start-auto', $section('bottom-end'));
+    $this->assertStringContainsString('inset-x-0', $section('bar'));
+    $this->assertStringNotContainsString('rounded-lg', $section('bar'));
+});

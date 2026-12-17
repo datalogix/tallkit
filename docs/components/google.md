@@ -73,6 +73,14 @@ The first loads the container script in the `<head>`; the second is the `<noscri
 
 Pass an object to choose per category: `analytics` sets `analytics_storage`, `ads` sets `ad_storage`, `ad_user_data` and `ad_personalization`. Only the categories in the object are updated; the others keep their earlier choice, or the denied default. Each category is stored, and `tallkit.consent.state('analytics')` returns its choice or `null`. With no category, `state()` returns `'granted'` or `'denied'` when both categories agree and `'partial'` when they differ (a category never chosen counts as denied).
 
+### Consent only in some regions
+
+```blade
+<tk:google.consent :region="['AT', 'BE', 'DE', 'ES', 'FR', 'IT', 'NL', 'PT']" />
+```
+
+With `region`, the signals start denied only for visitors in those countries or regions, and granted everywhere else; Google finds the visitor's region itself. The choice the visitor makes still applies wherever they are. [`tk:html`](../guides/html.md) passes it on with `:consent:region="[...]"`.
+
 ### Cookie banner
 
 ```blade
@@ -140,6 +148,7 @@ Privacy laws such as the LGPD and the GDPR expect a way to change the choice lat
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `nonce` | string | `null` | The CSP nonce for the script. |
+| `region` | array \| string | `null` | Region codes (ISO 3166-1, as `BR` or `US-CA`, or a comma-separated string) where every signal starts denied; elsewhere they start granted. Without it, they start denied everywhere. |
 
 ## Events
 

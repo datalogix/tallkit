@@ -38,14 +38,28 @@
             ',
             TALLKit::roundedSize(size: $size, mode: 'large'),
             TALLKit::padding(size: $size, mode: 'largest'),
-            $variant === 'card'
-                ? '
+            match ($variant) {
+                'card' => '
                     border border-zinc-200 dark:border-zinc-700
                     bg-white dark:bg-zinc-800
                     shadow-sm
                     [&:is(a)]:hover:border-zinc-300 dark:[&:is(a)]:hover:border-zinc-600
-                '
-                : TALLKit::mutedBackground(color: $color) ?? 'bg-zinc-400/20 dark:bg-zinc-400/40 [&:is(a)]:hover:bg-zinc-400/30 dark:[&:is(a)]:hover:bg-zinc-400/50',
+                ',
+                'outline' => TALLKit::isColor($color)
+                    ? 'tallkit-color-'.$color.' border border-(--tallkit-border) [&:is(a)]:hover:bg-(--tallkit-soft)'
+                    : 'border border-zinc-200 dark:border-white/10 [&:is(a)]:hover:bg-zinc-800/5 dark:[&:is(a)]:hover:bg-white/5',
+                'ghost' => TALLKit::isColor($color)
+                    ? 'tallkit-color-'.$color.' [&:is(a)]:hover:bg-(--tallkit-soft)'
+                    : '[&:is(a)]:hover:bg-zinc-800/5 dark:[&:is(a)]:hover:bg-white/10',
+                'solid' => TALLKit::isColor($color)
+                    ? 'tallkit-frame tallkit-color-'.$color.' bg-(--tallkit-solid) text-(--tallkit-on-solid) [&:is(a)]:hover:bg-(--tallkit-solid-hover)'
+                    : '
+                        tallkit-frame
+                        bg-zinc-800 text-white [&:is(a)]:hover:bg-zinc-700
+                        dark:bg-zinc-100 dark:text-zinc-900 dark:[&:is(a)]:hover:bg-zinc-200
+                    ',
+                default => TALLKit::mutedBackground(color: $color) ?? 'bg-zinc-400/20 dark:bg-zinc-400/40 [&:is(a)]:hover:bg-zinc-400/30 dark:[&:is(a)]:hover:bg-zinc-400/50',
+            },
         )
     "
 >
@@ -73,7 +87,7 @@
                         }
                     )
                 "
-                :$color
+                :color="$variant === 'solid' ? null : $color"
                 :label="$value"
             />
 

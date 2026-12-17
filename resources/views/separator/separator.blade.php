@@ -1,6 +1,7 @@
 @props([
     'vertical' => null,
     'label' => null,
+    'align' => null,
 ])
 @php
     $vertical = (bool) $vertical;
@@ -20,14 +21,20 @@
                 ->classes('flex items-center', $vertical ? 'flex-col self-stretch' : 'w-full')
         }}
     >
-        <div {{ $attributes->only('class')->classes($lineClasses, $vertical ? 'w-px' : 'h-px', 'grow') }}></div>
+        @if ($align !== 'start')
+            <div {{ $attributes->only('class')->classes($lineClasses, $vertical ? 'w-px' : 'h-px', 'grow') }}></div>
+        @endif
 
         <tk:element
             as="span"
             :$label
             :attributes="$attributes->prefixed('content:')->classes(
                 'shrink whitespace-nowrap',
-                $vertical ? 'my-2' : 'mx-6',
+                match ($align) {
+                    'start' => $vertical ? 'mb-2' : 'me-6',
+                    'end' => $vertical ? 'mt-2' : 'ms-6',
+                    default => $vertical ? 'my-2' : 'mx-6',
+                },
                 TALLKit::neutralText(variant: 'subtle'),
                 TALLKit::fontSize(weight: true),
             )"
@@ -35,7 +42,9 @@
             {{ $slot }}
         </tk:element>
 
-        <div {{ $attributes->only('class')->classes($lineClasses, $vertical ? 'w-px' : 'h-px', 'grow') }}></div>
+        @if ($align !== 'end')
+            <div {{ $attributes->only('class')->classes($lineClasses, $vertical ? 'w-px' : 'h-px', 'grow') }}></div>
+        @endif
     </div>
 @else
     <div

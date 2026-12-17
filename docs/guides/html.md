@@ -90,7 +90,7 @@ The `head` slot goes into the `<head>`, after the title. `@push('styles')` and `
 | `googleFonts` | string \| array | `null` | The Google Fonts families (a string), or the props of `tk:google.fonts`. |
 | `gtag` | string \| bool | `true` | The Google Analytics id. `true` reads `config('services.google.gtag')`. |
 | `gtm` | string \| bool | `true` | The Google Tag Manager id. `true` reads `config('services.google.gtm')`. |
-| `consent` | bool | `true` | Adds Google Consent Mode, with every signal denied by default, when there is a gtag or GTM id. |
+| `consent` | bool | `true` | Adds Google Consent Mode, with every signal denied by default, when there is a gtag or GTM id. `consent:region` passes the regions where it starts denied to [`tk:google.consent`](../components/google.md#consent-only-in-some-regions). |
 | `typekit` | string | `null` | An Adobe Fonts (Typekit) kit id. |
 | `styles` | array | `[]` | Stylesheet URLs for the `<head>`. |
 | `scripts` | array | `[]` | Script URLs for the end of the `<body>`. |

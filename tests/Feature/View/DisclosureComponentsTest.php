@@ -109,3 +109,20 @@ test('carousel thumbnails are a group of buttons per slide', function () {
     $this->assertMatchesRegularExpression('/<template\s+x-for="\(slide, index\) in slides\(\)"\s+:key="index"\s*>\s*<button[^>]*xx-thumb/', $html);
     $this->assertStringContainsString(':aria-current="index === current ? \'true\' : null"', $html);
 });
+
+test('tab group color reaches the selected tab in every variant', function () {
+    $tab = fn (string $variant, string $color) => Blade::render('<tk:tab.group variant="'.$variant.'" color="'.$color.'"><tk:tab.tabs><tk:tab name="a" label="A" /></tk:tab.tabs></tk:tab.group>');
+
+    $line = $tab('line', 'blue');
+    $this->assertStringContainsString('tallkit-color-blue', $line);
+    $this->assertStringContainsString('[&[data-selected]]:border-(--tallkit-solid)', $line);
+    $this->assertStringNotContainsString('[&[data-selected]]:border-zinc-800', $line);
+
+    $pills = $tab('pills', 'blue');
+    $this->assertStringContainsString('[&[data-selected]]:bg-(--tallkit-solid)', $pills);
+    $this->assertStringNotContainsString('[&[data-selected]]:bg-zinc-800', $pills);
+
+    $this->assertStringContainsString('[&[data-selected]]:text-(--tallkit-text)', $tab('segmented', 'blue'));
+    $this->assertStringContainsString('[&[data-selected]]:bg-[var(--color-accent)]', $tab('default', 'accent'));
+    $this->assertStringContainsString('[&[data-selected]]:bg-zinc-800', $tab('default', 'nope'));
+});

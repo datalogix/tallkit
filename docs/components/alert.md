@@ -50,6 +50,26 @@ A green box with a check icon, the title and the message. Without `closable` or 
 
 `type` sets the color, the default icon and how the alert is announced: `info`, `success`, `warning` or `danger`.
 
+### Colors
+
+```blade
+<tk:alert
+    color="purple"
+    title="New plan"
+    message="The Team plan now includes 10 seats."
+/>
+<tk:alert
+    type="success"
+    color="teal"
+    variant="outline"
+    border
+    title="Backup finished"
+    message="All 3 databases were saved."
+/>
+```
+
+`color` takes any palette and replaces the type's color in every variant. The icon and the announcement still come from `type`: the second alert keeps the success icon and is read as a status.
+
 ### Variants and borders
 
 ```blade
@@ -197,6 +217,7 @@ public function save(): void
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `type` | string | neutral | `info`, `success`, `warning` or `danger` (`error` is an alias). Sets the color, the default icon and how the alert is announced. |
+| `color` | string | `null` | A palette name (`purple`, `teal`...) that takes the place of the type's color; the icon and the announcement still follow `type`. |
 | `variant` | string | `soft` | `soft` fills the box with the type color, `outline` keeps it transparent with a colored border, `subtle` uses a neutral background with a colored icon. |
 | `title` | string \| slot | `null` | The heading above the message. |
 | `message` | string \| array \| slot | `null` | The text. An array renders as a list. |

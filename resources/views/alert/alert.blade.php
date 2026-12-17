@@ -1,5 +1,6 @@
 @props([
     'type' => null,
+    'color' => null,
     'variant' => null,
     'icon' => null,
     'prepend' => null,
@@ -27,7 +28,7 @@
 
     $progress = $duration === true || $duration > 0 ? $progress : null;
 
-    $palette = match ($type) {
+    $palette = TALLKit::isColor($color) ? $color : match ($type) {
         'danger' => 'red',
         'success' => 'green',
         'warning' => 'yellow',
