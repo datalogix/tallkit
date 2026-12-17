@@ -22,6 +22,7 @@
 |-----------|------|--------|------|
 | button | `<tk:button>Save</tk:button>` (with the tallkit.defaults lookup, none configured) | 0.157 ms | 2026-11-27 |
 | button | `icon="mdi:close"` | 0.214 ms | 2026-11-12 |
+| fab | `<tk:fab label="New task" href="/tasks/create" />` (tooltip, icon, spacer) | 0.33 ms | 2026-12-17 |
 | button | `tooltip="Hi"` | 0.15 ms | 2026-10-13 |
 | badge | `<tk:badge>New</tk:badge>` | 0.15 ms | 2026-10-13 |
 | badge | `<tk:badge closable>Tag</tk:badge>` | 0.461 ms | 2026-11-11 |
