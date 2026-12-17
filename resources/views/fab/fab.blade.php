@@ -5,11 +5,10 @@
     'spacer' => null,
     'variant' => null,
     'size' => null,
+    'tooltip' => null,
 ])
 @php
-    if (! TALLKit::hasContent($label)) {
-        throw new InvalidArgumentException('tk:fab needs a label: it names the button for screen readers.');
-    }
+    $label = TALLKit::hasContent($label) ? $label : __('Add');
 
     $hidden = match ($hideFrom) {
         null, false, '' => null,
@@ -37,6 +36,7 @@
     :size="$size ?? 'lg'"
     :icon="TALLKit::hasContent($icon) ? $icon : 'mdi:plus'"
     :aria-label="$label"
+    :tooltip="$tooltip === false ? null : ($tooltip ?? $label)"
     :attributes="$attributes->whereDoesntStartWith('spacer:')
         ->dataKey('fab')
         ->classes(

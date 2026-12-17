@@ -24,6 +24,15 @@ A 56px round button with a plus icon in the accent color, fixed 1rem from the bo
 />
 ```
 
+```php live
+public int $created = 0;
+
+public function create(): void
+{
+    $this->created++;
+}
+```
+
 Without `href` it is a `<button type="button">` that runs its `wire:click` (with the loading spinner of [`tk:button`](button.md)), `x-on:click` or `action`. `hide-from="lg"` hides it, and its spacer, from the `lg` breakpoint up, where the same action usually sits in the page header.
 
 ## Props
@@ -32,7 +41,8 @@ Without `href` it is a `<button type="button">` that runs its `wire:click` (with
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `label` | string | — | Required. The name of the action, translated and used as the `aria-label`. Without it the view throws. |
+| `label` | string | `Add` | The name of the action, translated: the `aria-label` and the tooltip. |
+| `tooltip` | string \| false | `label` | The text shown on hover and focus. `false` shows none. |
 | `icon` | string \| slot | `mdi:plus` | The icon shown in the button. |
 | `href` | string | `null` | Makes it a link, followed with `wire:navigate` (unless external). Without it the fab is a button. |
 | `hide-from` | string | `null` | `sm`, `md`, `lg`, `xl` or `2xl`: hides the fab and its spacer from that breakpoint up. Another value throws. |
@@ -62,7 +72,7 @@ Classes and attributes go to the button or link. Attributes prefixed with `space
 
 ## Accessibility
 
-A real `<a>` or `<button>` named by `aria-label` from `label`; the icon is hidden from assistive technology. It comes in the tab order where it is written, so put the tag at the end of the page content, after what it acts on. The target is 56×56px, above the 44px minimum of WCAG 2.5.5.
+A real `<a>` or `<button>` named by `aria-label` from `label`, which the tooltip also shows on hover and focus (it is not read twice: a tooltip equal to the name adds no description); the icon is hidden from assistive technology. It comes in the tab order where it is written, so put the tag at the end of the page content, after what it acts on. The target is 56×56px, above the 44px minimum of WCAG 2.5.5.
 
 | Key | Action |
 |-----|--------|

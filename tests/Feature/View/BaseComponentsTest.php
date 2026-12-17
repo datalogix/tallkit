@@ -256,9 +256,12 @@ test('fab hides from a breakpoint up, spacer included', function () {
     $this->assertStringNotContainsString('spacer:class', $html);
 });
 
-test('fab needs a label and a known breakpoint', function (string $tag) {
-    Blade::render($tag);
-})->with([
-    'no label' => '<tk:fab href="/tasks/create" />',
-    'unknown breakpoint' => '<tk:fab label="New task" hide-from="huge" />',
-])->throws(ViewException::class, 'tk:fab');
+test('fab shows its label as a tooltip, says Add without one, and drops the tooltip with false', function () {
+    $this->assertStringContainsString('data-tallkit-tooltip="New task"', Blade::render('<tk:fab label="New task" :spacer="false" />'));
+    $this->assertMatchesRegularExpression('/aria-label="Add"[^>]*data-tallkit-tooltip="Add"|data-tallkit-tooltip="Add"[^>]*aria-label="Add"/s', Blade::render('<tk:fab :spacer="false" />'));
+    $this->assertStringNotContainsString('data-tallkit-tooltip', Blade::render('<tk:fab label="New task" :tooltip="false" :spacer="false" />'));
+});
+
+test('fab needs a known breakpoint', function () {
+    Blade::render('<tk:fab label="New task" hide-from="huge" />');
+})->throws(ViewException::class, 'tk:fab');
