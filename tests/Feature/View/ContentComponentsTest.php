@@ -211,6 +211,16 @@ test('an item without a link has no link state, and an external link skips wire:
     $this->assertStringNotContainsString('wire:navigate', $external);
 });
 
+test('a linked item sends current and confirm to its title link', function () {
+    $current = Blade::render('<tk:item href="/tasks" current title="Tasks" />');
+    $confirm = Blade::render('<tk:item href="/tasks/1" confirm="Leave?" title="Fix" />');
+
+    $this->assertMatchesRegularExpression('/<a[^>]*aria-current="page"/', $current);
+    $this->assertDoesNotMatchRegularExpression('/<div[^>]*aria-current=/', $current);
+    $this->assertMatchesRegularExpression('/<a[^>]*x-on:click\.prevent="\$tallkit\.confirm/', $confirm);
+    $this->assertDoesNotMatchRegularExpression('/<div[^>]*confirm=/', $confirm);
+});
+
 test('an empty item group renders an empty state', function () {
     $this->assertStringContainsString('No records found', Blade::render('<tk:item.group />'));
     $this->assertStringContainsString('No tasks', Blade::render('<tk:item.group empty="No tasks" />'));

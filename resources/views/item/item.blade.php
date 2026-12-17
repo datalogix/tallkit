@@ -8,7 +8,7 @@
 ])
 @php
     // A linked row makes its title the link and stretches it over the row, so the controls in the actions stay clickable above it.
-    $linkKeys = ['href', 'route', 'parameters', 'navigate', 'external', 'target', 'rel', 'download'];
+    $linkKeys = ['href', 'route', 'parameters', 'navigate', 'external', 'target', 'rel', 'download', 'current', 'exact', 'match-query', 'matchQuery', 'confirm'];
     $link = $attributes->filter(fn ($value, $key) => in_array($key, $linkKeys, true) || Str::startsWith($key, 'wire:navigate'));
     $linked = filled($link->get('href')) || filled($link->get('route'));
 @endphp

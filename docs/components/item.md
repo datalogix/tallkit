@@ -148,6 +148,8 @@ The `icon` slot takes any content, such as an avatar: one row per member, with t
 | `parameters` | array | `null` | The parameters of `route`. |
 | `navigate` | bool | `null` | `false` leaves out `wire:navigate`, which internal links get by default. |
 | `external` | bool | `null` | Opens the link in a new tab, without `wire:navigate`. |
+| `current` | bool \| string | `null` | Sets `aria-current` on the link; left out, it is detected from the URL. `exact` and `matchQuery` adjust the detection, as on a [Link](link.md#props). |
+| `confirm` | bool \| string \| array | `null` | Asks before following the link, as on a [Button](button.md#livewire-actions-and-forms). |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Inherited from the group. |
 
 `target`, `rel`, `download` and `wire:navigate` (with its modifiers, such as `wire:navigate.hover`) written on the item go to the link too.
@@ -185,7 +187,7 @@ Classes on `tk:item` go to the row and on `tk:item.group` to the box, and to the
 
 The rows are plain blocks read in order. The title is not a heading unless `title:level` makes it one, as for a settings page with a heading per row.
 
-On a linked row the title is the link, so screen readers announce it by the title alone, and its focus ring is drawn around the whole row. The link covers the row with a pseudo-element, so a click anywhere on it follows the link; links, buttons and form controls in `actions` sit above it and keep their own click, but give a row one destination and keep other actions out of it when you can.
+On a linked row the title is the link, so screen readers announce it by the title alone, and its focus ring is drawn around the whole row. The link covers the row with a pseudo-element, so a click anywhere on it follows the link; links, buttons and form controls in `actions` sit above it and keep their own click, but give a row one destination and keep other actions out of it when you can. Since the link covers the row, dragging over its text follows the link instead of selecting the text: put text people need to copy in a row without `href`.
 
 ## Related
 
