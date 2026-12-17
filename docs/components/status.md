@@ -142,6 +142,57 @@ The slot goes under the texts.
 
 `variant="card"` gives the tiles the look of `tk:card`, for dashboards that mix them: a white background (`zinc-800` in dark mode), a thin border and a soft shadow instead of the gray or tinted background. A tile with `href` darkens its border on hover; `color` still tints the value. On the group, it is passed to every tile, written by hand or from `items`.
 
+### Outline, ghost and solid variants
+
+```blade
+<tk:status.group variant="outline">
+    <tk:status
+        value="128"
+        title="Active users"
+    />
+    <tk:status
+        value="R$ 12k"
+        title="Revenue"
+        color="green"
+    />
+</tk:status.group>
+
+<tk:status.group
+    variant="ghost"
+    class="mt-4"
+>
+    <tk:status
+        value="342"
+        title="Orders"
+        href="/orders"
+    />
+    <tk:status
+        value="3"
+        title="Refunds"
+        color="red"
+    />
+</tk:status.group>
+
+<tk:status.group
+    variant="solid"
+    class="mt-4"
+>
+    <tk:status
+        value="99.98%"
+        title="Uptime"
+    />
+    <tk:status
+        value="18"
+        title="Pending"
+        color="amber"
+    />
+</tk:status.group>
+```
+
+- `outline`: no background, a thin border (in the tint of `color`, when given); a link tile gets a soft background on hover.
+- `ghost`: no background and no border, for tiles inside a card or a panel; a link tile gets a soft background on hover.
+- `solid`: a strong background, dark gray (light gray in dark mode) or the solid shade of `color`, with the value and the texts in its contrasting text color. The trend keeps its arrow but takes that text color too.
+
 ### Trend colors
 
 ```blade
@@ -250,9 +301,9 @@ The trend's color comes from its sign: "+8%" is green with an upward arrow, "-2%
 | `trend` | string \| int \| float \| slot | `null` | A change shown under the value (`+8%`), with an arrow and a color from its sign: up and green for `+` or a positive number, down and red for `-` or a negative one, no arrow and no color for `0` or text without a sign. |
 | `trendInverse` | bool | `false` | Swaps the colors, for a number that is better when it falls (cancellations, response time). |
 | `icon` | string \| slot | `null` | An icon before the texts. |
-| `color` | string | gray | A color name for the background and the value (`green`, `red`, `blue`...); with `variant="card"`, for the value only. |
+| `color` | string | gray | A color name for the background and the value (`green`, `red`, `blue`...); with `card`, for the value only; with `outline`, for the border and the value; with `ghost`, for the value and the hover; with `solid`, for the background only. |
 | `href` | string | `null` | Makes the tile a link. |
-| `variant` | string | `null` | `card`: a white tile with a border and a shadow, like `tk:card`, instead of the soft background. Inherited from the group. |
+| `variant` | string | `null` | The tile's look instead of the soft background: `card` (white, with a border and a shadow, like `tk:card`), `outline` (a border only), `ghost` (nothing around the content) or `solid` (a strong background). Inherited from the group. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets the value size and the padding. Inherited from the group. |
 | `prepend`, `append`, `actions` | slot | `null` | Content before the value, after the texts, and actions. |
 
@@ -262,7 +313,7 @@ The trend's color comes from its sign: "+8%" is green with an upward arrow, "-2%
 |------|------|---------|-------------|
 | `items` | array | `null` | The tiles, as arrays of `tk:status` props. |
 | `size` | string | `md` | Passed to every tile; also sets the gap. |
-| `variant` | string | `null` | Passed to every tile (`card`). |
+| `variant` | string | `null` | Passed to every tile (`card`, `outline`, `ghost` or `solid`). |
 
 ## Slots
 

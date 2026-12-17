@@ -126,6 +126,35 @@ test('status card variant gives the tile a border and a shadow instead of the mu
     $this->assertStringContainsString('tallkit-color-green', $colored);
 });
 
+test('status outline, ghost and solid variants replace the muted background', function () {
+    $tile = fn (string $html) => preg_match('/<(?:div|a)[^>]*data-tallkit-status[^>]*>/', $html, $m) ? $m[0] : '';
+
+    $outline = $tile(Blade::render('<tk:status variant="outline" href="/orders" value="1" />'));
+    $this->assertStringContainsString('border-zinc-200', $outline);
+    $this->assertStringContainsString('[&:is(a)]:hover:bg-zinc-800/5', $outline);
+    $this->assertStringNotContainsString('bg-zinc-400/20', $outline);
+
+    $outline = $tile(Blade::render('<tk:status variant="outline" color="green" value="1" />'));
+    $this->assertStringContainsString('tallkit-color-green', $outline);
+    $this->assertStringContainsString('border-(--tallkit-border)', $outline);
+    $this->assertStringNotContainsString('bg-(--tallkit-soft) ', $outline.' ');
+
+    $ghost = $tile(Blade::render('<tk:status variant="ghost" value="1" />'));
+    $this->assertStringNotContainsString('bg-zinc-400/20', $ghost);
+    $this->assertStringNotContainsString('border', $ghost);
+    $this->assertStringContainsString('tallkit-color-green', $tile(Blade::render('<tk:status variant="ghost" color="green" value="1" />')));
+
+    $solid = $tile(Blade::render('<tk:status variant="solid" value="1" />'));
+    $this->assertStringContainsString('tallkit-frame', $solid);
+    $this->assertStringContainsString('bg-zinc-800', $solid);
+    $this->assertStringContainsString('dark:bg-zinc-100', $solid);
+
+    $html = Blade::render('<tk:status variant="solid" color="green" value="1" />');
+    $this->assertStringContainsString('bg-(--tallkit-solid)', $tile($html));
+    $this->assertStringContainsString('text-(--tallkit-on-solid)', $tile($html));
+    $this->assertSame(1, substr_count($html, 'tallkit-color-green'));
+});
+
 test('status group passes its variant to every tile', function () {
     $html = Blade::render('<tk:status.group variant="card" :items="[[\'title\' => \'Users\', \'value\' => 10]]"><tk:status title="Manual" value="1" /></tk:status.group>');
 
@@ -134,6 +163,9 @@ test('status group passes its variant to every tile', function () {
 
     $html = Blade::render('<tk:status.group :items="[[\'title\' => \'Users\', \'value\' => 10, \'variant\' => \'card\']]" />');
     $this->assertSame(1, substr_count($html, 'shadow-sm'));
+
+    $html = Blade::render('<tk:status.group variant="solid" :items="[[\'title\' => \'Users\', \'value\' => 10]]"><tk:status title="Manual" value="1" /></tk:status.group>');
+    $this->assertSame(2, substr_count($html, 'tallkit-frame'));
 });
 
 test('progress takes the color of the highest threshold reached', function () {
