@@ -378,7 +378,7 @@ Without the search box the list itself is in the tab order, and Home / End highl
 ## Behavior notes
 
 - The search ignores case and accents and matches anywhere in the label: `sao` finds "São Paulo". After typing, the first match is highlighted; before that, nothing is until an arrow key is pressed.
-- Selecting an item fires a click on it, so its `wire:click` or `x-on:click` runs, and then `selected` is dispatched. An item with an `href` opens it: with `Livewire.navigate` for a `wire:navigate` link (the default for links of the site), in a new tab for `target="_blank"`, with a page load otherwise. A disabled item cannot be selected and is not highlighted by the pointer.
+- Selecting an item fires a click on it, so its `wire:click` or `x-on:click` runs, and then `selected` is dispatched. An item with an `href` opens it: with `wire:navigate` for a link that has it (the default for links of the site), in a new tab for `target="_blank"`, with a page load otherwise. A click with Ctrl, Cmd or Shift opens the `href` in a new tab without firing the click. Only the main mouse button selects, so a right click (or Ctrl+click on a Mac) leaves the item alone. A disabled item cannot be selected and is not highlighted by the pointer.
 - With `clearOnSelect` the search box is emptied, but the list keeps the previous filter until the user types again or the box gets focus.
 - With the search box, the list has a maximum height that grows with `size` and scrolls beyond it. Without it, the list shows every item at full height.
 - A Livewire update keeps the search text and re-applies it to the new items, and an open `tk:command.modal` stays open.

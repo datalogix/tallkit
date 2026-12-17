@@ -1231,20 +1231,17 @@
 		};
 	}
 	// resources/js/utils/link.js
-	function followLink(el) {
+	function followLink(el, newTab = false) {
 		if (!el?.href) return;
-		if (el.target === "_blank") {
+		if (newTab || el.target === "_blank") {
 			window.open(el.href, "_blank", "noopener");
-			return;
-		}
-		if (isNavigateLink(el) && window.Livewire?.navigate && el.origin === window.location.origin) {
-			window.Livewire.navigate(el.href);
 			return;
 		}
 		window.location.assign(el.href);
 	}
-	function isNavigateLink(el) {
-		return Array.from(el?.attributes ?? []).some(({ name }) => name === "wire:navigate" || name.startsWith("wire:navigate."));
+	function linkTarget(e, apple = isApplePlatform()) {
+		if (e.button !== 0 || apple && e.ctrlKey) return null;
+		return e.ctrlKey || e.metaKey || e.shiftKey ? "_blank" : "_self";
 	}
 	// resources/js/utils/livewire.js
 	function hasLivewire() {
@@ -4546,8 +4543,10 @@
 					["@mousedown"]: (e) => {
 						const item = e.target.closest("[role=option]");
 						if (!item) return;
+						const target = linkTarget(e);
+						if (!target) return;
 						const index = toNumber(item.dataset.index);
-						if (index !== null) this.select(index);
+						if (index !== null) this.select(index, target === "_blank");
 					},
 					["@mousemove"]: (e) => {
 						if (this.lastInteraction === "keyboard" && e.movementX === 0 && e.movementY === 0) return;
@@ -4690,18 +4689,22 @@
 				if (index < 0) return;
 				this.index = index;
 			},
-			select(index) {
+			select(index, newTab = false) {
 				if (index === null) return;
 				const item = this.filteredItems[index];
 				if (!item) return;
 				const button = item.el;
 				if (!button || button.hasAttribute("disabled")) return;
-				const click = new Event("click", {
-					bubbles: true,
-					cancelable: true
-				});
-				button.dispatchEvent(click);
-				if (button.matches("a[href]") && (isNavigateLink(button) || !click.defaultPrevented)) followLink(button);
+				const link = button.matches("a[href]");
+				if (link && newTab) followLink(button, true);
+				else {
+					const click = new Event("click", {
+						bubbles: true,
+						cancelable: true
+					});
+					button.dispatchEvent(click);
+					if (link && !click.defaultPrevented) followLink(button);
+				}
 				if (clearOnSelect) setFieldValue(this.input, "");
 				emit(this.$root, "selected", {
 					index,

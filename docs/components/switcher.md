@@ -206,7 +206,7 @@ The heading holds a `button` with an `aria-label` ("Switch from Acme Inc." by de
 
 - The panel fits small screens: the list is `w-80` (320px) wide and never wider than the viewport minus 1rem, so it fits a 375px screen.
 - The search ignores case and accents and matches anywhere in the label; the list scrolls beyond a maximum height that grows with `size`.
-- An item opens its `href` with `Livewire.navigate` when Livewire is on the page, and with a page load otherwise; an item with `target="_blank"` opens in a new tab.
+- An item opens its `href` with `Livewire.navigate` when Livewire is on the page, and with a page load otherwise; an item with `target="_blank"`, or clicked with Ctrl, Cmd or Shift, opens in a new tab. A right click does nothing.
 - Clicks inside the panel (the search box, the clear button) keep it open; selecting a record, a click outside or Escape closes it.
 
 ## Related
