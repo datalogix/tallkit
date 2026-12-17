@@ -76,31 +76,10 @@ Pass an object to choose per category: `analytics` sets `analytics_storage`, `ad
 ### Cookie banner
 
 ```blade
-<div
-    x-data="{ asked: $tk.consent.state() !== null, opener: null }"
-    x-show="! asked"
-    x-on:tallkit:consent.document="asked = true; opener?.focus(); opener = null"
-    x-on:tallkit:consent-open.document="opener = document.activeElement; asked = false; $nextTick(() => $el.querySelector('button')?.focus())"
-    x-on:keydown.escape="asked = $tk.consent.state() !== null; asked && opener?.focus()"
-    class="flex flex-wrap items-center gap-3 rounded-lg bg-white p-4 shadow-lg ring-1 ring-zinc-200 dark:bg-zinc-800 dark:ring-white/10"
->
-    <p class="min-w-48 flex-1 text-sm text-zinc-600 dark:text-zinc-300">We use cookies to measure traffic and improve the store.</p>
-    <tk:button
-        size="sm"
-        variant="ghost"
-        x-on:click="$tallkit.consent('denied')"
-        label="Reject"
-    />
-    <tk:button
-        size="sm"
-        variant="primary"
-        x-on:click="$tallkit.consent('granted')"
-        label="Accept"
-    />
-</div>
+<tk:cookie-banner policy="/privacy" />
 ```
 
-A banner that shows only while `$tk.consent.state()` is `null` and hides itself on `tallkit:consent`, once the user picks either button. On the next pages the stored choice is applied before any Google tag runs and the banner stays hidden. It shows again on `tallkit:consent-open`, so the user can change their choice (see below), and takes the focus, which would otherwise stay on the button that opened it; Escape then hides it and keeps the stored choice. Once it hides, by a choice or by Escape, the focus goes back to that button. In a layout it usually sits at the bottom of the window, with `fixed inset-x-4 bottom-4 z-50`.
+[`tk:cookie-banner`](cookie-banner.md) is a ready banner at the bottom of the window with the text, a privacy policy link, Reject and Accept buttons that call `consent()` and Customize, which opens a dialog to choose per category. It shows only while `tallkit.consent.state()` is `null` and hides on `tallkit:consent`.
 
 ### Changing the choice later
 
@@ -113,7 +92,7 @@ A banner that shows only while `$tk.consent.state()` is `null` and hides itself 
 />
 ```
 
-Privacy laws such as the LGPD and the GDPR expect a way to change the choice later, usually a link in the footer. `tallkit.consent.open()` dispatches `tallkit:consent-open` on the document with `{ state }`, the stored choice, which the banner above listens to. It changes nothing else: Google's signals and `consent.state()` keep the last choice until the user picks again with `consent()`. To withdraw consent at once instead, call `$tallkit.consent('denied')`.
+Privacy laws such as the LGPD and the GDPR expect a way to change the choice later, usually a link in the footer. `tallkit.consent.open()` dispatches `tallkit:consent-open` on the document with `{ state }`, the stored choice, which `tk:cookie-banner` listens to: it opens its preferences dialog. It changes nothing else: Google's signals and `consent.state()` keep the last choice until the user picks again with `consent()`. To withdraw consent at once instead, call `$tallkit.consent('denied')`.
 
 ### Fonts with a stylesheet link
 
@@ -192,4 +171,5 @@ With Alpine:
 
 ## Related
 
+- [Cookie banner](cookie-banner.md): the banner that asks for the consent.
 - [Html](../guides/html.md): the page shell, which places these tags from its `googleFonts`, `gtag`, `gtm` and `consent` props.
