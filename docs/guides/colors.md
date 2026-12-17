@@ -97,7 +97,7 @@ The focus outline and the soft ring around it come from two Tailwind theme color
 | Variable | Default | Used for |
 |----------|---------|----------|
 | `--color-focus` | `blue-700` | The focus color in light mode. |
-| `--color-focus-dark` | `blue-300` | The focus color on an element with the `dark` class and everything inside it. |
+| `--color-focus-dark` | `blue-300` | The focus color in dark mode, including a dark area inside a light page. |
 
 They color the focus of fields, buttons, links, nav items, badges, avatars, the slider thumb, the editors (and a selected image in them) and the other components with no `color` of their own; a `color` prop uses its palette's `--tallkit-ring` instead. The default stays blue, which keeps its contrast whatever the accent is. To change it, redefine both after the package import:
 
@@ -108,7 +108,7 @@ They color the focus of fields, buttons, links, nav items, badges, avatars, the 
 }
 ```
 
-The dark value applies on every element with the `dark` class, not only the page root, so a dark area inside a light page, such as `sidebar:class="dark ..."`, gets it and its outline stays visible. You can use the color in your own markup too, as in `focus-visible:outline-focus`.
+The dark value follows the `dark` variant on every element, not only the page root (with the default variant, any element with the `dark` class and everything inside it), so a dark area inside a light page, such as `sidebar:class="dark ..."`, gets it and its outline stays visible. You can use the color in your own markup too, as in `focus-visible:outline-focus`.
 
 Pick colors with a contrast of at least 3:1 against the backgrounds they sit on, in both modes, as WCAG 2.2 asks of a focus indicator (Focus Appearance and Non-text Contrast). A focus color equal to the accent disappears around an accent-colored button or on an accent-colored background.
 

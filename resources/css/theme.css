@@ -19,8 +19,10 @@
     }
   }
 
-  /* On every .dark element, not only the root, so a dark sidebar in a light page keeps a visible outline. */
-  .dark {
-    --color-focus: var(--color-focus-dark);
+  /* On every dark element, not only the root, so a dark sidebar in a light page keeps a visible outline. */
+  * {
+    @variant dark {
+      --color-focus: var(--color-focus-dark);
+    }
   }
 }
