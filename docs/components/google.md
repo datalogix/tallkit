@@ -64,7 +64,8 @@ The first loads the container script in the `<head>`; the second is the `<noscri
     x-data="{ asked: $tk.consent.state() !== null }"
     x-show="! asked"
     x-on:tallkit:consent.document="asked = true"
-    x-on:tallkit:consent-open.document="asked = false"
+    x-on:tallkit:consent-open.document="asked = false; $nextTick(() => $el.querySelector('button')?.focus())"
+    x-on:keydown.escape="asked = $tk.consent.state() !== null"
     class="flex flex-wrap items-center gap-3 rounded-lg bg-white p-4 shadow-lg ring-1 ring-zinc-200 dark:bg-zinc-800 dark:ring-white/10"
 >
     <p class="min-w-48 flex-1 text-sm text-zinc-600 dark:text-zinc-300">We use cookies to measure traffic and improve the store.</p>
@@ -83,7 +84,7 @@ The first loads the container script in the `<head>`; the second is the `<noscri
 </div>
 ```
 
-A banner that shows only while `$tk.consent.state()` is `null` and hides itself on `tallkit:consent`, once the user picks either button. On the next pages the stored choice is applied before any Google tag runs and the banner stays hidden. It shows again on `tallkit:consent-open`, so the user can change their choice (see below). In a layout it usually sits at the bottom of the window, with `fixed inset-x-4 bottom-4 z-50`.
+A banner that shows only while `$tk.consent.state()` is `null` and hides itself on `tallkit:consent`, once the user picks either button. On the next pages the stored choice is applied before any Google tag runs and the banner stays hidden. It shows again on `tallkit:consent-open`, so the user can change their choice (see below), and takes the focus, which would otherwise stay on the button that opened it; Escape then hides it and keeps the stored choice. In a layout it usually sits at the bottom of the window, with `fixed inset-x-4 bottom-4 z-50`.
 
 ### Changing the choice later
 
