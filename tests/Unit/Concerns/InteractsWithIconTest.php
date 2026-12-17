@@ -201,6 +201,21 @@ test('icon svg warns in debug about an icon not in the manifest', function () {
         ->with('TALLKit: icon [mdi:rocket] is not in the icon manifest. Run `php artisan tallkit:icons` to fetch it.');
 });
 
+test('icon svg warns in debug about an icon fetched after the response or while the api is unavailable', function () {
+    config(['app.debug' => true]);
+    Http::fake();
+    Log::spy();
+
+    $this->assertNull(TALLKit::iconSvg('mdi:rocket'));
+    Cache::put('tallkit.icon.unavailable', true);
+    $this->assertNull(TALLKit::iconSvg('mdi:truck'));
+
+    Log::shouldHaveReceived('warning')
+        ->with('TALLKit: icon [mdi:rocket] is not in the icon manifest: it is fetched after this response and shows on the next load. Run `php artisan tallkit:icons` to fetch it ahead of time.');
+    Log::shouldHaveReceived('warning')
+        ->with('TALLKit: icon [mdi:truck] could not be fetched: Iconify did not answer. It is asked again in a minute.');
+});
+
 test('icon svg warns in debug about a missing icon and an invalid name', function () {
     config(['app.debug' => true]);
     Cache::put(missingKey('mdi:nope'), true);

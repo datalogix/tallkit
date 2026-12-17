@@ -73,7 +73,9 @@ trait InteractsWithIcon
         Log::warning(match (true) {
             ! $this->isValidIconName($name) => "TALLKit: [{$name}] is not an icon name.",
             $status === 'missing' => "TALLKit: icon [{$name}] was not found on Iconify.",
-            default => "TALLKit: icon [{$name}] is not in the icon manifest. Run `php artisan tallkit:icons` to fetch it.",
+            ! config('tallkit.icon.fetch', true) => "TALLKit: icon [{$name}] is not in the icon manifest. Run `php artisan tallkit:icons` to fetch it.",
+            Cache::store()->has($this->iconKey('unavailable')) => "TALLKit: icon [{$name}] could not be fetched: Iconify did not answer. It is asked again in a minute.",
+            default => "TALLKit: icon [{$name}] is not in the icon manifest: it is fetched after this response and shows on the next load. Run `php artisan tallkit:icons` to fetch it ahead of time.",
         });
     }
 
