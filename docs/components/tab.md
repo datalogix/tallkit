@@ -182,6 +182,33 @@ The group opens on the tab named by `$section`, and selecting another tab sets i
 
 `segmented` puts the tabs in a gray pill with the selected one raised in white; `line` underlines the selected tab; `pills` makes rounded tabs, filled when selected. `vertical` stacks the tabs in a column beside the panels, moved with the up and down arrows.
 
+### Colors
+
+```blade
+<tk:tab.group
+    variant="line"
+    color="blue"
+>
+    <tk:tab.tabs>
+        <tk:tab
+            name="profile"
+            label="Profile"
+        />
+        <tk:tab
+            name="billing"
+            label="Billing"
+        />
+    </tk:tab.tabs>
+
+    <tk:tab.panels>
+        <tk:tab.panel name="profile">Name, email and photo.</tk:tab.panel>
+        <tk:tab.panel name="billing">Plan, invoices and payment method.</tk:tab.panel>
+    </tk:tab.panels>
+</tk:tab.group>
+```
+
+`color` takes a palette name or `accent` and colors only the selected tab: the line and the text with `line`, the text with `segmented`, the background with `pills` and the default tabs. Without it the selected tab is dark in light mode and white in dark mode.
+
 ### Sizes
 
 ```blade
@@ -257,6 +284,7 @@ Tabs take the element props (`icon`, `suffix`...). `selected` picks Starred as t
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `variant` | string | boxed | `line`, `pills`, `segmented`, or the default tabs with a border joining the selected one to the panel. Inherited by the tabs. |
+| `color` | string | `null` | Colors the selected tab: a palette name (`blue`, `red`...) or `accent`. In `line` it colors the line and the text, in `segmented` the text, in `pills` and the default the background. Inherited by the tabs. |
 | `orientation` | string | `horizontal` | `vertical` stacks the tabs in a column. |
 | `selectFirst` | bool | `true` | Selects the first tab when nothing else is selected. `false` starts with no panel shown. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Inherited by the tabs. |

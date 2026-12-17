@@ -1,6 +1,7 @@
 @props([
     'size' => null,
     'variant' => null,
+    'color' => null,
     'selectFirst' => null,
     'orientation' => null,
 ])

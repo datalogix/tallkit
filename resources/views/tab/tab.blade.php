@@ -1,8 +1,9 @@
-@aware(['size', 'variant', 'orientation'])
+@aware(['size', 'variant', 'color', 'orientation'])
 @props([
     ...TALLKit::elementProps(),
     'size' => null,
     'variant' => null,
+    'color' => null,
     'name' => null,
     'selected' => null,
     'label' => null,
@@ -13,6 +14,21 @@
 
     $tabId = TALLKit::stableId('tab', $name);
     $panelId = $tabId.'-panel';
+
+    $selectedFill = TALLKit::classes(
+        '[&[data-selected]_[data-tallkit-badge]]:text-current [&[data-selected]_[data-tallkit-badge]]:bg-current/20',
+        match (true) {
+            $color === 'accent' => '
+                [&[data-selected]]:bg-[var(--color-accent)]
+                [&[data-selected]]:text-[var(--color-accent-foreground)]
+            ',
+            TALLKit::isColor($color) => 'tallkit-color-'.$color.' [&[data-selected]]:bg-(--tallkit-solid) [&[data-selected]]:text-(--tallkit-on-solid)',
+            default => '
+                [&[data-selected]]:bg-zinc-800 dark:[&[data-selected]]:bg-white
+                [&[data-selected]]:text-white dark:[&[data-selected]]:text-zinc-800
+            ',
+        },
+    );
 @endphp
 <tk:button
     :attributes="$attributes->withElementProps(get_defined_vars())
@@ -20,28 +36,27 @@
             'shrink-0',
             TALLKit::padding(size: $size),
             match ($variant) {
-                'line' => '
-                    border-transparent
-                    [&[data-selected]]:border-zinc-800
-                    dark:[&[data-selected]]:border-white
-                ',
-                'pills' => '
-                    rounded-full
-                    bg-zinc-800/10 dark:bg-white/5
-                    [&[data-selected]]:bg-zinc-800 dark:[&[data-selected]]:bg-white
-                    [&[data-selected]]:text-white dark:[&[data-selected]]:text-zinc-800
-                    [&[data-selected]_[data-tallkit-badge]]:text-current [&[data-selected]_[data-tallkit-badge]]:bg-current/20
-                ',
-                'segmented' => '
-                    rounded-md
-                    [&[data-selected]]:bg-white dark:[&[data-selected]]:bg-white/20
-                ',
-                default => '
-                    border-zinc-800/10 dark:border-white/20
-                    [&[data-selected]]:bg-zinc-800 dark:[&[data-selected]]:bg-white
-                    [&[data-selected]]:text-white dark:[&[data-selected]]:text-zinc-800
-                    [&[data-selected]_[data-tallkit-badge]]:text-current [&[data-selected]_[data-tallkit-badge]]:bg-current/20
-                ',
+                'line' => TALLKit::classes(
+                    'border-transparent',
+                    match (true) {
+                        $color === 'accent' => '
+                            [&[data-selected]]:border-[var(--color-accent)]
+                            [&[data-selected]]:text-[var(--color-accent-content)]
+                        ',
+                        TALLKit::isColor($color) => 'tallkit-color-'.$color.' [&[data-selected]]:border-(--tallkit-solid) [&[data-selected]]:text-(--tallkit-text)',
+                        default => '[&[data-selected]]:border-zinc-800 dark:[&[data-selected]]:border-white',
+                    },
+                ),
+                'pills' => TALLKit::classes('rounded-full bg-zinc-800/10 dark:bg-white/5', $selectedFill),
+                'segmented' => TALLKit::classes(
+                    'rounded-md [&[data-selected]]:bg-white dark:[&[data-selected]]:bg-white/20',
+                    match (true) {
+                        $color === 'accent' => '[&[data-selected]]:text-[var(--color-accent-content)]',
+                        TALLKit::isColor($color) => 'tallkit-color-'.$color.' [&[data-selected]]:text-(--tallkit-text)',
+                        default => null,
+                    },
+                ),
+                default => TALLKit::classes('border-zinc-800/10 dark:border-white/20', $selectedFill),
             },
         )
         ->when(
