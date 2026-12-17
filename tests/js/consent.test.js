@@ -42,3 +42,30 @@ describe('consent', () => {
     expect(consent.state()).toBe('granted')
   })
 })
+
+describe('consent.open', () => {
+  const open = () => {
+    let detail = null
+    const listener = (e) => (detail = e.detail)
+    document.addEventListener(eventName('consent-open'), listener)
+
+    consent.open()
+
+    document.removeEventListener(eventName('consent-open'), listener)
+
+    return detail
+  }
+
+  it('opens the choice again without changing the stored choice or the signals', () => {
+    consent('denied')
+    const pushed = window.dataLayer.length
+
+    expect(open()).toEqual({ state: 'denied' })
+    expect(consent.state()).toBe('denied')
+    expect(window.dataLayer).toHaveLength(pushed)
+  })
+
+  it('opens the choice before the user chose', () => {
+    expect(open()).toEqual({ state: null })
+  })
+})
