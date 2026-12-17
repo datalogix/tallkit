@@ -1,9 +1,10 @@
 # Page
 
-Page-level building blocks: `tk:page`, a titled page with a side menu of sections (a settings area, for instance), and `tk:page.error`, the content of an error page.
+Page-level building blocks: `tk:page`, a titled page with a side menu of sections (a settings area, for instance), `tk:page.header`, the header at the top of a page (breadcrumbs, title, subtitle and actions), and `tk:page.error`, the content of an error page.
 
 ```
 tk:page
+tk:page.header
 tk:page.error
 ```
 
@@ -45,6 +46,40 @@ public function save(): void
 ```
 
 A titled page with a vertical menu on the left, 220px wide, the current section highlighted, and the content beside it. Below `md`, the menu turns into a select at the top that navigates when changed.
+
+### A page header
+
+```blade
+<tk:page.header
+    title="Acme website"
+    subtitle="Redesign of the marketing site, due in March."
+    :breadcrumbs="[
+        'Home' => '/',
+        'Projects' => '/projects',
+    ]"
+>
+    <x-slot:actions>
+        <tk:button
+            variant="primary"
+            icon="mdi:pencil"
+            label="Edit project"
+            href="/projects/acme/edit"
+        />
+        <tk:button.menu
+            tooltip="More actions"
+            dropdown:align="end"
+            :items="[
+                ['label' => 'Duplicate', 'icon' => 'mdi:content-copy', 'href' => '/projects/acme/duplicate'],
+                ['label' => 'Export', 'icon' => 'mdi:download', 'href' => '/projects/acme/export'],
+                null,
+                ['label' => 'Archive', 'icon' => 'mdi:archive', 'variant' => 'danger', 'href' => '/projects/acme/archive'],
+            ]"
+        />
+    </x-slot:actions>
+</tk:page.header>
+```
+
+The breadcrumb "Home › Projects" on top, then "Acme website" as the page's `h1` with the subtitle under it, and the "Edit project" button and a "More actions" menu button at the end of the title row. The breadcrumb leaves the current page out, since the title right below names it, so none of its links is marked as current. Below the `sm` width the actions move under the title, and the title, the subtitle, the breadcrumb and the actions all wrap, so nothing is cut on a 375px screen.
 
 ### An error page
 
@@ -128,6 +163,15 @@ Three smaller error pages, each with the texts of its code ("This page isn't ava
 
 Also accepts the props of [`tk:section`](section.md) (`title`, `subtitle`, `description`, `size`...).
 
+### `tk:page.header`
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `title` | string | `null` | The page title, rendered as its `h1`. |
+| `subtitle` | string \| slot | `null` | The text under the title. |
+| `breadcrumbs` | array | `null` | The pages above this one, as `label => URL` pairs (`['Home' => '/', 'Projects' => '/projects']`). An entry can also be an array of `tk:breadcrumb.item` props and attributes (`['label' => 'Projects', 'href' => '/projects', 'icon' => 'mdi:folder']`). Leave the current page out: the title names it. |
+| `size` | string | `md` | The text size. The title is one size larger. |
+
 ### `tk:page.error`
 
 | Prop | Type | Default | Description |
@@ -144,25 +188,35 @@ Also accepts the props of [`tk:section`](section.md) (`title`, `subtitle`, `desc
 |-----|------|-------------|
 | `tk:page` | default | The content beside the menu. |
 | `tk:page` | `header`, `actions` | Content in the header after the description (the section's `append`), and actions at the end of the title row. |
+| `tk:page.header` | default | Content under the subtitle, in the title column. |
+| `tk:page.header` | `actions` | Buttons at the end of the title row, under the title below `sm`. |
 | `tk:page.error` | default | Content between the texts and the home button. |
 
 ## Customization
 
-Classes and attributes on `tk:page` go to its section. To reach the parts, prefix the attribute:
+Classes and attributes on `tk:page` go to its section, and on `tk:page.header` to its `<header>`. To reach the parts, prefix the attribute:
 
 | Prefix | Tag | Goes to |
 |--------|-----|---------|
 | `container:` | `tk:page` | The row holding the menu and the content. |
 | `menu:`, `nav:`, `select:` | `tk:page` | The menu column, the nav in it, and the select shown on small screens. |
 | `area:` | `tk:page` | The content area. |
+| `breadcrumb:`, `breadcrumb:item:` | `tk:page.header` | The `tk:breadcrumb` and each of its items. |
+| `container:` | `tk:page.header` | The row holding the title column and the actions. |
+| `heading:`, `title:`, `subtitle:` | `tk:page.header` | The title column, the `tk:heading` (`title:level` changes the `h1`) and the subtitle. |
+| `actions:` | `tk:page.header` | The actions wrapper. |
 | `code:`, `content:`, `home:` | `tk:page.error` | The large code, the texts and the home button. |
 
 ## Accessibility
 
 The section menu of `tk:page` is a `<nav>` labelled "Sections" (translated). Below the breakpoint it is replaced by a select with the same accessible name, which navigates to the chosen section when it changes (with `Livewire.navigate` inside Livewire). The large code on the error page is hidden from screen readers.
 
+`tk:page.header` is a `<header>` whose title is the page's `h1`. Its breadcrumb is a `<nav>` labelled "Breadcrumb" (translated); as the current page is left out, none of its links gets `aria-current`.
+
 ## Related
 
 - [Layout](layout.md): `tk:layout.error` around an error page.
 - [Section](section.md): what `tk:page` is built on.
 - [Nav](nav.md): the menu of `tk:page`.
+- [Breadcrumb](breadcrumb.md): the trail of `tk:page.header`.
+- [Button](button.md): `tk:button.menu`, the "More actions" menu.

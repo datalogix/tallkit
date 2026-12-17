@@ -192,6 +192,7 @@
 | otp | `format="999-999"` (2 groups) | 2.582 ms | 2026-11-30 |
 | page | `<tk:page.error code="404" />` | 0.472 ms | 2026-10-14 |
 | page | `<tk:page :menu>` with 2 items (nav + select) | 0.826 ms | 2026-10-14 |
+| page | `<tk:page.header title subtitle :breadcrumbs>` with 2 crumbs and a button in `actions` | 1.33 ms | 2026-12-17 |
 | pagination | LengthAwarePaginator, 95 items, page 5 (10 page links) | 3.684 ms | 2026-10-14 |
 | password | `<tk:password />` (viewable button) | 0.73 ms | 2026-10-14 |
 | popover | `<tk:popover>x</tk:popover>` | 0.073 ms | 2026-11-19 |
