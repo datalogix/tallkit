@@ -1226,6 +1226,19 @@ function focusOnLabelClick(target, focus) {
 		if (labelTargets.size === 0) document.removeEventListener("click", onLabelClick);
 	};
 }
+// resources/js/utils/link.js
+function followLink(el, newTab = false) {
+	if (!el?.href) return;
+	if (newTab || el.target === "_blank") {
+		window.open(el.href, "_blank", "noopener");
+		return;
+	}
+	window.location.assign(el.href);
+}
+function linkTarget(e, apple = isApplePlatform()) {
+	if (e.button !== 0 || apple && e.ctrlKey) return null;
+	return e.ctrlKey || e.metaKey || e.shiftKey ? "_blank" : "_self";
+}
 // resources/js/utils/livewire.js
 function hasLivewire() {
 	return !!window.Livewire;
@@ -2763,7 +2776,9 @@ function popover({ mode = "hover", position = "bottom", align = "end", matchTrig
 					this.popoverElement.querySelector("[role=option][data-active]:not([data-active=\"false\"]), [role=option][aria-selected=\"true\"]")?.scrollIntoView({ block: "nearest" });
 					if (!focus) return;
 					const items = Array.from(this.popoverElement.querySelectorAll("[role=menuitem], [role=menuitemcheckbox], [role=menuitemradio], [role=option], [role=tab], [role=gridcell][tabindex=\"0\"]")).filter((item) => !item.disabled && item.getAttribute("aria-disabled") !== "true" && isRendered(item));
-					((focus === "last" ? null : items.find((item) => item.getAttribute("aria-selected") === "true")) ?? (focus === "last" ? items.at(-1) : items[0]) ?? this.popoverElement).focus();
+					const autofocus = Array.from(this.popoverElement.querySelectorAll("[autofocus]")).find((el) => !el.disabled && isRendered(el));
+					const selected = focus === "last" ? null : items.find((item) => item.getAttribute("aria-selected") === "true");
+					(autofocus ?? selected ?? (focus === "last" ? items.at(-1) : items[0]) ?? this.popoverElement).focus();
 				}));
 			});
 		},
@@ -4524,8 +4539,10 @@ function listbox({ hideEmpty = false, clearOnSelect = false, autoHighlight = tru
 				["@mousedown"]: (e) => {
 					const item = e.target.closest("[role=option]");
 					if (!item) return;
+					const target = linkTarget(e);
+					if (!target) return;
 					const index = toNumber(item.dataset.index);
-					if (index !== null) this.select(index);
+					if (index !== null) this.select(index, target === "_blank");
 				},
 				["@mousemove"]: (e) => {
 					if (this.lastInteraction === "keyboard" && e.movementX === 0 && e.movementY === 0) return;
@@ -4668,13 +4685,22 @@ function listbox({ hideEmpty = false, clearOnSelect = false, autoHighlight = tru
 			if (index < 0) return;
 			this.index = index;
 		},
-		select(index) {
+		select(index, newTab = false) {
 			if (index === null) return;
 			const item = this.filteredItems[index];
 			if (!item) return;
 			const button = item.el;
 			if (!button || button.hasAttribute("disabled")) return;
-			button.dispatchEvent(new Event("click", { bubbles: true }));
+			const link = button.matches("a[href]");
+			if (link && newTab) followLink(button, true);
+			else {
+				const click = new Event("click", {
+					bubbles: true,
+					cancelable: true
+				});
+				button.dispatchEvent(click);
+				if (link && !click.defaultPrevented) followLink(button);
+			}
 			if (clearOnSelect) setFieldValue(this.input, "");
 			emit(this.$root, "selected", {
 				index,

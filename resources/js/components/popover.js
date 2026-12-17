@@ -521,10 +521,13 @@ export function popover({
               )
             ).filter((item) => !item.disabled && item.getAttribute('aria-disabled') !== 'true' && isRendered(item))
 
+            const autofocus = Array.from(this.popoverElement.querySelectorAll('[autofocus]')).find(
+              (el) => !el.disabled && isRendered(el)
+            )
             const selected =
               focus === 'last' ? null : items.find((item) => item.getAttribute('aria-selected') === 'true')
 
-            ;(selected ?? (focus === 'last' ? items.at(-1) : items[0]) ?? this.popoverElement).focus()
+            ;(autofocus ?? selected ?? (focus === 'last' ? items.at(-1) : items[0]) ?? this.popoverElement).focus()
           })
         )
       })

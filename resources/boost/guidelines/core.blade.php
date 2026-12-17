@@ -12,7 +12,7 @@ Before writing markup, Alpine or JavaScript for any interface (a form, a field, 
 - Data display: table, list, data-list (label/value pairs), card, accordion, avatar, badge, status (stat tile), kbd, icon, display (read-only field), time, progress, skeleton, timeline (event history), kanban (draggable cards in columns), item (settings rows, linked record rows), flag (country flag), carousel, calendar, full-calendar
 - Charts: chart, apexcharts, chartjs, echarts, frappe-charts
 - Feedback: alert, toast, notification, modal, popover, loading, empty (empty state with an action), loadable (loading/empty/error states), fetchable (fetch a URL and show it)
-- Navigation: nav, breadcrumb, pagination, tab, stepper, sidebar, toc
+- Navigation: nav, breadcrumb, pagination, tab, stepper, sidebar, toc, switcher (page title that jumps between records)
 - Layout and text: html (page shell), google (Fonts, Analytics, Tag Manager and Consent Mode tags in the `<head>`), layout, page, header, main, aside, footer, container, section, content, heading, text, separator, spacer, element, brand, appearance (light/dark switch), transition
 
 ### Setup and behavior
