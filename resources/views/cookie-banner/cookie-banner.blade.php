@@ -5,13 +5,17 @@
     'policyLabel' => 'Privacy Policy',
     'accept' => 'Accept',
     'reject' => 'Reject',
+    'preferences' => 'Customize',
     'gtag' => true,
     'gtm' => true,
 ])
 @if (($gtag === true ? config('services.google.gtag') : $gtag) || ($gtm === true ? config('services.google.gtm') : $gtm))
+    @php
+        $modal = TALLKit::hasContent($preferences) ? 'cookie-preferences' : null;
+    @endphp
     {{-- Hidden until Alpine reads the stored choice, so a returning visitor never sees it flash. --}}
     <section
-        x-data="{ open: $tk.consent.state() === null }"
+        x-data="{ open: $tk.consent.state() === null, opener: null }"
         x-show="open"
         x-cloak
         x-transition.opacity
@@ -19,10 +23,14 @@
         {{
             $attributes
                 ->dataKey('cookie-banner')
-                ->whereDoesntStartWith(['message:', 'policy:', 'actions:', 'accept:', 'reject:'])
+                ->whereDoesntStartWith(['message:', 'policy:', 'actions:', 'accept:', 'reject:', 'preferences:', 'modal:'])
                 ->merge([
-                    'x-on:'.TALLKit::eventName('consent').'.document' => 'open = false',
-                    'x-on:'.TALLKit::eventName('consent-open').'.document' => 'open = true',
+                    'x-on:'.TALLKit::eventName('consent').'.document' => 'open = false; opener?.focus(); opener = null',
+                    // With the preferences dialog, reopening the choice opens it; without, the banner shows again.
+                    'x-on:'.TALLKit::eventName('consent-open').'.document' => $modal
+                    ? "\$tk.modal('{$modal}').show()"
+                    : "opener = document.activeElement; open = true; \$nextTick(() => \$el.querySelector('button')?.focus())",
+                    'x-on:keydown.escape' => 'open = $tk.consent.state() === null; open || opener?.focus()',
                 ])
                 ->classes(
                     '
@@ -62,6 +70,18 @@
                 {{ $reject }}
             @endif
 
+            @if (is_string($preferences) && $preferences !== '')
+                <tk:button
+                    :attributes="$attributes->prefixed('preferences:')"
+                    x-on:click="$tk.modal('{{ $modal }}').show()"
+                    :label="$preferences"
+                    size="sm"
+                    variant="ghost"
+                />
+            @elseif (TALLKit::hasContent($preferences))
+                {{ $preferences }}
+            @endif
+
             @if (is_string($accept) && $accept !== '')
                 <tk:button
                     :attributes="$attributes->prefixed('accept:')"
@@ -75,4 +95,46 @@
             @endif
         </div>
     </section>
+
+    @if ($modal)
+        <tk:modal
+            :attributes="$attributes->prefixed('modal:')"
+            :name="$modal"
+            title="Cookie preferences"
+            subtitle="Choose which cookies we may use."
+            size="sm"
+        >
+            <div
+                x-data="{
+                    analytics: false,
+                    ads: false,
+                    read() {
+                        this.analytics = $tk.consent.state('analytics') === 'granted';
+                        this.ads = $tk.consent.state('ads') === 'granted';
+                    },
+                }"
+                x-init="read()"
+                x-on:{{ TALLKit::eventName('modal-show') }}.document="$event.detail?.name === '{{ $modal }}' && read()"
+                class="flex flex-col gap-4"
+            >
+                <tk:switch
+                    x-model="analytics"
+                    label="Analytics"
+                    description="Measure traffic and how the site is used."
+                />
+                <tk:switch
+                    x-model="ads"
+                    label="Advertising"
+                    description="Personalize ads and measure campaigns."
+                />
+                <div class="flex justify-end">
+                    <tk:button
+                        x-on:click="$tk.consent({ analytics: analytics ? 'granted' : 'denied', ads: ads ? 'granted' : 'denied' }); $tk.modal('{{ $modal }}').close()"
+                        variant="primary"
+                        label="Save preferences"
+                    />
+                </div>
+            </div>
+        </tk:modal>
+    @endif
 @endif

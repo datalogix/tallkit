@@ -79,7 +79,7 @@ Pass an object to choose per category: `analytics` sets `analytics_storage`, `ad
 <tk:cookie-banner policy="/privacy" />
 ```
 
-[`tk:cookie-banner`](cookie-banner.md) is a ready banner at the bottom of the window with the text, a privacy policy link and Reject and Accept buttons that call `consent()`. It shows only while `tallkit.consent.state()` is `null` and hides on `tallkit:consent`.
+[`tk:cookie-banner`](cookie-banner.md) is a ready banner at the bottom of the window with the text, a privacy policy link, Reject and Accept buttons that call `consent()` and Customize, which opens a dialog to choose per category. It shows only while `tallkit.consent.state()` is `null` and hides on `tallkit:consent`.
 
 ### Changing the choice later
 
@@ -92,7 +92,7 @@ Pass an object to choose per category: `analytics` sets `analytics_storage`, `ad
 />
 ```
 
-Privacy laws such as the LGPD and the GDPR expect a way to change the choice later, usually a link in the footer. `tallkit.consent.open()` dispatches `tallkit:consent-open` on the document with `{ state }`, the stored choice, which the banner above listens to. It changes nothing else: Google's signals and `consent.state()` keep the last choice until the user picks again with `consent()`. To withdraw consent at once instead, call `$tallkit.consent('denied')`.
+Privacy laws such as the LGPD and the GDPR expect a way to change the choice later, usually a link in the footer. `tallkit.consent.open()` dispatches `tallkit:consent-open` on the document with `{ state }`, the stored choice, which `tk:cookie-banner` listens to: it opens its preferences dialog. It changes nothing else: Google's signals and `consent.state()` keep the last choice until the user picks again with `consent()`. To withdraw consent at once instead, call `$tallkit.consent('denied')`.
 
 ### Fonts with a stylesheet link
 

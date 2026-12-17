@@ -92,14 +92,38 @@ test('cookie banner is a labelled region with the consent buttons', function () 
     $html = Blade::render('<tk:cookie-banner policy="/privacy" accept:class="font-bold" />');
 
     $this->assertMatchesRegularExpression('/<section[^>]*aria-label="Cookie consent"/', $html);
-    $this->assertStringContainsString('x-data="{ open: $tk.consent.state() === null }"', $html);
+    $this->assertStringContainsString('x-data="{ open: $tk.consent.state() === null, opener: null }"', $html);
     $this->assertStringContainsString('x-cloak', $html);
-    $this->assertStringContainsString('x-on:tallkit:consent.document="open = false"', $html);
-    $this->assertStringContainsString('x-on:tallkit:consent-open.document="open = true"', $html);
+    $this->assertStringContainsString('x-on:tallkit:consent.document="open = false; opener?.focus(); opener = null"', $html);
+    $this->assertStringContainsString('x-on:tallkit:consent-open.document="$tk.modal(&#039;cookie-preferences&#039;).show()"', $html);
     $this->assertStringContainsString('We use cookies to measure traffic and improve your experience.', $html);
     $this->assertMatchesRegularExpression('/<a[^>]*href="\/privacy"[^>]*>\s*Privacy Policy\s*<\/a>/', $html);
     $this->assertMatchesRegularExpression('/<button[^>]*x-on:click="\$tk.consent\(\'denied\'\)"[^>]*>\s*Reject\s*<\/button>/', $html);
     $this->assertMatchesRegularExpression('/<button[^>]*font-bold[^>]*x-on:click="\$tk.consent\(\'granted\'\)"[^>]*>\s*Accept\s*<\/button>/', $html);
+});
+
+test('cookie banner opens a preferences dialog per category', function () {
+    config(['services.google.gtag' => 'G-XXXX']);
+
+    $html = Blade::render('<tk:cookie-banner />');
+
+    $this->assertMatchesRegularExpression('/<button[^>]*x-on:click="\$tk.modal\(\'cookie-preferences\'\).show\(\)"[^>]*>\s*Customize\s*<\/button>/', $html);
+    $this->assertStringContainsString('Cookie preferences', $html);
+    $this->assertStringContainsString('x-model="analytics"', $html);
+    $this->assertStringContainsString('x-model="ads"', $html);
+    $this->assertStringContainsString("\$tk.consent({ analytics: analytics ? 'granted' : 'denied', ads: ads ? 'granted' : 'denied' })", $html);
+    $this->assertStringContainsString('x-on:tallkit:modal-show.document=', $html);
+});
+
+test('cookie banner without preferences shows itself again and takes the focus', function () {
+    config(['services.google.gtag' => 'G-XXXX']);
+
+    $html = Blade::render('<tk:cookie-banner :preferences="false" />');
+
+    $this->assertStringNotContainsString('Customize', $html);
+    $this->assertStringNotContainsString('cookie-preferences', $html);
+    $this->assertStringContainsString('x-on:tallkit:consent-open.document="opener = document.activeElement; open = true; $nextTick(() =&gt; $el.querySelector(&#039;button&#039;)?.focus())"', $html);
+    $this->assertStringContainsString('x-on:keydown.escape="open = $tk.consent.state() === null; open || opener?.focus()"', $html);
 });
 
 test('cookie banner texts, link and buttons can be replaced', function () {

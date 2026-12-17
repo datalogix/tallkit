@@ -1,6 +1,6 @@
 # Cookie banner
 
-A banner fixed at the bottom of the window that asks the visitor to accept or reject cookies, for apps that use Google Analytics or Tag Manager with Consent Mode ([`tk:google.consent`](google.md)). It does not block the page: the visitor can keep reading and scrolling, and it goes away once they choose.
+A banner fixed at the bottom of the window that asks the visitor to accept or reject cookies, or to choose them per category in a preferences dialog, for apps that use Google Analytics or Tag Manager with Consent Mode ([`tk:google.consent`](google.md)). It does not block the page: the visitor can keep reading and scrolling, and it goes away once they choose.
 
 ## Usage
 
@@ -8,7 +8,7 @@ A banner fixed at the bottom of the window that asks the visitor to accept or re
 <tk:cookie-banner policy="/privacy" />
 ```
 
-A white box at the bottom of the window with "We use cookies to measure traffic and improve your experience.", a "Privacy Policy" link to `/privacy`, and Reject and Accept buttons. Accept calls `$tk.consent('granted')`, Reject `$tk.consent('denied')`; either one stores the choice and hides the banner, which stays hidden on the next pages. Every default text is translated. With no gtag or GTM id configured (`config('services.google.gtag')`, `config('services.google.gtm')`) it renders nothing.
+A white box at the bottom of the window with "We use cookies to measure traffic and improve your experience.", a "Privacy Policy" link to `/privacy`, and Reject, Customize and Accept buttons. Accept calls `$tk.consent('granted')`, Reject `$tk.consent('denied')`; either one stores the choice and hides the banner, which stays hidden on the next pages. Customize opens a dialog with a switch for each category, Analytics and Advertising, and Save preferences, which calls `$tk.consent({ analytics, ads })` (see [Consent per category](google.md#consent-per-category)). Every default text is translated. With no gtag or GTM id configured (`config('services.google.gtag')`, `config('services.google.gtm')`) it renders nothing.
 
 Place it once in the layout, next to the other `<body>` content. [`tk:html`](../guides/html.md) adds `tk:google.consent` in the `<head>` when there is a gtag or GTM id; in a layout of your own, write `<tk:google.consent />` before the Google tags.
 
@@ -55,7 +55,7 @@ Place it once in the layout, next to the other `<body>` content. [`tk:html`](../
 
 `policy`, `accept` and `reject` also take a slot, which takes the place of the link or the button. A button of your own records the choice itself, with `$tk.consent('granted')` or `$tk.consent('denied')`; the banner hides once it is called.
 
-### Reopening the banner
+### Changing the choice later
 
 ```blade
 <tk:cookie-banner policy="/privacy" />
@@ -64,14 +64,24 @@ Place it once in the layout, next to the other `<body>` content. [`tk:html`](../
     <tk:button
         size="sm"
         variant="ghost"
-        x-data
-        x-on:click="$dispatch('tallkit:consent-open')"
+        x-on:click="$tallkit.consent.open()"
         label="Cookie preferences"
     />
 </footer>
 ```
 
-The banner shows again on `tallkit:consent-open` at the document, here from a footer button (the event bubbles up from it), so the visitor can change their choice. Until they pick again, Google keeps the choice already stored.
+`tallkit.consent.open()` opens the preferences dialog, here from a footer button, with each switch on the stored choice, so the visitor can change it. Escape or the close button closes it without changing anything, and the focus goes back to the footer button. Until they save, Google keeps the choice already stored.
+
+### Without the preferences dialog
+
+```blade
+<tk:cookie-banner
+    policy="/privacy"
+    :preferences="false"
+/>
+```
+
+`:preferences="false"` leaves out Customize and the dialog. `tallkit.consent.open()` then shows the banner again, with the focus on its first button; Escape hides it and keeps the stored choice, and once it hides the focus goes back to the button that opened it.
 
 ## Props
 
@@ -82,6 +92,7 @@ The banner shows again on `tallkit:consent-open` at the document, here from a fo
 | `policyLabel` | string | `Privacy Policy` | The text of the policy link. |
 | `accept` | string \| slot | `Accept` | The label of the accept button, or a slot that takes its place. `false` or `''` leaves it out. |
 | `reject` | string \| slot | `Reject` | The label of the reject button, or a slot that takes its place. `false` or `''` leaves it out. |
+| `preferences` | string \| slot | `Customize` | The label of the button that opens the preferences dialog, or a slot that takes its place (open the dialog with `$tk.modal('cookie-preferences').show()`). `false` leaves out the button and the dialog. |
 | `label` | string | `Cookie consent` | The accessible name of the banner. |
 | `gtag` | string \| bool | `true` | The gtag id; `true` reads `config('services.google.gtag')`. |
 | `gtm` | string \| bool | `true` | The GTM id; `true` reads `config('services.google.gtm')`. The banner renders only when `gtag` or `gtm` has an id. |
@@ -95,6 +106,7 @@ The banner shows again on `tallkit:consent-open` at the document, here from a fo
 | `policy` | Replaces the policy link. |
 | `accept` | Replaces the accept button. |
 | `reject` | Replaces the reject button. |
+| `preferences` | Replaces the button that opens the preferences dialog. |
 
 ## Events
 
@@ -102,8 +114,8 @@ The banner listens to these events on the document; it dispatches none of its ow
 
 | Tag | Event | Detail | Effect |
 |-----|-------|--------|--------|
-| `document` | `tallkit:consent` | `{ state }` | Dispatched by `tallkit.consent()`; hides the banner. |
-| `document` | `tallkit:consent-open` | | Shows the banner again. |
+| `document` | `tallkit:consent` | `{ state, categories }` | Dispatched by `tallkit.consent()`; hides the banner. |
+| `document` | `tallkit:consent-open` | `{ state }` | Dispatched by `tallkit.consent.open()`; opens the preferences dialog, or shows the banner again with `:preferences="false"`. |
 
 With Alpine, to run code once the visitor chose:
 
@@ -135,6 +147,8 @@ With Livewire:
 | `actions:` | `div` | The box around the buttons. |
 | `accept:` | `tk:button` | The accept button. |
 | `reject:` | `tk:button` | The reject button. |
+| `preferences:` | `tk:button` | The button that opens the preferences dialog. |
+| `modal:` | `tk:modal` | The preferences dialog (`modal:title`, `modal:size`). |
 
 ```blade
 <tk:cookie-banner
@@ -147,12 +161,15 @@ With Livewire:
 
 ## Accessibility
 
-The banner is a `<section>` named by `label`, so screen readers list it as a region. It is not a dialog: it takes no focus, traps nothing and leaves the page usable, and its buttons are reached with Tab like any other.
+The banner is a `<section>` named by `label`, so screen readers list it as a region. It is not a dialog: on the first visit it takes no focus, traps nothing and leaves the page usable, and its buttons are reached with Tab like any other.
+
+The preferences dialog is a [`tk:modal`](modal.md): it opens only when asked, takes the focus, traps it while open, closes on Escape and returns the focus to the button that opened it. Each category is a [`tk:switch`](switch.md) with its label and description.
 
 ## Behavior notes
 
 - It is hidden (`x-cloak`) until Alpine reads the stored choice, so a visitor who already chose never sees it flash.
 - It shows only while `$tk.consent.state()` is `null`, which also holds when `localStorage` is blocked: the banner then asks on every page.
+- The dialog's switches read the stored choice each time it opens, so a change closed without saving is dropped.
 - With `gtag` or `gtm` set to an id, that id alone makes it render, whatever the config has; `false` ignores the config for that tag.
 
 ## Related
