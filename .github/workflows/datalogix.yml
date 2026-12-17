@@ -46,18 +46,15 @@ jobs:
     #   min-coverage: 90   # 100 by default; 0 turns the coverage check off
     #   api-check: true    # fail on pull requests that break the public API (js: check what is published)
     #   variants: '[{"name": "octane", "require": "laravel/octane"}]'   # laravel and php: the tests again with optional packages
-    #   claude: true            # @claude, issues labeled claude or claude-plan, and fixes of Claude's failed tests
-    #   review: true            # Claude's code review
-    #   security-review: true   # required check pipeline / security / security
-    #   risk-gate: true         # required check pipeline / gate / gate
+    #   claude: false           # no @claude, no claude or claude-plan labels and no fixes of Claude's failed tests
+    #   review: false           # no Claude code review
+    #   security-review: false  # no security review, nor its required check pipeline / security / security
+    #   risk-gate: false        # no risk gate, nor its required check pipeline / gate / gate
     #   release: true           # release pull request, tag, GitHub release and npm
-    #   language: en            # what is written for the team; pt-BR by default
+    #   language: pt-BR         # what is written for the team; en by default
     with:
       drafts: false
-      claude: true
-      review: true
-      security-review: true
-      language: en
+      count-author: true
       # livewire/blaze is not a dependency: installed only in this variant, the whole suite runs through it.
       variants: '[{"name": "blaze", "require": "livewire/blaze"}]'
       # Pint's own step runs pint --test --blade, which joins the tags scripts/format-views.php breaks.
