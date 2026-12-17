@@ -37,6 +37,21 @@ test('avatar initials zero and color seed does not leak', function () {
     $this->assertStringNotContainsString('color:seed', $html);
 });
 
+test('avatar logo shows the whole image and keeps the initials fallback', function () {
+    $img = fn (string $html) => preg_match('/<img[^>]*class="([^"]*)"/', $html, $match) ? $match[1] : null;
+
+    $photo = $img(Blade::render('<tk:avatar name="Ada" src="https://example.com/a.png" />'));
+    $logo = $img(Blade::render('<tk:avatar logo name="Acme" src="https://example.com/a.png" />'));
+    $square = $img(Blade::render('<tk:avatar logo square name="Acme" src="https://example.com/a.png" />'));
+    $fallback = Blade::render('<tk:avatar logo square color="auto" name="Acme Inc" :user="false" />');
+
+    expect($photo)->toContain('object-cover')->not->toContain('object-contain')
+        ->and($logo)->toContain('object-contain', 'bg-white', 'border', 'p-[15%]')->not->toContain('object-cover')
+        ->and($square)->toContain('object-contain', 'p-0.5')->not->toContain('p-[15%]')
+        ->and($fallback)->not->toContain('<img', ' logo')
+        ->and(preg_replace('/\s+/', ' ', strip_tags($fallback)))->toContain('AI');
+});
+
 test('user classes keep the truncation', function () {
     $badge = Blade::render('<tk:badge content:class="text-red-500">Long</tk:badge>');
     $split = Blade::render('<tk:badge href="/x" closable content:class="text-red-500">Long</tk:badge>');
@@ -82,6 +97,43 @@ test('status group renders a status per item before the slot', function () {
 
     $this->assertSame(3, substr_count($html, TALLKit::dataKey('status').'='));
     $this->assertMatchesRegularExpression('/Users.*Orders.*Manual/s', $html);
+});
+
+test('status card variant gives the tile a border and a shadow instead of the muted background', function () {
+    $tile = fn (string $html) => preg_match('/<(?:div|a)[^>]*data-tallkit-status[^>]*>/', $html, $m) ? $m[0] : '';
+
+    $default = $tile(Blade::render('<tk:status value="1" />'));
+    $this->assertStringContainsString('bg-zinc-400/20', $default);
+    $this->assertStringNotContainsString('shadow-sm', $default);
+
+    $card = $tile(Blade::render('<tk:status variant="card" value="1" />'));
+    $this->assertStringContainsString('bg-white', $card);
+    $this->assertStringContainsString('dark:bg-zinc-800', $card);
+    $this->assertStringContainsString('border-zinc-200', $card);
+    $this->assertStringContainsString('dark:border-zinc-700', $card);
+    $this->assertStringContainsString('shadow-sm', $card);
+    $this->assertStringNotContainsString('bg-zinc-400/20', $card);
+    $this->assertStringNotContainsString('variant=', $card);
+
+    $link = $tile(Blade::render('<tk:status variant="card" href="/orders" value="1" />'));
+    $this->assertStringStartsWith('<a', $link);
+    $this->assertStringContainsString('[&:is(a)]:hover:border-zinc-300', $link);
+    $this->assertStringNotContainsString('hover:bg-', $link);
+
+    $colored = Blade::render('<tk:status variant="card" color="green" value="1" />');
+    $this->assertStringNotContainsString('tallkit-color-green', $tile($colored));
+    $this->assertStringContainsString('bg-white', $tile($colored));
+    $this->assertStringContainsString('tallkit-color-green', $colored);
+});
+
+test('status group passes its variant to every tile', function () {
+    $html = Blade::render('<tk:status.group variant="card" :items="[[\'title\' => \'Users\', \'value\' => 10]]"><tk:status title="Manual" value="1" /></tk:status.group>');
+
+    $this->assertSame(2, substr_count($html, 'shadow-sm'));
+    $this->assertStringNotContainsString('bg-zinc-400/20', $html);
+
+    $html = Blade::render('<tk:status.group :items="[[\'title\' => \'Users\', \'value\' => 10, \'variant\' => \'card\']]" />');
+    $this->assertSame(1, substr_count($html, 'shadow-sm'));
 });
 
 test('progress takes the color of the highest threshold reached', function () {

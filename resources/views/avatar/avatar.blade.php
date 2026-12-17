@@ -2,6 +2,7 @@
 @props([
     'size' => null,
     'square' => null,
+    'logo' => null,
     'alt' => null,
     'src' => null,
     'initials' => null,
@@ -66,7 +67,13 @@
     @if ($src)
         <img {{
             $attributes->prefixed('image:')
-                ->classes('size-full object-cover', TALLKit::roundedSize(size: $square ? $size : 'full'))
+                ->classes(
+                    $logo
+                    // Whole on white, inset to the square inscribed in a circle so its corners are not cut.
+                    ? ['size-full object-contain bg-white border border-zinc-200 dark:border-zinc-700', $square ? 'p-0.5' : 'p-[15%]']
+                    : 'size-full object-cover',
+                    TALLKit::roundedSize(size: $square ? $size : 'full'),
+                )
                 ->merge([
                     'src' => $src,
                     'loading' => 'lazy',

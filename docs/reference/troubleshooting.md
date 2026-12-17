@@ -129,8 +129,9 @@ Others keep only their open or selected state on purpose (`wire:ignore.self`): a
 
 ## Icons don't show
 
-An icon renders nothing: there is no error and no placeholder. The icon name is looked up, in order, in the icons the package ships, in `storage/app/tallkit/icons/` and, when found in neither, on [Iconify](https://icon-sets.iconify.design/), **after** the response is sent. So:
+An icon renders nothing: there is no error and no placeholder, only a warning in the log with `APP_DEBUG` on. The icon name is looked up, in order, in the icons the package ships, in `storage/app/tallkit/icons/` and, when found in neither, on [Iconify](https://icon-sets.iconify.design/), **after** the response is sent. So:
 
+- **Which icon is missing**: with `APP_DEBUG` on, each icon that renders nothing logs a warning in the app's log (`storage/logs/laravel.log` by default) naming it and the reason.
 - **Missing on the first visit, there on the next**: the icon was fetched after the first response. Run `php artisan tallkit:icons` on deploy (`php artisan optimize` runs it) to fetch every icon your views name ahead of time. Names that come from data or variables are not found in the views: pass them as arguments, `php artisan tallkit:icons mdi:truck mdi:package`.
 - **Never shows**: the name does not exist. `php artisan tallkit:icons --missing` lists the names your views use that Iconify doesn't have, and fails when there are any; run it in CI. A name without a collection (`home`) is tried in the collections of `tallkit.icon.collections`, in order. A name found nowhere is not looked up again for `tallkit.icon.missing_ttl` seconds (a day): after fixing a name, run `php artisan tallkit:icons` again, which retries at once.
 - **No network in production**: with `tallkit.icon.fetch` set to `false`, or a server that can't reach `api.iconify.design`, only the icons fetched by `tallkit:icons` at build time show. When Iconify does not answer, the package waits a minute before asking again.

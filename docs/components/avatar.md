@@ -52,6 +52,29 @@ With no `name`, `email`, `username` or `user`, the avatar shows the authenticate
 
 The first shows the photo, and falls back to "AL" if the image fails to load. The second shows "A" on a background color picked from the name, always the same for the same name. The third is not a person: `:user="false"` keeps the signed-in user out of it, leaving a square blue tile with a bell.
 
+### Logo
+
+```blade
+<tk:avatar
+    logo
+    square
+    size="lg"
+    name="GitHub"
+    src="https://github.githubassets.com/images/modules/logos_page/GitHub-Logo.png"
+/>
+
+<tk:avatar
+    logo
+    square
+    size="lg"
+    color="auto"
+    name="Acme Inc"
+    :user="false"
+/>
+```
+
+For a company or project rather than a person. With `logo`, the image is shown whole, not cropped, on a white background with a subtle border and a small inner padding, so wide logos and dark logos on a transparent background stay readable, in dark mode too. Without an image, here the second one, it shows the initials as usual.
+
 ### Default icon
 
 ```blade
@@ -269,6 +292,7 @@ With `profile`, the menu button shows the profile row and the menu has only the 
 | `icon` | string \| bool | `false` | An icon in place of the initials. `true` uses the `mdi:user` icon, which is also what shows when there is nothing to derive initials from. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. |
 | `square` | bool | `false` | A rounded square instead of a circle. |
+| `logo` | bool | `false` | Shows the image whole (`object-contain`) on a white background with a border and an inner padding, for logos, instead of filling the avatar. In a circle the padding keeps the image inside the circle. No effect on the initials or the icon. |
 | `color` | string | neutral gray | The background. `auto` picks a color from the name; a color name (`red`, `blue`, `emerald`...) uses its pastel; `accent`, `inverse`, `filled`, `outline`, `ghost` and `subtle` are neutral variants. |
 | `alt` | string | from the name | The accessible name. An empty string hides the avatar from screen readers. |
 | `tooltip` | string \| bool | `false` | A tooltip. `true` shows the name. |
@@ -387,6 +411,7 @@ Inside the menu the keys are those of `tk:menu`.
 - The photo is the first of `src`, the user's `image`, and, with `tallkit.avatar.unavatar` on, a lookup by `email` or `username`. The initials or the icon are rendered under it and show if the image fails to load; that state is kept across Livewire updates.
 - The lookup is off by default (opt-in): set `tallkit.avatar.unavatar` to `true` to ask unavatar.io for a photo, which sends it the email or username. It runs after the response is sent, so the first render shows the initials and the photo appears on a later one. The answer is cached for `ttl`, including "no photo"; a failed request is tried again after an hour.
 - Initials are the first letters of the first and last words of the name ("Ana Maria da Silva" gives "AS"). A single word gives its first two letters ("Maria" gives "Ma"). An email uses the part before the `@`, split on dots, dashes and underscores.
+- With `logo`, the white background, border and padding are on the `<img>`, so a logo that fails to load leaves the initials on the avatar's own `color`. In a circle the image is inset to the square that fits inside it, so it is smaller than in a `square` avatar.
 - `icon` wins over the initials, and slot content takes the place of derived initials.
 - In `tk:avatar.group`, a `size` or `square` set on an item wins over the group's.
 
