@@ -170,7 +170,7 @@ The line is drawn on its own when the header has more than a title. `separator` 
 </tk:card>
 ```
 
-The body puts a gap between its children (`space-y-*`, by the size), which is what a form or several blocks need but splits a list: a row's `border-b` ends up stuck to the next row. `divided` drops that gap and draws a line between the children instead, so each row brings its own vertical padding and the line sits centered between them. Rows that already have their own border can keep it and drop only the gap with `content:class="space-y-0"`.
+The body puts a gap between its children (`space-y-*`, by the size), which is what a form or several blocks need but splits a list: a row's `border-b` ends up stuck to the next row. `divided` drops that gap and draws a line between the children instead, so each row brings its own vertical padding and the line sits centered between them. Rows that already have their own border can keep it and drop only the gap with `content:class="space-y-0"`. For rows with an icon, a title and actions, [`tk:item.group`](item.md) gives them ready-made, divided by lines.
 
 ### Sizes
 
