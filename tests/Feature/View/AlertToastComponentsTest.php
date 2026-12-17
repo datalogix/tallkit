@@ -67,3 +67,12 @@ test('toast container marks each toast with its id', function () {
 
     $this->assertStringContainsString('x-bind:'.TALLKit::dataKey('toast-id').'="toast.id"', $html);
 });
+
+test('alert color replaces the type color but not its icon or role', function () {
+    $html = Blade::render('<tk:alert type="success" color="purple" message="Saved" />');
+
+    $this->assertStringContainsString('tallkit-color-purple', $html);
+    $this->assertStringNotContainsString('tallkit-color-green', $html);
+    $this->assertStringContainsString('role="status"', $html);
+    $this->assertStringContainsString('tallkit-color-green', Blade::render('<tk:alert type="success" color="nope" message="Saved" />'));
+});
