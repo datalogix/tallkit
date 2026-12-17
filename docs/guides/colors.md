@@ -1,6 +1,6 @@
 # Colors
 
-The components take their colors from CSS variables, so a `color` prop needs no Tailwind class of its own: each color is a palette class, `.tallkit-color-{name}`, that sets the same `--tallkit-*` variables to that color's shades. The accent color, used by primary buttons and accent variants, is a Tailwind theme color you can change.
+The components take their colors from CSS variables, so a `color` prop needs no Tailwind class of its own: each color is a palette class, `.tallkit-color-{name}`, that sets the same `--tallkit-*` variables to that color's shades. The accent color, used by primary buttons and accent variants, is a Tailwind theme color you can change, and so is the [focus color](#the-focus-color).
 
 ## Palettes
 
@@ -89,6 +89,28 @@ Being theme colors, they also give you utilities such as `bg-accent` and `text-a
     }
 }
 ```
+
+## The focus color
+
+The focus outline and the soft ring around it come from two Tailwind theme colors, defined in `resources/css/theme.css`:
+
+| Variable | Default | Used for |
+|----------|---------|----------|
+| `--color-focus` | `blue-700` | The focus color in light mode. |
+| `--color-focus-dark` | `blue-300` | The focus color in dark mode, including a dark area inside a light page. |
+
+They color the focus of fields, buttons, links, nav items, badges, avatars, the slider thumb, the editors (and a selected image in them) and the other components with no `color` of their own; a `color` prop uses its palette's `--tallkit-ring` instead. The default stays blue, which keeps its contrast whatever the accent is. To change it, redefine both after the package import:
+
+```css
+@theme {
+    --color-focus: var(--color-teal-800);
+    --color-focus-dark: var(--color-teal-300);
+}
+```
+
+The dark value follows the `dark` variant on every element, not only the page root (with the default variant, any element with the `dark` class and everything inside it), so a dark area inside a light page, such as `sidebar:class="dark ..."`, gets it and its outline stays visible. You can use the color in your own markup too, as in `focus-visible:outline-focus`.
+
+Pick colors with a contrast of at least 3:1 against the backgrounds they sit on, in both modes, as WCAG 2.2 asks of a focus indicator (Focus Appearance and Non-text Contrast). A focus color equal to the accent disappears around an accent-colored button or on an accent-colored background.
 
 ## Disabled opacity
 

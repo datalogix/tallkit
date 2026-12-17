@@ -168,10 +168,10 @@
                                     focus-visible:[&::-moz-range-thumb]:ring-[var(--color-accent)]/20
                                 ',
                                 default => TALLKit::sliderFocusRing(color: $color) ?? '
-                    focus-visible:[&::-webkit-slider-thumb]:outline-blue-700 dark:focus-visible:[&::-webkit-slider-thumb]:outline-blue-300
-                    focus-visible:[&::-webkit-slider-thumb]:ring-blue-700/20 dark:focus-visible:[&::-webkit-slider-thumb]:ring-blue-300/20
-                    focus-visible:[&::-moz-range-thumb]:outline-blue-700 dark:focus-visible:[&::-moz-range-thumb]:outline-blue-300
-                    focus-visible:[&::-moz-range-thumb]:ring-blue-700/20 dark:focus-visible:[&::-moz-range-thumb]:ring-blue-300/20
+                    focus-visible:[&::-webkit-slider-thumb]:outline-focus
+                    focus-visible:[&::-webkit-slider-thumb]:ring-focus/20
+                    focus-visible:[&::-moz-range-thumb]:outline-focus
+                    focus-visible:[&::-moz-range-thumb]:ring-focus/20
                     ',
                             },
                             match (true) {

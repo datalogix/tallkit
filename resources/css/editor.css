@@ -57,7 +57,7 @@
     }
 
     & [data-resize-container].ProseMirror-selectednode img {
-      @apply outline-2 outline-offset-2 outline-blue-600 dark:outline-blue-400;
+      @apply outline-focus outline-2 outline-offset-2;
     }
 
     & [data-resize-state='true'] {
