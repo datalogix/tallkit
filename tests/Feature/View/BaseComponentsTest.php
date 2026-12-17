@@ -282,3 +282,19 @@ test('fab shows its label as a tooltip, says Add without one, and drops the tool
 test('fab needs a known breakpoint', function () {
     Blade::render('<tk:fab label="New task" hide-from="huge" />');
 })->throws(ViewException::class, 'tk:fab');
+
+test('separator align drops the line before or after the label', function () {
+    $lines = fn (string $html) => substr_count($html, 'grow');
+
+    $start = Blade::render('<tk:separator label="Details" align="start" />');
+    $end = Blade::render('<tk:separator label="Details" align="end" />');
+
+    $this->assertSame(2, $lines(Blade::render('<tk:separator label="or" />')));
+    $this->assertSame(1, $lines($start));
+    $this->assertStringContainsString('me-6', $start);
+    $this->assertMatchesRegularExpression('/Details.*grow/s', $start);
+    $this->assertSame(1, $lines($end));
+    $this->assertStringContainsString('ms-6', $end);
+    $this->assertMatchesRegularExpression('/grow.*Details/s', $end);
+    $this->assertStringContainsString('mb-2', Blade::render('<tk:separator vertical label="or" align="start" />'));
+});

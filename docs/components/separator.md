@@ -20,6 +20,17 @@ A 1px gray line across the full width, announced to screen readers as a separato
 
 Two lines with "or" between them, centered, in muted semibold text. The label is translated; the slot can be used instead for any markup.
 
+### Label at the start
+
+```blade
+<tk:separator
+    label="Personal details"
+    align="start"
+/>
+```
+
+`align="start"` puts the label at the start with the line after it, as a section title; `align="end"` puts it at the end. In a vertical separator they mean the top and the bottom.
+
 ### Vertical
 
 ```blade
@@ -104,8 +115,9 @@ A labelled separator between each day of an activity feed.
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `label` | string \| slot | `null` | Text in the middle of the line, translated. The default slot takes its place. |
+| `label` | string \| slot | `null` | Text on the line, in the middle unless `align` says otherwise, translated. The default slot takes its place. |
 | `vertical` | bool | `false` | A vertical line, as tall as its container. |
+| `align` | string | `center` | Where the label sits: `start` drops the line before it and `end` the line after it, as a section title. |
 
 ## Slots
 
