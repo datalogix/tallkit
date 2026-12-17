@@ -1,6 +1,7 @@
-@aware(['size'])
+@aware(['size', 'variant'])
 @props([
     'size' => null,
+    'variant' => null,
     'color' => null,
     'value' => null,
     'href' => null,
@@ -37,12 +38,19 @@
             ',
             TALLKit::roundedSize(size: $size, mode: 'large'),
             TALLKit::padding(size: $size, mode: 'largest'),
-            TALLKit::mutedBackground(color: $color) ?? 'bg-zinc-400/20 dark:bg-zinc-400/40 [&:is(a)]:hover:bg-zinc-400/30 dark:[&:is(a)]:hover:bg-zinc-400/50',
+            $variant === 'card'
+                ? '
+                    border border-zinc-200 dark:border-zinc-700
+                    bg-white dark:bg-zinc-800
+                    shadow-sm
+                    [&:is(a)]:hover:border-zinc-300 dark:[&:is(a)]:hover:border-zinc-600
+                '
+                : TALLKit::mutedBackground(color: $color) ?? 'bg-zinc-400/20 dark:bg-zinc-400/40 [&:is(a)]:hover:bg-zinc-400/30 dark:[&:is(a)]:hover:bg-zinc-400/50',
         )
     "
 >
     <tk:content
-        :attributes="$attributes->withProps(get_defined_vars(), ['icon' => null, 'title' => null, 'description' => null])->whereDoesntStartWith(['container:', 'value:', 'trend:'])->classes('flex-col justify-center items-center [&_[data-tallkit-heading]]:mx-auto')"
+        :attributes="$attributes->withProps(get_defined_vars(), ['icon' => null, 'title' => null, 'description' => null])->whereDoesntStartWith(['container:', 'value:', 'trend:'])->classes('flex-col justify-center items-center [&_[data-tallkit-heading]]:mx-auto [&_[data-tallkit-heading]]:justify-center [&_[data-tallkit-heading]]:text-center')"
         :$size
         :$append
         :$actions

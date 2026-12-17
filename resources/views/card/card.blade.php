@@ -11,6 +11,7 @@
     'append' => null,
     'actions' => null,
     'separator' => null,
+    'divided' => null,
     'content' => null,
 ])
 <div
@@ -56,6 +57,7 @@
         :$append
         :$actions
         :$separator
+        :$divided
         :$content
     >
         {{ $slot }}

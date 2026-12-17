@@ -265,6 +265,7 @@ The `anchor` link is a real link, reached with Tab and shown while it has keyboa
 
 - With no label, no slot content and no other part (icon, badge...), nothing is rendered.
 - The heading is as wide as its text (`w-fit`), so a background or border on it hugs the text.
+- It is aligned to the start: its parts (icon, badge...) and the lines of a title that wraps line up with the start of the heading, also inside a button or a flex row whose text is centered. To center a heading, put `text-center` (and `justify-center`, when it has an icon or a set width) on it, as `tk:empty` and `tk:status` do.
 - `anchor` needs some text: a heading without label or slot content gets no id and no link. Only `anchor` headings get the scroll margin.
 - The scroll margin adds to a `scroll-padding-top` the page may set on `<html>` for its own sticky header; in that case drop it with `class="scroll-mt-0"`.
 - The link goes after the heading's other parts (badge, `append`...). It is invisible until hovered or focused, but still takes its space, so the heading does not move when it shows.

@@ -51,6 +51,7 @@ export function popover({
     _unbindTrigger: null,
     _stopOutsideClick: null,
     _rAF: null,
+    _placed: false,
     _cancelPendingClose: null,
     _hoverCloseTimer: null,
     _hoverOpenTimer: null,
@@ -503,6 +504,9 @@ export function popover({
           requestAnimationFrame(() => {
             if (!this.popoverElement?.matches(':popover-open')) return
 
+            // A hidden panel can't take the focus: place it now if its resize observer hasn't yet.
+            if (!this._placed) this.setPosition()
+
             const chosen = this.popoverElement.querySelector(
               '[role=option][data-active]:not([data-active="false"]), [role=option][aria-selected="true"]'
             )
@@ -517,10 +521,13 @@ export function popover({
               )
             ).filter((item) => !item.disabled && item.getAttribute('aria-disabled') !== 'true' && isRendered(item))
 
+            const autofocus = Array.from(this.popoverElement.querySelectorAll('[autofocus]')).find(
+              (el) => !el.disabled && isRendered(el)
+            )
             const selected =
               focus === 'last' ? null : items.find((item) => item.getAttribute('aria-selected') === 'true')
 
-            ;(selected ?? (focus === 'last' ? items.at(-1) : items[0]) ?? this.popoverElement).focus()
+            ;(autofocus ?? selected ?? (focus === 'last' ? items.at(-1) : items[0]) ?? this.popoverElement).focus()
           })
         )
       })
@@ -600,7 +607,12 @@ export function popover({
       }
       document.addEventListener('close', this._onDialogClose, true)
 
-      this.resizeObserver = new ResizeObserver(() => this.boundSetPosition())
+      // Hidden until placed: until its content shows, the open panel can't be measured and sits at the page's corner.
+      this._placed = false
+      this.popoverElement.style.visibility = 'hidden'
+
+      // A resize observer runs before the paint, so the first placement happens in the frame the content shows.
+      this.resizeObserver = new ResizeObserver(() => (this._placed ? this.boundSetPosition() : this.setPosition()))
       this.resizeObserver.observe(this.trigger)
       this.resizeObserver.observe(this.popoverElement)
 
@@ -660,7 +672,12 @@ export function popover({
         this.popoverElement.style.width = `${triggerRect.width}px`
       }
 
-      placeNextTo(this.popoverElement, triggerRect, { position, align, margin, rtl: isRtl(this.trigger) })
+      if (!placeNextTo(this.popoverElement, triggerRect, { position, align, margin, rtl: isRtl(this.trigger) })) return
+
+      if (!this._placed) {
+        this._placed = true
+        this.popoverElement.style.removeProperty('visibility')
+      }
     },
 
     boundSetPosition() {

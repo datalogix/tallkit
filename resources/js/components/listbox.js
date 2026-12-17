@@ -8,6 +8,8 @@ import {
   onLivewireCommit,
   generateId,
   emit,
+  followLink,
+  linkTarget,
   toNumber
 } from '../utils'
 
@@ -133,10 +135,13 @@ export function listbox({
           const item = e.target.closest('[role=option]')
           if (!item) return
 
+          const target = linkTarget(e)
+          if (!target) return
+
           const index = toNumber(item.dataset.index)
 
           if (index !== null) {
-            this.select(index)
+            this.select(index, target === '_blank')
           }
         },
 
@@ -374,7 +379,7 @@ export function listbox({
       this.index = index
     },
 
-    select(index) {
+    select(index, newTab = false) {
       if (index === null) return
 
       const item = this.filteredItems[index]
@@ -383,7 +388,18 @@ export function listbox({
       const button = item.el
       if (!button || button.hasAttribute('disabled')) return
 
-      button.dispatchEvent(new Event('click', { bubbles: true }))
+      const link = button.matches('a[href]')
+
+      // No click for a new tab: wire:navigate would follow it in this one.
+      if (link && newTab) {
+        followLink(button, true)
+      } else {
+        const click = new Event('click', { bubbles: true, cancelable: true })
+        button.dispatchEvent(click)
+
+        // A synthetic click does not follow a link; wire:navigate follows it and prevents it, as a confirm would.
+        if (link && !click.defaultPrevented) followLink(button)
+      }
 
       if (clearOnSelect) {
         setFieldValue(this.input, '')

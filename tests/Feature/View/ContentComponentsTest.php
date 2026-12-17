@@ -190,6 +190,44 @@ test('items render as rows, grouped on one surface', function () {
     $this->assertStringContainsString('Edit', $html);
 });
 
+test('a linked item stretches its title link over the row and keeps its actions above it', function () {
+    $html = Blade::render('<tk:item.group><tk:item href="/tasks/1" title="Fix <b>" description="Due" title:class="custom" actions:class="end"><x-slot:actions><tk:badge>2h</tk:badge></x-slot:actions></tk:item></tk:item.group>');
+
+    $this->assertMatchesRegularExpression('/<div[^>]*class="[^"]*relative min-h-11[^"]*hover:bg-zinc-50[^"]*"[^>]*data-tallkit-item/', $html);
+    $this->assertMatchesRegularExpression('/<a[^>]*class="[^"]*after:absolute after:inset-0[^"]*custom"[^>]*wire:navigate[^>]*href="\/tasks\/1"[^>]*data-tallkit-item-link/', $html);
+    $this->assertStringContainsString('Fix &lt;b&gt;', $html);
+    $this->assertStringNotContainsString('Fix &amp;lt;', $html);
+    $this->assertMatchesRegularExpression('/<div class="[^"]*:z-10 end">/', $html);
+    $this->assertDoesNotMatchRegularExpression('/<div[^>]*href=/', $html);
+});
+
+test('an item without a link has no link state, and an external link skips wire:navigate', function () {
+    $plain = Blade::render('<tk:item title="Email" />');
+    $external = Blade::render('<tk:item href="https://example.com" target="_blank" title="Docs" />');
+
+    $this->assertStringNotContainsString('min-h-11', $plain);
+    $this->assertStringNotContainsString('<a', $plain);
+    $this->assertMatchesRegularExpression('/<a[^>]*target="_blank"[^>]*href="https:\/\/example.com"/', $external);
+    $this->assertStringNotContainsString('wire:navigate', $external);
+});
+
+test('a linked item sends current and confirm to its title link', function () {
+    $current = Blade::render('<tk:item href="/tasks" current title="Tasks" />');
+    $confirm = Blade::render('<tk:item href="/tasks/1" confirm="Leave?" title="Fix" />');
+
+    $this->assertMatchesRegularExpression('/<a[^>]*aria-current="page"/', $current);
+    $this->assertDoesNotMatchRegularExpression('/<div[^>]*aria-current=/', $current);
+    $this->assertMatchesRegularExpression('/<a[^>]*x-on:click\.prevent="\$tallkit\.confirm/', $confirm);
+    $this->assertDoesNotMatchRegularExpression('/<div[^>]*confirm=/', $confirm);
+});
+
+test('an empty item group renders an empty state', function () {
+    $this->assertStringContainsString('No records found', Blade::render('<tk:item.group />'));
+    $this->assertStringContainsString('No tasks', Blade::render('<tk:item.group empty="No tasks" />'));
+    $this->assertStringContainsString('<p>Nothing</p>', Blade::render('<tk:item.group><x-slot:empty><p>Nothing</p></x-slot:empty></tk:item.group>'));
+    $this->assertSame('', trim(Blade::render('<tk:item.group :empty="false" />')));
+});
+
 test('kanban columns sort their cards in one group and name them', function () {
     $html = Blade::render('<tk:kanban><tk:kanban.column key="todo" heading="To do" :count="2"><tk:kanban.card key="1">A</tk:kanban.card><tk:kanban.card key="2" as="button">B</tk:kanban.card></tk:kanban.column></tk:kanban>');
 

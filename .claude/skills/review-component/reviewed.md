@@ -998,6 +998,13 @@ skip code that has not changed since.
 - resources/views/button/button.blade.php 19471379043dc765626ac7bb04d007f45ff947c0
 - resources/views/text/text.blade.php f0202bc544e105f3999c150f6720e022da2062ba
 
+## fab
+- 2026-12-17 — bugs, a11y, perf, code, api
+- resources/views/fab/fab.blade.php f0485cba10a7a3745da56019c854390376af4ffc
+- resources/views/button/button.blade.php ad309209cf00a61c375fdcd751608eba09ba31c4
+- resources/views/element/element.blade.php 3a62227fd777616ea3c99834e5349a3df289762d
+- resources/js/tooltip.js 6279a3245172fc3be7bb0d779ce3774728748e30
+
 ## page.header
 - 2026-12-17 — bugs, a11y, perf (quick), code, api
 - resources/views/page/header.blade.php 7d4eb1527b7243eb98532771041b72da841371b1

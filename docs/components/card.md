@@ -147,6 +147,31 @@ The `actions` slot is placed at the end of the header row, beside the title, and
 
 The line is drawn on its own when the header has more than a title. `separator` forces it on, `:separator="false"` turns it off.
 
+### Divided list
+
+```blade
+<tk:card
+    title="Recent payments"
+    subtitle="This week"
+    divided
+>
+    <div class="flex justify-between py-3">
+        <span>Ana Souza</span>
+        <span>$120.00</span>
+    </div>
+    <div class="flex justify-between py-3">
+        <span>Bruno Lima</span>
+        <span>$80.00</span>
+    </div>
+    <div class="flex justify-between py-3">
+        <span>Carla Dias</span>
+        <span>$45.50</span>
+    </div>
+</tk:card>
+```
+
+The body puts a gap between its children (`space-y-*`, by the size), which is what a form or several blocks need but splits a list: a row's `border-b` ends up stuck to the next row. `divided` drops that gap and draws a line between the children instead, so each row brings its own vertical padding and the line sits centered between them. Rows that already have their own border can keep it and drop only the gap with `content:class="space-y-0"`. For rows with an icon, a title and actions, [`tk:item.group`](item.md) gives them ready-made, divided by lines.
+
 ### Sizes
 
 ```blade
@@ -223,6 +248,7 @@ One card per plan. `features` is an array, so the subtitle becomes a bulleted li
 | `actions` | slot | `null` | Content at the end of the header row, such as buttons or a badge. |
 | `content` | string \| slot | `null` | Body content placed before the default slot. A string is translated. |
 | `separator` | bool | automatic | `true` always draws the line between header and body; `false` never does. Left out, it is drawn when the header has a title with a subtitle, description or append, or has actions, and the card has a body. |
+| `divided` | bool | `false` | A line between the children of the body in place of the gap, for a list of rows. |
 | `image` | string | `null` | The URL of an image shown at the top, full width. |
 | `alt` | string | `''` | The image's alternative text, translated. Empty marks the image as decorative. |
 | `header` | slot | `null` | Content above the padded area, under the image, edge to edge. |
@@ -284,6 +310,7 @@ The card is a plain `<div>` with no role and no keyboard interaction; its conten
 - `prepend` alone does not render the header: it shows only when there is also a title, subtitle, description, append or actions.
 - A title alone does not draw the separator; add `subtitle`, `description`, `append` or `actions`, or pass `separator`.
 - When a card or a table is placed directly in the body, the separator is hidden, unless `separator` is `true`.
+- The body spaces its direct children apart by the size (`space-y-*`), so every row of a list placed straight in the card gets that gap. Use `divided` for a list, or wrap it in a single element.
 - `content="0"` renders `0`.
 - Inside Livewire the card has no state of its own: every update renders it again from the props.
 

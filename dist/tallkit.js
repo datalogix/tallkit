@@ -4,14 +4,14 @@
 	Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
 	// \0rolldown/runtime.js
 	var __defProp = Object.defineProperty;
-	var __exportAll = (all, no_symbols) => {
-		let target = {};
+	var __exportAll = (all, flags) => {
+		let target = Object.setPrototypeOf({}, null);
 		for (var name in all) __defProp(target, name, {
 			get: all[name],
 			enumerable: true
 		});
-		if (!no_symbols) __defProp(target, Symbol.toStringTag, { value: "Module" });
-		return target;
+		if (!(flags & 1)) __defProp(target, Symbol.toStringTag, { value: "Module" });
+		return flags & 2 ? target : Object.preventExtensions(target);
 	};
 	// resources/js/utils/locale.js
 	function canonical(locale) {
@@ -1230,6 +1230,19 @@
 			if (labelTargets.size === 0) document.removeEventListener("click", onLabelClick);
 		};
 	}
+	// resources/js/utils/link.js
+	function followLink(el, newTab = false) {
+		if (!el?.href) return;
+		if (newTab || el.target === "_blank") {
+			window.open(el.href, "_blank", "noopener");
+			return;
+		}
+		window.location.assign(el.href);
+	}
+	function linkTarget(e, apple = isApplePlatform()) {
+		if (e.button !== 0 || apple && e.ctrlKey) return null;
+		return e.ctrlKey || e.metaKey || e.shiftKey ? "_blank" : "_self";
+	}
 	// resources/js/utils/livewire.js
 	function hasLivewire() {
 		return !!window.Livewire;
@@ -2445,6 +2458,7 @@
 			_unbindTrigger: null,
 			_stopOutsideClick: null,
 			_rAF: null,
+			_placed: false,
 			_cancelPendingClose: null,
 			_hoverCloseTimer: null,
 			_hoverOpenTimer: null,
@@ -2762,10 +2776,13 @@
 					} else this.popoverElement.showPopover();
 					this.$nextTick(() => requestAnimationFrame(() => {
 						if (!this.popoverElement?.matches(":popover-open")) return;
+						if (!this._placed) this.setPosition();
 						this.popoverElement.querySelector("[role=option][data-active]:not([data-active=\"false\"]), [role=option][aria-selected=\"true\"]")?.scrollIntoView({ block: "nearest" });
 						if (!focus) return;
 						const items = Array.from(this.popoverElement.querySelectorAll("[role=menuitem], [role=menuitemcheckbox], [role=menuitemradio], [role=option], [role=tab], [role=gridcell][tabindex=\"0\"]")).filter((item) => !item.disabled && item.getAttribute("aria-disabled") !== "true" && isRendered(item));
-						((focus === "last" ? null : items.find((item) => item.getAttribute("aria-selected") === "true")) ?? (focus === "last" ? items.at(-1) : items[0]) ?? this.popoverElement).focus();
+						const autofocus = Array.from(this.popoverElement.querySelectorAll("[autofocus]")).find((el) => !el.disabled && isRendered(el));
+						const selected = focus === "last" ? null : items.find((item) => item.getAttribute("aria-selected") === "true");
+						(autofocus ?? selected ?? (focus === "last" ? items.at(-1) : items[0]) ?? this.popoverElement).focus();
 					}));
 				});
 			},
@@ -2821,7 +2838,9 @@
 					if (event.target instanceof HTMLDialogElement && event.target.contains(this.$root)) this.close();
 				};
 				document.addEventListener("close", this._onDialogClose, true);
-				this.resizeObserver = new ResizeObserver(() => this.boundSetPosition());
+				this._placed = false;
+				this.popoverElement.style.visibility = "hidden";
+				this.resizeObserver = new ResizeObserver(() => this._placed ? this.boundSetPosition() : this.setPosition());
 				this.resizeObserver.observe(this.trigger);
 				this.resizeObserver.observe(this.popoverElement);
 				this.mutationObserver = new MutationObserver(() => this.boundSetPosition());
@@ -2865,12 +2884,16 @@
 					};
 				}
 				if (matchTriggerWidth) this.popoverElement.style.width = `${triggerRect.width}px`;
-				placeNextTo(this.popoverElement, triggerRect, {
+				if (!placeNextTo(this.popoverElement, triggerRect, {
 					position,
 					align,
 					margin,
 					rtl: isRtl(this.trigger)
-				});
+				})) return;
+				if (!this._placed) {
+					this._placed = true;
+					this.popoverElement.style.removeProperty("visibility");
+				}
 			},
 			boundSetPosition() {
 				if (this._rAF) return;
@@ -2897,7 +2920,7 @@
 		if (typeof value == "string") return value;
 		if (typeof value === "bigint") return value.toString();
 		const result = value + "";
-		return result == "0" && 1 / value == -Infinity ? "-0" : result;
+		return result == "0" && 1 / value == -1e400 ? "-0" : result;
 	}
 	function toString(value) {
 		return value == null ? "" : baseToString(value);
@@ -4520,8 +4543,10 @@
 					["@mousedown"]: (e) => {
 						const item = e.target.closest("[role=option]");
 						if (!item) return;
+						const target = linkTarget(e);
+						if (!target) return;
 						const index = toNumber(item.dataset.index);
-						if (index !== null) this.select(index);
+						if (index !== null) this.select(index, target === "_blank");
 					},
 					["@mousemove"]: (e) => {
 						if (this.lastInteraction === "keyboard" && e.movementX === 0 && e.movementY === 0) return;
@@ -4664,13 +4689,22 @@
 				if (index < 0) return;
 				this.index = index;
 			},
-			select(index) {
+			select(index, newTab = false) {
 				if (index === null) return;
 				const item = this.filteredItems[index];
 				if (!item) return;
 				const button = item.el;
 				if (!button || button.hasAttribute("disabled")) return;
-				button.dispatchEvent(new Event("click", { bubbles: true }));
+				const link = button.matches("a[href]");
+				if (link && newTab) followLink(button, true);
+				else {
+					const click = new Event("click", {
+						bubbles: true,
+						cancelable: true
+					});
+					button.dispatchEvent(click);
+					if (link && !click.defaultPrevented) followLink(button);
+				}
 				if (clearOnSelect) setFieldValue(this.input, "");
 				emit(this.$root, "selected", {
 					index,
@@ -6814,7 +6848,7 @@
 	}
 	var normalizeName = (text) => (text ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 	function hashId(text) {
-		let hash = 2166136261;
+		let hash = 0x811c9dc5;
 		for (let i = 0; i < text.length; i++) {
 			hash ^= text.charCodeAt(i);
 			hash = Math.imul(hash, 16777619);
@@ -9557,7 +9591,7 @@
 					const ticks = queryAllData(this.$root, "slider-tick");
 					const clickX = e.clientX;
 					let closestTick = null;
-					let minDistance = Infinity;
+					let minDistance = 1e400;
 					ticks.forEach((tick) => {
 						const rect = tick.getBoundingClientRect();
 						const centerX = rect.left + rect.width / 2;
@@ -10249,7 +10283,7 @@
 				return min;
 			},
 			columnMinFor(name) {
-				return clamp(this.columnContentWidth[name] ?? 0, this.columnMinWidth, this.columnMaxMinWidth ?? Infinity);
+				return clamp(this.columnContentWidth[name] ?? 0, this.columnMinWidth, this.columnMaxMinWidth ?? 1e400);
 			},
 			columnFitFor(name) {
 				return Math.max(this.columnMinWidth, this.columnContentWidth[name] ?? 0);
@@ -12013,7 +12047,7 @@
 				}
 				const incoming = Array.from(fileList);
 				const kept = this.files.filter((file) => file.status !== "error" && file.status !== "cancelled").length;
-				const remaining = this.multiple() ? maxFiles ? Math.max(maxFiles - kept, 0) : Infinity : 1;
+				const remaining = this.multiple() ? maxFiles ? Math.max(maxFiles - kept, 0) : 1e400 : 1;
 				const accepted = incoming.slice(0, remaining);
 				const rejected = this.multiple() && maxFiles ? incoming.slice(remaining) : [];
 				if (!this.activeId && !this.queue.length) this.batchIds = [];
