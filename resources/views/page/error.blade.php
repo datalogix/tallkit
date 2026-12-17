@@ -60,7 +60,7 @@
     <tk:content
         :attributes="$attributes->prefixed('content:')"
         :size="TALLKit::adjustSize(size: $size, move: 1)"
-        title:class="w-auto"
+        title:class="w-auto text-center"
         title:level="1"
         :$title
         :$description

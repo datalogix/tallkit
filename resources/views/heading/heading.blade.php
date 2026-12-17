@@ -25,7 +25,7 @@
         ->merge($anchorId !== null ? ['id' => $anchorId] : [])
         ->classes(
             TALLKit::fontSize(size: $size, mode: $scale ?? 'largest', weight: true),
-            '[:where(&)]:w-fit [&:has(+[data-tallkit-text])]:mb-2 [[data-tallkit-text]+&]:mt-2',
+            '[:where(&)]:w-fit [:where(&)]:justify-start [:where(&)]:text-start [&:has(+[data-tallkit-text])]:mb-2 [[data-tallkit-text]+&]:mt-2',
             TALLKit::text(color: $color) ?? match ($variant) {
                 'none' => '',
                 'accent' => 'text-[var(--color-accent-content)]',

@@ -29,7 +29,7 @@
                 'description:variant' => 'subtle',
                 'title:size' => TALLKit::adjustSize(size: $size),
             ])
-            ->classes('flex-col items-center [&_[data-tallkit-heading]]:mx-auto')
+            ->classes('flex-col items-center [&_[data-tallkit-heading]]:mx-auto [&_[data-tallkit-heading]]:justify-center [&_[data-tallkit-heading]]:text-center')
         "
         :$size
         :$actions

@@ -50,7 +50,7 @@
     "
 >
     <tk:content
-        :attributes="$attributes->withProps(get_defined_vars(), ['icon' => null, 'title' => null, 'description' => null])->whereDoesntStartWith(['container:', 'value:', 'trend:'])->classes('flex-col justify-center items-center [&_[data-tallkit-heading]]:mx-auto')"
+        :attributes="$attributes->withProps(get_defined_vars(), ['icon' => null, 'title' => null, 'description' => null])->whereDoesntStartWith(['container:', 'value:', 'trend:'])->classes('flex-col justify-center items-center [&_[data-tallkit-heading]]:mx-auto [&_[data-tallkit-heading]]:justify-center [&_[data-tallkit-heading]]:text-center')"
         :$size
         :$append
         :$actions
