@@ -37,6 +37,21 @@ test('avatar initials zero and color seed does not leak', function () {
     $this->assertStringNotContainsString('color:seed', $html);
 });
 
+test('avatar logo shows the whole image and keeps the initials fallback', function () {
+    $img = fn (string $html) => preg_match('/<img[^>]*class="([^"]*)"/', $html, $match) ? $match[1] : null;
+
+    $photo = $img(Blade::render('<tk:avatar name="Ada" src="https://example.com/a.png" />'));
+    $logo = $img(Blade::render('<tk:avatar logo name="Acme" src="https://example.com/a.png" />'));
+    $square = $img(Blade::render('<tk:avatar logo square name="Acme" src="https://example.com/a.png" />'));
+    $fallback = Blade::render('<tk:avatar logo square color="auto" name="Acme Inc" :user="false" />');
+
+    expect($photo)->toContain('object-cover')->not->toContain('object-contain')
+        ->and($logo)->toContain('object-contain', 'bg-white', 'border', 'p-[15%]')->not->toContain('object-cover')
+        ->and($square)->toContain('object-contain', 'p-0.5')->not->toContain('p-[15%]')
+        ->and($fallback)->not->toContain('<img', ' logo')
+        ->and(preg_replace('/\s+/', ' ', strip_tags($fallback)))->toContain('AI');
+});
+
 test('user classes keep the truncation', function () {
     $badge = Blade::render('<tk:badge content:class="text-red-500">Long</tk:badge>');
     $split = Blade::render('<tk:badge href="/x" closable content:class="text-red-500">Long</tk:badge>');
