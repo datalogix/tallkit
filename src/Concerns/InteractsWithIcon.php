@@ -8,6 +8,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 use function Illuminate\Support\defer;
@@ -59,7 +60,23 @@ trait InteractsWithIcon
             $lookups[$name] = true;
         }
 
+        if ($result['status'] !== 'found' && config('app.debug')) {
+            $this->warnMissingIcon($name, $result['status']);
+        }
+
         return $seen[$name] = $result['svg'];
+    }
+
+    protected function warnMissingIcon(string $name, string $status): void
+    {
+        // Logged once per request (iconSvg memoizes the name): in development a missing icon renders nothing.
+        Log::warning(match (true) {
+            ! $this->isValidIconName($name) => "TALLKit: [{$name}] is not an icon name.",
+            $status === 'missing' => "TALLKit: icon [{$name}] was not found on Iconify.",
+            ! config('tallkit.icon.fetch', true) => "TALLKit: icon [{$name}] is not in the icon manifest. Run `php artisan tallkit:icons` to fetch it.",
+            Cache::store()->has($this->iconKey('unavailable')) => "TALLKit: icon [{$name}] could not be fetched: Iconify did not answer. It is asked again in a minute.",
+            default => "TALLKit: icon [{$name}] is not in the icon manifest: it is fetched after this response and shows on the next load. Run `php artisan tallkit:icons` to fetch it ahead of time.",
+        });
     }
 
     protected function iconCollections(): array

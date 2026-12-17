@@ -9,6 +9,7 @@ use Illuminate\Support\Defer\DeferredCallbackCollection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use TALLKit\Facades\TALLKit;
 use TALLKit\TALLKit as TALLKitClass;
 
@@ -187,6 +188,57 @@ test('icon svg does not fetch when disabled', function () {
     $this->assertNull(TALLKit::iconSvg('mdi:rocket'));
     $this->assertCount(0, app(DeferredCallbackCollection::class));
     Http::assertNothingSent();
+});
+
+test('icon svg warns in debug about an icon not in the manifest', function () {
+    config(['app.debug' => true, 'tallkit.icon.fetch' => false]);
+    Log::spy();
+
+    $this->assertNull(TALLKit::iconSvg('mdi:rocket'));
+    $this->assertNull(TALLKit::iconSvg('mdi:rocket'));
+
+    Log::shouldHaveReceived('warning')->once()
+        ->with('TALLKit: icon [mdi:rocket] is not in the icon manifest. Run `php artisan tallkit:icons` to fetch it.');
+});
+
+test('icon svg warns in debug about an icon fetched after the response or while the api is unavailable', function () {
+    config(['app.debug' => true]);
+    Http::fake();
+    Log::spy();
+
+    $this->assertNull(TALLKit::iconSvg('mdi:rocket'));
+    Cache::put('tallkit.icon.unavailable', true);
+    $this->assertNull(TALLKit::iconSvg('mdi:truck'));
+
+    Log::shouldHaveReceived('warning')
+        ->with('TALLKit: icon [mdi:rocket] is not in the icon manifest: it is fetched after this response and shows on the next load. Run `php artisan tallkit:icons` to fetch it ahead of time.');
+    Log::shouldHaveReceived('warning')
+        ->with('TALLKit: icon [mdi:truck] could not be fetched: Iconify did not answer. It is asked again in a minute.');
+});
+
+test('icon svg warns in debug about a missing icon and an invalid name', function () {
+    config(['app.debug' => true]);
+    Cache::put(missingKey('mdi:nope'), true);
+    Log::spy();
+
+    $this->assertNull(TALLKit::iconSvg('mdi:nope'));
+    $this->assertNull(TALLKit::iconSvg('not an icon'));
+
+    Log::shouldHaveReceived('warning')->with('TALLKit: icon [mdi:nope] was not found on Iconify.');
+    Log::shouldHaveReceived('warning')->with('TALLKit: [not an icon] is not an icon name.');
+});
+
+test('icon svg does not warn about a found icon or without debug', function () {
+    Log::spy();
+    writeManifest(['mdi:home' => '<svg/>']);
+
+    config(['app.debug' => true]);
+    $this->assertSame('<svg/>', TALLKit::iconSvg('mdi:home'));
+
+    config(['app.debug' => false, 'tallkit.icon.fetch' => false]);
+    $this->assertNull(TALLKit::iconSvg('mdi:rocket'));
+
+    Log::shouldNotHaveReceived('warning');
 });
 
 test('icon bundled path points to resources', function () {
