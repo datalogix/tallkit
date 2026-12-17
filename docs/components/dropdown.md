@@ -216,6 +216,8 @@ Four buttons, each opening its menu on the side it names, centered on the button
 
 "Sort" has an up-down arrow that stays still, and its menu fades in. "Export" keeps the default chevron and its menu slides down. The third is an icon-only button with no arrow, named by `aria-label`, whose menu zooms in.
 
+Without `animation`, the panel fades in while growing from 95% of its size, in 150ms with `ease-out`, and only `opacity` and `scale` change during it. `animation="none"` shows it at once.
+
 ### Rows from data
 
 ```blade
@@ -287,7 +289,7 @@ One dropdown per row, each menu acting on its own customer: "Send email" on Brun
 | `open` | string | `click` | What opens the panel: `click`, `hover`, or `context` (a right-click or long press; see [Context](context.md)). |
 | `position` | string | `bottom` | Side of the trigger the panel opens on: `top`, `bottom`, `left`, `right`, or `start` / `end` (the side that follows the text direction). When there is no room, it flips to the other side. |
 | `align` | string | `start` | How the panel lines up with the trigger: `start`, `center`, `end`, `left` or `right`. `start` and `end` follow the text direction. |
-| `animation` | string | scale | How the panel appears: `fade`, `zoom`, `slide`, `slide-up`, `slide-down`, `slide-left`, `slide-right`, the last four also with `-full` (`slide-up-full`...), or `none`. By default it grows from half its size. Passed to the `tk:menu` or `tk:popover` inside. |
+| `animation` | string | scale | How the panel appears: `fade`, `zoom`, `slide`, `slide-up`, `slide-down`, `slide-left`, `slide-right`, the last four also with `-full` (`slide-up-full`...), or `none`. By default it fades in with a small scale (from 95%, 150ms, `ease-out`, on `opacity` and `scale` only). Passed to the `tk:menu` or `tk:popover` inside. |
 
 ### `tk:dropdown.button`
 
@@ -375,6 +377,7 @@ The keys inside the menu are those of [`tk:menu`](menu.md#accessibility).
 - A mouse click opens a menu without moving focus into it; a click from the keyboard (Enter or Space) focuses the first item.
 - Any click inside the panel closes it, which is what a menu wants. For a panel the user works in, set `keep-open` on the `tk:popover` (or on `tk:menu`), or `data-keep-open` on one element inside it to keep the panel open only for clicks there.
 - The panel is a browser popover in the top layer, so `overflow: hidden` on a parent does not clip it, and it follows the trigger on scroll and resize.
+- The panel stays hidden on opening until it is placed next to the trigger, so it never shows at the corner of the page first.
 - The wrapper has `wire:ignore.self`: a Livewire update keeps the panel open and the trigger's ARIA attributes as they are.
 - A panel inside a `tk:modal` closes when the modal closes, also when the modal is closed by code.
 - When the trigger is a text field, a click opens the panel and leaves the focus in the field, so the user can keep typing; Arrow Down moves it into the panel.

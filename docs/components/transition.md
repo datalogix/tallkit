@@ -43,7 +43,7 @@ The paragraph fades in over half a second when the button is clicked, and fades 
 </div>
 ```
 
-Without `animation`, the content grows in from half its size, and shrinks back when hidden.
+Without `animation`, the content fades in while growing from 95% of its size (150ms, `ease-out`), and fades out the same way, faster (100ms), when hidden. Only `opacity` and `scale` are animated, so a change of size or position while it runs is not.
 
 ### Animations
 
@@ -172,7 +172,7 @@ The alert slides down a short distance, half its height, as it fades in, and bac
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `animation` | string | scale | `fade`; `zoom`; `slide`, which comes from the side given by the `data-position` of an ancestor `group`; `slide-up`, `slide-down`, `slide-left`, `slide-right` (a short distance) and the same with `-full` (the whole height or width); `none` for no transition. By default it grows from half its size. |
+| `animation` | string | scale | `fade`; `zoom`; `slide`, which comes from the side given by the `data-position` of an ancestor `group`; `slide-up`, `slide-down`, `slide-left`, `slide-right` (a short distance) and the same with `-full` (the whole height or width); `none` for no transition. By default it fades in with a small scale (from 95%, 150ms, `ease-out`, on `opacity` and `scale` only). |
 
 ## Slots
 
