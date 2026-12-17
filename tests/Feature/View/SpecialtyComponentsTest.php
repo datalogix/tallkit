@@ -131,6 +131,20 @@ test('section content zero is rendered', function () {
     $this->assertMatchesRegularExpression('/>\s*0\s*</', Blade::render('<tk:section title="T" content="0" />'));
 });
 
+test('divided card draws lines between the body rows in place of the gap', function () {
+    $content = fn (string $html) => preg_match('/<div[^>]*data-tallkit-section-content[^>]*>/', $html, $m) ? $m[0] : '';
+
+    $html = $content(Blade::render('<tk:card title="T" divided><div>A</div><div>B</div></tk:card>'));
+
+    $this->assertStringContainsString('divide-y', $html);
+    $this->assertStringNotContainsString('space-y', $html);
+
+    $html = $content(Blade::render('<tk:card title="T"><div>A</div><div>B</div></tk:card>'));
+
+    $this->assertStringContainsString('space-y-6', $html);
+    $this->assertStringNotContainsString('divide-y', $html);
+});
+
 test('stepper line prefix reaches the steps of items', function () {
     $html = Blade::render('<tk:stepper :items="[[\'label\' => \'A\'], [\'label\' => \'B\']]" line:class="line-x" />');
 

@@ -7,6 +7,7 @@
     'append' => null,
     'actions' => null,
     'separator' => null,
+    'divided' => null,
     'content' => null,
 ])
 @php
@@ -72,7 +73,11 @@
         <div {{
             $attributes->prefixed('content:')
                 ->dataKey('section-content')
-                ->classes(TALLKit::generateClassBySize(size: $size, name: 'space-y', values: [4, 5, 6, 7, 8, 9, 10]))
+                ->classes(
+                    $divided
+                    ? 'divide-y divide-zinc-200 dark:divide-white/10'
+                    : TALLKit::generateClassBySize(size: $size, name: 'space-y', values: [4, 5, 6, 7, 8, 9, 10]),
+                )
         }}>
             {{ is_string($content) ? TALLKit::translate($content) : $content }} {{ $slot }}
         </div>
