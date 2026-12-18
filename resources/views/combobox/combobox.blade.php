@@ -63,6 +63,7 @@
                         $attributes->prefixed('trigger:')
                             ->dataKey('control')
                             ->dataKey('group-target')
+                            ->touchTarget($touch)
                             ->merge([
                                 'disabled' => $disabled ?: null,
                                 'aria-disabled' => $disabled ? 'true' : null,
@@ -225,6 +226,7 @@
                             ->dataKey('combobox')
                             ->dataKey('control')
                             ->dataKey('group-target')
+                            ->touchTarget($touch)
                             ->merge([
                                 'id' => $id,
                                 'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),

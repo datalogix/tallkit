@@ -91,6 +91,7 @@
                             ->dataKey('input')
                             ->dataKey('control')
                             ->dataKey('group-target')
+                            ->touchTarget($touch)
                             ->merge([
                                 'type' => 'text',
                                 'role' => $dropdown === false ? null : 'combobox',
@@ -141,6 +142,7 @@
                         )
                     "
                     variant="none"
+                    :$touch
                     :$id
                     :aria-labelledby="TALLKit::hasContent($label) ? $id.'-label '.$id.'-value' : null"
                     :aria-describedby="$describedBy"

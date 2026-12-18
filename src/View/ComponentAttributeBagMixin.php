@@ -124,6 +124,17 @@ class ComponentAttributeBagMixin
         };
     }
 
+    /**
+     * Marks a control for the minimum touch target (resources/css/touch.css): square also sets its minimum width.
+     */
+    public function touchTarget()
+    {
+        return fn (mixed $touch = null, bool $square = false) => $this->when(
+            TALLKit::touchTarget($touch),
+            fn ($attrs) => $attrs->merge([TALLKit::dataKey('touch') => $square ? 'square' : true]),
+        );
+    }
+
     public function dataKey()
     {
         return fn (?string $key = null, mixed $value = true) => $this->when($key, fn ($attrs) => $attrs->merge([TALLKit::dataKey($key) => $value]));

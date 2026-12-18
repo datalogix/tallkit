@@ -10,6 +10,7 @@
     'variant' => null,
     'tooltip' => null,
     'color' => null,
+    'touch' => null,
 ])
 @php
     $variant = $variant ?: 'outline';
@@ -221,6 +222,7 @@
             $type === 'submit' ? '[&[disabled]]:pointer-events-none' : 'data-tallkit-button-loading:pointer-events-none',
         ))
         ->merge([TALLKit::dataKey(name: 'group-target') => ! in_array($variant, ['subtle', 'ghost'])])
+        ->touchTarget($touch, square: (bool) $square)
     "
 >
     @if ($loading)

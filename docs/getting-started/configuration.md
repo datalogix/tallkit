@@ -17,6 +17,7 @@ php artisan vendor:publish --tag=tallkit-config
 | `cache_classes` | `true` | Caches merged Tailwind class lists between requests. |
 | `blaze` | `true` | With [Blaze](#blaze) installed, compiles the package's components with it. `false` keeps them on plain Blade. |
 | `appearance` | `'system'` | The appearance a browser opens in while the user has not chosen one: `'system'` follows the operating system, `'light'` or `'dark'` force it. It is never stored as the user's choice, so their own (System included) wins ([Appearance](../components/appearance.md#initial-appearance)). |
+| `touch_target` | `false` | `true` makes buttons, links shown as buttons, menu items and field triggers at least 44px high on touch screens, and icon-only buttons 44px wide too. See [Touch targets](#touch-targets). |
 | `colors` | `[]` | Your own color names, each a `.tallkit-color-{name}` class you define ([Colors](../guides/colors.md)). |
 | `defaults` | `[]` | Attributes every use of a component gets, as if written on its tag, keyed by the tag without `tk:` (`'section' => ['icon:class' => 'text-blue-400']`, `'table.column' => [...]`). What the tag writes wins; for `class`, both are kept and the tag's wins a conflict. Components the package renders inside others get them too. |
 | `avatar.unavatar` | `false` | Looks avatars up on unavatar.io, sending the email or username to that service. `false` shows only URLs as images. |
@@ -29,6 +30,27 @@ php artisan vendor:publish --tag=tallkit-config
 | `upload` | | Uploads: the disk, allowed extensions and sizes of [tk:upload](../components/upload.md) and `TALLKit::uploadRules()`, the extra disks a field may name (`allowed_disks`), extensions added to a kind or kinds of your own (`file_types`), and the editors' uploads (`enabled`, `route`, `middleware`, `guard`, `directory`, the link lifetimes `url_ttl` and `guest_url_ttl`, and what a guest link takes, `guest_types` and `guest_max_size`); also Livewire's upload limit ([Upload](../components/upload.md#storing-and-pruning-uploads)). |
 
 Never add `svg`, `html` or `js` to `upload.allowed_extensions` or `upload.file_types`: served from your domain, those files run scripts (stored XSS).
+
+## Touch targets
+
+Touch guidelines ask for controls of at least 44px; the components are 40px high by default (36px at `sm`). `touch_target => true` gives every [button](../components/button.md) (links shown as buttons included), [menu item](../components/menu.md) and field trigger ([input](../components/input.md), [select](../components/select.md), [combobox](../components/combobox.md), [date picker](../components/date-picker.md), [time picker](../components/time-picker.md)...) a minimum height of 44px, and icon-only buttons the same minimum width:
+
+```php
+// config/tallkit.php
+'touch_target' => true,
+```
+
+It applies on touch screens only (`@media (pointer: coarse)`), whatever the screen width, so a narrow desktop window keeps the usual sizes. The control itself grows, its visible size included: a larger touch area around a smaller control would overlap its neighbors in a dense layout. Nothing changes with the default `false`.
+
+Set `--tallkit-touch-target` in your CSS for another size:
+
+```css
+:root {
+  --tallkit-touch-target: 3rem;
+}
+```
+
+The `touch` prop sets it for one component: `false` opts it out (a dense toolbar, a calendar grid), `true` opts it in while the option is off. To opt out every use of a component, use `defaults`: `'defaults' => ['menu.item' => ['touch' => false]]`. A `min-h-*` or `min-w-*` class on the tag wins over the minimum too.
 
 ## Privacy
 

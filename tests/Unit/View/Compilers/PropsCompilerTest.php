@@ -48,7 +48,7 @@ test('compile handles nested parentheses strings and comments', function () {
 test('compile writes out the props groups', function () {
     $compiled = PropsCompiler::compile("@props([...TALLKit::fieldControlProps(), 'a' => 1, ... \\TALLKit::elementProps()])");
 
-    $this->assertStringContainsString("@props(['prepend' => NULL, 'append' => NULL, 'icon' => NULL, 'iconTrailing' => NULL, 'kbd' => NULL, 'loading' => NULL, 'a' => 1, 'ariaLabel' => NULL,", $compiled);
+    $this->assertStringContainsString("@props(['prepend' => NULL, 'append' => NULL, 'icon' => NULL, 'iconTrailing' => NULL, 'kbd' => NULL, 'loading' => NULL, 'touch' => NULL, 'a' => 1, 'ariaLabel' => NULL,", $compiled);
     $this->assertStringNotContainsString('...', $compiled);
 });
 

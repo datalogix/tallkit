@@ -90,6 +90,7 @@
                         ->dataKey('input')
                         ->dataKey('control')
                         ->dataKey('group-target')
+                        ->when(! in_array($type, ['checkbox', 'radio', 'range', 'hidden'], true), fn ($attrs) => $attrs->touchTarget($touch))
                         ->merge([
                             'type' => $type,
                             'name' => $name,

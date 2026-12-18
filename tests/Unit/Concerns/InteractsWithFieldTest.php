@@ -31,7 +31,7 @@ test('field props and control props', function () {
     );
     $this->assertSame([], array_filter(TALLKit::fieldProps(), fn ($value) => $value !== null));
     $this->assertSame(
-        ['prepend' => null, 'append' => null, 'icon' => null, 'iconTrailing' => null, 'kbd' => null, 'loading' => null],
+        ['prepend' => null, 'append' => null, 'icon' => null, 'iconTrailing' => null, 'kbd' => null, 'loading' => null, 'touch' => null],
         TALLKit::fieldControlProps(),
     );
 });

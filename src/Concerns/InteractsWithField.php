@@ -44,6 +44,7 @@ trait InteractsWithField
             'iconTrailing' => null,
             'kbd' => null,
             'loading' => null,
+            'touch' => null,
         ];
     }
 
