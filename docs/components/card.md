@@ -172,6 +172,45 @@ The line is drawn on its own when the header has more than a title. `separator` 
 
 The body puts a gap between its children (`space-y-*`, by the size), which is what a form or several blocks need but splits a list: a row's `border-b` ends up stuck to the next row. `divided` drops that gap and draws a line between the children instead, so each row brings its own vertical padding and the line sits centered between them. Rows that already have their own border can keep it and drop only the gap with `content:class="space-y-0"`. For rows with an icon, a title and actions, [`tk:item.group`](item.md) gives them ready-made, divided by lines.
 
+### Flush body
+
+```blade
+<tk:card
+    title="Recent orders"
+    subtitle="This week"
+    flush
+>
+    <tk:item.group>
+        @foreach ([
+            ['id' => 1, 'customer' => 'Ana Souza', 'total' => '$120.00'],
+            ['id' => 2, 'customer' => 'Bruno Lima', 'total' => '$80.00'],
+            ['id' => 3, 'customer' => 'Carla Dias', 'total' => '$45.50'],
+        ] as $order)
+            <tk:item
+                :href="'#order-'.$order['id']"
+                :title="$order['customer']"
+                :description="'Order #'.$order['id']"
+                wire:key="order-{{ $order['id'] }}"
+            >
+                <x-slot:actions>
+                    <tk:badge size="sm">{{ $order['total'] }}</tk:badge>
+                </x-slot:actions>
+            </tk:item>
+        @endforeach
+    </tk:item.group>
+</tk:card>
+
+<tk:card flush>
+    <img
+        src="https://picsum.photos/id/1043/800/300"
+        alt="Pine forest by a river under granite cliffs"
+        class="w-full"
+    />
+</tk:card>
+```
+
+`flush` takes the padding off the body on the sides and at the bottom, in every size, while the title, subtitle and actions keep theirs; without a header the body also touches the top edge. A [`tk:item.group`](item.md) placed straight in a flush body drops its own border and rounded corners, its rows line up with the title, and the hover of a linked row reaches the edges of the card. The first and last rows follow the card's corners, so their focus ring is not clipped. Any other body content brings its own padding.
+
 ### Sizes
 
 ```blade
@@ -249,6 +288,7 @@ One card per plan. `features` is an array, so the subtitle becomes a bulleted li
 | `content` | string \| slot | `null` | Body content placed before the default slot. A string is translated. |
 | `separator` | bool | automatic | `true` always draws the line between header and body; `false` never does. Left out, it is drawn when the header has a title with a subtitle, description or append, or has actions, and the card has a body. |
 | `divided` | bool | `false` | A line between the children of the body in place of the gap, for a list of rows. |
+| `flush` | bool | `false` | Renders the body edge to edge: no padding on the sides and at the bottom (nor at the top without a header), while the header keeps its padding. An item group in the body drops its border and lines its rows up with the title. |
 | `image` | string | `null` | The URL of an image shown at the top, full width. |
 | `alt` | string | `''` | The image's alternative text, translated. Empty marks the image as decorative. |
 | `header` | slot | `null` | Content above the padded area, under the image, edge to edge. |
@@ -307,6 +347,7 @@ The card is a plain `<div>` with no role and no keyboard interaction; its conten
 ## Behavior notes
 
 - The parts render in this order: image, `header` slot, the padded area (header row, separator, body), `footer` slot. Only the padded area has padding.
+- With `flush`, the padding moves from the `<section>` to the header row, and the `--tallkit-card-padding` CSS variable on the section holds its width, so the body can line its content up with the title (`px-(--tallkit-card-padding)`). Restyle the flush header with `section:header:class`.
 - `prepend` alone does not render the header: it shows only when there is also a title, subtitle, description, append or actions.
 - A title alone does not draw the separator; add `subtitle`, `description`, `append` or `actions`, or pass `separator`.
 - When a card or a table is placed directly in the body, the separator is hidden, unless `separator` is `true`.

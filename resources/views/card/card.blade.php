@@ -13,6 +13,7 @@
     'separator' => null,
     'divided' => null,
     'content' => null,
+    'flush' => null,
 ])
 <div
     {{
@@ -47,7 +48,26 @@
         :attributes="
             $attributes->prefixed('section:',
                 with: ['icon', 'badge', 'container:', 'list:', 'title:', 'subtitle:', 'separator:', 'content:', 'actions:']
-            )->classes(TALLKit::padding(size: $size, mode: 'largest'))
+            )->when($flush, fn ($attrs) => $attrs->except(['header:class', 'content:class'])->merge([
+                'header:class' => trim('px-(--tallkit-card-padding) pt-(--tallkit-card-padding) '.$attrs->get('header:class')),
+                'content:class' => trim('rounded-b-[inherit] first:rounded-t-[inherit] '.$attrs->get('content:class')),
+                'content:'.TALLKit::dataKey('card-flush') => true,
+            ], escape: false))->classes(
+                $flush
+                    ? [
+                        'first:rounded-t-[inherit] last:rounded-b-[inherit]',
+                        match ($size) {
+                            'xs' => '[--tallkit-card-padding:calc(var(--spacing)*3)]',
+                            'sm' => '[--tallkit-card-padding:calc(var(--spacing)*3.5)]',
+                            'lg' => '[--tallkit-card-padding:calc(var(--spacing)*5)]',
+                            'xl' => '[--tallkit-card-padding:calc(var(--spacing)*6)]',
+                            '2xl' => '[--tallkit-card-padding:calc(var(--spacing)*7)]',
+                            '3xl' => '[--tallkit-card-padding:calc(var(--spacing)*8)]',
+                            default => '[--tallkit-card-padding:calc(var(--spacing)*4)]',
+                        },
+                    ]
+                    : TALLKit::padding(size: $size, mode: 'largest')
+            )
         "
         :$size
         :$prepend

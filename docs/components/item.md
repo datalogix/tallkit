@@ -44,7 +44,10 @@ Outside a group the item has a border and rounded corners of its own.
 ### Linked rows in a card
 
 ```blade
-<tk:card title="Open tasks">
+<tk:card
+    title="Open tasks"
+    flush
+>
     <tk:item.group>
         @foreach ([
             ['id' => 1, 'title' => 'Review the contract', 'client' => 'Acme', 'hours' => '2h'],
@@ -66,7 +69,7 @@ Outside a group the item has a border and rounded corners of its own.
 </tk:card>
 ```
 
-A card titled "Open tasks" with three rows divided by lines, the last one without a line under it. Each row shows the task in bold, the client under it in muted text and the hours in a badge at the end. The whole row is a link: it is at least 44px tall, lightens on hover and shows a focus ring when the keyboard reaches it. Internal links navigate with `wire:navigate` when Livewire is on the page. On a narrow screen the badge moves under the texts.
+A card titled "Open tasks" with three rows divided by lines, the last one without a line under it. `flush` on the card runs the group edge to edge: the rows have no border of their own, their text lines up with the title, and the hover reaches the sides and the bottom of the card. Each row shows the task in bold, the client under it in muted text and the hours in a badge at the end. The whole row is a link: it is at least 44px tall, lightens on hover and shows a focus ring when the keyboard reaches it. Internal links navigate with `wire:navigate` when Livewire is on the page. On a narrow screen the badge moves under the texts.
 
 ### No rows
 
