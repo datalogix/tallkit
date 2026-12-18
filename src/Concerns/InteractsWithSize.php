@@ -48,7 +48,14 @@ trait InteractsWithSize
 
     protected function scaledClass(string $utility, array $scale, ?string $size, ?string $mode): string
     {
-        return '[:where(&)]:'.$utility.'-'.$this->scaleValue($size, $mode, $scale);
+        return $this->sizedClass($utility, $this->scaleValue($size, $mode, $scale));
+    }
+
+    protected function sizedClass(string $utility, string $value): string
+    {
+        // Tailwind 4 already writes space-x/space-y inside :where(), and a [:where(&)] variant would sort after the app's
+        // plain class: without the prefix, tailwind-merge drops the component's spacing when the app passes its own.
+        return (str_starts_with($utility, 'space-') ? '' : '[:where(&)]:').$utility.'-'.$value;
     }
 
     public function adjustSize(?string $size = null, int $move = -1): string
@@ -335,6 +342,6 @@ trait InteractsWithSize
             return '';
         }
 
-        return '[:where(&)]:'.$name.'-'.$value;
+        return $this->sizedClass($name, $value);
     }
 }

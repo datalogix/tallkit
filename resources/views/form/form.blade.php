@@ -23,7 +23,7 @@
     $action = TALLKit::inLivewire() ? ($action ?: 'submit') : TALLKit::routeDetect(routes: [$route, $action], default: $action ?: request()->url());
     $layout = $inline
         ? 'flex flex-wrap items-end gap-4 *:flex-1 *:min-w-48 [&>[type=submit]]:flex-none [&>[type=submit]]:min-w-0 [&>[data-tallkit-alert]]:basis-full [&>[data-tallkit-error-group]]:basis-full'
-        : '[:where(&)]:space-y-6';
+        : 'space-y-6';
 @endphp
 <form
     x-data="form({{

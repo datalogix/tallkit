@@ -172,6 +172,20 @@ The line is drawn on its own when the header has more than a title. `separator` 
 
 The body puts a gap between its children (`space-y-*`, by the size), which is what a form or several blocks need but splits a list: a row's `border-b` ends up stuck to the next row. `divided` drops that gap and draws a line between the children instead, so each row brings its own vertical padding and the line sits centered between them. Rows that already have their own border can keep it and drop only the gap with `content:class="space-y-0"`. For rows with an icon, a title and actions, [`tk:item.group`](item.md) gives them ready-made, divided by lines.
 
+### Spacing
+
+```blade
+<tk:card
+    title="Shipping"
+    content:class="space-y-2"
+>
+    <tk:text label="Ana Souza" />
+    <tk:text label="12 Flower Street, Springfield" />
+</tk:card>
+```
+
+The body spaces its children by the size (`space-y-6` at `md`). A `space-y-*` class in `content:class` replaces that gap, here with 8px; `space-y-0` drops it.
+
 ### Flush body
 
 ```blade
@@ -351,7 +365,7 @@ The card is a plain `<div>` with no role and no keyboard interaction; its conten
 - `prepend` alone does not render the header: it shows only when there is also a title, subtitle, description, append or actions.
 - A title alone does not draw the separator; add `subtitle`, `description`, `append` or `actions`, or pass `separator`.
 - When a card or a table is placed directly in the body, the separator is hidden, unless `separator` is `true`.
-- The body spaces its direct children apart by the size (`space-y-*`), so every row of a list placed straight in the card gets that gap. Use `divided` for a list, or wrap it in a single element.
+- The body spaces its direct children apart by the size (`space-y-*`), so every row of a list placed straight in the card gets that gap. Use `divided` for a list, or wrap it in a single element. A `space-y-*` class in `content:class` replaces the gap, no `!` needed.
 - `content="0"` renders `0`.
 - Inside Livewire the card has no state of its own: every update renders it again from the props.
 
