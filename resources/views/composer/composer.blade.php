@@ -18,8 +18,9 @@
     :$name
     :attributes="$attributes->withFieldProps(get_defined_vars())"
 >
+    {{-- Only the root and the field are ignored: the header, footer and actions follow each Livewire update. --}}
     <div
-        wire:ignore
+        wire:ignore.self
         x-data="composer({{ Js::from(['submit' => $submit]) }})"
         x-modelable="value"
         role="group"
@@ -62,6 +63,7 @@
     >
         <input
             type="hidden"
+            wire:ignore
             {{
                 $attributes->prefixed('hidden:')
                     ->dataKey('composer')
@@ -87,6 +89,7 @@
 
         <tk:field.control
             :$size
+            control:wire:ignore
             :attributes="$attributes->withFieldControlProps(get_defined_vars())
                 ->classes(
                     '

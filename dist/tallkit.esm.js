@@ -1295,9 +1295,11 @@ function syncIgnoredFieldState() {
 		"readonly"
 	];
 	window.Livewire.hook("morph.updating", ({ el, toEl }) => {
-		if (!el?.hasAttribute?.("wire:ignore") || !toEl?.querySelectorAll) return;
+		if (!toEl?.querySelectorAll) return;
+		const self = !el?.hasAttribute?.("wire:ignore");
+		if (self && !(el?.hasAttribute?.("wire:ignore.self") && el.hasAttribute(dataKey("control")))) return;
 		const pairs = [[el, toEl]];
-		for (const to of toEl.querySelectorAll("[id]")) {
+		for (const to of self ? [] : toEl.querySelectorAll("[id]")) {
 			const from = el.querySelector(`#${CSS.escape(to.id)}`);
 			if (from) pairs.push([from, to]);
 		}

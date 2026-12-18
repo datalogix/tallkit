@@ -298,7 +298,7 @@ A key pressed while an input method is composing text (Japanese, Chinese...) nev
 ## Behavior notes
 
 - Submitting goes through the form's `requestSubmit()`, so `wire:submit`, `onsubmit` and the browser's validation run as for a click on a submit button. Outside a form the submit key does nothing, and does not add a line either.
-- The box is rendered once (`wire:ignore`): a Livewire update does not change the header, the footer or the actions already on the page. The text still follows `wire:model` both ways.
+- Inside Livewire, the `header`, `footer`, `actions-leading` and `actions-trailing` slots follow each update, with the `wire:click` and `wire:model` inside them: a submit button whose label depends on a switch changes with it. The text being typed, the focus and the height of the field are kept, and the text follows `wire:model` both ways. The field itself (`placeholder`, `rows`, the `input` slot) keeps the values of the first render; change the component's `wire:key` to render it again.
 - Inside Livewire, `value` and the default slot are ignored: give the initial text through `wire:model`.
 - Outside Livewire, the text is sent with the form by a hidden input named after `name`; the textarea itself has no name. A form reset brings back the text the composer started with.
 
