@@ -213,6 +213,12 @@ public function with(): array
         <span>Drop the receipt here</span>
     </div>
 </tk:upload>
+
+<tk:upload
+    wire:model="media"
+    label="Media"
+    multiple
+/>
 ```
 
 ```php live
@@ -223,9 +229,13 @@ use WithFileUploads;
 public $contract;
 
 public $receipt;
+
+public array $media = [];
 ```
 
 `hint` replaces the text built from the limits (`false` removes it), `droppable` set to `false` only opens the file dialog, and the slot replaces the content of the drop area.
+
+The built hint always tells the size limit. When the accepted types have different limits, it gives the one of each group: without `accept` or `max-size`, the default configuration reads "Images up to 5 MB, videos up to 50 MB, other files up to 20 MB"; with `accept="image/*,.pdf"`, "Images up to 5 MB, PDF up to 20 MB". With a single limit it stays short: "Max 5 MB each · Images".
 
 ### Texts, size and disabled
 
@@ -274,7 +284,7 @@ A path (or a list of paths) on the disk is shown as an existing file, with its p
 | `maxFiles` | int | `null` | How many files can be chosen, with `multiple`. |
 | `droppable` | bool | `true` | Accepts files dropped on the area. |
 | `sortable` | bool | with `multiple` | Lets the files be reordered. Not for `button`, `avatar` and `logo`. |
-| `hint` | string \| false | from the limits | The text under the area: a string replaces the one built from the limits, `false` removes it. |
+| `hint` | string \| false | from the limits | The text under the area: a string replaces the one built from the limits (the number of files, the size limit, per group of types when they differ, and the accepted types), `false` removes it. |
 | `disk` | string | the configured disk | The disk where stored paths are looked up. |
 | `stored` | string \| bool | `false` | Shows stored paths only when they are under this directory (`true`: the upload directory). `false` shows any path given. |
 | `initials` | string | `null` | A name whose initials (`Acme Corp`: "AC") show in the `logo` or `avatar` variant without an image. |

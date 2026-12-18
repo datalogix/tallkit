@@ -564,9 +564,13 @@ test('upload hint text', function () {
     );
 
     $this->assertSame(
-        'PNG, Videos, Audio, PDF, BIN, X-UNKNOWN',
+        'PNG up to 5 MB, videos up to 50 MB, audio, PDF, BIN, X-UNKNOWN up to 20 MB',
         TALLKit::uploadHintText('.png, video/*, audio/*, application/pdf, application/octet-stream, foo/x-unknown, junk', null, null),
     );
+
+    $this->assertSame('Images up to 5 MB, videos up to 50 MB', TALLKit::uploadHintText('image/*, video/*', null, null));
+    $this->assertSame('Images up to 5 MB, PDF up to 20 MB', TALLKit::uploadHintText('image/*, .pdf', null, null, false));
+    $this->assertSame('Max 5 MB each · Images, Videos', TALLKit::uploadHintText('image/*, video/*', 5120, null));
 
     $this->assertSame('Max 20 MB each · PDF', TALLKit::uploadHintText('text/*, .pdf', null, null));
     $this->assertSame('Max 1 KB each', TALLKit::uploadHintText(null, 1, null));
@@ -574,7 +578,26 @@ test('upload hint text', function () {
     $this->assertSame('Max 1000 KB', TALLKit::uploadHintText(null, 1000, null, false));
     $this->assertSame('Max 1.5 MB', TALLKit::uploadHintText(null, 1536, null, false));
     $this->assertSame('Max 1.9 MB', TALLKit::uploadHintText(null, 2000, null, false));
-    $this->assertNull(TALLKit::uploadHintText(null, null, null));
+    $this->assertSame('Images up to 5 MB, videos up to 50 MB, other files up to 20 MB', TALLKit::uploadHintText(null, null, null));
+    $this->assertSame(
+        'Up to 3 files · images up to 5 MB, other files up to 9.7 MB',
+        TALLKit::uploadHintText(null, 10000, 3),
+    );
+
+    config(['tallkit.upload.allowed_extensions' => ['jpg', 'mp4']]);
+    $this->assertSame('Images up to 5 MB, videos up to 50 MB', TALLKit::uploadHintText(null, null, null));
+
+    config([
+        'tallkit.upload.allowed_extensions' => ['jpg', 'pdf', 'docx'],
+        'tallkit.upload.max_size' => ['image' => 100, 'pdf' => 100, 'default' => 2048],
+    ]);
+    $this->assertSame('Images, PDF up to 100 KB, other files up to 2 MB', TALLKit::uploadHintText(null, null, null));
+
+    app()->setLocale('pt_BR');
+    $this->assertSame('Imagens, PDF até 100 KB, outros arquivos até 2 MB', TALLKit::uploadHintText(null, null, null));
+    $this->assertSame('Imagens até 100 KB, vídeos até 2 MB', TALLKit::uploadHintText('image/*, video/*', null, null));
+    app()->setLocale('en');
+    config(['tallkit.upload.allowed_extensions' => null]);
 
     config(['tallkit.upload.max_size' => 3 * 1024 * 1024]);
 
