@@ -177,6 +177,19 @@ test('heading anchor is translated and absent without anchor or text', function 
     $this->assertSame('', trim(Blade::render('<tk:heading anchor />')));
 });
 
+test('heading suffix flows with the text and does not break', function () {
+    $html = Blade::render('<tk:heading level="1" label="Order & co" suffix="#42 & 1" suffix:class="xx-suffix" content:class="xx-content" />');
+
+    $this->assertSame('<h1 data-tallkit-heading="data-tallkit-heading" > <span > Order &amp; co <span > #42 &amp; 1 </span> </span> </h1> ', tags($html));
+    $this->assertMatchesRegularExpression('/<span\s+class="(?![^"]*inline-flex)[^"]*\[:where\(&\)\]:block xx-content"/', $html);
+    $this->assertMatchesRegularExpression('/<span\s+class="[^"]*\[:where\(&\)\]:whitespace-nowrap \[:where\(&\)\]:align-middle xx-suffix"/', $html);
+
+    $this->assertSame('<h2 data-tallkit-heading="data-tallkit-heading" > <span > Orders <b>3</b> <span > <i>new</i> </span> </span> </h2> ', tags(Blade::render('<tk:heading level="2">Orders <b>3</b><x-slot:suffix><i>new</i></x-slot:suffix></tk:heading>')));
+    $this->assertStringContainsString('<h1 data-tallkit-heading="data-tallkit-heading" > <span > Order <span > #42 </span> </span> </h1>', tags(Blade::render('<tk:page.header title="Order" title:suffix="#42" />')));
+    $this->assertSame('<p data-tallkit-heading="data-tallkit-heading" > <span > only </span> </p> ', tags(Blade::render('<tk:heading suffix="only" />')));
+    $this->assertMatchesRegularExpression('/<span\s+class="(?![^"]*align-middle)[^"]*\[:where\(&\)\]:ms-auto[^"]*"\s*>\s*Ctrl/', Blade::render('<tk:button label="Save" suffix="Ctrl" />'));
+});
+
 test('a button with confirm asks before its action', function () {
     $html = Blade::render('<tk:button confirm="Can\'t undo?" action="delete(1)" x-on:click="done = true" label="Delete" />');
 
