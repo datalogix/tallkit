@@ -1,6 +1,6 @@
 # Item
 
-A row with an icon, a title, a description and actions, for settings and account pages and lists of things to manage. With an `href`, the whole row is a link, for lists of records (open tasks, users, contracts, documents). `tk:item.group` lays several on one surface, divided by lines, and shows an empty state when it has no rows.
+A row with an icon, a title, a description and actions, for settings and account pages and lists of things to manage. With an `href`, the whole row is a link, for lists of records (open tasks, users, contracts, documents); with `wire:click` or `action`, the whole row is a button that runs it, as in a list of notifications. `tk:item.group` lays several on one surface, divided by lines, and shows an empty state when it has no rows.
 
 ```
 tk:item.group
@@ -70,6 +70,35 @@ Outside a group the item has a border and rounded corners of its own.
 ```
 
 A card titled "Open tasks" with three rows divided by lines, the last one without a line under it. `flush` on the card runs the group edge to edge: the rows have no border of their own, their text lines up with the title, and the hover reaches the sides and the bottom of the card. Each row shows the task in bold, the client under it in muted text and the hours in a badge at the end. The whole row is a link: it is at least 44px tall, lightens on hover and shows a focus ring when the keyboard reaches it. Internal links navigate with `wire:navigate` when Livewire is on the page. On a narrow screen the badge moves under the texts.
+
+### Rows that run an action
+
+```blade
+<tk:item.group>
+    @foreach ($notifications as $id => $notification)
+        <tk:item
+            wire:click="markAsRead({{ $id }})"
+            wire:key="notification-{{ $id }}"
+            :icon="in_array($id, $read) ? 'mdi:bell-outline' : 'mdi:bell-ring'"
+            :title="$notification"
+            :description="in_array($id, $read) ? 'Read' : 'Unread'"
+        />
+    @endforeach
+</tk:item.group>
+```
+
+```php live
+public array $notifications = [1 => 'Invoice paid', 2 => 'New comment on Review the contract'];
+
+public array $read = [];
+
+public function markAsRead(int $id): void
+{
+    $this->read = array_values(array_unique([...$this->read, $id]));
+}
+```
+
+Two notification rows. A click anywhere on a row, or Enter or Space when it has focus, calls `markAsRead` once: its bell stops ringing and "Unread" turns to "Read". With `wire:click` (and its modifiers, such as `wire:click.prevent`) or `action`, the title becomes a `<button type="button">` that covers the row, with the hover, the 44px minimum height and the focus ring of a linked row. `confirm` asks before the action runs. An item with an action and no `title` keeps it on the row, as it did.
 
 ### No rows
 
@@ -152,7 +181,8 @@ The `icon` slot takes any content, such as an avatar: one row per member, with t
 | `navigate` | bool | `null` | `false` leaves out `wire:navigate`, which internal links get by default. |
 | `external` | bool | `null` | Opens the link in a new tab, without `wire:navigate`. |
 | `current` | bool \| string | `null` | Sets `aria-current` on the link; left out, it is detected from the URL. `exact` and `matchQuery` adjust the detection, as on a [Link](link.md#props). |
-| `confirm` | bool \| string \| array | `null` | Asks before following the link, as on a [Button](button.md#livewire-actions-and-forms). |
+| `action` | string | `null` | Makes the row a button that runs this Livewire method, as `wire:click` written on the item does: the title becomes the button and covers the row. Needs a `title`. |
+| `confirm` | bool \| string \| array | `null` | Asks before following the link or running the action, as on a [Button](button.md#livewire-actions-and-forms). |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Inherited from the group. |
 
 `target`, `rel`, `download` and `wire:navigate` (with its modifiers, such as `wire:navigate.hover`) written on the item go to the link too.
@@ -175,7 +205,7 @@ The `icon` slot takes any content, such as an avatar: one row per member, with t
 
 ## Customization
 
-Classes on `tk:item` go to the row and on `tk:item.group` to the box, and to the empty state's box when it shows instead. An item takes the prefixes of [Content](content.md#customization): `icon:`, `container:`, `title:` (the link, on a linked row), `description:`, `list:` and `actions:`. A group takes `empty:` for the [`tk:empty`](empty.md) shown with no rows (`empty:icon="mdi:check-all"`).
+Classes on `tk:item` go to the row and on `tk:item.group` to the box, and to the empty state's box when it shows instead. An item takes the prefixes of [Content](content.md#customization): `icon:`, `container:`, `title:` (the link or the button, on a linked row or a row with an action), `description:`, `list:` and `actions:`. A group takes `empty:` for the [`tk:empty`](empty.md) shown with no rows (`empty:icon="mdi:check-all"`).
 
 ```blade
 <tk:item.group class="bg-white dark:bg-zinc-900">
@@ -191,6 +221,8 @@ Classes on `tk:item` go to the row and on `tk:item.group` to the box, and to the
 The rows are plain blocks read in order. The title is not a heading unless `title:level` makes it one, as for a settings page with a heading per row.
 
 On a linked row the title is the link, so screen readers announce it by the title alone, and its focus ring is drawn around the whole row. The link covers the row with a pseudo-element, so a click anywhere on it follows the link; links, buttons and form controls in `actions` sit above it and keep their own click, but give a row one destination and keep other actions out of it when you can. Since the link covers the row, dragging over its text follows the link instead of selecting the text: put text people need to copy in a row without `href`.
+
+A row with an action works the same with a `<button type="button">`: screen readers announce a button named by the title, the keyboard reaches it with Tab and runs it with Enter or Space, and the focus ring is drawn around the whole row. Controls in `actions` keep their own click and don't run the row's action. Without a `title`, `wire:click` stays on the row's `<div>`, which the keyboard can't reach: give the row a title.
 
 ## Related
 
