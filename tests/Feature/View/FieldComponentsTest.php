@@ -276,3 +276,21 @@ test('a creatable combobox renders the create button', function () {
     $this->assertStringContainsString('\u0022creatable\u0022:true', $html);
     $this->assertStringNotContainsString('data-tallkit-combobox-create', Blade::render('<tk:combobox name="t" :options="[\'a\' => \'A\']" />'));
 });
+
+test('form actions ends the form with its submit button, the cancel link and the slot, sticky by default', function () {
+    $html = Blade::render('<tk:form action="/x"><tk:input name="a" /><tk:form.actions label="Save" icon="check" cancel="/back" submit:class="save" cancel:label="Back"><tk:button>Draft</tk:button></tk:form.actions></tk:form>');
+
+    $this->assertMatchesRegularExpression('/<div\s+x-data="formActions"\s+wire:ignore.self=""\s+data-tallkit-form-actions="data-tallkit-form-actions"\s+class="sticky -bottom-px\b[^"]*data-stuck:bg-white[^"]*dark:data-stuck:bg-zinc-900/', $html);
+    $this->assertMatchesRegularExpression('/Draft.*<a[^>]*aria-label="Back"[^>]*href="\/back".*<button[^>]*class="[^"]*\bsave"[^>]*aria-label="Save"[^>]*type="submit"[^>]*data-tallkit-button-loading/s', $html);
+    $this->assertStringContainsString('data-tallkit-icon', $html);
+    $this->assertSame(1, substr_count($html, 'type="submit"'));
+});
+
+test('form actions without a cancel url or sticky has only the submit button in a plain row', function () {
+    $html = Blade::render('<tk:form.actions :sticky="false" />');
+
+    $this->assertStringNotContainsString('x-data', $html);
+    $this->assertStringNotContainsString('sticky', $html);
+    $this->assertStringNotContainsString('<a', $html);
+    $this->assertStringContainsString('aria-label="Send"', $html);
+});

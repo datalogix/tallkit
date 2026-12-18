@@ -1,11 +1,12 @@
 # Form
 
-A `<form>` that takes care of the wiring around the fields: the Livewire action or the URL, the CSRF token and method spoofing, a submit button, the session flash message, the error summary, focus on the first invalid field and a toast after submitting. `tk:form.card` and `tk:form.section` are the same form laid out inside a card or a titled section.
+A `<form>` that takes care of the wiring around the fields: the Livewire action or the URL, the CSRF token and method spoofing, a submit button, the session flash message, the error summary, focus on the first invalid field and a toast after submitting. `tk:form.card` and `tk:form.section` are the same form laid out inside a card or a titled section, and `tk:form.actions` is the row of buttons that ends a page form, kept within reach at the bottom of long forms.
 
 ```
 tk:form
 tk:form.card
 tk:form.section
+tk:form.actions
 ```
 
 ## Usage
@@ -338,6 +339,59 @@ public function saveOrder(): void
 
 With `readonly` the same form shows the values without letting them change: every control is locked, at full opacity and with the normal cursor, and the submit buttons are hidden (the added one is not rendered). Turning on the "Edit order" switch sets `$editing` and gives back the editable form, with its "Send" button; saving locks it again.
 
+### Actions bar
+
+```blade
+<tk:form wire:submit="publishPost">
+    <tk:input
+        wire:model="headline"
+        label="Headline"
+    />
+    <tk:textarea
+        wire:model="body"
+        label="Body"
+        rows="12"
+    />
+    <tk:input
+        wire:model="slug"
+        label="Slug"
+    />
+    <tk:form.actions
+        label="Publish"
+        icon="mdi:send"
+        cancel="/"
+    >
+        <tk:button
+            variant="ghost"
+            wire:click="saveDraft"
+            label="Save draft"
+        />
+    </tk:form.actions>
+</tk:form>
+```
+
+```php live
+public string $headline = '';
+
+public string $body = '';
+
+public string $slug = '';
+
+public function publishPost(): void
+{
+    $this->validate(['headline' => 'required', 'body' => 'required', 'slug' => 'required']);
+
+    // ...
+}
+
+public function saveDraft(): void
+{
+    // ...
+}
+```
+
+`tk:form.actions` ends a page form with its row of buttons: the slot ("Save draft"), a "Cancel" link to `/` and the "Publish" submit button, at the end of the line. In a form taller than the screen, the row sticks to the bottom of the screen while its own place is below it, and gets a top border, a shadow and the page background only while stuck; scrolled to the end of the form, it sits in its place again. Its submit button counts as the form's, so `tk:form` adds no "Send" of its own.
+
 ## Props
 
 ### `tk:form`
@@ -368,6 +422,15 @@ Every prop of `tk:form`, plus the card's: `title`, `subtitle`, `description`, `h
 
 Every prop of `tk:form`, plus the section's: `title`, `subtitle`, `description`, `prepend`, `append`, `actions`, `separator` and `size`.
 
+### `tk:form.actions`
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `label` | string | `Send` | The text of the submit button. |
+| `icon` | string | `null` | The icon of the submit button. |
+| `cancel` | string | `null` | The URL of the "Cancel" link, shown only when set. |
+| `sticky` | bool | `true` | Sticks the row to the bottom of the screen while its place is below it. `false` leaves it in its place. |
+
 ## Slots
 
 | Tag | Slot | Description |
@@ -376,6 +439,7 @@ Every prop of `tk:form`, plus the section's: `title`, `subtitle`, `description`,
 | `tk:form` | `alert` | The body of the session alert. |
 | `tk:form.card`, `tk:form.section` | default | The fields and buttons. |
 | `tk:form.card`, `tk:form.section` | `alert` | The body of the session alert. |
+| `tk:form.actions` | default | Other buttons, before the "Cancel" link and the submit button. |
 
 The card and section slots (`header`, `footer`, `actions`...) work as on those tags.
 
@@ -390,6 +454,10 @@ Classes and attributes on `tk:form` go to the `<form>`. To reach the parts, pref
 | `error-group:` | `tk:form`, `tk:form.card`, `tk:form.section` | The error summary. |
 | `card:` | `tk:form.card` | The card, and its own prefixes (`card:title:`...); `icon`, `badge`, `image` and the card's prefixes (`title:`, `actions:`...) also reach it written as they are. |
 | `section:` | `tk:form.section` | The section, and its own prefixes. |
+| `submit:` | `tk:form.actions` | Its submit button (`submit:variant="danger"`). |
+| `cancel:` | `tk:form.actions` | The "Cancel" link (`cancel:label="Back"`). |
+
+Classes and attributes on `tk:form.actions` go to the row. While stuck it has a `data-stuck` attribute, for the `data-stuck:` variant.
 
 ```blade
 <tk:form
@@ -410,6 +478,8 @@ Classes and attributes on `tk:form` go to the `<form>`. To reach the parts, pref
 
 A native `<form>` with a native submit button, so Enter in a field submits it. After a failed submit the focus moves to the first invalid field, scrolled into the middle of the screen (without smooth scrolling when the user prefers reduced motion), where its error is announced through `aria-describedby`.
 
+The stuck `tk:form.actions` does not hide the focused field: a field that gets the focus under it (with Tab, or a click on its label) is scrolled up above it.
+
 ## Behavior notes
 
 - Inside Livewire, the error and success toasts follow the submit action only: other requests made by the page do not show them.
@@ -418,6 +488,8 @@ A native `<form>` with a native submit button, so Enter in a field submits it. A
 - Outside Livewire, `GET` forms carry no CSRF token.
 - Inside Livewire the form still has a method (`POST` unless `get`), so a submit before Livewire loads does not put the fields in the URL.
 - Outside Livewire, the submit buttons are disabled while the page posts; see [Submit](submit.md#behavior-notes).
+- The submit button of `tk:form.actions` is a [Submit](submit.md) in the `primary` variant, with its loading state; the "Cancel" link is a `ghost` [Button](button.md).
+- `tk:form.actions` sticks within its form: the bar is as wide as the form and stops at the form's end. Its stuck background is white (`zinc-900` in dark mode); on a page of another color, set it with `data-stuck:` and `dark:data-stuck:` (`class="data-stuck:bg-zinc-50 dark:data-stuck:bg-zinc-800"`).
 
 ## Related
 
