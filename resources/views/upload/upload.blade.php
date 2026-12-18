@@ -94,7 +94,7 @@
             $attributes->prefixed('control:')
                 ->dataKey('control')
                 ->merge(['wire:key' => $attributes->get('wire:key')])
-                ->classes('flex flex-col gap-4 has-[>input[type=file]:disabled]:opacity-disabled', $attributes->get('class'))
+                ->classes('flex flex-col gap-2 has-[>input[type=file]:disabled]:opacity-disabled', $attributes->get('class'))
                 ->merge([
                     ...TALLKit::fieldInvalidAttributes($invalid),
                 ])
