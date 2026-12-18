@@ -10,16 +10,19 @@
     'hint' => null,
     'disk' => null,
     'stored' => false,
+    'initials' => null,
 ])
 @php
     [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
     $wireModel = $attributes->whereStartsWith('wire:model')->first() ?: $wireModel;
     $variant ??= 'dropzone';
-    if ($variant === 'avatar') {
+    $pictured = in_array($variant, ['avatar', 'logo'], true);
+    if ($pictured) {
         $multiple = false;
         $maxFiles = null;
     }
-    $sortable ??= (bool) $multiple && ! in_array($variant, ['avatar', 'button']);
+    $sortable ??= (bool) $multiple && ! in_array($variant, ['avatar', 'logo', 'button']);
+    $initials = $pictured && TALLKit::hasContent($initials) ? TALLKit::avatarInitials(value: (string) $initials) : null;
     $disk = TALLKit::uploadDisk($disk);
     $missing = '__tallkit_upload_missing__';
     $boundValue = TALLKit::inLivewire() && $fieldName && data_get($this, $fieldName, $missing) !== $missing ? data_get($this, $fieldName) : null;
@@ -137,14 +140,25 @@
 
         <tk:upload.dropzone
             :attributes="$attributes->prefixed('dropzone:')"
-            :label="match (true) { $variant === 'document' => $label, TALLKit::hasContent($slot) => $slot, default => null }"
-            :icon="TALLKit::hasContent($slot) ? false : null"
+            :label="match (true) { $variant === 'document' => $label, TALLKit::hasContent($slot) => $slot, default => $initials }"
+            :icon="TALLKit::hasContent($slot) || $initials ? false : null"
             :$size
             :$multiple
             :$variant
             :$color
         >
-            @if ($variant === 'avatar')
+            @if ($variant === 'logo')
+                {{-- Whole on white, as tk:avatar logo square. --}}
+                <template x-if="files.length && files[0].url">
+                    <tk:upload.preview
+                        :attributes="$attributes->prefixed('preview:')->classes('size-full bg-white border border-zinc-200 dark:border-zinc-700', Str::afterLast(TALLKit::roundedSize(size: $size), ':'))"
+                        :$size
+                        image:class="object-contain p-0.5"
+                        variable="files[0]"
+                        :show-error="false"
+                    />
+                </template>
+            @elseif ($variant === 'avatar')
                 <template x-if="files.length && files[0].url">
                     <tk:upload.preview
                         :attributes="$attributes->prefixed('preview:')->classes('size-full rounded-full border-2 border-dashed')"
@@ -201,7 +215,7 @@
             @endif
         </tk:upload.dropzone>
 
-        @if ($variant === 'avatar')
+        @if ($pictured)
             <template x-if="files.find((file) => file.status === 'error')">
                 <span
                     {{

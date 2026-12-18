@@ -8,20 +8,37 @@
 ])
 @php
     $label ??= match ($variant) {
-        'avatar', 'gallery' => null,
+        'avatar', 'logo', 'gallery' => null,
         'button', 'inline' => $multiple ? 'Select files' : 'Select file',
         'document' => null,
         'list' => $multiple ? 'Add files' : 'Add file',
         default => 'Drag or click to select',
     };
-    $icon ??= $variant === 'avatar' ? 'mdi:camera-outline' : 'mdi:cloud-upload-outline';
-    $tooltip ??= $variant === 'avatar' ? 'Upload photo' : null;
+    $icon ??= match ($variant) {
+        'avatar' => 'mdi:camera-outline',
+        'logo' => 'mdi:image-outline',
+        default => 'mdi:cloud-upload-outline',
+    };
+    $tooltip ??= match ($variant) {
+        'avatar' => 'Upload photo',
+        'logo' => 'Upload logo',
+        default => null,
+    };
+    // The logo is a square rounded by its size, as tk:avatar logo square; the avatar a circle.
+    $pictured = in_array($variant, ['avatar', 'logo'], true);
+    $rounded = $variant === 'logo' ? Str::afterLast(TALLKit::roundedSize(size: $size), ':') : 'rounded-full';
+    $edgePosition = $variant === 'logo' ? 'top-0 end-0' : 'top-[14.6%] end-[14.6%]';
     $edgeButton = match ($size) {
         'xs', 'sm' => ['size-4! p-0!', 'size-2.5!'],
         'xl', '2xl', '3xl' => ['size-6! p-0!', 'size-3.5!'],
         default => ['size-5! p-0!', 'size-3!'],
     };
-    $ariaLabel ??= in_array($variant, ['avatar', 'button', 'list'], true) || TALLKit::hasContent($label) ? null : ($multiple ? 'Add files' : 'Add file');
+    $ariaLabel ??= match (true) {
+        // The initials are not a name for the button: its tooltip is.
+        $pictured => TALLKit::hasContent($label) ? TALLKit::stringValue($tooltip) : null,
+        in_array($variant, ['button', 'list'], true) || TALLKit::hasContent($label) => null,
+        default => $multiple ? 'Add files' : 'Add file',
+    };
 
     $button = $attributes->withElementProps(get_defined_vars(), ['tooltip' => null])
         ->whereDoesntStartWith(['container:', 'edit:', 'remove:', 'cancel:', 'progress:']);
@@ -33,16 +50,16 @@
             ->classes([
                 'relative rounded-lg transition-all',
                 'peer-focus-visible/upload-input:tallkit-focus-outline',
-                'inline-flex '.TALLKit::widthHeight(size: $size, mode: 'large') => $variant === 'avatar',
+                'inline-flex '.TALLKit::widthHeight(size: $size, mode: 'large') => $pictured,
                 'flex flex-col gap-2 w-full' => in_array($variant, ['button', 'list']) && $multiple,
                 'inline-flex max-w-full items-start flex-col gap-2' => in_array($variant, ['button', 'list']) && ! $multiple,
                 'flex w-full' => in_array($variant, ['inline', 'document']),
-                'flex flex-wrap gap-4' => ! in_array($variant, ['avatar', 'button', 'list', 'inline', 'document']),
-                'w-fit max-w-full' => ! $multiple && ! in_array($variant, ['avatar', 'button', 'list', 'inline', 'document']),
-                'rounded-full' => $variant === 'avatar',
+                'flex flex-wrap gap-4' => ! in_array($variant, ['avatar', 'logo', 'button', 'list', 'inline', 'document']),
+                'w-fit max-w-full' => ! $multiple && ! in_array($variant, ['avatar', 'logo', 'button', 'list', 'inline', 'document']),
+                $rounded => $pictured,
             ])
     }}
-    @if ($variant === 'avatar')
+    @if ($pictured)
         :class="{
             'ring-2': dragOver,
             '{{ TALLKit::ring(color: $color ?: 'blue') }}': dragOver,
@@ -50,10 +67,10 @@
         }"
     @endif
 >
-    @if ($variant === 'avatar')
+    @if ($pictured)
         <tk:button
             x-show="files.length === 0"
-            :attributes="$button->classes('size-full rounded-full border-2 border-dashed')"
+            :attributes="$button->classes('size-full border-2 border-dashed', $rounded)"
             :$size
             tabindex="-1"
             @click="selectFile"
@@ -63,12 +80,11 @@
 
         <tk:button
             x-show="files.length > 0"
-            :attributes="$attributes->prefixed('edit:')->classes('absolute inset-0 size-full! p-0! shadow')"
+            :attributes="$attributes->prefixed('edit:')->classes('absolute inset-0 size-full! p-0! shadow', $rounded)"
             icon="mdi:pencil"
-            tooltip="Change photo"
+            :tooltip="$variant === 'logo' ? 'Change logo' : 'Change photo'"
             :size="TALLKit::adjustSize(size: $size)"
             variant="filled"
-            circle
             tabindex="-1"
             @click="selectFile"
         />
@@ -77,7 +93,8 @@
             {{
                 $attributes->prefixed('progress:')
                     ->classes(
-                        'pointer-events-none absolute inset-0 flex items-center justify-center rounded-full bg-black/50 text-white tabular-nums',
+                        'pointer-events-none absolute inset-0 flex items-center justify-center bg-black/50 text-white tabular-nums',
+                        $rounded,
                         TALLKit::fontSize(size: TALLKit::adjustSize(size: $size))
                     )
                     ->merge(['aria-label' => __('Upload progress')])
@@ -92,7 +109,7 @@
 
         <tk:button
             x-show="files[0]?.status === 'uploading'"
-            :attributes="$attributes->prefixed('cancel:')->classes('absolute z-10 shadow top-[14.6%] end-[14.6%] -translate-y-1/2 translate-x-1/2 rtl:-translate-x-1/2', $edgeButton[0])"
+            :attributes="$attributes->prefixed('cancel:')->classes('absolute z-10 shadow -translate-y-1/2 translate-x-1/2 rtl:-translate-x-1/2', $edgePosition, $edgeButton[0])"
             icon="mdi:close"
             tooltip="Cancel"
             size="xs"
@@ -104,9 +121,9 @@
 
         <tk:button
             x-show="files.length > 0 && files[0].status !== 'uploading'"
-            :attributes="$attributes->prefixed('remove:')->classes('absolute z-10 shadow top-[14.6%] end-[14.6%] -translate-y-1/2 translate-x-1/2 rtl:-translate-x-1/2', $edgeButton[0])"
+            :attributes="$attributes->prefixed('remove:')->classes('absolute z-10 shadow -translate-y-1/2 translate-x-1/2 rtl:-translate-x-1/2', $edgePosition, $edgeButton[0])"
             icon="mdi:trash"
-            tooltip="Remove photo"
+            :tooltip="$variant === 'logo' ? 'Remove logo' : 'Remove photo'"
             size="xs"
             :icon:class="$edgeButton[1]"
             variant="filled"

@@ -1,6 +1,6 @@
 # Upload
 
-A file field with a drop area, previews of the chosen files, progress while they upload through Livewire, limits on type, size and count, and a preview modal for images, videos, audio and PDFs. It comes in several layouts: a dropzone, a button, a list, a gallery of tiles and a round avatar.
+A file field with a drop area, previews of the chosen files, progress while they upload through Livewire, limits on type, size and count, and a preview modal for images, videos, audio and PDFs. It comes in several layouts: a dropzone, a button, a list, a gallery of tiles, a round avatar and a square logo.
 
 ## Usage
 
@@ -104,6 +104,46 @@ public array $photos = [];
 ```
 
 A round avatar with a camera icon that shows the chosen photo; a "Select files" button with each file as a chip under it; an "Add files" button over a list of files with their sizes; and a grid of image tiles.
+
+### A logo
+
+```blade
+<tk:upload
+    wire:model="logo"
+    variant="logo"
+    label="Company logo"
+    initials="Acme Corp"
+    size="xl"
+    accept="image/*"
+    dropzone:remove:wire:click="removeLogo"
+/>
+```
+
+```php live
+use Livewire\WithFileUploads;
+
+use WithFileUploads;
+
+public $logo;
+
+public bool $logoRemoved = false;
+
+public function removeLogo(): void
+{
+    $this->logoRemoved = true;
+}
+```
+
+`logo` is a square, rounded by its size, that shows the whole image on white, as [`tk:avatar logo square`](avatar.md): the stored logo (the bound path, or `value`) until a file is chosen, then the chosen file before the form is saved. Without an image it shows the initials of `initials` ("AC"), or an image icon without it; `initials` works on `avatar` too. Its remove button sets the bound property to `null` and takes an action of the app through the `dropzone:remove:` prefix, to delete the stored file right away:
+
+```php
+public function removeLogo(): void
+{
+    TALLKit::uploadPrune([$this->company->logo], [], 'public');
+
+    $this->company->update(['logo' => null]);
+}
+```
 
 ### One line, and required documents
 
@@ -227,16 +267,17 @@ A path (or a list of paths) on the disk is shown as an existing file, with its p
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `variant` | string | `dropzone` | `dropzone`, `button`, `list`, `gallery`, `avatar`, `inline` (one line, the height of an input) or `document` (a card for a required document, with its label as title and a pending or sent state). |
-| `multiple` | bool | `false` | Lets several files be chosen. Off for `avatar`. |
+| `variant` | string | `dropzone` | `dropzone`, `button`, `list`, `gallery`, `avatar`, `logo` (a square that shows the whole image), `inline` (one line, the height of an input) or `document` (a card for a required document, with its label as title and a pending or sent state). |
+| `multiple` | bool | `false` | Lets several files be chosen. Off for `avatar` and `logo`. |
 | `accept` | string | `null` | Accepted types, as the native attribute: `image/*`, `.pdf,.docx`... |
 | `maxSize` | int | per type | The size limit in KB, up to the configured limit for each kind of file (`tallkit.upload.max_size`), which applies without it. |
 | `maxFiles` | int | `null` | How many files can be chosen, with `multiple`. |
 | `droppable` | bool | `true` | Accepts files dropped on the area. |
-| `sortable` | bool | with `multiple` | Lets the files be reordered. Not for `button` and `avatar`. |
+| `sortable` | bool | with `multiple` | Lets the files be reordered. Not for `button`, `avatar` and `logo`. |
 | `hint` | string \| false | from the limits | The text under the area: a string replaces the one built from the limits, `false` removes it. |
 | `disk` | string | the configured disk | The disk where stored paths are looked up. |
 | `stored` | string \| bool | `false` | Shows stored paths only when they are under this directory (`true`: the upload directory). `false` shows any path given. |
+| `initials` | string | `null` | A name whose initials (`Acme Corp`: "AC") show in the `logo` or `avatar` variant without an image. |
 
 Also accepts the [field props](../guides/shared-props.md#field-props) (`label`, `description`, `help`, `value`, `size`, `color`...). `wire:model` binds the uploaded file (or an array of them) through Livewire's file uploads; a native form sends the files under the field's `name`.
 
@@ -253,11 +294,12 @@ Classes go to the element around everything (the one `control:` reaches) and oth
 | Prefix | Tag | Goes to |
 |--------|-----|---------|
 | `control:` | `tk:upload` | The element around everything: input, drop area, hint and modal. |
-| `dropzone:` | `tk:upload` | The drop area (the box, the button or the avatar circle). |
+| `dropzone:` | `tk:upload` | The drop area (the box, the button, the avatar circle or the logo square). |
 | `tile:` | `tk:upload` | Each file's tile, chip or list item. |
 | `progress:` | `tk:upload` | The overall progress bar, shown while several files upload. |
-| `preview:` | `tk:upload` | The photo inside the `avatar` variant. |
-| `error-message:` | `tk:upload` | The error under the `avatar` variant. |
+| `preview:` | `tk:upload` | The image inside the `avatar` and `logo` variants. |
+| `error-message:` | `tk:upload` | The error under the `avatar` and `logo` variants. |
+| `dropzone:edit:`, `dropzone:remove:`, `dropzone:cancel:` | `tk:upload` | The change, remove and cancel buttons of the `avatar` and `logo` variants. |
 | `hint:` | `tk:upload` | The text under the area. |
 | `modal:` | `tk:upload` | The preview modal. |
 
@@ -272,7 +314,7 @@ Classes go to the element around everything (the one `control:` reaches) and oth
 
 ## Accessibility
 
-The native file input, visually hidden, takes the focus and opens the file dialog with Enter or Space; the drop area shows its focus. Files added, removed, rejected or moved are announced in a live region. Reordering works from the keyboard with Alt and the arrow keys, and each file's buttons are named with the file ("View photo.png", "Replace photo.png", "Cancel upload of photo.png", "Retry upload of photo.png", "Remove photo.png"), and the avatar's progress is named "Upload progress". Removing a file moves the focus to the next one, or back to the input. View opens the preview modal for images, videos, audio and PDFs, named by the file; other files open in a new tab. A disabled upload also ignores dropped files.
+The native file input, visually hidden, takes the focus and opens the file dialog with Enter or Space; the drop area shows its focus. Files added, removed, rejected or moved are announced in a live region. Reordering works from the keyboard with Alt and the arrow keys, and each file's buttons are named with the file ("View photo.png", "Replace photo.png", "Cancel upload of photo.png", "Retry upload of photo.png", "Remove photo.png"), the avatar's and the logo's progress is named "Upload progress", and their buttons are named "Upload logo", "Change logo" and "Remove logo" ("photo" on the avatar), also when the logo shows initials. Removing a file moves the focus to the next one, or back to the input. View opens the preview modal for images, videos, audio and PDFs, named by the file; other files open in a new tab. A disabled upload also ignores dropped files.
 
 ## Behavior notes
 
