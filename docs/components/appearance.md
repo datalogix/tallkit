@@ -123,7 +123,7 @@ An avatar that opens a menu. The first row is "Theme", with the selector at its 
 </div>
 ```
 
-`$tallkit.appearance` (or `$tk.appearance`) is what the controls use. `apply()` takes `system`, `light` or `dark`; `mode` is reactive and holds the current choice; `isDark()` and `isLight()` tell what is on screen, which in `system` mode depends on the operating system.
+`$tallkit.appearance` (or `$tk.appearance`) is what the controls use. `apply()` takes `system`, `light` or `dark` and stores it; `mode` is reactive and holds the mode in use (the [initial appearance](#initial-appearance) while nothing is stored); `isDark()` and `isLight()` tell what is on screen, which in `system` mode depends on the operating system.
 
 ### Without `tk:html`
 
@@ -135,6 +135,24 @@ An avatar that opens a menu. The first row is "Theme", with the selector at its 
 
 In a layout that does not use `tk:html`, put the tag in the `<head>`, before the stylesheets. It prints a small inline script that adds the `dark` class to `<html>` before the first paint, so a dark page never flashes light.
 
+## Initial appearance
+
+```php
+// config/tallkit.php
+'appearance' => 'light',
+```
+
+A browser where the user has not chosen an appearance follows the operating system. The `appearance` config key changes that for the whole app: `light` or `dark` opens every page in that mode, with no flash of the other one, and the selector highlights it. It is not stored: once the user picks a mode, System included, their choice wins on every page.
+
+```blade
+{{-- resources/views/layouts/admin.blade.php --}}
+<tk:html appearance:initial="dark">
+    {{ $slot }}
+</tk:html>
+```
+
+`initial` on `tk:appearance` (`appearance:initial` on `tk:html`) sets it for one layout, over the config key.
+
 ## Props
 
 ### `tk:appearance`
@@ -142,8 +160,9 @@ In a layout that does not use `tk:html`, put the tag in the `<head>`, before the
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `nonce` | string | none | The CSP nonce set on the inline `<style>` and `<script>`. |
+| `initial` | string | `config('tallkit.appearance')` | The appearance used while the user has not chosen one: `system`, `light` or `dark`. Any other value is `system`. |
 
-In `tk:html` the tag is controlled by the `appearance` prop: `true` (default) includes it with the page nonce, a string is used as the nonce, and `false` leaves it out.
+In `tk:html` the tag is controlled by the `appearance` prop: `true` (default) includes it with the page nonce, a string is used as the nonce, and `false` leaves it out. Attributes prefixed with `appearance:` on `tk:html` go to it (`appearance:initial="light"`).
 
 ### `tk:appearance.toggle`
 
@@ -229,7 +248,7 @@ Arrow Left and Arrow Right are swapped in a right-to-left page. In the menu open
 
 ## Behavior notes
 
-- The choice is kept in `localStorage`, under `tallkit.appearance`, as `light` or `dark`. Choosing System removes the key, and a browser with nothing stored follows the operating system.
+- The choice is kept in `localStorage`, under `tallkit.appearance`, as `system`, `light` or `dark`, and outlasts reloads and `wire:navigate`. A browser with nothing stored opens in the [initial appearance](#initial-appearance), which is not stored.
 - Dark mode is the `dark` class on `<html>`, which also gets `color-scheme: dark`, so native scrollbars and form controls follow.
 - The toggle only knows light and dark. Used while in `system` mode, it switches to the opposite of what is on screen and stores that, so the page stops following the system until System is picked in a selector or `apply('system')` is called.
 - The reveal animation of the toggle uses the View Transitions API. Where the browser does not support it, or the user asked for reduced motion, the switch is instant.

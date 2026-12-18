@@ -16,6 +16,7 @@ php artisan vendor:publish --tag=tallkit-config
 | `load_alpine` | `true` | Whether the script loads Alpine.js when the page has none. |
 | `cache_classes` | `true` | Caches merged Tailwind class lists between requests. |
 | `blaze` | `true` | With [Blaze](#blaze) installed, compiles the package's components with it. `false` keeps them on plain Blade. |
+| `appearance` | `'system'` | The appearance a browser opens in while the user has not chosen one: `'system'` follows the operating system, `'light'` or `'dark'` force it. It is never stored as the user's choice, so their own (System included) wins ([Appearance](../components/appearance.md#initial-appearance)). |
 | `colors` | `[]` | Your own color names, each a `.tallkit-color-{name}` class you define ([Colors](../guides/colors.md)). |
 | `defaults` | `[]` | Attributes every use of a component gets, as if written on its tag, keyed by the tag without `tk:` (`'section' => ['icon:class' => 'text-blue-400']`, `'table.column' => [...]`). What the tag writes wins; for `class`, both are kept and the tag's wins a conflict. Components the package renders inside others get them too. |
 | `avatar.unavatar` | `false` | Looks avatars up on unavatar.io, sending the email or username to that service. `false` shows only URLs as images. |

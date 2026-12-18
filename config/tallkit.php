@@ -15,6 +15,10 @@ return [
     // With livewire/blaze installed, compiles the package's components with it (faster rendering); false: plain Blade.
     'blaze' => true,
 
+    // The appearance a browser with no stored choice opens in: 'system' (follows the operating system), 'light' or 'dark'.
+    // It is not stored: the user's own choice, System included, wins.
+    'appearance' => 'system',
+
     // Your own colors: each needs a .tallkit-color-{name} class setting the shades and the solid and fill variables.
     'colors' => [],
 

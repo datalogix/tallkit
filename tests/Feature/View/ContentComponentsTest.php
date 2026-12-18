@@ -163,6 +163,24 @@ test('appearance puts the nonce on its style and script', function () {
     $this->assertMatchesRegularExpression('/<script[^>]*nonce="abc"/', $html);
 });
 
+test('appearance opens in the configured initial appearance', function () {
+    expect(Blade::render('<tk:appearance />'))
+        ->toContain("var mode = 'system';")
+        ->toContain("appearance.init('system')");
+
+    config(['tallkit.appearance' => 'light']);
+
+    expect(Blade::render('<tk:appearance />'))
+        ->toContain("var mode = 'light';")
+        ->toContain("appearance.init('light')");
+
+    expect(Blade::render('<tk:appearance initial="dark" />'))->toContain("var mode = 'dark';");
+    expect(Blade::render('<tk:appearance initial="sepia" />'))->toContain("var mode = 'system';");
+    expect(Blade::render('<tk:html appearance:initial="dark">x</tk:html>'))
+        ->toContain("var mode = 'dark';")
+        ->not->toContain('appearance:initial');
+});
+
 test('page error content prefix reaches the content', function () {
     $html = Blade::render('<tk:page.error code="404" title="Lost" content:class="content-x" />');
 

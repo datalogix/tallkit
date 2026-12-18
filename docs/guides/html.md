@@ -100,7 +100,7 @@ The `head` slot goes into the `<head>`, after the title. `@push('styles')` and `
 | `toast` | bool | `true` | Renders the toast area. Inside a Livewire app it persists across `wire:navigate` and shows flashed toasts. |
 | `confirm` | bool | `true` | Renders the dialog [`tallkit.confirm()`](javascript.md#confirmations) asks through. |
 | `livewire` | bool | auto | Whether the app uses Livewire; detected when not given. |
-| `appearance` | bool \| string | `true` | Renders the light and dark mode script. A string is used as its CSP nonce. |
+| `appearance` | bool \| string | `true` | Renders the light and dark mode script. A string is used as its CSP nonce. `appearance:initial` sets the appearance this layout opens in when the user has not chosen one, over the `appearance` config key ([Appearance](../components/appearance.md#initial-appearance)). |
 | `nonce` | string | Vite's CSP nonce | The CSP nonce for the inline scripts and the tags it renders. |
 
 ### `tk:html.meta`
@@ -143,6 +143,7 @@ Classes and attributes on the tag go to the `<body>`. To reach the other parts, 
 | `google-fonts:` | `tk:html` | The `tk:google.fonts` props (`google-fonts:display="swap"`). |
 | `toast:` | `tk:html` | The toast area (`toast:class="z-50"`). |
 | `confirm:` | `tk:html` | The confirmation dialog, a [`tk:modal.confirm`](../components/modal.md) (`confirm:size="sm"`). |
+| `appearance:` | `tk:html` | The [`tk:appearance`](../components/appearance.md) props (`appearance:initial="light"`). |
 | `components:` | `tk:html` | Attributes passed to every component listed in `components`. |
 
 ```blade
