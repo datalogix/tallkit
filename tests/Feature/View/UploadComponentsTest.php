@@ -93,3 +93,34 @@ test('upload bound to livewire filters the bound value when stored is not a dire
         }
     });
 });
+
+test('the logo variant is a square that shows the whole image, the current logo and the initials of a name', function () {
+    Storage::fake(TALLKit::uploadDisk());
+    Storage::disk(TALLKit::uploadDisk())->put('logos/acme.png', 'x');
+
+    $html = Blade::render('<tk:upload name="logo" variant="logo" multiple initials="Acme Corp" value="logos/acme.png" />');
+
+    $this->assertStringContainsString('acme.png', $html);
+    $this->assertStringContainsString('object-contain p-0.5', $html);
+    $this->assertStringContainsString('bg-white border border-zinc-200', $html);
+    $this->assertMatchesRegularExpression('/'.TALLKit::dataKey('upload-dropzone').'="[^"]*" class="[^"]*rounded-md"/', $html);
+    $this->assertMatchesRegularExpression('/aria-label="Upload logo"[^>]*x-show="files.length === 0"/', $html);
+    $this->assertMatchesRegularExpression('/>\s*AC\s*</', $html);
+    $this->assertStringNotContainsString('mdi:image-outline', $html);
+    $this->assertStringContainsString('Upload logo', $html);
+    $this->assertStringContainsString('Change logo', $html);
+    $this->assertStringContainsString('Remove logo', $html);
+    $this->assertStringContainsString('\\u0022multiple\\u0022:false', $html);
+    $this->assertDoesNotMatchRegularExpression('/<input[^>]*initials/', $html);
+
+    $action = Blade::render('<tk:upload name="logo" variant="logo" dropzone:remove:wire:click="removeLogo" />');
+    $this->assertMatchesRegularExpression('/aria-label="Remove logo"[^>]*wire:click="removeLogo"|wire:click="removeLogo"[^>]*aria-label="Remove logo"/', $action);
+
+    $empty = Blade::render('<tk:upload name="logo" variant="logo" />');
+    $this->assertDoesNotMatchRegularExpression('/>\s*AC\s*</', $empty);
+
+    $avatar = Blade::render('<tk:upload name="photo" variant="avatar" initials="Jane Doe" />');
+    $this->assertMatchesRegularExpression('/'.TALLKit::dataKey('upload-dropzone').'="[^"]*" class="[^"]*rounded-full"/', $avatar);
+    $this->assertMatchesRegularExpression('/>\s*JD\s*</', $avatar);
+    $this->assertStringContainsString('Remove photo', $avatar);
+});
