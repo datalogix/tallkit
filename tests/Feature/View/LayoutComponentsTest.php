@@ -265,3 +265,52 @@ test('page header without actions has no actions wrapper', function () {
 
     $this->assertStringNotContainsString('actions-x', $html);
 });
+
+test('page header takes a prepend, a switcher as the title and a row of facts', function () {
+    $html = Blade::render(<<<'BLADE'
+        <tk:page.header
+            subtitle="Client since 2021"
+            prepend:class="prepend-x"
+            facts:class="facts-x"
+            :facts="[
+                ['icon' => 'mdi:web', 'label' => 'acme.com', 'href' => 'https://acme.com'],
+                ['icon' => 'mdi:map-marker', 'label' => 'São Paulo'],
+                ['icon' => 'mdi:folder', 'label' => 'Projects', 'href' => '/projects'],
+                ['label' => 'Docs', 'href' => '//docs.acme.com', 'external' => false],
+                null,
+            ]"
+        >
+            <x-slot:prepend><img src="https://acme.com/logo.png" alt=""></x-slot:prepend>
+            <x-slot:title>
+                <tk:switcher
+                    label="Acme"
+                    :items="[['label' => 'Globex', 'href' => '/clients/2']]"
+                />
+            </x-slot:title>
+        </tk:page.header>
+        BLADE);
+
+    $this->assertSame(1, substr_count($html, '<h1'));
+    $this->assertSame(0, preg_match_all('/<h[2-6][\s>]/', $html));
+    $this->assertTrue(strpos($html, 'prepend-x') < strpos($html, '<h1'));
+    $this->assertMatchesRegularExpression('/<div[^>]*class="[^"]*prepend-x[^"]*"[^>]*>\s*<img/', $html);
+    $this->assertTrue(strpos($html, 'Client since 2021') < strpos($html, 'facts-x'));
+    $this->assertMatchesRegularExpression('/<ul[^>]*class="[^"]*facts-x/', $html);
+    $this->assertSame(4, substr_count(Str::after($html, 'facts-x'), '<li'));
+    $this->assertMatchesRegularExpression('/<a[^>]*target="_blank"[^>]*href="https:\/\/acme.com"[^>]*rel="noopener noreferrer"/', $html);
+    $this->assertMatchesRegularExpression('/<a(?![^>]*target=)[^>]*href="\/projects"/', $html);
+    $this->assertMatchesRegularExpression('/<a(?![^>]*target=)[^>]*href="\/\/docs.acme.com"/', $html);
+    $this->assertMatchesRegularExpression('/<span[^>]*data-tallkit-text[^>]*>.*?São Paulo/s', $html);
+});
+
+test('page header with a text title slot keeps it in the h1', function () {
+    $html = Blade::render(<<<'BLADE'
+        <tk:page.header prepend:class="prepend-x" facts:class="facts-x">
+            <x-slot:title>Acme <b>website</b></x-slot:title>
+        </tk:page.header>
+        BLADE);
+
+    $this->assertMatchesRegularExpression('/<h1[^>]*>\s*Acme <b>website<\/b>\s*<\/h1>/', $html);
+    $this->assertStringNotContainsString('prepend-x', $html);
+    $this->assertStringNotContainsString('facts-x', $html);
+});
