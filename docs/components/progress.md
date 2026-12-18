@@ -1,6 +1,6 @@
 # Progress
 
-A progress bar with its percentage, for a task whose progress is known: an upload, an import, the steps of a form. The value comes from the server or follows an Alpine expression as it changes.
+A progress bar with its percentage, and optionally a title and a value of your own, for a task whose progress is known: an upload, an import, the steps of a form. The value comes from the server or follows an Alpine expression as it changes.
 
 ## Usage
 
@@ -12,6 +12,23 @@ A progress bar with its percentage, for a task whose progress is known: an uploa
 ```
 
 A thin rounded gray track with a dark bar filling 40% of it, and "40%" under it. Screen readers announce a progress bar named "Import" at 40.
+
+### With a title and a value
+
+```blade
+<tk:progress
+    :value="85"
+    title="Hours worked this week"
+    value-text="8.5 h of 10 h"
+/>
+
+<tk:progress
+    :value="40"
+    title="Import"
+/>
+```
+
+`title` puts a row above the bar, the title at its start and the value at its end: `value-text` when given, else the percentage. A long title is cut with an ellipsis, so the value stays in the row. The title names the bar for screen readers (`aria-labelledby`), and `value-text` is announced as its value (`aria-valuetext`), here "Hours worked this week, 8.5 h of 10 h".
 
 ### Updated by Livewire
 
@@ -192,8 +209,10 @@ Three boxes, each with a positioned parent: a square bar along the top edge, one
 |------|------|---------|-------------|
 | `value` | int \| float | `0` | The percentage, from 0 to 100. |
 | `variable` | string | `null` | An Alpine expression for the percentage, followed as it changes. Takes the place of `value`. |
-| `label` | string \| false | `Progress` | The accessible name, translated. `false` hides the bar from screen readers, for a decorative bar. |
-| `position` | string | `bottom` | Where the percentage goes: `bottom`, `top`, `left`, `right`, or `none` to hide it. |
+| `label` | string \| false | `Progress` | The accessible name, translated. `false` hides the bar from screen readers, for a decorative bar. Not needed with `title`, which names the bar; a `label` given with it takes its place. |
+| `title` | string \| slot | `null` | A visible title above the bar, translated, at the start of a row that also holds the value. Not shown in overlays. |
+| `value-text` | string | `null` | A text shown in place of the percentage (`8.5 h of 10 h`) and announced as the value (`aria-valuetext`). It does not follow `variable`. |
+| `position` | string | `bottom` | Where the percentage goes: `bottom`, `top`, `left`, `right`, or `none` to hide it. With `title` and no `position`, it goes at the end of the title row. |
 | `color` | string | neutral | A color name for the bar (`blue`, `green`...). |
 | `variant` | string | `null` | `accent` paints the bar in the accent color. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets the bar height and the text size. |
@@ -209,7 +228,9 @@ Classes and attributes on the tag go to the track. To reach the other parts, pre
 |--------|-----|---------|
 | `container:` | `tk:progress` | The element holding the track and the percentage. |
 | `bar:` | `tk:progress` | The filled bar (`bar:class="bg-green-500"`). |
-| `percent:` | `tk:progress` | The percentage text. |
+| `percent:` | `tk:progress` | The percentage text, or the `value-text`. |
+| `row:` | `tk:progress` | The row above the bar holding the title and the value. |
+| `title:` | `tk:progress` | The title (`title:id` sets the id the bar is labelled by). |
 
 ```blade
 <tk:progress
@@ -223,13 +244,15 @@ Classes and attributes on the tag go to the track. To reach the other parts, pre
 
 ## Accessibility
 
-A `role="progressbar"` with `aria-valuemin="0"`, `aria-valuemax="100"`, `aria-valuenow` kept up to date and an `aria-label`. With `label` set to `false` (and in overlays without a label) it is hidden from screen readers, so describe the progress in text nearby when it matters.
+A `role="progressbar"` with `aria-valuemin="0"`, `aria-valuemax="100"`, `aria-valuenow` kept up to date and an `aria-label`, or an `aria-labelledby` pointing at the visible `title`. `value-text` becomes `aria-valuetext`, read in place of the percentage. With `label` set to `false` (and in overlays without a label) it is hidden from screen readers, so describe the progress in text nearby when it matters.
 
 ## Behavior notes
 
 - The bar animates when it grows. With `variable` it jumps when it goes back, so a restarted task does not slide backwards; a `value` updated by Livewire slides both ways. It does not animate at all when the user prefers reduced motion.
 - With `value` the bar is plain HTML rendered by the server, with no Alpine component.
 - Values below 0 or above 100 are clamped, and the percentage is rounded: `:value="33.333"` shows "33%".
+- `value-text` is static: with `variable` the bar and `aria-valuenow` follow the expression, but the text stays as rendered. Without `value-text`, the percentage follows it.
+- `title` used to reach the track as the HTML `title` attribute (a tooltip); it is now the visible title. For a tooltip, write `container:title`, which puts it on the element around the bar.
 - `variable` is evaluated on the bar, where TALLKit adds one name of its own, `paint`: an expression that uses a `paint` of yours reads TALLKit's instead.
 
 ## Related

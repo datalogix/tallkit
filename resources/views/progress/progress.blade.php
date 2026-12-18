@@ -6,6 +6,8 @@
     'color' => null,
     'position' => null,
     'label' => null,
+    'title' => null,
+    'valueText' => null,
     'square' => null,
     'overlay' => null,
     'thresholds' => null,
@@ -22,6 +24,21 @@
     }
 
     $decorative = $label === false;
+    $hasTitle = ! $overlay && TALLKit::hasContent($title);
+    $hasValueText = TALLKit::hasContent($valueText);
+    $titleId = $hasTitle ? ($attributes->get('title:id') ?? TALLKit::generateId(prefix: 'progress-title')) : null;
+    $valueInRow = $hasTitle && $position === null;
+    $position = $valueInRow ? 'none' : $position;
+    $layout = [
+        'flex items-center',
+        TALLKit::gap(size: $size),
+        match ($position) {
+            'top' => 'flex-col-reverse',
+            'left' => 'flex-row-reverse',
+            'right' => 'flex-row',
+            default => 'flex-col',
+        },
+    ];
 
     $barColor = match ($variant) {
         'accent' => 'bg-[var(--color-accent)]',
@@ -33,14 +50,7 @@
     $attributes->prefixed('container:')
         ->when($decorative, fn ($attrs) => $attrs->merge(['aria-hidden' => 'true']))
         ->classes(
-            'flex items-center',
-            TALLKit::gap(size: $size),
-            match ($position) {
-                'top' => 'flex-col-reverse',
-                'left' => 'flex-row-reverse',
-                'right' => 'flex-row',
-                default => 'flex-col',
-            },
+            $hasTitle && ! $valueInRow ? ['flex flex-col', TALLKit::gap(size: $size)] : $layout,
             match ($overlay) {
                 'top' => 'absolute inset-x-0 top-0 z-10 pointer-events-none',
                 'bottom' => 'absolute inset-x-0 bottom-0 z-10 pointer-events-none',
@@ -49,6 +59,26 @@
             },
         )
 }}>
+    @if ($hasTitle)
+        <div {{ $attributes->prefixed('row:')->dataKey('progress-row')->classes('flex w-full min-w-0 items-baseline justify-between', TALLKit::gap(size: $size)) }}>
+            <tk:text
+                :attributes="$attributes->prefixed('title:')->dataKey('progress-title')->merge(['id' => $titleId])->classes('min-w-0 truncate')"
+                :$size
+                :label="$title"
+            />
+            @if ($valueInRow)
+                <tk:text
+                    :attributes="$attributes->prefixed('percent:')->dataKey('progress-percent')->classes('shrink-0 whitespace-nowrap')"
+                    :$size
+                    :label="$hasValueText ? $valueText : round($percent).'%'"
+                    :x-text="$variable && ! $hasValueText ? 'Math.round('.$displayValue.') + \'%\'' : null"
+                />
+            @endif
+        </div>
+        @unless ($valueInRow)
+            <div class="{{ TALLKit::classes($layout) }}">
+        @endunless
+    @endif
     <div
         @unless ($decorative)
             role="progressbar"
@@ -58,10 +88,16 @@
             @if ($variable)
                 x-bind:aria-valuenow="Math.round({{ $displayValue }})"
             @endif
+            @if ($hasValueText)
+                aria-valuetext="{{ $valueText }}"
+            @endif
+            @if ($titleId && $label === null)
+                aria-labelledby="{{ $titleId }}"
+            @endif
         @endunless
         {{
             $attributes
-                ->whereDoesntStartWith(['container:', 'bar:', 'percent:'])
+                ->whereDoesntStartWith(['container:', 'bar:', 'percent:', 'row:', 'title:'])
                 ->classes([
                     '
                         w-full overflow-hidden
@@ -72,7 +108,7 @@
                     'h-full' => $overlay === 'fill',
                     TALLKit::generateClassBySize(size: $size, name: 'h', values: ['px', '0.5', '1', '1.5', '2', '2.5', '3']) => $overlay !== 'fill',
                 ])
-                ->merge(['aria-label' => $decorative ? null : TALLKit::translate($label ?? 'Progress')])
+                ->merge(['aria-label' => $decorative || ($titleId && $label === null) ? null : TALLKit::translate($label ?? 'Progress')])
         }}
     >
         <div
@@ -97,8 +133,11 @@
         <tk:text
             :attributes="$attributes->prefixed('percent:')->dataKey('progress-percent')->classes('shrink-0 whitespace-nowrap')"
             :$size
-            :label="round($percent).'%'"
-            :x-text="$variable ? 'Math.round('.$displayValue.') + \'%\'' : null"
+            :label="$hasValueText ? $valueText : round($percent).'%'"
+            :x-text="$variable && ! $hasValueText ? 'Math.round('.$displayValue.') + \'%\'' : null"
         />
     @endif
+    @if ($hasTitle && ! $valueInRow)
+</div>
+@endif
 </div>
