@@ -301,14 +301,42 @@ trait InteractsWithUpload
      */
     public function fileIcon(?string $filename): string
     {
+        return $this->fileTypeIcon($this->fileType($filename));
+    }
+
+    /**
+     * The kind of a file, as fileIcon() reads it: image, pdf, doc... or "unknown". $type is a kind already (returned as
+     * is) or a MIME type (image/png, application/pdf), read before the name's extension.
+     */
+    public function fileType(?string $filename, ?string $type = null): string
+    {
+        $type = Str::lower(trim((string) $type));
+
+        if ($type !== '' && ! str_contains($type, '/')) {
+            return $type;
+        }
+
+        $byMime = match (true) {
+            $type === 'application/pdf' => 'pdf',
+            in_array(Str::before($type, '/'), ['image', 'video', 'audio'], true) => Str::before($type, '/'),
+            default => null,
+        };
+
         $extension = Str::lower(pathinfo((string) $filename, PATHINFO_EXTENSION));
         $shownOnly = [
             'svg' => 'image', 'bmp' => 'image', 'avi' => 'video', 'mkv' => 'video', 'ogg' => 'audio', 'flac' => 'audio',
             'odt' => 'doc', 'ods' => 'xls', 'odp' => 'ppt', 'tar' => 'archive', 'gz' => 'archive',
         ];
-        $type = $this->uploadExtensionTypes()[$extension] ?? $shownOnly[$extension] ?? null;
 
-        // A kind of the app's own (tallkit.upload.file_types) has no icon of its own: the plain file's.
+        return $byMime ?? $this->uploadExtensionTypes()[$extension] ?? $shownOnly[$extension] ?? 'unknown';
+    }
+
+    /**
+     * The icon of a kind of file (fileType()): a kind of the app's own (tallkit.upload.file_types) has no icon of its
+     * own, so it gets the plain file's.
+     */
+    public function fileTypeIcon(?string $type): string
+    {
         return in_array($type, $this->fileIconTypes(), true) ? "ph:file-{$type}" : 'ph:file';
     }
 

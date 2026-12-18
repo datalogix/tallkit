@@ -666,3 +666,15 @@ test('file icon types are the kinds with an icon of their own', function () {
     $this->assertContains('pdf', TALLKit::fileIconTypes());
     $this->assertNotContains('unknown', TALLKit::fileIconTypes());
 });
+
+test('file type by the kind, the mime type or the name extension', function () {
+    $this->assertSame('pdf', TALLKit::fileType('report.PDF'));
+    $this->assertSame('xls', TALLKit::fileType('Budget', 'XLS'));
+    $this->assertSame('pdf', TALLKit::fileType('Invoice', 'application/pdf'));
+    $this->assertSame('image', TALLKit::fileType(null, 'image/png'));
+    $this->assertSame('video', TALLKit::fileType('clip', 'video/mp4'));
+    $this->assertSame('doc', TALLKit::fileType('letter.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'));
+    $this->assertSame('unknown', TALLKit::fileType('setup.exe'));
+    $this->assertSame('ph:file-xls', TALLKit::fileTypeIcon('xls'));
+    $this->assertSame('ph:file', TALLKit::fileTypeIcon('unknown'));
+});
