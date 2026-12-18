@@ -77,8 +77,6 @@
             </div>
         @endif
 
-        <div {{ $attributes->prefixed('area:')->classes('flex-1 min-w-0 w-full [:where(&)]:space-y-6') }}>
-            {{ $slot }}
-        </div>
+        <div {{ $attributes->prefixed('area:')->classes('flex-1 min-w-0 w-full space-y-6') }}>{{ $slot }}</div>
     </div>
 </tk:section>
