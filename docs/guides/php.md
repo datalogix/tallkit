@@ -24,6 +24,8 @@ Numbers and files, as the components write them:
 | `TALLKit::formatFileSize($bytes, $decimals = 1)` | A readable size in units of 1024, as the upload writes it: `512 B`, `15,3 MB`. |
 | `TALLKit::hasIntl()` | Whether the intl extension is loaded, which the number formats above and the country names use. |
 | `TALLKit::fileIcon($filename)` | The icon of a file by its extension, as the upload shows it: `ph:file-pdf`, `ph:file-image`..., or `ph:file`. |
+| `TALLKit::fileType($filename, $type = null)` | The kind of a file, as `tk:file` reads it: `pdf`, `image`, `xls`... or `unknown`. `$type` is a kind (returned as is) or a MIME type (`application/pdf`), read before the extension. |
+| `TALLKit::fileTypeIcon($type)` | The icon of a kind of file: `ph:file-pdf`... or `ph:file`. |
 
 Only the methods these guides and the component docs name are stable API. The facade's other public methods exist for the package views and may change in a minor release.
 
