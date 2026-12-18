@@ -315,6 +315,7 @@ The `prepend` and `append` slots add content before and after the items: here th
 |------|------|---------|-------------|
 | `variant` | string | `null` | `danger` highlights the item in red, and asks a `confirm` with a red Confirm. |
 | `keepOpen` | bool | `false` | Keeps the menu open when this item is chosen. |
+| `touch` | bool | `tallkit.touch_target` | Gives the item the minimum touch target height on touch screens. `false` opts it out, `true` opts it in. See [Touch targets](../getting-started/configuration.md#touch-targets). |
 | `confirm` | bool \| string \| array | `null` | Asks before the item's action or link, as on [Button](button.md#livewire-actions-and-forms): `<tk:menu.item variant="danger" action="archive" confirm="Archive the project?">`. |
 
 Also accepts the [element props](../guides/shared-props.md#element-props) (`label`, `icon`, `badge`, `kbd`, `suffix`...) and the link and action props of [Element](element.md#props) (`href`, `route`, `action`, `disabled`...).

@@ -19,6 +19,11 @@ return [
     // It is not stored: the user's own choice, System included, wins.
     'appearance' => 'system',
 
+    // true: on touch screens (pointer: coarse), buttons, menu items and field triggers are at least 44px high
+    // (icon-only buttons also 44px wide). Set --tallkit-touch-target in your CSS for another size;
+    // touch="false" on a component opts it out (touch="true" opts it in while this is false).
+    'touch_target' => false,
+
     // Your own colors: each needs a .tallkit-color-{name} class setting the shades and the solid and fill variables.
     'colors' => [],
 

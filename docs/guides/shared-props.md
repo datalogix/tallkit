@@ -73,5 +73,6 @@ Accepted by the same controls. They put content inside the control itself, next 
 | `kbd` | string | `null` | A keyboard shortcut hint at the end. A shortcut with a modifier in Alpine's syntax (`mod.k`) is shown in the keys of the user's platform: see [Kbd](../components/kbd.md). |
 | `append` | slot | `null` | Content at the end of the control. |
 | `loading` | bool \| string | `false` | Shows a spinner while a Livewire request runs. A string is the `wire:target`; with `wire:model.live` the target is always the model, even when a string is given. |
+| `touch` | bool | `tallkit.touch_target` | Gives the control the minimum touch target height on touch screens: `false` opts it out, `true` opts it in ([Touch targets](../getting-started/configuration.md#touch-targets)). Taken by `tk:input` (not checkboxes, radios or ranges), `tk:select` (not `multiple`), `tk:combobox`, `tk:date-picker` and `tk:time-picker`. |
 
 Each part takes attributes through its prefix: `control:` (the wrapper), `prepend:`, `icon:`, `icon-trailing:`, `kbd:`, `append:` and `loading:`.

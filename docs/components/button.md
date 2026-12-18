@@ -354,6 +354,7 @@ public function publish(): void
 | `square` | bool | `true` with no text | Gives the button the same width as its height. |
 | `tooltip` | string | `null` | A tooltip, translated. On a button with no text it is the accessible name too. |
 | `confirm` | bool \| string \| array | `null` | Asks before the click does anything. See [Livewire actions and forms](#livewire-actions-and-forms) and [Element](element.md#props). |
+| `touch` | bool | `tallkit.touch_target` | Gives the button the minimum touch target on touch screens (44px high, and wide when `square`). `false` opts it out, `true` opts it in. See [Touch targets](../getting-started/configuration.md#touch-targets). |
 
 Also accepts the [element props](../guides/shared-props.md#element-props) (`icon`, `iconTrailing`, `badge`, `kbd`...), and what makes an element a link or a button: `route`, `external`, `action`, `disabled`...
 

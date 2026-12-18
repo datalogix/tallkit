@@ -1,0 +1,13 @@
+/* config('tallkit.touch_target') (or touch="true"): controls marked by TALLKit grow to the minimum touch target
+   on touch screens. Components layer: a utility on the tag (min-h-8...) still wins. */
+@layer components {
+  @media (pointer: coarse) {
+    [data-tallkit-touch] {
+      min-height: var(--tallkit-touch-target, 2.75rem);
+    }
+
+    [data-tallkit-touch='square'] {
+      min-width: var(--tallkit-touch-target, 2.75rem);
+    }
+  }
+}

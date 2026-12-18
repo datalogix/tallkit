@@ -4,6 +4,7 @@
     'variant' => null,
     'size' => null,
     'keepOpen' => null,
+    'touch' => null,
 ])
 @php
     $attributes = $variant === 'danger' ? TALLKit::withDangerConfirm($attributes) : $attributes;
@@ -19,7 +20,7 @@
         'block flex-1 min-w-0 truncate leading-none text-start',
         TALLKit::fontSize(size: $size, weight: true),
     )"
-    :attributes="$attributes->withElementProps(get_defined_vars())->except('kind')->classes(
+    :attributes="$attributes->withElementProps(get_defined_vars())->except('kind')->touchTarget($touch)->classes(
         '
             w-full focus:outline-hidden
             [[disabled]_&]:opacity-disabled [&[disabled]]:opacity-disabled

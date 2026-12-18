@@ -37,6 +37,7 @@
                     ->dataKey('select')
                     ->dataKey('control')
                     ->dataKey('group-target')
+                    ->when(! $multiple, fn ($attrs) => $attrs->touchTarget($touch))
                     ->merge([
                         'name' => $multiple && $name && ! str_ends_with($name, '[]') ? $name.'[]' : $name,
                         'id' => $id,

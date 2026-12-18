@@ -20,4 +20,14 @@ trait InteractsWithElement
             'kbd' => null,
         ];
     }
+
+    /**
+     * Whether a control takes the minimum touch target: its own touch prop, else config('tallkit.touch_target').
+     */
+    public function touchTarget(mixed $touch = null): bool
+    {
+        return $touch === null
+            ? (bool) config('tallkit.touch_target', false)
+            : $this->isAttributeEnabled($touch);
+    }
 }
