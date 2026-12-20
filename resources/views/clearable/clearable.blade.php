@@ -4,6 +4,7 @@
     'action' => null,
 ])
 <tk:button
+    :touch="false"
     wire:ignore.self
     x-cloak
     x-data="clearable({{ Js::from($action) }})"

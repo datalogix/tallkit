@@ -4,6 +4,7 @@
     'size' => null,
 ])
 <tk:button
+    :touch="false"
     :icon="$slot->hasActualContent() ? null : $icon ?? 'mdi:close'"
     :attributes="$attributes->withElementProps(get_defined_vars())->except('icon')
         ->dataKey('dismissible')

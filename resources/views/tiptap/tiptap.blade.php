@@ -155,6 +155,7 @@
                         <div class="flex flex-wrap items-center gap-px">
                             @foreach ($section['buttons'] as $toolbarButton)
                                 <tk:button
+                                    :touch="false"
                                     :attributes="TALLKit::attributesMerge(
                                             $attributes->prefixed('toolbar-button:'),
                                             $attributes->prefixed('toolbar-button-'.$toolbarButton['command'].':'),

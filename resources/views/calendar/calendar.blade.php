@@ -312,6 +312,7 @@
                             :key="day.iso"
                         >
                             <tk:button
+                                :touch="false"
                                 :attributes="$attributes->prefixed('day:')->except('type')->classes([
                                     '
                                         relative z-10 tabular-nums

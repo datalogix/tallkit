@@ -2,6 +2,7 @@
     ...TALLKit::elementProps(),
 ])
 <tk:button
+    :touch="false"
     wire:ignore.self
     x-cloak
     x-data="inputViewable()"

@@ -87,6 +87,7 @@
     </template>
 
     <tk:button
+        :touch="false"
         :attributes="$attributes->prefixed('view:')"
         tooltip="View"
         ::aria-label="{{ Js::from(__('View :name')) }}.replace(':name', file.name)"
@@ -99,6 +100,7 @@
     />
 
     <tk:button
+        :touch="false"
         :attributes="$attributes->prefixed('retry:')"
         tooltip="Retry"
         ::aria-label="{{ Js::from(__('Retry upload of :name')) }}.replace(':name', file.name)"
@@ -111,6 +113,7 @@
     />
 
     <tk:button
+        :touch="false"
         :attributes="$attributes->prefixed('cancel:')"
         tooltip="Cancel"
         ::aria-label="{{ Js::from(__('Cancel upload of :name')) }}.replace(':name', file.name)"
@@ -123,6 +126,7 @@
     />
 
     <tk:button
+        :touch="false"
         :attributes="$attributes->prefixed('remove:')"
         tooltip="Remove"
         ::aria-label="{{ Js::from(__('Remove :name')) }}.replace(':name', file.name)"

@@ -4,6 +4,7 @@
     'content' => null,
 ])
 <tk:button
+    :touch="false"
     x-cloak
     x-data="copyable({{
         Js::from([

@@ -56,3 +56,14 @@ test('the defaults config opts a component out of touch targets', function () {
     $this->assertStringNotContainsString('data-tallkit-touch', Blade::render('<tk:menu.item label="Edit" />'));
     $this->assertStringContainsString('data-tallkit-touch', Blade::render('<tk:button label="Save" />'));
 });
+
+test('buttons inside other components keep their size', function () {
+    config(['tallkit.touch_target' => true]);
+
+    $this->assertStringNotContainsString('data-tallkit-touch', Blade::render('<tk:badge label="New" dismissible />'));
+    $this->assertStringNotContainsString('data-tallkit-touch', Blade::render('<tk:copyable content="abc" />'));
+    $this->assertMatchesRegularExpression('/<button(?=[^>]*data-day-probe)(?![^>]*data-tallkit-touch)/', tags(Blade::render('<tk:calendar day:data-day-probe />')));
+    $this->assertStringNotContainsString('data-tallkit-touch', Blade::render('<tk:clearable />'));
+    $this->assertStringNotContainsString('data-tallkit-touch', Blade::render('<tk:input.viewable />'));
+    $this->assertMatchesRegularExpression('/<button(?=[^>]*data-day-probe)(?=[^>]*data-tallkit-touch)/', tags(Blade::render('<tk:calendar day:data-day-probe day:touch="true" />')));
+});

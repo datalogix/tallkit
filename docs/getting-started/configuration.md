@@ -50,7 +50,7 @@ Set `--tallkit-touch-target` in your CSS for another size:
 }
 ```
 
-The `touch` prop sets it for one component: `false` opts it out (a dense toolbar, a calendar grid), `true` opts it in while the option is off. To opt out every use of a component, use `defaults`: `'defaults' => ['menu.item' => ['touch' => false]]`. A `min-h-*` or `min-w-*` class on the tag wins over the minimum too.
+The `touch` prop sets it for one component: `false` opts it out (a dense toolbar, a calendar grid), `true` opts it in while the option is off. Buttons that sit inside another component keep their size: the close button of a [badge](../components/badge.md), the days of a [calendar](../components/calendar.md), the editor toolbar, the clear, copy and show-password buttons and the actions of an upload chip (`day:touch="true"` on a calendar brings it back). To opt out every use of a component, use `defaults`: `'defaults' => ['menu.item' => ['touch' => false]]`. A `min-h-*` or `min-w-*` class on the tag wins over the minimum too.
 
 ## Privacy
 
