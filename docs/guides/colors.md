@@ -130,6 +130,34 @@ Disabled controls fade with the `opacity-disabled` utility, from the `--opacity-
 }
 ```
 
+## Touch targets
+
+Buttons, menu items and field triggers are 40px high (36px at `sm`), which is above the 24px that WCAG 2.2 asks at level AA. For the 44px of the touch guidelines (level AAA), add this to your CSS, after the import of the package's stylesheet. It applies on touch screens only (`pointer: coarse`), whatever the screen width:
+
+```css
+@media (pointer: coarse) {
+    :is(input, select, button)[data-tallkit-control],
+    [data-tallkit-combobox][data-tallkit-control],
+    [data-tallkit-menu-item],
+    [data-tallkit-button] {
+        min-height: 2.75rem;
+    }
+
+    /* Buttons inside another component keep their size: the clear and show-password buttons of a field and of a
+       combobox, the close button of a badge, the days of a calendar, the editor toolbar, the actions of an uploaded file. */
+    :is([data-tallkit-field-control], [data-tallkit-combobox], [data-tallkit-badge], [data-tallkit-calendar], [data-tallkit-editor-toolbar], [data-tallkit-upload-item]) [data-tallkit-button]:not([data-tallkit-control]),
+    [data-tallkit-copyable-content],
+    [data-tallkit-copyable-target],
+    [data-tallkit-control]:is([multiple], [type='range']) {
+        min-height: revert-layer;
+    }
+}
+```
+
+It covers every button (links shown as buttons included), every menu item, and the triggers of inputs, selects, comboboxes, date pickers and time pickers; checkboxes, radios, switches, sliders and multiple selects keep their size. The control itself grows: a larger touch area around a smaller control would overlap its neighbors in a dense layout.
+
+Leave the rules outside any `@layer`: the package gives some controls a minimum height of their own (the select has `min-h-10`), and only CSS outside the layers wins over it; `revert-layer` then gives the buttons inside other components back the size the package and your classes set. A utility on a tag needs `!` to win over the rules: a button that must stay small, in a dense toolbar, takes `class="pointer-coarse:min-h-0!"`. An icon-only button also needs the width, which the rules leave alone: `class="pointer-coarse:min-w-11"`. To give the minimum to a few controls only, skip the CSS and put `pointer-coarse:min-h-11` on their tags.
+
 ## How the package CSS layers with yours
 
 - The palettes and the focus style are in Tailwind's `base` layer; the styles of layouts, tables, editors and animations, and parts of the fields, are in the `components` layer. A utility you put on a component is in the `utilities` layer, so it wins over both: `focus-visible:outline-red-600` replaces the package's focus outline, and a class passed through a prefixed attribute (`tooltip:class`, `cell:class`) applies as written.
