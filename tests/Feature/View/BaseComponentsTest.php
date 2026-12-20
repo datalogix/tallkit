@@ -384,3 +384,26 @@ test('property reads its value from the wire:model property', function () {
         ->set('dueDate', '2026-12-18')
         ->assertSeeHtml('<span class="sr-only">Due date: </span>2026-12-18');
 });
+
+test('property shows a list value joined, from wire:model or value', function () {
+    Livewire::test(new class extends Component
+    {
+        public array $labels = ['Bug', 'UI'];
+
+        public array $none = [];
+
+        public function render()
+        {
+            return <<<'BLADE'
+                <div>
+                    <tk:property label="Labels" wire:model="labels" />
+                    <tk:property label="Empty" wire:model="none" />
+                </div>
+            BLADE;
+        }
+    })
+        ->assertSeeHtml('<span class="sr-only">Labels: </span>Bug, UI')
+        ->assertSeeHtml('data-tallkit-property-empty');
+
+    $this->assertStringContainsString('</span>A &amp; B, C', Blade::render('<tk:property label="Tags" :value="collect([\'A & B\', \'\', \'C\'])" />'));
+});

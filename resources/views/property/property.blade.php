@@ -11,6 +11,10 @@
 @php
     $model = $attributes->whereStartsWith('wire:model')->first();
     $value ??= $model ? data_get(TALLKit::livewireComponent(), $model) : null;
+    // A list (labels, several assignees) shows its items joined: e() takes no array.
+    $value = is_array($value) || $value instanceof Illuminate\Contracts\Support\Arrayable
+        ? collect($value)->flatten()->filter(fn ($item) => TALLKit::hasContent($item))->implode(', ')
+        : $value;
     $filled = TALLKit::hasContent($value);
     $readonly = $attributes->isEnabled('readonly');
     $size ??= 'sm';

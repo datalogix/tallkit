@@ -118,7 +118,7 @@ Without content inside, the property is a button: it opens the modal of the trig
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `label` | string | `null` | The name of the property, translated: shown when empty and read before the value by screen readers. |
-| `value` | string \| slot | `null` | The value shown. Empty (`null`, `''`, `false`, `[]`) shows the empty state. Without it, the value of the `wire:model` property is shown. |
+| `value` | string \| array \| slot | `null` | The value shown. A list shows its items joined by commas (`Bug, UI`). Empty (`null`, `''`, `false`, `[]`) shows the empty state. Without it, the value of the `wire:model` property is shown. |
 | `icon` | string \| slot | `null` | The icon shown before the value. The empty state shows a plus instead. |
 | `color` | string | `null` | A color for the filled value, such as `red` for a late date. |
 | `placeholder` | string | `label` | The text of the empty state, translated. |
