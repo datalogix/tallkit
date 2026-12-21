@@ -42,7 +42,7 @@
                             TALLKit::neutralText(variant: 'subtle'),
                         )
                     }}
-                >{{ is_string($title) ? TALLKit::translate($title) : $title }}</span>
+                >{{ TALLKit::translate($title) }}</span>
             @endif
 
             <div class="ms-auto flex items-center">

@@ -8,7 +8,7 @@
     $attributes->whereDoesntStartWith('file:')
         ->dataKey('file-group')
         ->merge(['role' => 'group'])
-        ->merge(TALLKit::hasContent($label) ? ['aria-label' => TALLKit::translate($label)] : [])
+        ->ariaLabel($label)
         ->classes(
             'flex',
             $list ? 'flex-col' : 'flex-wrap items-center',

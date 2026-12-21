@@ -48,11 +48,7 @@
                     'multiple' => $multiple,
                     'trigger' => $trigger,
                     'creatable' => (bool) $creatable,
-                    'texts' => [
-                        'none' => __('No records found'),
-                        'one' => __(':count result available'),
-                        'other' => __(':count results available'),
-                    ],
+                    'texts' => TALLKit::resultCountMessages(),
                 ])
             }})"
             {{ $attributes->only('wire:key')->classes('flex-1') }}

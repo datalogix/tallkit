@@ -31,7 +31,7 @@
                         'scripts' => $scripts ?? [],
                         'styles' => $styles ?? [],
                         'upload' => $upload,
-                        'title' => TALLKit::hasContent($label) ? trim(strip_tags(is_string($label) ? TALLKit::translate($label) : (string) $label)) : null,
+                        'title' => TALLKit::plainText($label) ?: null,
                         'messages' => TALLKit::editorUploadMessages(),
                         'locale' => TALLKit::resolveLocale(),
                     ])

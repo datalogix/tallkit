@@ -16,7 +16,7 @@
     $checked = is_array($checked) ? in_array($value, $checked) : (bool) $checked;
     $checked = TALLKit::fieldOldChecked($fieldName, $checked, $value);
     $hasStateLabel = TALLKit::hasContent($labelOn, $labelOff);
-    $labelText = $slot->hasActualContent() ? $slot : (is_string($label) ? TALLKit::translate($label) : $label);
+    $labelText = $slot->hasActualContent() ? $slot : TALLKit::translate($label);
 
     $liveModel = TALLKit::livewireLiveModel($attributes);
     $hasWireChange = $attributes->whereStartsWith('wire:change')->isNotEmpty();
@@ -114,7 +114,7 @@
                         TALLKit::dataKey(name: 'switch-group') => $group,
                         // The state text is aria-hidden, so the name stays the same when the state changes.
                         'aria-label' => match (true) {
-                            $hasStateLabel => TALLKit::hasContent($labelText) ? trim(strip_tags((string) $labelText)) : __('Switch'),
+                            $hasStateLabel => TALLKit::plainText($slot, $label) ?: __('Switch'),
                             TALLKit::hasContent($labelText) => null,
                             default => __('Switch'),
                         },

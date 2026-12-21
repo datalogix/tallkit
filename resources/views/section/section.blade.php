@@ -79,7 +79,7 @@
                     : TALLKit::generateClassBySize(size: $size, name: 'space-y', values: [4, 5, 6, 7, 8, 9, 10]),
                 )
         }}>
-            {{ is_string($content) ? TALLKit::translate($content) : $content }} {{ $slot }}
+            {{ TALLKit::translate($content) }} {{ $slot }}
         </div>
     @endif
 </section>

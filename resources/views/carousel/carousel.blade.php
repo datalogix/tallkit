@@ -48,7 +48,8 @@
             TALLKit::attributesMerge($attributes->whereStartsWith(['wire:model', 'x-model']), $attributes->prefixed('container:'))
                 ->dataKey('carousel')
                 ->classes('flex flex-col gap-2 min-w-0')
-                ->merge(['aria-label' => TALLKit::hasContent($label) ? TALLKit::translate($label) : null, 'aria-roledescription' => __('carousel')])
+                ->ariaLabel($label)
+                ->merge(['aria-roledescription' => __('carousel')])
         }}
     >
         <div {{

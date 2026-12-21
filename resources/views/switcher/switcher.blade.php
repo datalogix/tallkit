@@ -9,7 +9,7 @@
     'align' => null,
 ])
 @php
-    $title = TALLKit::isSlot($label) ? trim(strip_tags((string) $label)) : TALLKit::translate((string) $label);
+    $title = TALLKit::plainText($label);
 @endphp
 <tk:dropdown
     :attributes="$attributes->whereDoesntStartWith(['heading:', 'trigger:', 'popover:', 'command:', 'search:', 'item:'])"

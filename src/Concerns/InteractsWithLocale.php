@@ -3,6 +3,8 @@
 namespace TALLKit\Concerns;
 
 use Carbon\Carbon;
+use Illuminate\Support\HtmlString;
+use Illuminate\Support\Js;
 use Illuminate\Support\Str;
 
 trait InteractsWithLocale
@@ -62,5 +64,29 @@ trait InteractsWithLocale
         $translated = __($text, $replace);
 
         return is_string($translated) ? $translated : $text;
+    }
+
+    // The texts announced as a list filters: autocomplete, combobox and listbox.
+    public function resultCountMessages(): array
+    {
+        return [
+            'none' => __('No records found'),
+            'one' => __(':count result available'),
+            'other' => __(':count results available'),
+        ];
+    }
+
+    /**
+     * A JavaScript expression that translates $text and fills its :placeholders in the browser, in one pass:
+     * jsTranslate('Remove :name', ['name' => 'file.name']). The values are JavaScript expressions, never user input;
+     * what they return is inserted as written ($& and the like stay as they are).
+     */
+    public function jsTranslate(string $text, array $replace): HtmlString
+    {
+        $values = collect($replace)
+            ->map(fn (string $expression, string $key) => Js::from($key).': '.$expression)
+            ->implode(', ');
+
+        return new HtmlString('((values) => '.Js::from($this->translate($text)).'.replace(/:([\w-]+)/g, (match, key) => Object.hasOwn(values, key) && values[key] != null ? String(values[key]) : match))({ '.$values.' })');
     }
 }

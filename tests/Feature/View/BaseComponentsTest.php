@@ -370,7 +370,7 @@ test('property with content opens it in a dropdown', function () {
 test('property group lines up its properties and wraps', function () {
     $html = Blade::render('<tk:property.group label="Details"><tk:property label="Priority" /></tk:property.group>');
 
-    $this->assertStringContainsString('role="group" aria-label="Details" class="flex flex-wrap items-center gap-1" data-tallkit-property-group', $html);
+    $this->assertMatchesRegularExpression('/<div(?=[^>]*role="group")(?=[^>]*aria-label="Details")(?=[^>]*class="flex flex-wrap items-center gap-1")[^>]*data-tallkit-property-group/', $html);
     $this->assertStringNotContainsString('role="group"', Blade::render('<tk:property.group />'));
 });
 

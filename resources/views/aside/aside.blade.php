@@ -15,8 +15,8 @@
                 '
             )
             ->when($sticky, fn ($attrs) => $attrs->classes('lg:overflow-y-auto lg:overscroll-contain max-lg:static! max-lg:max-h-none!'))
+            ->ariaLabel($ariaLabel)
             ->merge([
-                'aria-label' => $ariaLabel ? TALLKit::translate($ariaLabel) : null,
                 'x-data' => $sticky ? 'aside' : null,
                 'wire:ignore.self' => $sticky ? true : null,
             ])

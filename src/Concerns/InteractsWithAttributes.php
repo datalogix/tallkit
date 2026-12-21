@@ -2,6 +2,7 @@
 
 namespace TALLKit\Concerns;
 
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\View\ComponentAttributeBag;
 use Illuminate\View\ComponentSlot;
 
@@ -65,5 +66,31 @@ trait InteractsWithAttributes
     public function stringValue(mixed $value, mixed $default = null): mixed
     {
         return is_string($value) && $value !== '' ? $value : $default;
+    }
+
+    /**
+     * The text of the first value that has some, for an accessible name: a string is translated,
+     * a slot, other HTML or a string with tags loses its tags and entities. Empty when none has text.
+     */
+    public function plainText(mixed ...$values): string
+    {
+        foreach ($values as $value) {
+            $text = match (true) {
+                $value instanceof Htmlable => html_entity_decode(strip_tags($value->toHtml()), ENT_QUOTES | ENT_HTML5),
+                is_string($value), is_int($value), is_float($value) => (string) $this->translate((string) $value),
+                default => '',
+            };
+
+            // A slot forwarded to another component arrives as a string of HTML.
+            if (! $value instanceof Htmlable && preg_match('/<\/?[a-z][^>]*>/i', $text)) {
+                $text = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5);
+            }
+
+            if (($text = trim($text)) !== '') {
+                return $text;
+            }
+        }
+
+        return '';
     }
 }

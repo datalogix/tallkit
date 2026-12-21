@@ -67,12 +67,12 @@
                     ['px-14' => $overlay && $arrowsInside],
                 )
         }}>
-            {{ is_string($content) ? TALLKit::translate($content) : $content }}
+            {{ TALLKit::translate($content) }}
 
             {{ $slot }}
         </div>
     @else
-        {{ is_string($content) ? TALLKit::translate($content) : $content }}
+        {{ TALLKit::translate($content) }}
 
         {{ $slot }}
     @endif

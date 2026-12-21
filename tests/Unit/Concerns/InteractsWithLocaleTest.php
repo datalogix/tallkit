@@ -47,3 +47,17 @@ test('translate keeps a text that names a translation file', function () {
     $this->assertNull(TALLKit::translate(null));
     $this->assertSame('', TALLKit::translate(''));
 });
+
+test('js translate translates and fills the placeholders in one pass', function () {
+    app('translator')->addLines(['*.Remove :name' => 'Remover :name'], 'en');
+
+    $this->assertSame(
+        "((values) => 'Remover :name'.replace(/:([\\w-]+)/g, (match, key) => Object.hasOwn(values, key) && values[key] != null ? String(values[key]) : match))({ 'name': file.name })",
+        TALLKit::jsTranslate('Remove :name', ['name' => 'file.name'])->toHtml(),
+    );
+});
+
+test('result count messages', function () {
+    $this->assertSame(['none', 'one', 'other'], array_keys(TALLKit::resultCountMessages()));
+    $this->assertSame(':count results available', TALLKit::resultCountMessages()['other']);
+});

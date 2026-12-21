@@ -12,7 +12,7 @@
     $anchorText = '';
 
     if ($anchor !== false && $anchor !== null && $anchor !== '' && ($slot->hasActualContent() || TALLKit::hasContent($label))) {
-        $anchorText = trim(html_entity_decode(strip_tags((string) ($slot->hasActualContent() ? $slot : (is_string($label) ? e(TALLKit::translate($label)) : $label))), ENT_QUOTES | ENT_HTML5));
+        $anchorText = TALLKit::plainText($slot, $label);
         $anchorId = (string) ($attributes->get('id') ?: (is_string($anchor) ? $anchor : Str::slug($anchorText)));
         $anchorId = $anchorId !== '' ? $anchorId : null;
     }

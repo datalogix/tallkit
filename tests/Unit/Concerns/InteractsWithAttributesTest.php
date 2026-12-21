@@ -2,6 +2,7 @@
 
 namespace TALLKit\Tests\Unit\Concerns;
 
+use Illuminate\Support\HtmlString;
 use Illuminate\View\ComponentAttributeBag;
 use TALLKit\Facades\TALLKit;
 
@@ -51,4 +52,16 @@ test('attributes from item', function () {
         ['label' => 'A &amp; B', 'disabled' => true, 'count' => 2],
         TALLKit::attributesFromItem(['label' => 'A & B', 'disabled' => true, 'count' => 2]),
     );
+});
+
+test('plain text gives the first text, translated or without tags', function () {
+    app('translator')->addLines(['*.Save' => 'Salvar'], 'en');
+
+    $this->assertSame('Salvar', TALLKit::plainText('Save'));
+    $this->assertSame('42', TALLKit::plainText(42));
+    $this->assertSame('Tom & Jerry', TALLKit::plainText(new HtmlString(' <b>Tom &amp; Jerry</b> ')));
+    $this->assertSame('Salvar', TALLKit::plainText(null, false, '', new HtmlString('<svg></svg>'), 'Save'));
+    $this->assertSame('Body x & y', TALLKit::plainText('Body <b>x</b> &amp; y'));
+    $this->assertSame('a<b and 1 <2', TALLKit::plainText('a<b and 1 <2'));
+    $this->assertSame('', TALLKit::plainText(null, true, [], ' '));
 });
