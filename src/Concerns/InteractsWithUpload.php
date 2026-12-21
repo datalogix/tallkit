@@ -391,19 +391,56 @@ trait InteractsWithUpload
         $types = $this->uploadExtensionTypes();
         $kinds = $accepted
             ? array_keys($accepted)
-            : collect($this->uploadAllowedExtensions())->map(fn ($extension) => $types[$extension] ?? 'unknown')->unique()->all();
-        $sizes = collect($kinds)->map(fn ($kind) => $this->uploadMaxSize($kind, $maxSize ?: null))->unique();
+            : collect($this->uploadAllowedExtensions())->map(fn ($extension) => $types[$extension] ?? 'unknown')->unique()->values()->all();
+        $sizes = collect($kinds)->mapWithKeys(fn ($kind) => [$kind => $this->uploadMaxSize($kind, $maxSize ?: null)]);
+        $single = $sizes->unique()->count() === 1;
 
         $hint = collect([
             $maxFiles ? trans_choice('Up to :count file|Up to :count files', $maxFiles, ['count' => $maxFiles]) : null,
-            $sizes->count() === 1
+            $single
                 ? __($multiple ? 'max :size each' : 'max :size', ['size' => $this->formatUploadSize($sizes->first())])
-                : null,
-            $accepted ? collect($accepted)->flatten()->unique()->implode(', ') : null,
+                : $this->uploadHintSizes($sizes, $this->uploadMaxSize(null, $maxSize ?: null), $accepted ? $this->uploadAcceptKinds($accept, true) : null),
+            // With a size per group, the groups already name every accepted type.
+            $accepted && $single ? collect($accepted)->flatten()->unique()->implode(', ') : null,
         ])->filter()->implode(' · ');
 
         // "max :size" is written for the middle of the line; when it comes first, it starts the sentence.
         return $hint !== '' ? Str::ucfirst($hint) : null;
+    }
+
+    /**
+     * "images up to 5 MB, videos up to 50 MB, other files up to 20 MB": the types of each size, in the order
+     * accepted. Without accept, the kinds at the default size are the "other files", told last.
+     */
+    protected function uploadHintSizes(Collection $sizes, int $default, ?array $accepted): string
+    {
+        $names = ['image' => __('images'), 'video' => __('videos'), 'audio' => __('audio')];
+        $groups = [];
+
+        foreach ($sizes as $kind => $size) {
+            if ($accepted) {
+                $labels = $accepted[$kind];
+            } elseif ($size === $default) {
+                continue;
+            } else {
+                $labels = isset($names[$kind])
+                    ? [$names[$kind]]
+                    : array_map(strtoupper(...), $this->uploadAllowedExtensions($kind));
+            }
+
+            $groups[$size] = [...($groups[$size] ?? []), ...$labels];
+        }
+
+        $text = collect($groups)->map(fn ($labels, $size) => __(':types up to :size', [
+            'types' => collect($labels)->unique()->implode(', '),
+            'size' => $this->formatUploadSize($size),
+        ]));
+
+        if (! $accepted && $sizes->contains($default)) {
+            $text->push(__('other files up to :size', ['size' => $this->formatUploadSize($default)]));
+        }
+
+        return $text->implode(', ');
     }
 
     // Number::fileSize() needs ext-intl, which the package doesn't require.
@@ -420,7 +457,8 @@ trait InteractsWithUpload
         return ($size < 10 ? floor($size * 10) / 10 : floor($size)).' '.$units[$i];
     }
 
-    protected function uploadAcceptKinds(?string $accept): array
+    // $inSentence: "images" rather than "Images", for the middle of the hint.
+    protected function uploadAcceptKinds(?string $accept, bool $inSentence = false): array
     {
         $kinds = [];
 
@@ -431,9 +469,9 @@ trait InteractsWithUpload
             } elseif (in_array($rule, ['image/*', 'video/*', 'audio/*'], true)) {
                 $kind = Str::before($rule, '/');
                 $kinds[$kind][] = match ($kind) {
-                    'image' => __('Images'),
-                    'video' => __('Videos'),
-                    default => __('Audio'),
+                    'image' => __($inSentence ? 'images' : 'Images'),
+                    'video' => __($inSentence ? 'videos' : 'Videos'),
+                    default => __($inSentence ? 'audio' : 'Audio'),
                 };
             } elseif (str_contains($rule, '/') && ! str_ends_with($rule, '/*')) {
                 $extension = MimeTypes::getDefault()->getExtensions(strtolower($rule))[0] ?? null;

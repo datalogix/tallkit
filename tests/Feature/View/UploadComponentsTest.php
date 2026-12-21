@@ -27,6 +27,8 @@ test('custom hint and single upload hint', function () {
     $this->assertStringContainsString('Max 5 MB', $single);
     $this->assertStringNotContainsString('each', $single);
     $this->assertDoesNotMatchRegularExpression('/id="[^"]*-hint"/', Blade::render('<tk:upload name="p" accept="image/*" :hint="false" />'));
+    $this->assertStringContainsString('Images up to 5 MB, videos up to 50 MB, other files up to 20 MB', Blade::render('<tk:upload name="p" />'));
+    $this->assertDoesNotMatchRegularExpression('/id="[^"]*-hint"/', Blade::render('<tk:upload name="p" :hint="false" />'));
 });
 
 test('hint sits as close to the area as the help text of a field', function () {
