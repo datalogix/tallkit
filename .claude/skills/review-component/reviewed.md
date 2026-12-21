@@ -1012,3 +1012,7 @@ skip code that has not changed since.
 - resources/views/breadcrumb/item.blade.php 20e061cce8185a160d022b5939465a01f45a1b17
 - resources/views/heading/heading.blade.php 14a74d44d5e92ae7f17d6aeef0e9030dfe73ed31
 - resources/views/text/text.blade.php 61230f6119bc7bdf2d1a1236e98ec3e6f5c5ac61
+
+## heatmap
+- 2026-12-21 — bugs, a11y, perf (quick), code, api
+- resources/views/heatmap/heatmap.blade.php 1d844ca1e55581b1d265a47f64870ffc997068c8

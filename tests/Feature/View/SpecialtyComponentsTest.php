@@ -216,3 +216,28 @@ test('address renders nothing when every part is empty', function () {
     $this->assertSame('', trim(Blade::render('<tk:address />')));
     $this->assertStringContainsString('Extra', Blade::render('<tk:address>Extra</tk:address>'));
 });
+
+test('heatmap draws each month as a table of days colored by their count, with a legend', function () {
+    $html = Blade::render('<tk:heatmap :values="$values" color="emerald" cell:class="c-x" />', ['values' => ['2026-12-01' => 4, '2026-12-04' => 1, '2026-12-04 10:00' => 1]]);
+
+    $this->assertMatchesRegularExpression('/^\s*<div[^>]*data-tallkit-heatmap[^>]*class="tallkit-color-emerald/', $html);
+    $this->assertSame(1, substr_count($html, '<table'));
+    $this->assertMatchesRegularExpression('/<caption[^>]*>\s*December 2026\s*<\/caption>/', $html);
+    $this->assertSame(7, substr_count($html, 'scope="col"'));
+    $this->assertSame(31, substr_count($html, 'c-x'));
+    $this->assertMatchesRegularExpression('/<td[^>]*class="[^"]*bg-\(--tallkit-fill\) text-\(--tallkit-on-fill\)[^"]*"[^>]*title="December 1, 2026: 4"/', $html);
+    $this->assertMatchesRegularExpression('/<td[^>]*class="[^"]*bg-\(--tallkit-fill\)\/50[^"]*"[^>]*title="December 4, 2026: 2"/', $html);
+    $this->assertStringContainsString('<span class="sr-only">December 2, 2026: 0</span>', $html);
+    $this->assertMatchesRegularExpression('/aria-hidden="true"\s*>\s*Less/', $html);
+});
+
+test('heatmap with a range spans its months, uses the accent and leaves out the legend and the day numbers', function () {
+    $html = Blade::render('<tk:heatmap start="2026-11-20" end="2026-12-03" :legend="false" :days="false" :values="[]" />');
+
+    $this->assertSame(2, substr_count($html, '<table'));
+    $this->assertStringNotContainsString('tallkit-color-', $html);
+    $this->assertSame(14, substr_count($html, 'sr-only'));
+    $this->assertStringContainsString('bg-zinc-100', $html);
+    $this->assertStringNotContainsString('Less', $html);
+    $this->assertStringNotContainsString('aria-hidden="true">20<', $html);
+});
