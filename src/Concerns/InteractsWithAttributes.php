@@ -69,8 +69,8 @@ trait InteractsWithAttributes
     }
 
     /**
-     * The text of the first value that has some, for an accessible name: a string is translated,
-     * a slot, other HTML or a string with tags loses its tags and entities. Empty when none has text.
+     * The text of the first value that has some, for an accessible name: a string is text and is translated,
+     * a slot or other HTML loses its tags and entities. Empty when none has text.
      */
     public function plainText(mixed ...$values): string
     {
@@ -80,11 +80,6 @@ trait InteractsWithAttributes
                 is_string($value), is_int($value), is_float($value) => (string) $this->translate((string) $value),
                 default => '',
             };
-
-            // A slot forwarded to another component arrives as a string of HTML.
-            if (! $value instanceof Htmlable && preg_match('/<\/?[a-z][^>]*>/i', $text)) {
-                $text = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5);
-            }
 
             if (($text = trim($text)) !== '') {
                 return $text;

@@ -170,6 +170,16 @@ test('heading anchor takes its id from the slot, a string or the id attribute', 
     $this->assertStringContainsString('scroll-mt-40', $id);
 });
 
+test('heading anchor keeps a label that only looks like a tag as text', function () {
+    $button = Blade::render('<tk:heading level="2" :$label anchor />', ['label' => 'The <x-button> component']);
+    $list = Blade::render('<tk:heading level="2" :$label anchor />', ['label' => 'List<string> type']);
+
+    $this->assertStringContainsString('id="the-x-button-component"', $button);
+    $this->assertStringContainsString('aria-label="Link to this section: The &lt;x-button&gt; component"', $button);
+    $this->assertStringContainsString('id="liststring-type"', $list);
+    $this->assertStringContainsString('aria-label="Link to this section: List&lt;string&gt; type"', $list);
+});
+
 test('heading anchor is translated and absent without anchor or text', function () {
     app()->setLocale('pt_BR');
 
