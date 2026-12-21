@@ -75,7 +75,7 @@
                     · {{ $meta }}
                 @endif
                 @if (TALLKit::hasContent($title))
-                    {{ is_string($title) ? TALLKit::translate($title) : $title }}
+                    {{ TALLKit::translate($title) }}
                 @endif
             </tk:text>
         @else
