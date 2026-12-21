@@ -1,3 +1,6 @@
+import currencies from './currencies.json'
+import { resolveLocale } from './locale'
+
 export function moneyFormat({ delimiter = ',', thousands = '.', precision = 2, as = 'decimal' } = {}) {
   const toDecimal = (text) => {
     let value = String(text ?? '').trim()
@@ -70,4 +73,47 @@ export function moneyFormat({ delimiter = ',', thousands = '.', precision = 2, a
   }
 
   return { toValue, fromValue }
+}
+
+// How a currency is written, from the table TALLKit::currencyFormat() reads too.
+export function currencyFormat(currency = null) {
+  const locale = resolveLocale()
+  const code = String(
+    currency ?? currencies.locales[locale] ?? currencies.languages[locale.split('-')[0]] ?? currencies.default
+  ).toUpperCase()
+  const format = currencies.currencies[code]
+
+  return format ? { code, ...format } : null
+}
+
+// An amount of money as text, as TALLKit::formatMoney() writes it: "R$ 1.234,56" for BRL.
+export function formatMoney(amount, { currency = null, cents = false } = {}) {
+  if (amount === null || amount === undefined || amount === '' || !Number.isFinite(Number(amount))) return ''
+
+  const format = currencyFormat(currency) ?? {
+    symbol: String(currency ?? '').toUpperCase(),
+    ...localeSeparators(),
+    position: 'prepend',
+    precision: 2
+  }
+
+  const text = moneyFormat({
+    delimiter: format.delimiter || '.',
+    thousands: format.thousands,
+    precision: format.precision,
+    as: cents ? 'cents' : 'decimal'
+  }).fromValue(amount)
+  const number = text.replace(/^-/, '')
+  const money = format.position === 'append' ? `${number}\u00a0${format.symbol}` : `${format.symbol}\u00a0${number}`
+
+  return text.startsWith('-') ? `-${money}` : money
+}
+
+function localeSeparators() {
+  const parts = new Intl.NumberFormat(resolveLocale()).formatToParts(1000.1)
+
+  return {
+    delimiter: parts.find((part) => part.type === 'decimal')?.value ?? '.',
+    thousands: parts.find((part) => part.type === 'group')?.value ?? ','
+  }
 }

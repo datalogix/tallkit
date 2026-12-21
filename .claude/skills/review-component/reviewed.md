@@ -629,10 +629,12 @@ skip code that has not changed since.
 - resources/js/utils/focus.js a8efbe2be5fe22c6443e4f3c2d42f6c1fca902dc
 
 ## money
-- 2026-11-30 — bugs, a11y, perf (quick), code, api
-- resources/views/money/money.blade.php 3f59f312ae63d09dc197d478de96cc29c4c25b62
+- 2026-12-21 — bugs, code (the currency table moved to currencies.json; the rest as of 2026-11-30)
+- resources/views/money/money.blade.php b109e88b91d591c7a981b45108f5c32c385f090d
 - resources/js/components/money.js 3eebaaa837c5646af71cf32e9a6f60c871a27b8d
-- resources/js/utils/money.js f6ed36baa44bb37afebd73c04d2f82b35f8db4ac
+- resources/js/utils/money.js 54a0f0d285a334ee390c1b69565abfc158206f2c
+- resources/js/utils/currencies.json a3b80ef1d3966c8e8f4dee1d03cae7cfe1779c44
+- src/Concerns/InteractsWithNumber.php b1ded76b0c47e5da29a278361c8cddefb25f14b8
 
 ## nav
 - 2026-10-14 — bugs, a11y, perf (quick), code, api

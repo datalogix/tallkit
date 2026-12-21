@@ -1,5 +1,6 @@
+// @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { moneyFormat } from '../../../resources/js/utils/money'
+import { currencyFormat, formatMoney, moneyFormat } from '../../../resources/js/utils/money'
 
 describe('moneyFormat decimal', () => {
   const brl = moneyFormat({ delimiter: ',', thousands: '.', precision: 2 })
@@ -41,5 +42,43 @@ describe('moneyFormat cents', () => {
     expect(usd.fromValue(123456)).toBe('1,234.56')
     expect(usd.fromValue('-5')).toBe('-0.05')
     expect(usd.fromValue('')).toBe('')
+  })
+})
+
+describe('formatMoney', () => {
+  const nbsp = '\u00a0'
+
+  it('writes an amount in the currency of the page language, as TALLKit::formatMoney() does', () => {
+    document.documentElement.lang = 'pt-BR'
+
+    expect(currencyFormat()).toEqual({
+      code: 'BRL',
+      symbol: 'R$',
+      delimiter: ',',
+      thousands: '.',
+      position: 'prepend',
+      placeholder: '0,00',
+      precision: 2
+    })
+    expect(formatMoney(1234.56)).toBe(`R$${nbsp}1.234,56`)
+    expect(formatMoney(123456, { cents: true })).toBe(`R$${nbsp}1.234,56`)
+    expect(formatMoney('1234.555')).toBe(`R$${nbsp}1.234,56`)
+    expect(formatMoney(-10)).toBe(`-R$${nbsp}10,00`)
+    expect(formatMoney(-0.004)).toBe(`R$${nbsp}0,00`)
+    expect(formatMoney(1234.5, { currency: 'usd' })).toBe(`$${nbsp}1,234.50`)
+    expect(formatMoney(1234.5, { currency: 'JPY' })).toBe(`¥${nbsp}1,235`)
+    expect(formatMoney(1234, { currency: 'JPY', cents: true })).toBe(`¥${nbsp}1,234`)
+    expect(formatMoney(1234.5, { currency: 'chf' })).toBe(`CHF${nbsp}1.234,50`)
+    expect(formatMoney(null)).toBe('')
+    expect(formatMoney('abc')).toBe('')
+  })
+
+  it('takes the default currency from the language when the locale has none of its own', () => {
+    document.documentElement.lang = 'en-AU'
+    expect(currencyFormat().code).toBe('USD')
+
+    document.documentElement.lang = 'de'
+    expect(currencyFormat().code).toBe('EUR')
+    expect(currencyFormat('CHF')).toBeNull()
   })
 })

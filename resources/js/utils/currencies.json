@@ -1,0 +1,47 @@
+{
+    "currencies": {
+        "BRL": {
+            "symbol": "R$",
+            "delimiter": ",",
+            "thousands": ".",
+            "position": "prepend",
+            "placeholder": "0,00",
+            "precision": 2
+        },
+        "USD": {
+            "symbol": "$",
+            "delimiter": ".",
+            "thousands": ",",
+            "position": "prepend",
+            "placeholder": "0.00",
+            "precision": 2
+        },
+        "GBP": {
+            "symbol": "£",
+            "delimiter": ".",
+            "thousands": ",",
+            "position": "prepend",
+            "placeholder": "0.00",
+            "precision": 2
+        },
+        "JPY": {
+            "symbol": "¥",
+            "delimiter": "",
+            "thousands": ",",
+            "position": "prepend",
+            "placeholder": "0",
+            "precision": 0
+        },
+        "EUR": {
+            "symbol": "€",
+            "delimiter": ",",
+            "thousands": ".",
+            "position": "prepend",
+            "placeholder": "0,00",
+            "precision": 2
+        }
+    },
+    "locales": { "pt-BR": "BRL", "pt-PT": "EUR", "en-US": "USD", "en": "USD", "en-GB": "GBP", "ja-JP": "JPY" },
+    "languages": { "pt": "BRL", "en": "USD", "ja": "JPY" },
+    "default": "EUR"
+}

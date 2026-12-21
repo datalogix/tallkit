@@ -26,7 +26,7 @@ Before writing markup, Alpine or JavaScript for any interface (a form, a field, 
 - Feedback from PHP: `toast()`, `alert()` and `TALLKit::modal($name)->show()`; in a Livewire component `$this->toast()` and `$this->modal($name)->show()`.
 - `tk:pagination` uses `WithPagination` in Livewire; for a page kept in the component's own state, `action="goToPage(:page)"` replaces its calls, `per-page-name` binds the page size and `jump` adds a field to type the page.
 - To ask before a button, link or menu item acts, give it `confirm="The message."` (a `danger` variant asks with a red Confirm); from JavaScript, use `$tallkit.confirm({ message, danger }).then((confirmed) => ...)`. Not a modal of your own: `tk:html` renders the shared dialog.
-- Numbers and file sizes written by hand go through `TALLKit::formatNumber($n, $decimals)` and `TALLKit::formatFileSize($bytes)`, so they follow the locale and `tallkit.number`.
+- Numbers and file sizes written by hand go through `TALLKit::formatNumber($n, $decimals)`, `TALLKit::formatMoney($amount, $currency)` and `TALLKit::formatFileSize($bytes)`, so they follow the locale and `tallkit.number`.
 - Override a view by copying it to `resources/views/tallkit/` with the same path.
 
 @verbatim
