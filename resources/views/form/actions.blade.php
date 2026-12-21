@@ -24,14 +24,14 @@
         <tk:modal.close
             :attributes="$attributes->prefixed('cancel:')"
             variant="ghost"
-            :label="__('Cancel')"
+            label="Cancel"
         />
     @elseif (TALLKit::hasContent($cancel))
         <tk:button
             :attributes="$attributes->prefixed('cancel:')"
             :href="$cancel"
             variant="ghost"
-            :label="__('Cancel')"
+            label="Cancel"
         />
     @endif
 
