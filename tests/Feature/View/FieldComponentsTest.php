@@ -286,6 +286,15 @@ test('form actions ends the form with its submit button, the cancel link and the
     $this->assertSame(1, substr_count($html, 'type="submit"'));
 });
 
+test('form actions with a bare cancel closes the modal it sits in and stacks on small screens', function () {
+    $html = Blade::render('<tk:form.actions cancel label="Save" cancel:label="Back" />');
+
+    $this->assertMatchesRegularExpression('/<button[^>]*aria-label="Back"[^>]*data-tallkit-modal-close/s', $html);
+    $this->assertStringNotContainsString('<a', $html);
+    $this->assertStringContainsString('max-sm:flex-col-reverse', $html);
+    $this->assertStringNotContainsString('max-sm:flex-col-reverse', Blade::render('<tk:form.actions cancel="/back" />'));
+});
+
 test('form actions without a cancel url or sticky has only the submit button in a plain row', function () {
     $html = Blade::render('<tk:form.actions :sticky="false" />');
 
