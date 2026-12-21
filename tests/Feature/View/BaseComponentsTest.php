@@ -182,13 +182,13 @@ test('heading anchor is translated and absent without anchor or text', function 
 test('heading suffix flows with the text and does not break', function () {
     $html = Blade::render('<tk:heading level="1" label="Order & co" suffix="#42 & 1" suffix:class="xx-suffix" content:class="xx-content" />');
 
-    $this->assertSame('<h1 data-tallkit-heading="data-tallkit-heading" > <span > Order &amp; co <span > #42 &amp; 1 </span> </span> </h1> ', tags($html));
+    $this->assertSame('<h1 data-tallkit-heading="data-tallkit-heading" ><span >Order &amp; co <span >#42 &amp; 1</span></span></h1> ', tags($html));
     $this->assertMatchesRegularExpression('/<span\s+class="(?![^"]*inline-flex)[^"]*\[:where\(&\)\]:block xx-content"/', $html);
     $this->assertMatchesRegularExpression('/<span\s+class="[^"]*\[:where\(&\)\]:whitespace-nowrap \[:where\(&\)\]:align-middle xx-suffix"/', $html);
 
-    $this->assertSame('<h2 data-tallkit-heading="data-tallkit-heading" > <span > Orders <b>3</b> <span > <i>new</i> </span> </span> </h2> ', tags(Blade::render('<tk:heading level="2">Orders <b>3</b><x-slot:suffix><i>new</i></x-slot:suffix></tk:heading>')));
-    $this->assertStringContainsString('<h1 data-tallkit-heading="data-tallkit-heading" > <span > Order <span > #42 </span> </span> </h1>', tags(Blade::render('<tk:page.header title="Order" title:suffix="#42" />')));
-    $this->assertSame('<p data-tallkit-heading="data-tallkit-heading" > <span > only </span> </p> ', tags(Blade::render('<tk:heading suffix="only" />')));
+    $this->assertSame('<h2 data-tallkit-heading="data-tallkit-heading" ><span >Orders <b>3</b> <span ><i>new</i></span></span></h2> ', tags(Blade::render('<tk:heading level="2">Orders <b>3</b><x-slot:suffix><i>new</i></x-slot:suffix></tk:heading>')));
+    $this->assertStringContainsString('<h1 data-tallkit-heading="data-tallkit-heading" ><span >Order <span >#42</span></span></h1>', tags(Blade::render('<tk:page.header title="Order" title:suffix="#42" />')));
+    $this->assertSame('<p data-tallkit-heading="data-tallkit-heading" ><span >only</span></p> ', tags(Blade::render('<tk:heading suffix="only" />')));
     $this->assertMatchesRegularExpression('/<span\s+class="(?![^"]*align-middle)[^"]*\[:where\(&\)\]:ms-auto[^"]*"\s*>\s*Ctrl/', Blade::render('<tk:button label="Save" suffix="Ctrl" />'));
 });
 
@@ -419,4 +419,12 @@ test('property shows a list value joined, from wire:model or value', function ()
         ->assertSeeHtml('data-tallkit-property-empty');
 
     $this->assertStringContainsString('</span>A &amp; B, C', Blade::render('<tk:property label="Tags" :value="collect([\'A & B\', \'\', \'C\'])" />'));
+});
+
+test('element prints its content against its tags, so whitespace-pre-line shows no line break of its markup', function () {
+    $html = Blade::render('<tk:text class="whitespace-pre-line">'."\n    One\n    two\n".'</tk:text>');
+
+    $this->assertMatchesRegularExpression('/"\s*>One\n    two<\/p>/', $html);
+    $this->assertMatchesRegularExpression('/>Save<\/button>/', Blade::render('<tk:button>  Save  </tk:button>'));
+    $this->assertStringContainsString('</a>', Blade::render('<tk:link href="/x" as="a">Go</tk:link>'));
 });

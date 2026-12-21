@@ -149,7 +149,7 @@ test('display with a class moves the box to a wrapper', function () {
 test('field group suffix renders after the control', function () {
     $html = Blade::render('<tk:field.group suffix=".com" suffix:class="xx-suffix"><tk:input name="domain" /></tk:field.group>');
 
-    $this->assertMatchesRegularExpression('/<input[^>]*name="domain".*<span '.TALLKit::dataKey('input-group-suffix').'="[^"]*" > <span > \.com <\/span> <\/span>/', tags($html));
+    $this->assertMatchesRegularExpression('/<input[^>]*name="domain".*<span '.TALLKit::dataKey('input-group-suffix').'="[^"]*" ><span >\.com<\/span><\/span>/', tags($html));
     $this->assertMatchesRegularExpression('/<span\s+class="[^"]*xx-suffix[^"]*"\s+'.TALLKit::dataKey('input-group-suffix').'/', $html);
     $this->assertStringContainsString('rounded-e-lg border-e', $html);
 });
