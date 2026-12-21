@@ -119,7 +119,7 @@ Without `level` the heading is a `<p>` that only looks like a heading, for a tit
 />
 ```
 
-The element props work on a heading: `icon` before the text, `badge` and `suffix` after it, and `info` for a help icon whose tooltip holds the text.
+The element props work on a heading: `icon` before the text, `badge` and `suffix` after it, and `info` for a help icon whose tooltip holds the text. The suffix flows with the text: when the heading wraps, it follows the last word (or goes right under the text) and never breaks in two lines. Both sit in a block span, which `content:class` styles.
 
 ### A heading with more than text
 
