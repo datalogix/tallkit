@@ -136,6 +136,7 @@ A PDF is shown in a frame and an image fits the width, both up to 70% of the scr
 | `url` | `string` | `null` | Where the file is. Without it, the empty state shows without the Download button. |
 | `bytes` | `int` | `null` | The size, shown in the empty state. |
 | `type` | `string` | from the name or URL | As on `tk:file`: `image` and `pdf` are shown in the page. |
+| `download` | `bool\|string` | `true` | The Download button of the empty state; a string is the name to save the file as, `false` hides the button. |
 | `size` | `string` | `md` | The size of the empty state and its button. |
 
 ## Slots

@@ -110,3 +110,15 @@ test('file preview of another type shows an empty state with a download button',
     $this->assertStringContainsString(TALLKit::dataKey('empty'), $withoutUrl);
     $this->assertStringNotContainsString('<a', $withoutUrl);
 });
+
+test('file preview download names the saved file or hides the button', function () {
+    $named = tags(Blade::render('<tk:file.preview url="https://example.com/a.zip" download="backup.zip" />'));
+
+    $this->assertMatchesRegularExpression('/<a(?=[^>]*href="https:\/\/example.com\/a.zip")(?=[^>]*download="backup.zip")/', $named);
+    $this->assertMatchesRegularExpression('/<\/svg>\s*Download\s*<\/a>/', $named);
+
+    $hidden = Blade::render('<tk:file.preview url="https://example.com/a.zip" :download="false" />');
+
+    $this->assertStringContainsString(TALLKit::dataKey('empty'), $hidden);
+    $this->assertStringNotContainsString('<a', $hidden);
+});

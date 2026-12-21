@@ -3,6 +3,7 @@
     'url' => null,
     'bytes' => null,
     'type' => null,
+    'download' => true,
     'size' => null,
 ])
 @php
@@ -10,6 +11,8 @@
     $path = $href ? rawurldecode(basename((string) parse_url($href, PHP_URL_PATH))) : '';
     $name = filled($name) ? (string) $name : $path;
     $type = TALLKit::fileType(pathinfo($name, PATHINFO_EXTENSION) !== '' ? $name : $path, $type);
+    // As on tk:file: true downloads under the file's own name, a string suggests the name to save it as, false hides the button.
+    $download = $href && $download !== null && $download !== false ? ($download === true ? '' : (string) $download) : null;
 @endphp
 <div
     {{
@@ -46,19 +49,18 @@
             :description="implode(' · ', array_filter([__('No preview available'), is_numeric($bytes) ? TALLKit::formatFileSize((int) $bytes) : null]))"
             :$size
         >
-            @if ($href)
+            @if ($download !== null)
                 <x-slot:actions>
                     <tk:button
                         :attributes="$attributes->prefixed('download:')"
                         :href="$href"
-                        download=""
+                        :download="$download"
                         :navigate="false"
                         icon="mdi:download"
+                        :label="__('Download')"
                         :aria-label="__('Download :name', ['name' => $name])"
                         :$size
-                    >
-                        {{ __('Download') }}
-                    </tk:button>
+                    />
                 </x-slot:actions>
             @endif
         </tk:empty>
