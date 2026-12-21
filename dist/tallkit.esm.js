@@ -31,6 +31,11 @@ function clamp(value, min, max) {
 function formatNumber(value, options = {}) {
 	return new Intl.NumberFormat(resolveLocale(), options).format(value);
 }
+function formatElapsed(total) {
+	const seconds = Math.max(0, Math.floor(toNumber(total, 0)));
+	const pad = (value) => String(value).padStart(2, "0");
+	return `${pad(Math.floor(seconds / 3600))}:${pad(Math.floor(seconds % 3600 / 60))}:${pad(seconds % 60)}`;
+}
 // resources/js/utils/timer.js
 function toMilliseconds(value, fallback = 0) {
 	const parsed = toNumber(value);
@@ -10506,6 +10511,33 @@ function textarea({ maxRows = null, counter = null, length = 0 } = {}) {
 		}
 	};
 }
+// resources/js/components/time-elapsed.js
+var time_elapsed_exports = /* @__PURE__ */ __exportAll({ timeElapsed: () => timeElapsed });
+function timeElapsed() {
+	return {
+		_rendered: null,
+		_seconds: 0,
+		_since: 0,
+		_interval: null,
+		init() {
+			this.tick();
+			this._interval = setInterval(() => this.tick(), 1e3);
+		},
+		tick() {
+			const rendered = this.$el.getAttribute(dataKey("time-rendered"));
+			if (rendered === null) return this.destroy();
+			if (rendered !== this._rendered) {
+				this._rendered = rendered;
+				this._seconds = Number(this.$el.getAttribute(dataKey("time-elapsed"))) || 0;
+				this._since = Date.now();
+			}
+			this.$el.textContent = formatElapsed(this._seconds + Math.floor((Date.now() - this._since) / 1e3));
+		},
+		destroy() {
+			clearInterval(this._interval);
+		}
+	};
+}
 // resources/js/components/time-picker.js
 var time_picker_exports = /* @__PURE__ */ __exportAll({ timePicker: () => timePicker });
 var FORMATS = ["12-hour", "24-hour"];
@@ -12415,6 +12447,7 @@ function registerAlpineComponents(Alpine) {
 		tab_exports,
 		table_exports,
 		textarea_exports,
+		time_elapsed_exports,
 		time_picker_exports,
 		tinymce_exports,
 		tiptap_exports,

@@ -45,6 +45,14 @@ trait InteractsWithNumber
      * A size in bytes, readable in units of 1024: "512 B", "15,3 MB" in pt_BR. Written as the upload's script writes
      * it (formatBytes()): $decimals above bytes, and the next unit once the rounding reaches 1024.
      */
+    // The same format as formatElapsed() in resources/js/utils/number.js: hours, minutes and seconds, 01:23:45.
+    public function formatElapsed(int|float $seconds): string
+    {
+        $seconds = max(0, (int) floor($seconds));
+
+        return sprintf('%02d:%02d:%02d', intdiv($seconds, 3600), intdiv($seconds % 3600, 60), $seconds % 60);
+    }
+
     public function formatFileSize(int $bytes, int $decimals = 1): string
     {
         $units = ['B', 'KB', 'MB', 'GB', 'TB'];

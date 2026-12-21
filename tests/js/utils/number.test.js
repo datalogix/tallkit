@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clamp, toNumber } from '../../../resources/js/utils/number'
+import { clamp, formatElapsed, toNumber } from '../../../resources/js/utils/number'
 
 describe('toNumber', () => {
   it('parses numeric strings', () => {
@@ -19,5 +19,15 @@ describe('clamp', () => {
     expect(clamp(5, 0, 10)).toBe(5)
     expect(clamp(-1, 0, 10)).toBe(0)
     expect(clamp(11, 0, 10)).toBe(10)
+  })
+})
+
+describe('formatElapsed', () => {
+  it('formats hours, minutes and seconds as the PHP helper does', () => {
+    expect(formatElapsed(-5)).toBe('00:00:00')
+    expect(formatElapsed(59.9)).toBe('00:00:59')
+    expect(formatElapsed(5025)).toBe('01:23:45')
+    expect(formatElapsed(93601)).toBe('26:00:01')
+    expect(formatElapsed('abc')).toBe('00:00:00')
   })
 })

@@ -27,6 +27,26 @@ test('time says just now for the current moment', function () {
     $this->assertSame('há 5 segundos', $text(now()->subSeconds(5)));
 });
 
+test('time elapsed counts from the value as a timer, and stops at end', function () {
+    $this->freezeTime();
+    $start = now()->subSeconds(5025);
+
+    $live = Blade::render('<tk:time :value="$start" elapsed class="x" />', compact('start'));
+
+    $this->assertMatchesRegularExpression('/<time[^>]*>01:23:45<\/time>/', $live);
+    foreach (['role="timer"', 'x-data="timeElapsed"', 'data-tallkit-time-elapsed="5025"', 'data-tallkit-time-rendered="'.now()->getTimestamp().'"', 'class="x"'] as $attribute) {
+        $this->assertStringContainsString($attribute, $live);
+    }
+    $this->assertStringContainsString('datetime="'.$start->toIso8601String().'"', $live);
+
+    $ended = Blade::render('<tk:time :value="$start" :end="$end" elapsed />', ['start' => $start, 'end' => $start->copy()->addSeconds(90)]);
+
+    $this->assertMatchesRegularExpression('/<time[^>]*role="timer"[^>]*>00:01:30<\/time>/', $ended);
+    $this->assertStringNotContainsString('x-data', $ended);
+    $this->assertStringContainsString('>00:00:00<', Blade::render('<tk:time :value="now()->addHour()" :end="now()" elapsed />'));
+    $this->assertStringNotContainsString('x-data', Blade::render('<tk:time :value="$start" elapsed>Running</tk:time>', compact('start')));
+});
+
 test('copyable keeps its name with a markers only slot', function () {
     $html = Blade::render('<tk:copyable value="x">'.MARKERS.'</tk:copyable>');
 
@@ -269,7 +289,7 @@ test('timeline renders items from data and by hand', function () {
     $this->assertMatchesRegularExpression('/^\s*<ol[^>]*data-tallkit-timeline/', $html);
     $this->assertSame(3, substr_count($html, '<li '));
     $this->assertStringContainsString('Created &lt;b&gt;', $html);
-    $this->assertMatchesRegularExpression('/<time datetime="2020-01-01/', $html);
+    $this->assertMatchesRegularExpression('/<time\s+datetime="2020-01-01/', $html);
     $this->assertStringContainsString('tallkit-color-green', $html);
     $this->assertStringContainsString('Body', $html);
     $this->assertSame('', trim(Blade::render('<tk:timeline :items="[]" />')));
