@@ -46,8 +46,19 @@ Follow `CLAUDE.md` and the existing components; the points that are easy to miss
   the component renders through `tk:element`, put the props back with
   `with*Props(get_defined_vars())`, test `string|slot` props with `TALLKit::hasContent()`, expose
   inner elements through prefixed attributes (`icon:`, `content:`), and send a key in a merged
-  bag only when it has a value. Text shown to the user goes through `__()` and gets its
-  `lang/pt_BR.json` entry.
+  bag only when it has a value. Every text shown to the user gets its `lang/pt_BR.json` entry,
+  and is translated once:
+  - Text the view prints itself (an sr-only span, an attribute of a plain HTML element,
+    `Js::from`) goes through `__()`.
+  - Text passed to a prop that translates (`label`, `placeholder`, `tooltip`, `description`,
+    a component's `aria-label`) goes as the key, without `__()`: `label="Cancel"`, not
+    `:label="__('Cancel')"`. Only a text with replacements keeps `__()`.
+  - Placeholders filled in the browser go through `TALLKit::jsTranslate('Remove :name',
+    ['name' => 'file.name'])` in the view and `format()` in the script, never
+    `.replace(':name', ...)`.
+  - An accessible name comes from `TALLKit::plainText($label, $slot)`; `->ariaLabel($label)`
+    puts it in the bag, and `->translateAriaLabel()` goes where the component prints its bag
+    on an HTML element.
 - **Script**, only if the component needs one: a function exported from
   `resources/js/components/<name>.js`, which is registered as `Alpine.data` automatically.
   Events through `emit()`, names through `dataKey` / `eventName` / `storageKey` (never
