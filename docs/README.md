@@ -12,7 +12,7 @@ The guides, in the order the site's menu shows them. Each component has its own 
 
 ## Guides
 
-- [Colors & theming](guides/colors.md): the color palettes, the CSS variables and layers
+- [Colors & theming](guides/colors.md): the color palettes, the CSS variables and layers, and touch targets
 - [Shared props](guides/shared-props.md): the groups of props several components accept
 - [JavaScript](guides/javascript.md): the `tallkit` object, magics, directives and events
 - [PHP helpers](guides/php.md): the global helpers, the `TALLKit` facade and the Artisan commands
