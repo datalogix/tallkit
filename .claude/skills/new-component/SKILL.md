@@ -59,6 +59,11 @@ Follow `CLAUDE.md` and the existing components; the points that are easy to miss
   - An accessible name comes from `TALLKit::plainText($label, $slot)`; `->ariaLabel($label)`
     puts it in the bag, and `->translateAriaLabel()` goes where the component prints its bag
     on an HTML element.
+- **Prop left out or written as `null`**: `@props` gives both the same default. When they must
+  differ (a `read` that takes a `read_at`, where `null` means unread), read
+  `$attributes->has('read')` in a `@php ... @endphp` block before `@props`, while the bag still
+  has the key. Never the one-line `@php(...)` there: the package's compilers skip `@php` blocks
+  and stop finding the `@props` after it, so the view fails to compile.
 - **Script**, only if the component needs one: a function exported from
   `resources/js/components/<name>.js`, which is registered as `Alpine.data` automatically.
   Events through `emit()`, names through `dataKey` / `eventName` / `storageKey` (never
