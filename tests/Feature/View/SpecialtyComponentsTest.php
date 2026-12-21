@@ -199,6 +199,24 @@ test('stepper line prefix reaches the steps of items', function () {
     $this->assertStringNotContainsString('line:class', $html);
 });
 
+test('compact stepper shows one line with the position and the current label in place of the steps', function () {
+    $items = [['label' => 'Cart'], ['label' => 'Shipping'], ['label' => 'Payment']];
+    $md = Blade::render('<tk:stepper :$items current="2" compact="md" class="row-x" compact:class="text-x" />', compact('items'));
+
+    $this->assertMatchesRegularExpression('/<[^>]*data-tallkit-stepper-compact[^>]*>/', $md);
+    $this->assertMatchesRegularExpression('/class="[^"]*font-medium md:hidden text-x"[^>]*data-tallkit-stepper-compact|data-tallkit-stepper-compact[^>]*class="[^"]*font-medium md:hidden text-x"/', $md);
+    $this->assertMatchesRegularExpression('/Step 2 of 3\s*·\s*Shipping/', $md);
+    $this->assertMatchesRegularExpression('/<div\s+class="[^"]*\bmax-md:hidden row-x"[^>]*role="list"/', $md);
+    $this->assertStringNotContainsString('compact:class', $md);
+
+    $always = Blade::render('<tk:stepper :$items current="9" compact />', compact('items'));
+    $this->assertMatchesRegularExpression('/Step 3 of 3\s*·\s*Payment\s*\(completed\)/', $always);
+    $this->assertMatchesRegularExpression('/<div\s+class="[^"]* hidden"[^>]*role="list"/', $always);
+
+    $this->assertMatchesRegularExpression('/Step 1 of 3\s*·\s*Cart/', Blade::render('<tk:stepper :$items compact />', compact('items')));
+    $this->assertStringNotContainsString('data-tallkit-stepper-compact', Blade::render('<tk:stepper :$items current="2" />', compact('items')));
+});
+
 test('address formats its parts from data in an address element', function () {
     $html = tags(Blade::render('<tk:address :data="$data" number="20" />', ['data' => ['address' => 'Rua A', 'number' => '10', 'city' => 'Curitiba', 'state' => 'PR', 'zipcode' => '80000000']]));
 
