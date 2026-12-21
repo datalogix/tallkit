@@ -5,6 +5,7 @@
     'title' => null,
     'description' => null,
     'actions' => null,
+    'unread' => null,
 ])
 @php
     // A linked row makes its title the link and stretches it over the row, so the controls in the actions stay clickable above it.
@@ -24,6 +25,7 @@
 <tk:content
     :attributes="$attributes->withProps(get_defined_vars(), ['icon' => null, 'title' => null, 'description' => null])
         ->except([...array_keys($link->getAttributes()), ...($acting ? array_keys($action->getAttributes()) : [])])
+        ->whereDoesntStartWith(['bullet:'])
         ->dataKey('item')
         ->merge(['container:class' => 'min-w-48', 'title:size' => TALLKit::adjustSize(size: $size), 'description:variant' => 'subtle'])
         ->when($stretched, fn ($attrs) => $attrs->except(['title:class', 'actions:class'])->merge([
@@ -47,4 +49,19 @@
     :$actions
 >
     {{ $slot }}
+
+    {{-- Unread: a dot after the actions, and the word for screen readers, which read it after the title. --}}
+    @if ($unread)
+        <x-slot:actions>
+            {{ $actions }}
+            <span
+                {{
+                    $attributes->prefixed('bullet:')
+                        ->classes('block shrink-0 rounded-full bg-accent', TALLKit::widthHeight(size: $size, mode: 'smallest'))
+                }}
+                aria-hidden="true"
+            ></span>
+            <span class="sr-only">{{ __('(unread)') }}</span>
+        </x-slot:actions>
+    @endif
 </tk:content>

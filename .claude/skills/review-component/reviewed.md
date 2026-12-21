@@ -958,9 +958,9 @@ skip code that has not changed since.
 - resources/views/flag/flag.blade.php 4e178ba267648527913ca31561459c14e7b7f05f
 
 ## item
-- 2026-11-30 — bugs, a11y, perf (quick), code, api
-- resources/views/item/item.blade.php 5a4a9adf37c3fca1d2a16010799739dc26cead01
-- resources/views/item/group.blade.php f96caf6f20ec65db0c71d79c9fb8c57eb6f75bab
+- 2026-12-21 — bugs, a11y, perf (quick), code, api
+- resources/views/item/item.blade.php 94470e5930522ccb2d929e6ba24dbbd7505f499a
+- resources/views/item/group.blade.php 4042802a628673b207f1ff27c29b5e41a1d3ebb8
 
 ## kanban
 - 2026-11-30 — bugs, a11y, perf (quick), code, api

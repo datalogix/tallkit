@@ -305,6 +305,15 @@ test('a linked item stretches its title link over the row and keeps its actions 
     $this->assertDoesNotMatchRegularExpression('/<div[^>]*href=/', $html);
 });
 
+test('an unread item ends with a dot and the word for screen readers, after its actions', function () {
+    $html = Blade::render('<tk:item href="/n/1" title="New request" title:class="custom" bullet:class="extra" unread><x-slot:actions><tk:badge>2h</tk:badge></x-slot:actions></tk:item>');
+    $read = Blade::render('<tk:item title="New request" />');
+
+    $this->assertMatchesRegularExpression('/2h.*<span\s+class="block shrink-0 rounded-full bg-accent[^"]*extra"\s+aria-hidden="true"\s*><\/span>\s*<span class="sr-only">\(unread\)<\/span>/s', $html);
+    $this->assertStringNotContainsString('bullet:', $html);
+    $this->assertStringNotContainsString('sr-only', $read);
+});
+
 test('an item without a link has no link state, and an external link skips wire:navigate', function () {
     $plain = Blade::render('<tk:item title="Email" />');
     $external = Blade::render('<tk:item href="https://example.com" target="_blank" title="Docs" />');
