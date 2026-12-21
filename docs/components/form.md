@@ -430,7 +430,7 @@ public function cancelOrder(): void
 }
 ```
 
-`cancel` written alone makes "Keep it" a button that closes the modal, without sending the form. On a small screen the buttons stack at full width, "Cancel order" on top.
+`cancel` written alone makes "Keep it" a button that closes the modal, without sending the form. On a small screen the buttons stack at full width, "Cancel order" on top. A bare `cancel` only works inside a [modal](modal.md): elsewhere the button has no modal to close and does nothing, so give a page form the URL to go back to (`cancel="/orders"`).
 
 ## Props
 
@@ -468,7 +468,7 @@ Every prop of `tk:form`, plus the section's: `title`, `subtitle`, `description`,
 |------|------|---------|-------------|
 | `label` | string | `Send` | The text of the submit button. |
 | `icon` | string | `null` | The icon of the submit button. |
-| `cancel` | string \| bool | `null` | The URL of the "Cancel" link, shown only when set. `true` (`cancel` written alone) makes it a button that closes the [modal](modal.md) the form is in, and stacks the buttons on small screens, the submit button on top. |
+| `cancel` | string \| bool | `null` | The URL of the "Cancel" link, shown only when set. `true` (`cancel` written alone) makes it a button that closes the [modal](modal.md) the form is in, and stacks the buttons on small screens, the submit button on top; it only works inside a modal, so outside one pass a URL. |
 | `sticky` | bool | `true` | Sticks the row to the bottom of the screen while its place is below it. `false` leaves it in its place. |
 
 ## Slots
