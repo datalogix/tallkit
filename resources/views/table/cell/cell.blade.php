@@ -41,7 +41,7 @@
             {{ TALLKit::dataKey('cell-heading') }}
             aria-hidden="true"
             class="hidden"
-        >{{ is_string($heading) ? TALLKit::translate($heading) : $heading }}</span>
+        >{{ TALLKit::translate($heading) }}</span>
     @endif
     <div {{
         $attributes->prefixed('container:')->classes(
