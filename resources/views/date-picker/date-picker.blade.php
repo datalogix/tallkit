@@ -70,8 +70,9 @@
     :$name
     :attributes="$attributes->withFieldProps(get_defined_vars())"
 >
+    {{-- Only the root and the panel are ignored: the trigger (icon, placeholder, classes) follows each Livewire update. --}}
     <div
-        wire:ignore
+        wire:ignore.self
         x-data="datePicker({{
             Js::from([
                 'value' => $value,
@@ -118,6 +119,7 @@
         >
             <input
                 type="hidden"
+                wire:ignore
                 {{
                     $attributes
                         ->dataKey('date-picker')
@@ -221,6 +223,7 @@
 
         <tk:popover
             :attributes="$attributes->prefixed('popover:')->classes('p-0 max-h-full')"
+            container:wire:ignore
             :$size
             animation="none"
             keep-open

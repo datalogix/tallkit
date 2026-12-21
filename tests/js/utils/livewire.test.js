@@ -1,0 +1,52 @@
+// @vitest-environment happy-dom
+import { beforeAll, describe, expect, it } from 'vitest'
+import { syncIgnoredFieldState } from '../../../resources/js/utils/livewire'
+import { dataKey } from '../../../resources/js/utils/naming'
+
+const hooks = []
+
+beforeAll(() => {
+  window.Livewire = { hook: (name, handler) => name === 'morph.updating' && hooks.push(handler) }
+  syncIgnoredFieldState()
+})
+
+const html = (markup) => {
+  const template = document.createElement('template')
+  template.innerHTML = markup.trim()
+  return template.content.firstElementChild
+}
+
+const morph = (el, toEl) => hooks.forEach((hook) => hook({ el, toEl }))
+
+describe('syncIgnoredFieldState', () => {
+  it('syncs an ignored element and its descendants with an id', () => {
+    const el = html('<div wire:ignore><input id="a"></div>')
+    const toEl = html('<div wire:ignore data-invalid><input id="a" aria-invalid="true" disabled></div>')
+
+    morph(el, toEl)
+
+    expect(el.hasAttribute('data-invalid')).toBe(true)
+    expect(el.querySelector('input').getAttribute('aria-invalid')).toBe('true')
+    expect(el.querySelector('input').disabled).toBe(true)
+  })
+
+  it('syncs only itself on a control ignored on itself', () => {
+    const control = dataKey('control')
+    const el = html(`<div wire:ignore.self ${control} data-invalid><input id="a" readonly></div>`)
+    const toEl = html(`<div wire:ignore.self ${control} disabled><input id="a"></div>`)
+
+    morph(el, toEl)
+
+    expect(el.hasAttribute('data-invalid')).toBe(false)
+    expect(el.hasAttribute('disabled')).toBe(true)
+    expect(el.querySelector('input').readOnly).toBe(true)
+  })
+
+  it('leaves other elements ignored on themselves', () => {
+    const el = html('<div wire:ignore.self data-invalid></div>')
+
+    morph(el, html('<div wire:ignore.self></div>'))
+
+    expect(el.hasAttribute('data-invalid')).toBe(true)
+  })
+})
