@@ -28,6 +28,7 @@
     'expanded' => null,
     'rowExpanded' => null,
     'tree' => null,
+    'stack' => null,
 ])
 @php
     $attributes = $attributes->filter(fn ($value, $key) => ! preg_match('/^(row|col)_/', $key));
@@ -82,7 +83,22 @@
         ], fn ($value) => $value !== null && $value !== false)).')']
         : [];
 
+    // Below the breakpoint each row is a card: the first column is its title, the others are labelled with their heading.
+    $stackClass = match ($stack) {
+        true => 'tallkit-table-stack',
+        'sm' => 'max-sm:tallkit-table-stack',
+        'md' => 'max-md:tallkit-table-stack',
+        'lg' => 'max-lg:tallkit-table-stack',
+        default => null,
+    };
+    $stackCell = fn ($key, $col, bool $first) => match (true) {
+        $stackClass === null => [],
+        $first => [TALLKit::dataKey('cell-title') => true],
+        default => ['heading' => data_get($col, 'label', Str::headline((string) data_get($col, 'name', $key)))],
+    };
+
     $tableAttributes = array_filter([
+        'role' => $stackClass ? 'table' : null,
         'x-bind:style' => $resizable || $pinnable || $hasPinnedColumns ? 'columnTableStyle()' : null,
         'x-bind:'.TALLKit::dataKey('column-resized') => $resizable ? 'columnResizeActive()' : null,
     ]);
@@ -151,6 +167,7 @@
                             whitespace-nowrap
                         ',
                         TALLKit::neutralText(variant: 'strong'),
+                        $stackClass,
                     )
             }}
         >
@@ -381,7 +398,7 @@
                                     <tk:table.cell
                                         :attributes="TALLKit::attributesMerge(
                                             $attributes->prefixed('cell:'),
-                                            ['align' => data_get($col, 'align', $key === 'actions' ? 'center' : null), 'sticky' => data_get($col, 'sticky'), 'hidden' => data_get($col, 'hidden')],
+                                            ['align' => data_get($col, 'align', $key === 'actions' ? 'center' : null), 'sticky' => data_get($col, 'sticky'), 'hidden' => data_get($col, 'hidden'), ...$stackCell($key, $col, $loop->first)],
                                             $attributes->prefixed('cell-'.$key.':'),
                                         )
                                         ->merge(['column' => $key])
@@ -400,7 +417,7 @@
                                     <tk:table.cell
                                         :attributes="TALLKit::attributesMerge(
                                             $attributes->prefixed('cell:'),
-                                            ['align' => data_get($col, 'align', $key === 'actions' ? 'center' : null), 'sticky' => data_get($col, 'sticky'), 'hidden' => data_get($col, 'hidden')],
+                                            ['align' => data_get($col, 'align', $key === 'actions' ? 'center' : null), 'sticky' => data_get($col, 'sticky'), 'hidden' => data_get($col, 'hidden'), ...$stackCell($key, $col, $loop->first)],
                                             $attributes->prefixed('cell-'.$key.':'),
                                         )
                                         ->merge(['column' => $key])
@@ -467,7 +484,7 @@
                         <tk:table.cell
                             :attributes="TALLKit::attributesMerge(
                                 $attributes->prefixed('cell:'),
-                                ['align' => data_get($col, 'align', $key === 'actions' ? 'center' : null), 'sticky' => data_get($col, 'sticky'), 'hidden' => data_get($col, 'hidden')],
+                                ['align' => data_get($col, 'align', $key === 'actions' ? 'center' : null), 'sticky' => data_get($col, 'sticky'), 'hidden' => data_get($col, 'hidden'), ...collect($footer)->has($key) ? $stackCell($key, $col, $loop->first) : []],
                                 $attributes->prefixed('cell-'.$key.':'),
                             )
                             ->merge(['column' => $key])

@@ -1,4 +1,4 @@
-@aware(['dense', 'toggleable' => null, 'pinnable' => null])
+@aware(['dense', 'toggleable' => null, 'pinnable' => null, 'stack' => null])
 @props([
     'align' => null,
     'label' => null,
@@ -7,6 +7,7 @@
     'toggleable' => null,
     'pinnable' => null,
     'hidden' => null,
+    'heading' => null,
 ])
 @php
     $columnAttributes = TALLKit::tableColumnAttributes(
@@ -31,8 +32,17 @@
                 TALLKit::neutralText(prefix: '[:where(&)]:'),
             ])
             ->merge($columnAttributes->getAttributes(), escape: false)
+            ->merge($stack ? ['role' => 'cell'] : [])
     }}
 >
+    {{-- The column heading, shown only while the table is stacked as cards; screen readers already have the header. --}}
+    @if ($stack && TALLKit::hasContent($heading))
+        <span
+            {{ TALLKit::dataKey('cell-heading') }}
+            aria-hidden="true"
+            class="hidden"
+        >{{ is_string($heading) ? TALLKit::translate($heading) : $heading }}</span>
+    @endif
     <div {{
         $attributes->prefixed('container:')->classes(
             'flex items-center gap-2',

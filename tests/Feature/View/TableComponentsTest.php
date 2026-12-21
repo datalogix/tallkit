@@ -201,3 +201,27 @@ test('no records row has no hover and takes actions', function () {
     $this->assertStringContainsString('hover:bg-zinc-50', $html);
     $this->assertStringContainsString('<button>Clear</button>', $html);
 });
+
+test('stack shows each row as a card below the breakpoint, titled by the first column and labelled by the headings', function () {
+    $html = Blade::render('<tk:table stack="sm" :rows="$rows" :cols="[\'name\' => \'Person\', \'score\' => \'Points & more\', \'actions\' => \'\']" :footer="[\'name\' => \'Total\', \'score\' => 3]" row-actions="Edit" />', ['rows' => $this->rows]);
+
+    $this->assertMatchesRegularExpression('/<table[^>]*\bclass="[^"]*max-sm:tallkit-table-stack/', $html);
+    $this->assertMatchesRegularExpression('/<table[^>]*\srole="table"/', $html);
+    $this->assertSame(9, substr_count($html, 'role="cell"'));
+    $this->assertSame(3, substr_count($html, 'data-tallkit-cell-title="'));
+    $this->assertSame(3, substr_count($html, 'data-tallkit-cell-heading'));
+    $this->assertMatchesRegularExpression('/<span\s+data-tallkit-cell-heading\s+aria-hidden="true"\s+class="hidden"\s*>Points &amp; more<\/span>/', $html);
+    $this->assertDoesNotMatchRegularExpression('/data-tallkit-cell-heading[^<]*>(Person|Actions)?</', $html);
+
+    $hand = Blade::render('<tk:table stack><tk:table.rows><tk:table.row><tk:table.cell heading="Due">Today</tk:table.cell><tk:table.cell>Plain</tk:table.cell></tk:table.row></tk:table.rows></tk:table>');
+
+    $this->assertMatchesRegularExpression('/<table[^>]*\bclass="[^"]*(?<![:\w-])tallkit-table-stack/', $hand);
+    $this->assertSame(1, substr_count($hand, 'data-tallkit-cell-heading'));
+
+    $plain = Blade::render('<tk:table :rows="$rows"><tk:table.rows><tk:table.row><tk:table.cell heading="Due">Today</tk:table.cell></tk:table.row></tk:table.rows></tk:table>', ['rows' => $this->rows]);
+
+    $this->assertStringNotContainsString('tallkit-table-stack', $plain);
+    $this->assertStringNotContainsString('role="table"', $plain);
+    $this->assertStringNotContainsString('role="cell"', $plain);
+    $this->assertStringNotContainsString('data-tallkit-cell-heading', $plain);
+});

@@ -39,3 +39,54 @@
     overflow: hidden;
   }
 }
+
+/* tk:table stack: each row as a card, below the breakpoint the table's class gives (max-sm:, max-md:...). */
+@utility tallkit-table-stack {
+  display: block;
+  width: 100% !important;
+  white-space: normal;
+
+  & > thead {
+    @apply sr-only;
+  }
+
+  & > colgroup {
+    display: none;
+  }
+
+  & > :is(tbody, tfoot) {
+    display: block;
+  }
+
+  & > :is(tbody, tfoot) > tr:not([data-role='row-expanded']),
+  & > tbody > [data-expanded='open'] + tr[data-role='row-expanded'] {
+    @apply flex flex-wrap items-center gap-x-2 gap-y-1.5 px-4 py-3;
+  }
+
+  & > :is(tbody, tfoot) > tr > td {
+    @apply flex min-w-0 basis-full items-center justify-between gap-3 px-0 py-0 after:hidden;
+
+    position: static !important;
+  }
+
+  & > :is(tbody, tfoot) > tr > td > [data-tallkit-cell-heading] {
+    @apply block shrink-0 text-sm text-zinc-500 dark:text-zinc-400;
+  }
+
+  & > :is(tbody, tfoot) > tr > td:has(> [data-tallkit-cell-heading]) > div,
+  & > :is(tbody, tfoot) > tr > td[data-tallkit-column-key='actions'] > div {
+    @apply min-w-0 justify-end text-end;
+  }
+
+  & > :is(tbody, tfoot) > tr > td[data-tallkit-column-key='actions'] {
+    @apply justify-end;
+  }
+
+  & > :is(tbody, tfoot) > tr > td[data-tallkit-cell-title] {
+    @apply flex-1 basis-0 text-base font-medium;
+  }
+
+  & > :is(tbody, tfoot) > tr > td:has([data-role='row-selection'], [data-role='row-expanded']) {
+    @apply w-auto flex-none basis-auto;
+  }
+}
