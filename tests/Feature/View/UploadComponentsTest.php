@@ -289,3 +289,74 @@ test('upload bound to a livewire form object reads the rules of the form', funct
         ->assertSee('Up to 2 files · max 1 MB each')
         ->assertSee('Max 2 MB · Images');
 });
+
+test('upload does not run the livewire rules when the tag gives the limits', function () {
+    Livewire::test(new class extends Component
+    {
+        public $photo;
+
+        public $photos = [];
+
+        public function rules(): never
+        {
+            throw new RuntimeException('rules() should not run at render');
+        }
+
+        public function render()
+        {
+            return '<div>'
+                .'<tk:upload wire:model="photo" accept="image/*" max-size="1024" />'
+                .'<tk:upload wire:model="photos" accept="image/*" multiple max-size="1024" max-files="2" />'
+                .'</div>';
+        }
+    })
+        ->assertSee('Max 1 MB · Images')
+        ->assertSee('Up to 2 files · max 1 MB each');
+});
+
+test('upload bound to an array item reads the wildcard rule', function () {
+    Livewire::test(new class extends Component
+    {
+        public $documents = [null];
+
+        public $items = [['photo' => null, 'gallery' => []]];
+
+        public function rules()
+        {
+            return [
+                'documents.*' => 'file|max:3072',
+                'items.*.photo' => 'image|max:2048',
+                'items.*.gallery' => 'array|max:3',
+                'items.*.gallery.*' => 'image|max:1024',
+            ];
+        }
+
+        public function render()
+        {
+            return '<div>'
+                .'<tk:upload wire:model="documents.0" label="Document" />'
+                .'<tk:upload wire:model="items.0.photo" accept="image/*" label="Photo" />'
+                .'<tk:upload wire:model="items.0.gallery" accept="image/*" multiple label="Gallery" />'
+                .'</div>';
+        }
+    })
+        ->assertSee('Max 3 MB')
+        ->assertSee('Max 2 MB · Images')
+        ->assertSee('Up to 3 files · max 1 MB each');
+});
+
+test('the exact rule of an array item wins over the wildcard rule', function () {
+    Livewire::test(new class extends Component
+    {
+        public $documents = [null, null];
+
+        protected $rules = ['documents.*' => 'file|max:3072', 'documents.1' => 'file|max:1024'];
+
+        public function render()
+        {
+            return '<div><tk:upload wire:model="documents.1" label="Document" /></div>';
+        }
+    })
+        ->assertSee('Max 1 MB')
+        ->assertDontSee('Max 3 MB');
+});

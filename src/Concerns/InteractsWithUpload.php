@@ -437,9 +437,20 @@ trait InteractsWithUpload
         }
 
         return [
-            'maxSize' => $this->uploadRuleMax($rules[$multiple ? $field.'.*' : $field] ?? null),
-            'maxFiles' => $multiple ? $this->uploadRuleMax($rules[$field] ?? null) : null,
+            'maxSize' => $this->uploadRuleMax($this->uploadFieldRule($rules, $multiple ? $field.'.*' : (string) $field)),
+            'maxFiles' => $multiple ? $this->uploadRuleMax($this->uploadFieldRule($rules, (string) $field)) : null,
         ];
+    }
+
+    /**
+     * The rule of a field, or of its wildcard key when the field is an item of an array
+     * (documents.0 reads documents.*, items.0.photo reads items.*.photo), as Livewire matches them.
+     *
+     * @param  array<string, mixed>  $rules
+     */
+    protected function uploadFieldRule(array $rules, string $field): mixed
+    {
+        return $rules[$field] ?? $rules[preg_replace('/\.\d+(?=\.|$)/', '.*', $field)] ?? null;
     }
 
     protected function uploadRuleMax(mixed $rules): ?int

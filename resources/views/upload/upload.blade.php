@@ -21,10 +21,13 @@
         $multiple = false;
         $maxFiles = null;
     }
-    // Without them on the tag, the limits come from the Livewire component's rules for the field.
-    $ruleLimits = TALLKit::uploadRuleLimits($wireModel ?: null, (bool) $multiple);
-    $maxSize = $maxSize ?: $ruleLimits['maxSize'];
-    $maxFiles = $maxFiles ?: $ruleLimits['maxFiles'];
+    // Without them on the tag, the limits come from the Livewire component's rules for the field:
+    // rules() runs only when one is missing, as it may query the database or need state not set yet.
+    if (! $maxSize || ($multiple && ! $maxFiles)) {
+        $ruleLimits = TALLKit::uploadRuleLimits($wireModel ?: null, (bool) $multiple);
+        $maxSize = $maxSize ?: $ruleLimits['maxSize'];
+        $maxFiles = $maxFiles ?: $ruleLimits['maxFiles'];
+    }
     $sortable ??= (bool) $multiple && ! in_array($variant, ['avatar', 'logo', 'button']);
     $initials = $pictured && TALLKit::hasContent($initials) ? TALLKit::avatarInitials(value: (string) $initials) : null;
     $disk = TALLKit::uploadDisk($disk);
