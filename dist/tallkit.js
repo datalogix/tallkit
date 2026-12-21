@@ -8042,6 +8042,39 @@
 			}
 		};
 	}
+	// resources/js/components/form-actions.js
+	var form_actions_exports = /* @__PURE__ */ __exportAll({ formActions: () => formActions });
+	function formActions() {
+		return {
+			stuck: false,
+			_intersectionObserver: null,
+			_focusRoot: null,
+			_onFocusIn: null,
+			init() {
+				this._intersectionObserver = new IntersectionObserver(([entry]) => this.setStuck(entry), { threshold: [1] });
+				this._intersectionObserver.observe(this.$el);
+				this._focusRoot = this.$el.closest("form") ?? this.$el.parentElement;
+				this._onFocusIn = (event) => this.revealFocused(event.target);
+				this._focusRoot?.addEventListener("focusin", this._onFocusIn);
+			},
+			setStuck({ intersectionRatio, boundingClientRect, rootBounds }) {
+				this.stuck = intersectionRatio < 1 && !!rootBounds && boundingClientRect.bottom >= rootBounds.bottom;
+				this.$el.toggleAttribute("data-stuck", this.stuck);
+			},
+			revealFocused(target) {
+				if (!this.stuck || !target || this.$el.contains(target)) return;
+				if (target.getBoundingClientRect().bottom - this.$el.getBoundingClientRect().top <= 0) return;
+				const margin = target.style.scrollMarginBottom;
+				target.style.scrollMarginBottom = `${this.$el.offsetHeight + 8}px`;
+				target.scrollIntoView({ block: "nearest" });
+				target.style.scrollMarginBottom = margin;
+			},
+			destroy() {
+				this._intersectionObserver?.disconnect();
+				this._focusRoot?.removeEventListener("focusin", this._onFocusIn);
+			}
+		};
+	}
 	// resources/js/components/form.js
 	var form_exports = /* @__PURE__ */ __exportAll({ form: () => form });
 	function form({ action = null, focusError = null, clearErrorsOnSubmit = null, toast = null, errorMessage = null, successMessage = null } = {}) {
@@ -12389,6 +12422,7 @@
 			echarts_exports,
 			editorjs_exports,
 			fetchable_exports,
+			form_actions_exports,
 			form_exports,
 			frappe_charts_exports,
 			full_calendar_exports,
