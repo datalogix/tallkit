@@ -487,7 +487,7 @@
                             icon="mdi:plus"
                             :size="TALLKit::adjustSize(size: $size)"
                         />
-                        <span x-text="{{ Js::from(__('Create ":value"')) }}.replace(':value', creatableQuery())"></span>
+                        <span x-text="{{ TALLKit::jsTranslate('Create ":value"', ['value' => 'creatableQuery()']) }}"></span>
                     </button>
                 @endif
             </tk:popover>

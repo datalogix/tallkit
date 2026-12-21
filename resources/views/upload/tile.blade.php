@@ -89,7 +89,7 @@
         <tk:button
             :attributes="$attributes->prefixed('view:')"
             tooltip="View"
-            ::aria-label="{{ Js::from(__('View :name')) }}.replace(':name', file.name)"
+            ::aria-label="{{ TALLKit::jsTranslate('View :name', ['name' => 'file.name']) }}"
             :size="TALLKit::adjustSize(size: $size)"
             x-show="file.url"
             variant="none"
@@ -100,7 +100,7 @@
         <tk:button
             :attributes="$attributes->prefixed('edit:')"
             tooltip="Replace"
-            ::aria-label="{{ Js::from(__('Replace :name')) }}.replace(':name', file.name)"
+            ::aria-label="{{ TALLKit::jsTranslate('Replace :name', ['name' => 'file.name']) }}"
             :size="TALLKit::adjustSize(size: $size)"
             x-show="! multiple() && file.status === 'done'"
             variant="none"
@@ -111,7 +111,7 @@
         <tk:button
             :attributes="$attributes->prefixed('cancel:')"
             tooltip="Cancel"
-            ::aria-label="{{ Js::from(__('Cancel upload of :name')) }}.replace(':name', file.name)"
+            ::aria-label="{{ TALLKit::jsTranslate('Cancel upload of :name', ['name' => 'file.name']) }}"
             :size="TALLKit::adjustSize(size: $size)"
             x-show="file.status === 'uploading'"
             variant="none"
@@ -122,7 +122,7 @@
         <tk:button
             :attributes="$attributes->prefixed('retry:')"
             tooltip="Retry"
-            ::aria-label="{{ Js::from(__('Retry upload of :name')) }}.replace(':name', file.name)"
+            ::aria-label="{{ TALLKit::jsTranslate('Retry upload of :name', ['name' => 'file.name']) }}"
             :size="TALLKit::adjustSize(size: $size)"
             x-show="canRetry(file)"
             variant="none"
@@ -133,7 +133,7 @@
         <tk:button
             :attributes="$attributes->prefixed('remove:')"
             tooltip="Remove"
-            ::aria-label="{{ Js::from(__('Remove :name')) }}.replace(':name', file.name)"
+            ::aria-label="{{ TALLKit::jsTranslate('Remove :name', ['name' => 'file.name']) }}"
             :size="TALLKit::adjustSize(size: $size)"
             x-show="file.status !== 'uploading'"
             variant="none"
