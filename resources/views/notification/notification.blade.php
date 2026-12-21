@@ -64,7 +64,7 @@
                 :attributes="$attributes->prefixed('trigger:')->except('icon-dot:class')"
                 :aria-label="$unreadCount
                     ? trans_choice('Notifications (:count unread)', $unreadCount, ['count' => $unreadCount])
-                    : __('Notifications')"
+                    : 'Notifications'"
                 :$size
                 variant="subtle"
                 icon="mdi:bell-outline"
@@ -84,7 +84,7 @@
                 :$size
                 keep-open
                 role="dialog"
-                :aria-label="__('Notifications')"
+                aria-label="Notifications"
             >
                 <tk:notification.panel
                     :attributes="$attributes->withProps(get_defined_vars(), ['unreadCount' => null, 'markAll' => null, 'actions' => null, 'markAllIds' => null])"

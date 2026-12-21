@@ -353,7 +353,7 @@
                                         @endphp
                                         <tk:button
                                             :attributes="$attributes->prefixed('tree-button:')"
-                                            :aria-label="__('Child rows')"
+                                            aria-label="Child rows"
                                             data-role="row-tree"
                                             aria-expanded="false"
                                             icon="mdi:chevron-right"

@@ -158,7 +158,7 @@
                     :attributes="$attributes->prefixed('pause:')"
                     size="sm"
                     variant="subtle"
-                    :aria-label="TALLKit::translate($pauseLabel)"
+                    :aria-label="$pauseLabel"
                     ::aria-label="isPaused() ? {{ Js::from(TALLKit::translate($playLabel)) }} : {{ Js::from(TALLKit::translate($pauseLabel)) }}"
                     x-on:click="togglePause()"
                 >

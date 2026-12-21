@@ -46,7 +46,7 @@
             :attributes="$attributes->prefixed('empty:')"
             :icon="TALLKit::fileTypeIcon($type)"
             :title="$name"
-            :description="implode(' · ', array_filter([__('No preview available'), is_numeric($bytes) ? TALLKit::formatFileSize((int) $bytes) : null]))"
+            :description="is_numeric($bytes) ? __('No preview available').' · '.TALLKit::formatFileSize((int) $bytes) : 'No preview available'"
             :$size
         >
             @if ($download !== null)
@@ -57,7 +57,7 @@
                         :download="$download"
                         :navigate="false"
                         icon="mdi:download"
-                        :label="__('Download')"
+                        label="Download"
                         :aria-label="__('Download :name', ['name' => $name])"
                         :$size
                     />

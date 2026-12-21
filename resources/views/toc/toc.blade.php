@@ -12,7 +12,7 @@
         ->sort()
         ->values()
         ->all() ?: [2, 3];
-    $text = TALLKit::hasContent($label) ? TALLKit::translate($label) : __('On this page');
+    $text = TALLKit::hasContent($label) ? $label : 'On this page';
     $labelId = ($attributes->get('id') ?? TALLKit::stableId('toc')).'-label';
 @endphp
 {{-- Hidden until the script finds headings, so a page without them shows no empty box. --}}
@@ -25,7 +25,7 @@
         $attributes
             ->dataKey('toc')
             ->whereDoesntStartWith(['heading:', 'list:', 'item:'])
-            ->merge($label === false ? ['aria-label' => $text] : ['aria-labelledby' => $labelId])
+            ->merge($label === false ? ['aria-label' => TALLKit::translate($text)] : ['aria-labelledby' => $labelId])
             ->classes('flex flex-col', TALLKit::gap(size: $size), TALLKit::fontSize(size: $size), TALLKit::neutralText(variant: 'subtle'))
     }}
 >

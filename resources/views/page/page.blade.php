@@ -70,7 +70,7 @@
                     :options="$options"
                     :value="data_get($options->first(fn ($item) => data_get($item, 'current') ?? TALLKit::isCurrentHref(data_get($item, 'id'))), 'id')"
                     :placeholder="false"
-                    :aria-label="__('Sections')"
+                    aria-label="Sections"
                     x-data
                     x-on:change="{{ TALLKit::inLivewire() ? 'Livewire.navigate($el.value)' : 'window.location.href = $el.value' }}"
                 />

@@ -105,7 +105,7 @@
                     size="xs"
                     variant="outline"
                     icon="mdi:unfold-more-horizontal"
-                    :label="__('Expand')"
+                    label="Expand"
                     aria-controls="{{ $bodyId }}"
                     x-bind:aria-expanded="expanded"
                     x-on:click="expanded = true; $nextTick(() => document.getElementById({{ Js::from($bodyId) }})?.focus({ preventScroll: true }))"
