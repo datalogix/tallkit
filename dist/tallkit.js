@@ -10760,6 +10760,41 @@
 			}
 		};
 	}
+	// resources/js/components/timeline.js
+	var timeline_exports = /* @__PURE__ */ __exportAll({ timeline: () => timeline });
+	function timeline({ max }) {
+		return {
+			expanded: false,
+			hidden: 0,
+			_observer: null,
+			init() {
+				this.update();
+				this._observer = new MutationObserver(() => this.update());
+				this._observer.observe(this.$refs.list, {
+					childList: true,
+					attributeFilter: ["hidden"],
+					subtree: true
+				});
+			},
+			update() {
+				const items = [...this.$refs.list.children];
+				this.hidden = this.expanded ? 0 : Math.max(items.length - max, 0);
+				items.forEach((item, index) => item.toggleAttribute("hidden", !this.expanded && index >= max));
+			},
+			expand() {
+				const first = this.$refs.list.children[max];
+				this.expanded = true;
+				this.update();
+				if (first) {
+					first.tabIndex = -1;
+					first.focus();
+				}
+			},
+			destroy() {
+				this._observer?.disconnect();
+			}
+		};
+	}
 	// resources/js/components/tinymce.js
 	var tinymce_exports = /* @__PURE__ */ __exportAll({ tinymce: () => tinymce });
 	var GROUPS$1 = {
@@ -12458,6 +12493,7 @@
 			table_exports,
 			textarea_exports,
 			time_picker_exports,
+			timeline_exports,
 			tinymce_exports,
 			tiptap_exports,
 			toast_exports,

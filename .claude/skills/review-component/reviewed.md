@@ -938,9 +938,10 @@ skip code that has not changed since.
 - resources/views/empty/empty.blade.php 8e0c9ae7262d4784db976c2e14de9825796cfa62
 
 ## timeline
-- 2026-11-27 — bugs, a11y, perf, code, api
-- resources/views/timeline/timeline.blade.php 6e5c07fd2d8b9c3b547bd8a16425f1f5dceedfb3
-- resources/views/timeline/item.blade.php 816ab700ceac12b8793218c325c0a4cc0022a876
+- 2026-12-21 — bugs, a11y, perf (quick), code, api
+- resources/views/timeline/timeline.blade.php 61324f709fb8b28a161ce66dcfd08d7e6c9cebdd
+- resources/views/timeline/item.blade.php a4b94d9dcaec01d3300c9d3da8d7512bd44a06aa
+- resources/js/components/timeline.js e236fce8fbe578a5d9268ce24b427d748c977a6c
 
 ## rating
 - 2026-11-30 — bugs, a11y, perf (quick), code, api

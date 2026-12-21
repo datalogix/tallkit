@@ -281,6 +281,29 @@ test('timeline item shows an icon given as a slot', function () {
     $this->assertMatchesRegularExpression('/rounded-full[^>]*>\s*<span>X<\/span>/', $html);
 });
 
+test('timeline with max hides the items past it and adds a button for the rest', function () {
+    $html = Blade::render('<tk:timeline max="2" :items="[\'B\', \'C\', \'D\']" class="list-x" more:class="more-x"><tk:timeline.item title="A" /></tk:timeline>');
+
+    $this->assertMatchesRegularExpression('/^\s*<div\s+x-data="timeline\(JSON.parse\(\'\{\\\\u0022max\\\\u0022:2\}\'\)\)"\s+wire:ignore.self/', $html);
+    $this->assertMatchesRegularExpression('/<ol[^>]*x-ref="list"/', $html);
+    $this->assertMatchesRegularExpression('/<ol[^>]*class="list-x"/', $html);
+    $this->assertSame(2, preg_match_all('/<li[^>]*\shidden(="hidden")?[\s>]/', $html));
+    $this->assertMatchesRegularExpression('/<button[^>]*class="[^"]*more-x"[^>]*>.*Show 2 more/s', $html);
+
+    $fits = Blade::render('<tk:timeline max="3" :items="[\'A\', \'B\']" />');
+    $this->assertStringNotContainsString('x-data', $fits);
+    $this->assertStringNotContainsString('<button', $fits);
+});
+
+test('timeline item puts the author, the meta and the title on one line and an avatar as the marker', function () {
+    $html = Blade::render('<tk:timeline.item author="Ana & Bia" meta="team" title="commented" avatar="https://example.com/a.png" author:class="who" />');
+
+    $this->assertMatchesRegularExpression('/<span class="font-semibold[^"]*who">Ana &amp; Bia<\/span>\s*· team\s*commented/', $html);
+    $this->assertMatchesRegularExpression('/<img[^>]*src="https:\/\/example.com\/a.png"/', $html);
+    $this->assertStringNotContainsString('Ana &amp;amp;', $html);
+    $this->assertStringNotContainsString('author:class', $html);
+});
+
 test('flag shows a country flag icon, or an image', function () {
     $this->assertSame('', trim(Blade::render('<tk:flag country="xyz" />')));
     $this->assertMatchesRegularExpression('/<img[^>]*src="\/x.png"[^>]*alt="X"/', Blade::render('<tk:flag src="/x.png" alt="X" />'));
