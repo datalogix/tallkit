@@ -29,6 +29,16 @@ test('custom hint and single upload hint', function () {
     $this->assertDoesNotMatchRegularExpression('/id="[^"]*-hint"/', Blade::render('<tk:upload name="p" accept="image/*" :hint="false" />'));
 });
 
+test('hint sits as close to the area as the help text of a field', function () {
+    foreach (['dropzone', 'inline', 'avatar'] as $variant) {
+        $html = Blade::render('<tk:upload name="p" variant="'.$variant.'" accept="image/*" />');
+
+        $this->assertMatchesRegularExpression('/class="flex flex-col gap-2 [^"]*" data-tallkit-control/', $html);
+    }
+
+    $this->assertMatchesRegularExpression('/class="flex flex-col [^"]*gap-4[^"]*" data-tallkit-control/', Blade::render('<tk:upload name="p" class="gap-4" />'));
+});
+
 test('class goes to the visible area not the file input', function () {
     $html = Blade::render('<tk:upload name="p" class="max-w-lg" />');
 
