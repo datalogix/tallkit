@@ -305,13 +305,41 @@ test('a linked item stretches its title link over the row and keeps its actions 
     $this->assertDoesNotMatchRegularExpression('/<div[^>]*href=/', $html);
 });
 
-test('an unread item ends with a dot and the word for screen readers, after its actions', function () {
-    $html = Blade::render('<tk:item href="/n/1" title="New request" title:class="custom" bullet:class="extra" unread><x-slot:actions><tk:badge>2h</tk:badge></x-slot:actions></tk:item>');
-    $read = Blade::render('<tk:item title="New request" />');
+test('a read state of null marks the item unread, with a dot and the word for screen readers, after its actions', function () {
+    $html = Blade::render('<tk:item href="/n/1" title="New request" title:class="custom" bullet:class="extra" :read="null"><x-slot:actions><tk:badge>2h</tk:badge></x-slot:actions></tk:item>');
 
     $this->assertMatchesRegularExpression('/2h.*<span\s+class="block shrink-0 rounded-full bg-accent[^"]*extra"\s+aria-hidden="true"\s*><\/span>\s*<span class="sr-only">\(unread\)<\/span>/s', $html);
+    $this->assertStringContainsString('data-tallkit-item-unread', $html);
     $this->assertStringNotContainsString('bullet:', $html);
+    $this->assertStringNotContainsString('font-normal', $html);
+    $this->assertStringContainsString('sr-only">(unread)', Blade::render('<tk:item title="New request" :read="false" />'));
+});
+
+test('an item without a read state, or read, has no dot', function () {
+    $none = Blade::render('<tk:item title="New request" />');
+    $read = Blade::render('<tk:item title="New request" read />');
+    $readAt = Blade::render('<tk:item title="New request" :read="now()->subHours(2)" />');
+    $unparsable = Blade::render('<tk:item title="New request" read="yes" />');
+
+    $this->assertStringNotContainsString('sr-only', $none);
+    $this->assertStringNotContainsString('font-normal', $none);
+    $this->assertStringNotContainsString('bg-accent', $read);
+    $this->assertStringContainsString('font-normal', $read);
     $this->assertStringNotContainsString('sr-only', $read);
+    $this->assertStringContainsString('<span class="sr-only">(read 2 hours ago)</span>', $readAt);
+    $this->assertStringNotContainsString('sr-only', $unparsable);
+});
+
+test('read-action puts a mark as read button in place of the dot of an unread item', function () {
+    $html = Blade::render('<tk:item href="/n/1" title="New request" :read="null" read-action="markAsRead(1)" read:class="extra" />');
+    $read = Blade::render('<tk:item href="/n/1" title="New request" read read-action="markAsRead(1)" />');
+
+    $this->assertStringContainsString('group/item', $html);
+    $this->assertStringContainsString('wire:click="markAsRead(1)"', $html);
+    $this->assertStringContainsString('group-hover/item:hidden', $html);
+    $this->assertMatchesRegularExpression('/<button[^>]*class="[^"]*extra/', $html);
+    $this->assertStringNotContainsString('read:class', $html);
+    $this->assertStringNotContainsString('markAsRead', $read);
 });
 
 test('an item without a link has no link state, and an external link skips wire:navigate', function () {

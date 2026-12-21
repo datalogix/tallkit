@@ -79,9 +79,9 @@ A card titled "Open tasks" with three rows divided by lines, the last one withou
         <tk:item
             wire:click="markAsRead({{ $id }})"
             wire:key="notification-{{ $id }}"
-            :icon="in_array($id, $read) ? 'mdi:bell-outline' : 'mdi:bell-ring'"
+            :icon="isset($readAt[$id]) ? 'mdi:bell-outline' : 'mdi:bell-ring'"
             :title="$notification"
-            :unread="! in_array($id, $read)"
+            :read="$readAt[$id] ?? null"
         />
     @endforeach
 </tk:item.group>
@@ -90,15 +90,15 @@ A card titled "Open tasks" with three rows divided by lines, the last one withou
 ```php live
 public array $notifications = [1 => 'Invoice paid', 2 => 'New comment on Review the contract'];
 
-public array $read = [];
+public array $readAt = [];
 
 public function markAsRead(int $id): void
 {
-    $this->read = array_values(array_unique([...$this->read, $id]));
+    $this->readAt[$id] ??= now()->toDateTimeString();
 }
 ```
 
-Two notification rows. A click anywhere on a row, or Enter or Space when it has focus, calls `markAsRead` once: its bell stops ringing, and the dot that `unread` puts at the end of the row goes away. With `wire:click` (and its modifiers, such as `wire:click.prevent`) or `action`, the title becomes a `<button type="button">` that covers the row, with the hover, the 44px minimum height and the focus ring of a linked row. `confirm` asks before the action runs. An item with an action and no `title` keeps it on the row, as it did.
+Two notification rows. A click anywhere on a row, or Enter or Space when it has focus, calls `markAsRead` once: its bell stops ringing, the dot that `read` puts at the end of an unread row goes away and its title gets lighter. With `wire:click` (and its modifiers, such as `wire:click.prevent`) or `action`, the title becomes a `<button type="button">` that covers the row, with the hover, the 44px minimum height and the focus ring of a linked row. `confirm` asks before the action runs. An item with an action and no `title` keeps it on the row, as it did.
 
 ### No rows
 
@@ -183,7 +183,8 @@ The `icon` slot takes any content, such as an avatar: one row per member, with t
 | `current` | bool \| string | `null` | Sets `aria-current` on the link; left out, it is detected from the URL. `exact` and `matchQuery` adjust the detection, as on a [Link](link.md#props). |
 | `action` | string | `null` | Makes the row a button that runs this Livewire method, as `wire:click` written on the item does: the title becomes the button and covers the row. Needs a `title`. |
 | `confirm` | bool \| string \| array | `null` | Asks before following the link or running the action, as on a [Button](button.md#livewire-actions-and-forms). |
-| `unread` | bool | `false` | Marks a row not seen yet, such as a notification, with an accent-colored dot at the end of the row, after the actions. |
+| `read` | bool \| string \| DateTimeInterface \| null | not set | The row's read state, such as a notification's `read_at`: `null` or `false` mark it unread, with an accent-colored dot at the end of the row, after the actions; `true` or a date mark it read, with a lighter title. Left out, the row has no read state. |
+| `readAction` | string | `null` | On an unread row, a Livewire method run by a "Mark as read" button that takes the dot's place when the row is hovered or has focus (always shown on touch screens), such as `read-action="markAsRead(1)"` on a row whose own action opens the notification. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Inherited from the group. |
 
 `target`, `rel`, `download` and `wire:navigate` (with its modifiers, such as `wire:navigate.hover`) written on the item go to the link too.
@@ -206,7 +207,7 @@ The `icon` slot takes any content, such as an avatar: one row per member, with t
 
 ## Customization
 
-Classes on `tk:item` go to the row and on `tk:item.group` to the box, and to the empty state's box when it shows instead. An item takes the prefixes of [Content](content.md#customization): `icon:`, `container:`, `title:` (the link or the button, on a linked row or a row with an action), `description:`, `list:` and `actions:`, plus `bullet:` for the dot of an `unread` item (`bullet:class="bg-red-500"`). A group takes `empty:` for the [`tk:empty`](empty.md) shown with no rows (`empty:icon="mdi:check-all"`).
+Classes on `tk:item` go to the row and on `tk:item.group` to the box, and to the empty state's box when it shows instead. An item takes the prefixes of [Content](content.md#customization): `icon:`, `container:`, `title:` (the link or the button, on a linked row or a row with an action), `description:`, `list:` and `actions:`, plus `bullet:` for the dot of an unread item (`bullet:class="bg-red-500"`) and `read:` for its "Mark as read" button. A group takes `empty:` for the [`tk:empty`](empty.md) shown with no rows (`empty:icon="mdi:check-all"`).
 
 ```blade
 <tk:item.group class="bg-white dark:bg-zinc-900">
@@ -225,7 +226,7 @@ On a linked row the title is the link, so screen readers announce it by the titl
 
 A row with an action works the same with a `<button type="button">`: screen readers announce a button named by the title, the keyboard reaches it with Tab and runs it with Enter or Space, and the focus ring is drawn around the whole row. Controls in `actions` keep their own click and don't run the row's action. Without a `title`, `wire:click` stays on the row's `<div>`, which the keyboard can't reach: give the row a title.
 
-The dot of an `unread` item is hidden from screen readers, which read "(unread)" after the row's text instead.
+The dot of an unread item is hidden from screen readers, which read "(unread)" after the row's text instead; a row read at a known date reads "(read 2 hours ago)". The "Mark as read" button of `read-action` is named by its tooltip and sits above the row's link or action, so it doesn't follow or run them.
 
 ## Related
 

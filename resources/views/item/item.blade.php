@@ -1,13 +1,31 @@
 @aware(['size'])
+{{-- Read before @props, which drops the key: a read written as null (a read_at not set yet) means unread, a read left out means no read state. --}}
+@php
+    $hasReadState = $attributes->has('read');
+@endphp
 @props([
     'size' => null,
     'icon' => null,
     'title' => null,
     'description' => null,
     'actions' => null,
-    'unread' => null,
+    'read' => null,
+    'readAction' => null,
 ])
 @php
+    $unread = $hasReadState && ($read === null || $read === false || $read === '');
+    $isRead = $hasReadState && ! $unread;
+    $readTime = null;
+
+    if ($isRead && ($read instanceof DateTimeInterface || is_string($read) || is_int($read))) {
+        try {
+            $readTime = \Illuminate\Support\Carbon::parse($read)->locale(app()->getLocale());
+        } catch (\Throwable) {
+            $readTime = null;
+        }
+    }
+
+    $markable = $unread && TALLKit::hasContent($readAction);
     // A linked row makes its title the link and stretches it over the row, so the controls in the actions stay clickable above it.
     $linkKeys = ['href', 'route', 'parameters', 'navigate', 'external', 'target', 'rel', 'download', 'current', 'exact', 'match-query', 'matchQuery', 'confirm'];
     $link = $attributes->filter(fn ($value, $key) => in_array($key, $linkKeys, true) || Str::startsWith($key, 'wire:navigate'));
@@ -25,9 +43,12 @@
 <tk:content
     :attributes="$attributes->withProps(get_defined_vars(), ['icon' => null, 'title' => null, 'description' => null])
         ->except([...array_keys($link->getAttributes()), ...($acting ? array_keys($action->getAttributes()) : [])])
-        ->whereDoesntStartWith(['bullet:'])
+        ->whereDoesntStartWith(['bullet:', 'read:'])
         ->dataKey('item')
+        ->dataKey('item-unread', $unread)
         ->merge(['container:class' => 'min-w-48', 'title:size' => TALLKit::adjustSize(size: $size), 'description:variant' => 'subtle'])
+        // A read row's title is lighter than an unread one's.
+        ->when($isRead, fn ($attrs) => $attrs->merge(['title:class' => trim('[:where(&)]:font-normal '.$attrs->get('title:class'))], escape: false))
         ->when($stretched, fn ($attrs) => $attrs->except(['title:class', 'actions:class'])->merge([
             ...collect($target)->mapWithKeys(fn ($value, $key) => ['title:'.$key => $value])->all(),
             'title:'.TALLKit::dataKey('item-link') => true,
@@ -36,6 +57,7 @@
         ], escape: false))
         ->classes(
             'flex-wrap',
+            $markable ? 'group/item' : null,
             TALLKit::padding(size: $size, mode: 'large'),
             '[:not([data-tallkit-item-group])>&]:rounded-lg [:not([data-tallkit-item-group])>&]:border [:not([data-tallkit-item-group])>&]:border-zinc-200 dark:[:not([data-tallkit-item-group])>&]:border-white/10',
             $stretched ? '
@@ -50,18 +72,43 @@
 >
     {{ $slot }}
 
-    {{-- Unread: a dot after the actions, and the word for screen readers, which read it after the title. --}}
-    @if ($unread)
+    {{-- After the actions: the dot of an unread row (or, with read-action, a button that takes its place on hover), and the state for screen readers. --}}
+    @if ($unread || $readTime)
         <x-slot:actions>
             {{ $actions }}
-            <span
-                {{
-                    $attributes->prefixed('bullet:')
-                        ->classes('block shrink-0 rounded-full bg-accent', TALLKit::widthHeight(size: $size, mode: 'smallest'))
-                }}
-                aria-hidden="true"
-            ></span>
-            <span class="sr-only">{{ __('(unread)') }}</span>
+
+            @if ($unread)
+                @if ($markable)
+                    <span class="relative flex shrink-0 items-center justify-center">
+                @endif
+                <span
+                    {{
+                        $attributes->prefixed('bullet:')
+                            ->classes(
+                                'block shrink-0 rounded-full bg-accent',
+                                TALLKit::widthHeight(size: $size, mode: 'smallest'),
+                                $markable ? 'absolute inset-0 m-auto group-hover/item:hidden group-focus-within/item:hidden pointer-coarse:hidden' : null,
+                            )
+                    }}
+                    aria-hidden="true"
+                ></span>
+
+                @if ($markable)
+                    <tk:button
+                        :attributes="$attributes->prefixed('read:')
+                                ->classes('opacity-0 group-hover/item:opacity-100 group-focus-within/item:opacity-100 pointer-coarse:opacity-100')"
+                        :size="TALLKit::adjustSize(size: $size, move: -1)"
+                        variant="ghost"
+                        icon="mdi:check-circle-outline"
+                        tooltip="Mark as read"
+                        :action="$readAction"
+                    />
+                    </span>
+                @endif
+                <span class="sr-only">{{ __('(unread)') }}</span>
+            @else
+                <span class="sr-only">{{ __('(read :time)', ['time' => $readTime->diffForHumans(['options' => \Carbon\CarbonInterface::JUST_NOW])]) }}</span>
+            @endif
         </x-slot:actions>
     @endif
 </tk:content>
