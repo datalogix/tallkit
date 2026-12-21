@@ -21,6 +21,10 @@
         $multiple = false;
         $maxFiles = null;
     }
+    // Without them on the tag, the limits come from the Livewire component's rules for the field.
+    $ruleLimits = TALLKit::uploadRuleLimits($wireModel ?: null, (bool) $multiple);
+    $maxSize = $maxSize ?: $ruleLimits['maxSize'];
+    $maxFiles = $maxFiles ?: $ruleLimits['maxFiles'];
     $sortable ??= (bool) $multiple && ! in_array($variant, ['avatar', 'logo', 'button']);
     $initials = $pictured && TALLKit::hasContent($initials) ? TALLKit::avatarInitials(value: (string) $initials) : null;
     $disk = TALLKit::uploadDisk($disk);

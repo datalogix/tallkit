@@ -7,9 +7,48 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\MessageBag;
 use Illuminate\Support\ViewErrorBag;
+use Illuminate\Validation\Rules\File;
+use Livewire\Attributes\Validate;
 use Livewire\Component;
+use Livewire\Form;
 use Livewire\Livewire;
+use Livewire\WithFileUploads;
 use TALLKit\Facades\TALLKit;
+
+class UploadRulesForm extends Form
+{
+    #[Validate('nullable|image|max:3072')]
+    public $photo;
+
+    public $photos = [];
+
+    public $cover;
+
+    public function rules()
+    {
+        return ['photos' => 'array|max:2', 'photos.*' => ['image', 'max:1024']];
+    }
+}
+
+class UploadRulesFormComponent extends Component
+{
+    use WithFileUploads;
+
+    public UploadRulesForm $form;
+
+    public $other;
+
+    protected $rules = ['form.cover' => 'image|max:2048'];
+
+    public function render()
+    {
+        return '<div>'
+            .'<tk:upload wire:model="form.photo" accept="image/*" label="Photo" />'
+            .'<tk:upload wire:model="form.photos" accept="image/*" multiple label="Photos" />'
+            .'<tk:upload wire:model="form.cover" accept="image/*" label="Cover" />'
+            .'</div>';
+    }
+}
 
 test('default slot replaces the drop area text', function () {
     $html = Blade::render('<tk:upload name="cv">Drop your CV here</tk:upload>');
@@ -135,4 +174,118 @@ test('the logo variant is a square that shows the whole image, the current logo 
     $this->assertMatchesRegularExpression('/'.TALLKit::dataKey('upload-dropzone').'="[^"]*" class="[^"]*rounded-full"/', $avatar);
     $this->assertMatchesRegularExpression('/>\s*JD\s*</', $avatar);
     $this->assertStringContainsString('Remove photo', $avatar);
+});
+
+test('upload bound to livewire takes its size limit from the field rule', function () {
+    Livewire::test(new class extends Component
+    {
+        public $photo;
+
+        protected $rules = ['photo' => 'nullable|image|max:5120'];
+
+        public function render()
+        {
+            return '<div><tk:upload wire:model="photo" accept="image/*" /></div>';
+        }
+    })
+        ->assertSee('Max 5 MB')
+        ->assertSeeHtml('\u0022maxSize\u0022:5120');
+});
+
+test('upload bound to livewire reads #[Validate], array rules and the files limit of multiple', function () {
+    Livewire::test(new class extends Component
+    {
+        #[Validate(['photos' => 'array|max:3', 'photos.*' => ['image', 'max:1024']])]
+        public $photos = [];
+
+        public function render()
+        {
+            return '<div><tk:upload wire:model="photos" accept="image/*" multiple /></div>';
+        }
+    })
+        ->assertSee('Up to 3 files · max 1 MB each');
+});
+
+test('upload bound to livewire reads the limit of a File rule, under the configured ceiling', function () {
+    config(['tallkit.upload.max_size' => 2048]);
+
+    Livewire::test(new class extends Component
+    {
+        public $document;
+
+        public function rules()
+        {
+            return ['document' => ['required', File::types(['pdf'])->max('10mb')]];
+        }
+
+        public function render()
+        {
+            return '<div><tk:upload wire:model="document" accept=".pdf" /></div>';
+        }
+    })
+        ->assertSee('Max 2 MB')
+        ->assertDontSee('Max 10 MB');
+
+    config(['tallkit.upload.max_size' => 20480]);
+
+    Livewire::test(new class extends Component
+    {
+        public $document;
+
+        public function rules()
+        {
+            return ['document' => [File::types(['pdf'])->max(5120)]];
+        }
+
+        public function render()
+        {
+            return '<div><tk:upload wire:model="document" accept=".pdf" /></div>';
+        }
+    })->assertSee('Max 5 MB');
+});
+
+test('the limits on the tag win over the livewire rules', function () {
+    Livewire::test(new class extends Component
+    {
+        public $photos = [];
+
+        protected $rules = ['photos' => 'array|max:3', 'photos.*' => 'image|max:5120'];
+
+        public function render()
+        {
+            return '<div><tk:upload wire:model="photos" accept="image/*" multiple max-size="1024" max-files="2" /></div>';
+        }
+    })
+        ->assertSee('Up to 2 files · max 1 MB each')
+        ->assertDontSee('Up to 3 files');
+});
+
+test('upload rule limits ignore fields without a max and outside livewire', function () {
+    expect(TALLKit::uploadRuleLimits('photo'))->toBe(['maxSize' => null, 'maxFiles' => null]);
+
+    Livewire::test(new class extends Component
+    {
+        public $photo;
+
+        public $photos = [];
+
+        protected $rules = ['photo' => 'required|image', 'photos' => 'array'];
+
+        public function render()
+        {
+            return '<div>'
+                .'<tk:upload wire:model="photo" accept="image/*" />'
+                .'<tk:upload wire:model="photos" accept="image/*" multiple />'
+                .'</div>';
+        }
+    })
+        ->assertSee('Max 5 MB · Images')
+        ->assertDontSee('Up to');
+});
+
+test('upload bound to a livewire form object reads the rules of the form', function () {
+    Livewire::test(UploadRulesFormComponent::class)
+        ->assertSee('Max 3 MB · Images')
+        ->assertSee('Up to 2 files · max 1 MB each')
+        ->assertSee('Max 2 MB · Images');
 });

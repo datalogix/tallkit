@@ -8,7 +8,9 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\File as FileRule;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\Features\SupportFormObjects\Form;
 use Symfony\Component\Mime\MimeTypes;
 use TALLKit\Rules\Upload;
 
@@ -411,6 +413,51 @@ trait InteractsWithUpload
             : $sizes);
 
         return $requested > 0 ? min($requested, $ceiling) : $ceiling;
+    }
+
+    /**
+     * The limits the rules of the current Livewire component or of its Form object (#[Validate] included)
+     * give the field: the max of its own rule (of field.* with multiple) is the size in KB, and with
+     * multiple the max of the field's array rule is the number of files.
+     *
+     * @return array{maxSize: ?int, maxFiles: ?int}
+     */
+    public function uploadRuleLimits(?string $field, bool $multiple = false): array
+    {
+        $component = $field && $this->inLivewire() ? $this->livewireComponent() : null;
+        $rules = $component?->getRules() ?? [];
+        $prefix = Str::before((string) $field, '.');
+        $form = $component && $prefix !== $field ? data_get($component, $prefix) : null;
+
+        // A Form object keeps its own rules (rules() and #[Validate]), named without the property.
+        if ($form instanceof Form) {
+            foreach ($form->getRules() as $key => $rule) {
+                $rules[$prefix.'.'.$key] ??= $rule;
+            }
+        }
+
+        return [
+            'maxSize' => $this->uploadRuleMax($rules[$multiple ? $field.'.*' : $field] ?? null),
+            'maxFiles' => $multiple ? $this->uploadRuleMax($rules[$field] ?? null) : null,
+        ];
+    }
+
+    protected function uploadRuleMax(mixed $rules): ?int
+    {
+        foreach (is_string($rules) ? explode('|', $rules) : (array) $rules as $rule) {
+            // File keeps its limit (already in KB) to itself.
+            $max = match (true) {
+                $rule instanceof FileRule => (new \ReflectionProperty(FileRule::class, 'maximumFileSize'))->getValue($rule),
+                is_string($rule) && preg_match('/^\s*max:\s*(\d+)\s*$/', $rule, $match) === 1 => $match[1],
+                default => null,
+            };
+
+            if ((int) $max > 0) {
+                return (int) $max;
+            }
+        }
+
+        return null;
     }
 
     public function uploadHintText(?string $accept, ?int $maxSize, ?int $maxFiles, bool $multiple = true): ?string
