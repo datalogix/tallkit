@@ -109,6 +109,7 @@
 | rating | `readonly` with a half star | 0.235 ms | 2026-11-27 |
 | range | `name label` (two number inputs) | 1.34 ms | 2026-11-27 |
 | flag | `country="br"` | 0.09 ms | 2026-11-30 |
+| comment | `author role time` with a text (avatar initials, tk:time) | 1.48 ms (machine busy: item measured 2.2 ms in the same run) | 2026-12-21 |
 | item | `title description icon` | 0.55 ms | 2026-11-30 |
 | kanban | one column, one card | 0.63 ms | 2026-11-30 |
 | phone | all 239 countries | 1.47 ms | 2026-11-30 |

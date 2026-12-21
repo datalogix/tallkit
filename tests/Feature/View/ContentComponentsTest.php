@@ -422,3 +422,32 @@ test('cookie banner position moves the box', function () {
     $this->assertStringContainsString('inset-x-0', $section('bar'));
     $this->assertStringNotContainsString('rounded-lg', $section('bar'));
 });
+
+test('comment shows the avatar, the author, the meta, the time, the body and the actions, named by its header', function () {
+    $this->freezeTime();
+    $html = Blade::render('<tk:comment id="c1" author="Ana & Bia" meta="team" :time="now()->subMinutes(5)" avatar="https://example.com/a.png" author:class="who">Line one'."\n".'line <b>two</b><x-slot:actions><tk:button size="xs">Reply</tk:button></x-slot:actions></tk:comment>');
+
+    $this->assertMatchesRegularExpression('/<article[^>]*id="c1"[^>]*aria-labelledby="c1-header"|<article[^>]*aria-labelledby="c1-header"[^>]*id="c1"/', $html);
+    $this->assertMatchesRegularExpression('/<img[^>]*src="https:\/\/example.com\/a.png"/', $html);
+    $this->assertMatchesRegularExpression('/id="c1-header"[^>]*>\s*<span class="font-semibold[^"]*who">Ana &amp; Bia<\/span>\s*<span[^>]*>· team<\/span>\s*<time[^>]*>5 minutes ago<\/time>/', $html);
+    $this->assertStringContainsString('whitespace-pre-line', $html);
+    $this->assertStringContainsString('line &lt;b&gt;two&lt;/b&gt;', Blade::render('<tk:comment author="A">{{ $body }}</tk:comment>', ['body' => 'line <b>two</b>']));
+    $this->assertMatchesRegularExpression('/<div class="mt-2 flex[^"]*">\s*<button[^>]*>.*Reply/s', $html);
+    $this->assertStringNotContainsString('author:class', $html);
+});
+
+test('comment takes the author from the user and its initials without an image', function () {
+    $html = Blade::render('<tk:comment :user="$user">Hi</tk:comment>', ['user' => (object) ['name' => 'Bruno Reis']]);
+
+    $this->assertStringContainsString('Bruno Reis</span>', $html);
+    $this->assertStringContainsString('BR', $html);
+    $this->assertStringNotContainsString('<time', $html);
+});
+
+test('comment group stacks the comments and puts the reply under a border', function () {
+    $html = Blade::render('<tk:comment.group aria-label="Comments" reply:class="r-x"><tk:comment author="A">One</tk:comment><x-slot:reply><textarea></textarea></x-slot:reply></tk:comment.group>');
+
+    $this->assertMatchesRegularExpression('/^\s*<section[^>]*aria-label="Comments"[^>]*data-tallkit-comment-group|^\s*<section[^>]*data-tallkit-comment-group[^>]*aria-label="Comments"/', $html);
+    $this->assertMatchesRegularExpression('/<div class="border-t[^"]*r-x">\s*<textarea>/', $html);
+    $this->assertStringNotContainsString('border-t', Blade::render('<tk:comment.group><tk:comment author="A">One</tk:comment></tk:comment.group>'));
+});
