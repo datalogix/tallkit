@@ -122,6 +122,22 @@ A title alone with content gets no line by default; `separator` draws it anyway.
 
 `size` sets the text sizes and the spacing, from `xs` to `3xl`.
 
+### Spacing
+
+```blade
+<tk:section
+    title="Contact"
+    subtitle="How customers reach you."
+    class="space-y-2"
+    content:class="space-y-1"
+>
+    <tk:text label="support@example.com" />
+    <tk:text label="+1 555 0100" />
+</tk:section>
+```
+
+The section spaces the header from the content, and the content spaces its children, by the size (`space-y-6` at `md`). A `space-y-*` class in `class` replaces the first gap and one in `content:class` the second; `space-y-0` drops it.
+
 ### Prepend and append
 
 ```blade
@@ -211,7 +227,7 @@ A native `<section>`. The title is styled as a heading but rendered as a paragra
 ## Behavior notes
 
 - Without a title, details or actions, no header and no line are rendered: only the content. A `prepend` alone does not render the header.
-- The content spaces its direct children apart by the size (`space-y-*`); `divided` draws a line between them instead, and `content:class="space-y-0"` only drops the gap.
+- The content spaces its direct children apart by the size (`space-y-*`); `divided` draws a line between them instead, and `content:class="space-y-0"` only drops the gap. A `space-y-*` class in `content:class` (or in `class`, for the gap between the header and the content) replaces the component's spacing, no `!` needed.
 - A string `content` is translated.
 
 ## Related

@@ -115,8 +115,8 @@ test('spacing scale utilities', function () {
     $this->assertSame('[:where(&)]:gap-0', TALLKit::gap('none'));
     $this->assertSame('[:where(&)]:gap-y-2.5', TALLKit::gapBlock('lg'));
     $this->assertSame('[:where(&)]:gap-x-1.5', TALLKit::gapInline('sm'));
-    $this->assertSame('[:where(&)]:space-y-3.5', TALLKit::spaceBlock('2xl'));
-    $this->assertSame('[:where(&)]:space-x-3.5', TALLKit::spaceInline('3xl', 'small'));
+    $this->assertSame('space-y-3.5', TALLKit::spaceBlock('2xl'));
+    $this->assertSame('space-x-3.5', TALLKit::spaceInline('3xl', 'small'));
 });
 
 test('border style', function (string|bool|null $style, string $expected) {

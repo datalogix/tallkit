@@ -145,6 +145,28 @@ test('divided card draws lines between the body rows in place of the gap', funct
     $this->assertStringNotContainsString('divide-y', $html);
 });
 
+test('a space class of the app replaces the spacing of the card and section body', function () {
+    $content = fn (string $html) => preg_match('/<div[^>]*data-tallkit-section-content[^>]*class="([^"]*)"/', $html, $m) ? $m[1] : '';
+    $section = fn (string $html) => preg_match('/<section[^>]*?class="([^"]*)"/', $html, $m) ? $m[1] : '';
+
+    foreach (['card', 'section'] as $tag) {
+        $classes = explode(' ', $content(Blade::render("<tk:{$tag} title=\"T\"><div>A</div><div>B</div></tk:{$tag}>")));
+
+        $this->assertContains('space-y-6', $classes);
+        $this->assertEmpty(preg_grep('/where/', $classes));
+
+        $classes = explode(' ', $content(Blade::render("<tk:{$tag} title=\"T\" content:class=\"space-y-2\"><div>A</div><div>B</div></tk:{$tag}>")));
+
+        $this->assertContains('space-y-2', $classes);
+        $this->assertCount(1, preg_grep('/space-y/', $classes));
+    }
+
+    $classes = explode(' ', $section(Blade::render('<tk:section title="T" class="space-y-2"><div>A</div></tk:section>')));
+
+    $this->assertContains('space-y-2', $classes);
+    $this->assertCount(1, preg_grep('/space-y/', $classes));
+});
+
 test('flush card pads only its header and marks its body for an edge to edge item group', function () {
     $section = fn (string $html) => preg_match('/<section[^>]*?class="([^"]*)"/', $html, $m) ? $m[1] : '';
     $content = fn (string $html) => preg_match('/<div data-tallkit-section-content[^>]*>/', $html, $m) ? $m[0] : '';
