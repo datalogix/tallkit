@@ -10459,6 +10459,37 @@
 			}
 		};
 	}
+	// resources/js/components/text-clamp.js
+	var text_clamp_exports = /* @__PURE__ */ __exportAll({ textClamp: () => textClamp });
+	function textClamp() {
+		return {
+			expanded: false,
+			long: false,
+			init() {
+				const text = this.$refs.text;
+				this._measure = () => {
+					this.long = this.expanded || text.scrollHeight > text.clientHeight + 1;
+				};
+				this._resize = new ResizeObserver(() => this._measure());
+				this._resize.observe(text);
+				this._mutation = new MutationObserver(() => this.$nextTick(() => this._measure()));
+				this._mutation.observe(text, {
+					childList: true,
+					characterData: true,
+					subtree: true
+				});
+				this._measure();
+			},
+			toggle() {
+				this.expanded = !this.expanded;
+				this.$nextTick(() => this._measure());
+			},
+			destroy() {
+				this._resize?.disconnect();
+				this._mutation?.disconnect();
+			}
+		};
+	}
 	// resources/js/components/textarea.js
 	var textarea_exports = /* @__PURE__ */ __exportAll({ textarea: () => textarea });
 	function textarea({ maxRows = null, counter = null, length = 0 } = {}) {
@@ -12456,6 +12487,7 @@
 			switch_all_exports,
 			tab_exports,
 			table_exports,
+			text_clamp_exports,
 			textarea_exports,
 			time_picker_exports,
 			tinymce_exports,
