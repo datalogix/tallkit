@@ -17,7 +17,8 @@
     $isRead = $hasReadState && ! $unread;
     $readTime = null;
 
-    if ($isRead && ($read instanceof DateTimeInterface || is_string($read) || is_int($read))) {
+    // An int isn't taken as a timestamp: :read="1" marks the row read, as true does.
+    if ($isRead && ($read instanceof DateTimeInterface || is_string($read))) {
         try {
             $readTime = \Illuminate\Support\Carbon::parse($read)->locale(app()->getLocale());
         } catch (\Throwable) {
@@ -39,6 +40,8 @@
         $acting => [...$action->getAttributes(), ...$link->only('confirm')->getAttributes(), 'type' => 'button'],
         default => [],
     };
+    // The state the screen readers read after the row's text. A link or a button over the row is named by the title alone, so it points at it too.
+    $stateId = $stretched && ($unread || $readTime) ? TALLKit::stableId('item-state') : null;
 @endphp
 <tk:content
     :attributes="$attributes->withProps(get_defined_vars(), ['icon' => null, 'title' => null, 'description' => null])
@@ -49,9 +52,10 @@
         ->merge(['container:class' => 'min-w-48', 'title:size' => TALLKit::adjustSize(size: $size), 'description:variant' => 'subtle'])
         // A read row's title is lighter than an unread one's.
         ->when($isRead, fn ($attrs) => $attrs->merge(['title:class' => trim('[:where(&)]:font-normal '.$attrs->get('title:class'))], escape: false))
-        ->when($stretched, fn ($attrs) => $attrs->except(['title:class', 'actions:class'])->merge([
+        ->when($stretched, fn ($attrs) => $attrs->except(['title:class', 'actions:class', ...($stateId ? ['title:aria-describedby'] : [])])->merge([
             ...collect($target)->mapWithKeys(fn ($value, $key) => ['title:'.$key => $value])->all(),
             'title:'.TALLKit::dataKey('item-link') => true,
+            ...($stateId ? ['title:aria-describedby' => trim($attrs->get('title:aria-describedby').' '.$stateId)] : []),
             'title:class' => trim(($acting ? 'cursor-pointer ' : '').'outline-none after:absolute after:inset-0 after:rounded-[inherit] '.$attrs->get('title:class')),
             'actions:class' => trim('[&_:is(a,button,input,select,textarea,label)]:relative [&_:is(a,button,input,select,textarea,label)]:z-10 '.$attrs->get('actions:class')),
         ], escape: false))
@@ -102,13 +106,15 @@
                         icon="mdi:check-circle-outline"
                         tooltip="Mark as read"
                         :action="$readAction"
+                        x-on:click.stop=""
                     />
                     </span>
                 @endif
-                <span class="sr-only">{{ __('(unread)') }}</span>
-            @else
-                <span class="sr-only">{{ __('(read :time)', ['time' => $readTime->diffForHumans(['options' => \Carbon\CarbonInterface::JUST_NOW])]) }}</span>
             @endif
+            <span
+                @if ($stateId) id="{{ $stateId }}" @endif
+                class="sr-only"
+            >{{ $unread ? __('(unread)') : __('(read :time)', ['time' => $readTime->diffForHumans(['options' => \Carbon\CarbonInterface::JUST_NOW])]) }}</span>
         </x-slot:actions>
     @endif
 </tk:content>

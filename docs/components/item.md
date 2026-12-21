@@ -183,7 +183,7 @@ The `icon` slot takes any content, such as an avatar: one row per member, with t
 | `current` | bool \| string | `null` | Sets `aria-current` on the link; left out, it is detected from the URL. `exact` and `matchQuery` adjust the detection, as on a [Link](link.md#props). |
 | `action` | string | `null` | Makes the row a button that runs this Livewire method, as `wire:click` written on the item does: the title becomes the button and covers the row. Needs a `title`. |
 | `confirm` | bool \| string \| array | `null` | Asks before following the link or running the action, as on a [Button](button.md#livewire-actions-and-forms). |
-| `read` | bool \| string \| DateTimeInterface \| null | not set | The row's read state, such as a notification's `read_at`: `null` or `false` mark it unread, with an accent-colored dot at the end of the row, after the actions; `true` or a date mark it read, with a lighter title. Left out, the row has no read state. |
+| `read` | bool \| string \| DateTimeInterface \| null | not set | The row's read state, such as a notification's `read_at`: `null` or `false` mark it unread, with an accent-colored dot at the end of the row, after the actions; `true` or a date (a `DateTimeInterface` or a string Carbon can parse) mark it read, with a lighter title; any other value, such as a number, marks it read without a time. Left out, the row has no read state. |
 | `readAction` | string | `null` | On an unread row, a Livewire method run by a "Mark as read" button that takes the dot's place when the row is hovered or has focus (always shown on touch screens), such as `read-action="markAsRead(1)"` on a row whose own action opens the notification. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Inherited from the group. |
 
@@ -226,7 +226,7 @@ On a linked row the title is the link, so screen readers announce it by the titl
 
 A row with an action works the same with a `<button type="button">`: screen readers announce a button named by the title, the keyboard reaches it with Tab and runs it with Enter or Space, and the focus ring is drawn around the whole row. Controls in `actions` keep their own click and don't run the row's action. Without a `title`, `wire:click` stays on the row's `<div>`, which the keyboard can't reach: give the row a title.
 
-The dot of an unread item is hidden from screen readers, which read "(unread)" after the row's text instead; a row read at a known date reads "(read 2 hours ago)". The "Mark as read" button of `read-action` is named by its tooltip and sits above the row's link or action, so it doesn't follow or run them.
+The dot of an unread item is hidden from screen readers, which read "(unread)" after the row's text instead; a row read at a known date reads "(read 2 hours ago)". On a linked row or a row with an action, the title's link or button points at that text with `aria-describedby`, so a screen reader that reaches it with Tab announces the state after the title. The "Mark as read" button of `read-action` is named by its tooltip and sits above the row's link or action, so it doesn't follow or run them; it also stops its click, so on a row without a title, whose `wire:click` stays on the row, it doesn't run the row's action too.
 
 ## Related
 
