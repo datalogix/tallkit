@@ -66,7 +66,7 @@ The slot holds the label as markup, in place of `label`.
 </div>
 ```
 
-`color` fills the checked box (`accent` or a palette color) and `size` sets the size of the box and the label.
+`color` fills the checked box (`accent`, `inverse` or a palette color) and `size` sets the size of the box and the label.
 
 ### States and icons
 
@@ -262,7 +262,7 @@ With the same `group` on `tk:checkbox.all` and on a `tk:checkbox.group`, the "Al
 | `iconIndeterminate` | string | `mdi:minus` | The icon shown in the partially checked state. Only used with `indeterminate`. |
 | `group` | string | `null` | Puts the box in a named set controlled by the `tk:checkbox.all` with the same `group`. |
 
-Also accepts the [field props](../guides/shared-props.md#field-props) (`label`, `description`, `help`, `size`...). For a checkbox, `value` is what the form sends when the box is checked (the browser sends `on` without one), `size` sets the size of the box, and `color` fills the checked box (`accent`, or a palette color such as `blue`) instead of the focus ring. `prefix`, `suffix` and `placeholder` have no effect.
+Also accepts the [field props](../guides/shared-props.md#field-props) (`label`, `description`, `help`, `size`...). For a checkbox, `value` is what the form sends when the box is checked (the browser sends `on` without one), `size` sets the size of the box, and `color` fills the checked box (`accent`, `inverse`, or a palette color such as `blue`) instead of the focus ring. `prefix`, `suffix` and `placeholder` have no effect.
 
 `wire:model` and `x-model` bind a bool, or an array of the `value`s of the checked boxes when several boxes share the property.
 

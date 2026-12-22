@@ -159,7 +159,7 @@ public int $rating = 4;
 | `showValue` | bool | `false` | Shows the current value at the end of the label line. |
 | `ticks` | array | `null` | Marks under the track: numbers, or arrays of `tk:slider.tick` props (`label`, `value`). |
 
-`min`, `max` and `step` are the native attributes (`0`, `100` and `1` by default). Also accepts the [field props](../guides/shared-props.md#field-props) (`label`, `help`, `value`, `size`, `color`...) and the [field control props](../guides/shared-props.md#field-control-props) (`icon`, `iconTrailing`, `prepend`, `append`). `prefix` and `suffix` are not shown. `color` also fills the track (`accent` or a palette color). `wire:model` and `x-model` bind the number.
+`min`, `max` and `step` are the native attributes (`0`, `100` and `1` by default). Also accepts the [field props](../guides/shared-props.md#field-props) (`label`, `help`, `value`, `size`, `color`...) and the [field control props](../guides/shared-props.md#field-control-props) (`icon`, `iconTrailing`, `prepend`, `append`). `prefix` and `suffix` are not shown. `color` also fills the track (`accent`, `inverse` or a palette color). `wire:model` and `x-model` bind the number.
 
 ### `tk:slider.tick`
 

@@ -65,7 +65,7 @@ public bool $dark = false;
 </div>
 ```
 
-`color` fills the track while on (`accent` or a palette color) and `size` scales the switch and its label.
+`color` fills the track while on (`accent`, `inverse` or a palette color) and `size` scales the switch and its label.
 
 ### Icons in the knob
 
