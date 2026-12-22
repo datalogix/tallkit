@@ -356,9 +356,9 @@ test('heatmap days link with href, the date in place of :date, or call the actio
     $this->assertStringNotContainsString('<button', $plain);
 });
 
-test('heatmap weeks draws one grid, a column per week and a row per weekday, with the months over the columns', function () {
+test('heatmap variant weeks draws one grid, a column per week and a row per weekday, with the months over the columns', function () {
     // 2026-12-02 is a Wednesday; with en (weeks from Monday) the grid starts on Monday 2026-11-30.
-    $html = Blade::render('<tk:heatmap weeks start="2026-12-02" end="2027-01-20" :values="$values" href="/d/:date" cell:class="c-x" />', ['values' => ['2026-12-02' => 4, '2027-01-20' => 1]]);
+    $html = Blade::render('<tk:heatmap variant="weeks" start="2026-12-02" end="2027-01-20" :values="$values" href="/d/:date" cell:class="c-x" />', ['values' => ['2026-12-02' => 4, '2027-01-20' => 1]]);
 
     $this->assertSame(1, substr_count($html, '<table'));
     $this->assertSame(7, substr_count($html, 'scope="row"'));
@@ -372,11 +372,18 @@ test('heatmap weeks draws one grid, a column per week and a row per weekday, wit
     $this->assertStringNotContainsString('<span aria-hidden="true">2</span>', $html);
 });
 
-test('heatmap weeks leaves the name out of a month with one week', function () {
-    $html = Blade::render('<tk:heatmap weeks start="2026-11-30" end="2026-12-20" :values="[]" />');
+test('heatmap variant weeks leaves the name out of a month with one week', function () {
+    $html = Blade::render('<tk:heatmap variant="weeks" start="2026-11-30" end="2026-12-20" :values="[]" />');
 
     $this->assertMatchesRegularExpression('/scope="colgroup"\s+colspan="1"\s*>\s*<\/th>/', $html);
     $this->assertMatchesRegularExpression('/colspan="2"\s*>\s*Dec\s*<\/th>/', $html);
+});
+
+test('heatmap takes any other variant for the calendar per month', function () {
+    $html = Blade::render('<tk:heatmap variant="other" start="2026-12-01" end="2026-12-02" :values="[]" />');
+
+    $this->assertStringContainsString('<caption class="mb-1', $html);
+    $this->assertStringNotContainsString('scope="row"', $html);
 });
 
 test('hand-written steps take the size and vertical of their stepper, also from an outer one', function () {

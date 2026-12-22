@@ -6,7 +6,7 @@
     'color' => null,
     'legend' => true,
     'days' => true,
-    'weeks' => false,
+    'variant' => null,
     'href' => null,
     'action' => null,
     'navigate' => null,
@@ -87,8 +87,9 @@
         )
         : null;
     $dateKey = TALLKit::dataKey('heatmap-date');
-    // weeks: one grid, a column per week and a row per weekday, with small cells and no day numbers.
-    $weeks = filter_var($weeks, FILTER_VALIDATE_BOOLEAN);
+    // The weeks variant: one grid, a column per week and a row per weekday, with small cells and no day numbers.
+    // Any other value is the calendar per month.
+    $weeks = $variant === 'weeks';
     $days = $days && ! $weeks;
     $cellSize = $weeks
         ? TALLKit::generateClassBySize(size: $size, name: 'size', values: ['2.5', '3', '3.5', '4', '5', '6', '7'])
