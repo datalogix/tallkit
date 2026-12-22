@@ -79,7 +79,7 @@ trait InteractsWithAttributes
     }
 
     /**
-     * Internal: whether any value has content, how views test a string|slot prop: a slot by its actual content (not
+     * Whether any value has content, how views test a string|slot prop: a slot by its actual content (not
      * only comments or spaces), anything else by filled(); false is empty, 0 is content.
      */
     public function hasContent(mixed ...$values): bool
@@ -103,7 +103,7 @@ trait InteractsWithAttributes
     }
 
     /**
-     * Internal: the text of the first value that has some, for an accessible name: a string is text and is translated,
+     * The text of the first value that has some, for an accessible name: a string is text and is translated,
      * a slot or other HTML loses its tags and entities. Empty when none has text.
      */
     public function plainText(mixed ...$values): string
