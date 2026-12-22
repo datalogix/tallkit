@@ -13,9 +13,9 @@ use Illuminate\View\ComponentAttributeBag;
 trait InteractsWithConfirm
 {
     /**
-     * The options tallkit.confirm() gets from a `confirm`: true for the default question, a string for the message, or
-     * an array of title, message, confirm, cancel and danger. The texts are translated, except a TALLKit::translated()
-     * one; null asks nothing.
+     * Internal: the options tallkit.confirm() gets from a `confirm`: true for the default question, a string for the
+     * message, or an array of title, message, confirm, cancel and danger. The texts are translated, except a
+     * TALLKit::translated() one; null asks nothing.
      *
      * @return array{danger: bool, title?: string, message?: string, confirm?: string, cancel?: string}|null
      */
@@ -35,8 +35,8 @@ trait InteractsWithConfirm
     }
 
     /**
-     * $attributes with their `confirm` asking with a danger look: for a danger button or menu item. A confirm that sets
-     * danger itself keeps it.
+     * Internal: $attributes with their `confirm` asking with a danger look: for a danger button or menu item. A confirm
+     * that sets danger itself keeps it.
      */
     public function withDangerConfirm(ComponentAttributeBag $attributes): ComponentAttributeBag
     {
@@ -46,9 +46,9 @@ trait InteractsWithConfirm
     }
 
     /**
-     * The attributes of an element whose click asks first: everything the click would do (its own x-on:click, the
-     * action or wire:click, following the link, submitting the form) runs only once the user confirms. The action and
-     * wire:navigate are then left out of the element: the caller drops them.
+     * Internal: the attributes of an element whose click asks first: everything the click would do (its own x-on:click,
+     * the action or wire:click, following the link, submitting the form) runs only once the user confirms. The action
+     * and wire:navigate are then left out of the element: the caller drops them.
      *
      * @param  array<string, mixed>  $options  What confirmOptions() gave.
      * @param  string  $as  The element's tag: a, button...

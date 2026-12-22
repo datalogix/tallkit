@@ -35,7 +35,7 @@ Attributes and links, for views and classes that build what a component receives
 | Method | What it does |
 |--------|--------------|
 | `TALLKit::attributesMerge(...$sets)` | One `ComponentAttributeBag` from arrays and bags, in order: a later set's value wins, classes are joined, and `null` values are left out, so a key is sent only when it has a value: `:attributes="TALLKit::attributesMerge(['x-bind:colspan' => $resizable ? 'columnColspan()' : null], $bag)"`. Values are written as given, not escaped: a bag holds HTML. |
-| `TALLKit::safeHref($href)` | `$href` when a link may point to it (a relative URL, or a scheme in `tallkit.url.allowed_schemes`: `http`, `https`, `mailto`, `tel`, `sms` and `whatsapp` by default), else `null`. `javascript:`, `vbscript:` and `data:` are always dropped, and anything but a string is `null`. Use it on a URL that comes from data before putting it in an `href`. |
+| `TALLKit::safeHref($href)` | `$href` when a link may point to it (a relative URL, or a scheme in `tallkit.url.allowed_schemes`: `http`, `https`, `mailto`, `tel`, `sms` and `whatsapp` by default), else `null`. `javascript:`, `vbscript:` and `data:` are always dropped, and anything but a string or a `Stringable` is `null`, as is an empty URL. Use it on a URL that comes from data before putting it in an `href`. |
 
 A text with replacements is translated with `__()` before it reaches a component, which would look the result up again as a key: wrap it in `TALLKit::translated()`, which the components show as is, `:aria-label="TALLKit::translated(__('Download :name', ['name' => $file]))"` (see [Translations](../getting-started/configuration.md#translations)).
 

@@ -4,6 +4,10 @@ namespace TALLKit\Concerns;
 
 trait InteractsWithSize
 {
+    /**
+     * Internal: the max-width of a container by size (xs is max-w-xl ... 3xl is 96rem, full is none); anything else,
+     * true included, is max-w-7xl. In :where() so the app's class beats it.
+     */
     public function containerWidth(string|bool|null $size): string
     {
         return match ($size) {
@@ -58,6 +62,10 @@ trait InteractsWithSize
         return (str_starts_with($utility, 'space-') ? '' : '[:where(&)]:').$utility.'-'.$value;
     }
 
+    /**
+     * Internal: the size $move steps along xs ... 3xl (one smaller by default), held at both ends; an unknown or null
+     * size counts as md.
+     */
     public function adjustSize(?string $size = null, int $move = -1): string
     {
         $sizes = ['xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl'];
@@ -66,6 +74,10 @@ trait InteractsWithSize
         return $sizes[max(0, min(6, ($index === false ? 2 : $index) + $move))];
     }
 
+    /**
+     * Internal: the text size class of a size (md is text-sm), moved along the scale by $mode (smallest, small, large,
+     * largest), plus the matching font weight with $weight. In :where() so the app's class beats it.
+     */
     public function fontSize(
         ?string $size = null,
         ?string $mode = null,
@@ -126,6 +138,11 @@ trait InteractsWithSize
         ];
     }
 
+    /**
+     * Internal: the w-* class of a size, one of five steps by $mode (smallest ... largest); none and full are w-0 and
+     * w-full, an unknown size is md. The sized classes below work the same way, in :where() so the app's class beats
+     * them.
+     */
     public function width(
         ?string $size = null,
         ?string $mode = null,
@@ -133,6 +150,9 @@ trait InteractsWithSize
         return $this->scaledClass('w', $this->dimensionScale(), $size, $mode);
     }
 
+    /**
+     * Internal: the h-* class of a size, on the same scale as width().
+     */
     public function height(
         ?string $size = null,
         ?string $mode = null,
@@ -140,6 +160,9 @@ trait InteractsWithSize
         return $this->scaledClass('h', $this->dimensionScale(), $size, $mode);
     }
 
+    /**
+     * Internal: the size-* class (width and height) of a size, by $mode; none and full are size-0 and size-full.
+     */
     public function widthHeight(
         ?string $size = null,
         ?string $mode = null,
@@ -157,6 +180,10 @@ trait InteractsWithSize
         ], $size, $mode);
     }
 
+    /**
+     * Internal: sizes the icons inside the element (its descendants with the icon data key), not the element: a
+     * [&_[data-tallkit-icon]]:size-* class by size and $mode.
+     */
     public function iconSize(
         ?string $size = null,
         ?string $mode = null,
@@ -176,6 +203,10 @@ trait InteractsWithSize
         return '[&_['.$this->dataKey('icon').']]:size-'.$value;
     }
 
+    /**
+     * Internal: the corner radius of a size, by $mode; with $after and $before, the ::after and ::before
+     * pseudo-elements get the same radius.
+     */
     public function roundedSize(
         ?string $size = null,
         ?string $mode = null,
@@ -197,6 +228,9 @@ trait InteractsWithSize
         return '[:where(&)]:'.$value.($after ? ' after:'.$value : '').($before ? ' before:'.$value : '');
     }
 
+    /**
+     * Internal: the p-* class of a size, by $mode; none is p-0.
+     */
     public function padding(
         ?string $size = null,
         ?string $mode = null,
@@ -213,6 +247,9 @@ trait InteractsWithSize
         ], $size, $mode);
     }
 
+    /**
+     * Internal: the px-* class of a size, by $mode; none is px-0.
+     */
     public function paddingInline(
         ?string $size = null,
         ?string $mode = null,
@@ -243,6 +280,9 @@ trait InteractsWithSize
         ];
     }
 
+    /**
+     * Internal: the py-* class of a size, on the spacing scale shared with the margins, gaps and spaces below.
+     */
     public function paddingBlock(
         ?string $size = null,
         ?string $mode = null,
@@ -250,6 +290,9 @@ trait InteractsWithSize
         return $this->scaledClass('py', $this->spacingScale(), $size, $mode);
     }
 
+    /**
+     * Internal: the ps-* class of a size (the start side, so it follows RTL), on the spacing scale.
+     */
     public function paddingStart(
         ?string $size = null,
         ?string $mode = null,
@@ -257,6 +300,9 @@ trait InteractsWithSize
         return $this->scaledClass('ps', $this->spacingScale(), $size, $mode);
     }
 
+    /**
+     * Internal: the pe-* class of a size (the end side, so it follows RTL), on the spacing scale.
+     */
     public function paddingEnd(
         ?string $size = null,
         ?string $mode = null,
@@ -264,6 +310,9 @@ trait InteractsWithSize
         return $this->scaledClass('pe', $this->spacingScale(), $size, $mode);
     }
 
+    /**
+     * Internal: the mt-* class of a size, on the spacing scale.
+     */
     public function marginTop(
         ?string $size = null,
         ?string $mode = null,
@@ -271,6 +320,9 @@ trait InteractsWithSize
         return $this->scaledClass('mt', $this->spacingScale(), $size, $mode);
     }
 
+    /**
+     * Internal: the mb-* class of a size, on the spacing scale.
+     */
     public function marginBottom(
         ?string $size = null,
         ?string $mode = null,
@@ -278,6 +330,9 @@ trait InteractsWithSize
         return $this->scaledClass('mb', $this->spacingScale(), $size, $mode);
     }
 
+    /**
+     * Internal: the gap-* class of a size, on the spacing scale.
+     */
     public function gap(
         ?string $size = null,
         ?string $mode = null,
@@ -285,6 +340,9 @@ trait InteractsWithSize
         return $this->scaledClass('gap', $this->spacingScale(), $size, $mode);
     }
 
+    /**
+     * Internal: the gap-y-* class of a size, on the spacing scale.
+     */
     public function gapBlock(
         ?string $size = null,
         ?string $mode = null,
@@ -292,6 +350,9 @@ trait InteractsWithSize
         return $this->scaledClass('gap-y', $this->spacingScale(), $size, $mode);
     }
 
+    /**
+     * Internal: the gap-x-* class of a size, on the spacing scale.
+     */
     public function gapInline(
         ?string $size = null,
         ?string $mode = null,
@@ -299,6 +360,10 @@ trait InteractsWithSize
         return $this->scaledClass('gap-x', $this->spacingScale(), $size, $mode);
     }
 
+    /**
+     * Internal: the space-y-* class of a size, on the spacing scale. Without the :where() prefix: Tailwind already
+     * writes it there, and tailwind-merge would drop it when the app passes its own.
+     */
     public function spaceBlock(
         ?string $size = null,
         ?string $mode = null,
@@ -306,6 +371,9 @@ trait InteractsWithSize
         return $this->scaledClass('space-y', $this->spacingScale(), $size, $mode);
     }
 
+    /**
+     * Internal: the space-x-* class of a size, on the spacing scale; without the :where() prefix, as spaceBlock().
+     */
     public function spaceInline(
         ?string $size = null,
         ?string $mode = null,
@@ -313,6 +381,10 @@ trait InteractsWithSize
         return $this->scaledClass('space-x', $this->spacingScale(), $size, $mode);
     }
 
+    /**
+     * Internal: the border classes of a border prop: true is a plain border, none border-0, solid, dashed or dotted a
+     * border of that style; anything else (null, false) none.
+     */
     public function borderStyle(
         string|bool|null $style = null,
     ): string {
@@ -326,6 +398,11 @@ trait InteractsWithSize
         };
     }
 
+    /**
+     * Internal: the $name class for a size from a list of seven values, one per size xs ... 3xl ($values[2] for md and
+     * an unknown size): generateClassBySize($size, 'space-y', [4, 5, 6, 7, 8, 9, 10]). Empty when the list has no value
+     * for that size.
+     */
     public function generateClassBySize(?string $size, string $name, array $values): string
     {
         $value = $this->scaleValue($size, null, [

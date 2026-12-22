@@ -138,8 +138,9 @@ trait InteractsWithLocale
 
     /**
      * A text the app wrote, as the plain text to print, put in an attribute or hand to JavaScript: a string or
-     * number is translated, an Htmlable (TALLKit::translated(), a slot) gives its text without tags or entities,
-     * as is. Anything else (null, a bool, an array) comes back unchanged.
+     * number is translated, an Htmlable (TALLKit::translated(), a slot) gives its text without tags or entities and
+     * is not translated again. Anything else (null, a bool, an array) comes back unchanged. Not escaped: print it
+     * with {{ }}.
      */
     public function toText(mixed $value): mixed
     {
@@ -169,7 +170,12 @@ trait InteractsWithLocale
         return (is_string($value) && $value !== '') || is_int($value) || is_float($value) ? $this->translated((string) $value) : $value;
     }
 
-    // The texts announced as a list filters: autocomplete, combobox and listbox.
+    /**
+     * Internal: the texts announced as a list filters (autocomplete, combobox and listbox), translated here, keyed
+     * none, one and other for the script to pick by count.
+     *
+     * @return array{none: string, one: string, other: string}
+     */
     public function resultCountMessages(): array
     {
         return [

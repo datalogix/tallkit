@@ -10,6 +10,10 @@ trait InteractsWithColor
         'slate', 'gray', 'zinc', 'stone',
     ];
 
+    /**
+     * Internal: whether a value names a palette, a built-in one or one added in tallkit.colors; false for null. The
+     * list is read once per request, so a color added to the config mid-request isn't seen.
+     */
     public function isColor(?string $color): bool
     {
         if ($color === null) {
@@ -26,6 +30,9 @@ trait InteractsWithColor
         return isset($colors[$color]);
     }
 
+    /**
+     * Internal: the palette names, the built-in ones then those added in tallkit.colors, each once.
+     */
     public function colors(): array
     {
         return array_values(array_unique([...$this->colors, ...(array) config('tallkit.colors', [])]));
@@ -36,6 +43,10 @@ trait InteractsWithColor
         return $this->isColor($color) ? "tallkit-color-{$color} {$classes}" : null;
     }
 
+    /**
+     * Internal: the focus ring of a control in a color, on :focus-visible (and aria-expanded with $expanded). Like the
+     * other color classes below, null for an unknown color, so the view keeps its neutral default.
+     */
     public function controlFocusRing(?string $color, bool $expanded = false): ?string
     {
         $selector = $expanded ? '[&:is(:focus-visible,[aria-expanded=true])]:' : 'focus-visible:';
@@ -43,6 +54,10 @@ trait InteractsWithColor
         return $this->colorClass($color, "{$selector}outline-(--tallkit-ring)! {$selector}ring-(--tallkit-ring-soft)!");
     }
 
+    /**
+     * Internal: controlFocusRing() for a wrapper that shows the ring when its [data-tallkit-control] child has focus
+     * (an input with a prefix, an editor).
+     */
     public function controlFocusRingNested(?string $color, bool $expanded = false): ?string
     {
         $selector = $expanded
@@ -52,51 +67,83 @@ trait InteractsWithColor
         return $this->colorClass($color, "{$selector}outline-(--tallkit-ring)! {$selector}ring-(--tallkit-ring-soft)!");
     }
 
+    /**
+     * Internal: a ring in the color's ring shade; null for an unknown color.
+     */
     public function ring(?string $color): ?string
     {
         return $this->colorClass($color, 'ring-(--tallkit-ring)');
     }
 
+    /**
+     * Internal: the color's faint background (the upload dropzone while dragging); null for an unknown color.
+     */
     public function faintBackground(?string $color): ?string
     {
         return $this->colorClass($color, 'bg-(--tallkit-faint)');
     }
 
+    /**
+     * Internal: a border in the color's ring shade; null for an unknown color.
+     */
     public function ringBorder(?string $color): ?string
     {
         return $this->colorClass($color, 'border-(--tallkit-ring)');
     }
 
+    /**
+     * Internal: the fill of a checked checkbox, radio or switch; $wrapped when the classes go on a wrapper of the input
+     * (has-[input:checked]) rather than the input itself. Null for an unknown color.
+     */
     public function checkedBackground(?string $color, bool $wrapped = false): ?string
     {
         return $this->colorClass($color, ($wrapped ? 'has-[input:checked]:' : 'checked:').'bg-(--tallkit-fill)');
     }
 
+    /**
+     * Internal: the text color on a checked fill (a checkmark); null for an unknown color.
+     */
     public function checkedForeground(?string $color): ?string
     {
         return $this->colorClass($color, 'text-(--tallkit-on-fill)');
     }
 
+    /**
+     * Internal: the dot on a checked fill (a radio's dot, a switch's thumb); null for an unknown color.
+     */
     public function checkedDot(?string $color): ?string
     {
         return $this->colorClass($color, 'bg-(--tallkit-on-fill)');
     }
 
+    /**
+     * Internal: the color's fill with its text color; null for an unknown color.
+     */
     public function background(?string $color): ?string
     {
         return $this->colorClass($color, 'bg-(--tallkit-fill) text-(--tallkit-on-fill)');
     }
 
+    /**
+     * Internal: a border in the color's fill shade; null for an unknown color.
+     */
     public function border(?string $color): ?string
     {
         return $this->colorClass($color, 'border-(--tallkit-fill)');
     }
 
+    /**
+     * Internal: text in the color, with $prefix (a variant such as "hover:") before the class; null for an unknown
+     * color.
+     */
     public function text(?string $color, ?string $prefix = null): ?string
     {
         return $this->colorClass($color, "{$prefix}text-(--tallkit-text)");
     }
 
+    /**
+     * Internal: text in the color's solid (darker) shade; null for an unknown color.
+     */
     public function textStrong(?string $color): ?string
     {
         return $this->colorClass($color, 'text-(--tallkit-solid)');
@@ -107,6 +154,12 @@ trait InteractsWithColor
         return $this->colorClass($color, 'tallkit-frame bg-(--tallkit-frame) text-(--tallkit-on-frame)');
     }
 
+    /**
+     * Internal: the background and text of a page frame (tk:header, tk:sidebar, tk:aside, tk:footer) for a variant:
+     * none, accent, inverse, strong, subtle, ghost, a palette name, or the light gray default. Accent, inverse and a
+     * color add tallkit-frame, which lets nav items and plain buttons inside take the frame's text and focus color
+     * (colors.css).
+     */
     public function frameClasses(?string $variant): string
     {
         return match ($variant) {
@@ -123,10 +176,10 @@ trait InteractsWithColor
     }
 
     /**
-     * The box of a card, shared by tk:card and the card variant of tk:status, tk:comment and tk:timeline.item:
-     * a white panel with a faint border and a small shadow, or a known color's border and soft background.
-     * tk:card's `outline` keeps the border only, `filled` the background only (gray, or the color's soft one)
-     * and `ghost` nothing. The white background is in :where() so a class beats it.
+     * Internal: the box of a card, shared by tk:card and the card variant of tk:status, tk:comment and
+     * tk:timeline.item: a white panel with a faint border and a small shadow, or a known color's border and soft
+     * background. tk:card's `outline` keeps the border only, `filled` the background only (gray, or the color's soft
+     * one) and `ghost` nothing. The white background is in :where() so a class beats it.
      */
     public function cardClasses(?string $color = null, ?string $variant = null): string
     {
@@ -140,16 +193,27 @@ trait InteractsWithColor
         };
     }
 
+    /**
+     * Internal: the color's soft background with its hover shade, the hover only when the element matches $as (a CSS
+     * selector, "a" by default); null for an unknown color.
+     */
     public function mutedBackground(?string $color, string $as = 'a'): ?string
     {
         return $this->colorClass($color, "bg-(--tallkit-soft) [&:is({$as})]:hover:bg-(--tallkit-soft-hover)");
     }
 
+    /**
+     * Internal: the text color that goes on the soft background; null for an unknown color.
+     */
     public function mutedText(?string $color): ?string
     {
         return $this->colorClass($color, 'text-(--tallkit-on-soft)');
     }
 
+    /**
+     * Internal: the zinc text of a variant (emphasis, strong, subtle, muted, or the default) in light and dark, each
+     * class with $prefix (a variant such as "hover:") when given.
+     */
     public function neutralText(?string $variant = null, ?string $prefix = null): string
     {
         $value = match ($variant) {
@@ -163,6 +227,10 @@ trait InteractsWithColor
         return $prefix ? str_replace('text-', "{$prefix}text-", $value) : $value;
     }
 
+    /**
+     * Internal: the translucent zinc background of a variant (faint, strong, or the default) in light and dark, each
+     * class with $prefix when given.
+     */
     public function neutralBackground(?string $variant = null, ?string $prefix = null): string
     {
         $value = match ($variant) {
@@ -174,6 +242,10 @@ trait InteractsWithColor
         return $prefix ? str_replace('bg-', "{$prefix}bg-", $value) : $value;
     }
 
+    /**
+     * Internal: a solid button in the color: the solid fill, its hover shade, also while [data-active]; null for an
+     * unknown color.
+     */
     public function interactiveBackground(?string $color): ?string
     {
         return $this->colorClass($color, '
@@ -182,16 +254,26 @@ trait InteractsWithColor
         ');
     }
 
+    /**
+     * Internal: the color's solid fill and text, with the hover shade only when the element matches $as ("button" by
+     * default); null for an unknown color.
+     */
     public function solidBackground(?string $color, string $as = 'button'): ?string
     {
         return $this->colorClass($color, "bg-(--tallkit-solid) text-(--tallkit-on-solid) [&:is({$as})]:hover:bg-(--tallkit-solid-hover)");
     }
 
+    /**
+     * Internal: the color's pastel background and text (an avatar's initials); null for an unknown color.
+     */
     public function pastelBackground(?string $color): ?string
     {
         return $this->colorClass($color, 'bg-(--tallkit-pastel) text-(--tallkit-on-pastel)');
     }
 
+    /**
+     * Internal: the focus ring on a range input's thumb, for WebKit and Firefox; null for an unknown color.
+     */
     public function sliderFocusRing(?string $color): ?string
     {
         return $this->colorClass($color, '

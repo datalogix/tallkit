@@ -90,7 +90,10 @@ trait InteractsWithNumber
         return $number == (int) $number ? (int) $number : $number;
     }
 
-    // The same format as formatElapsed() in resources/js/utils/number.js: hours, minutes and seconds, 01:23:45.
+    /**
+     * Internal: seconds as hours, minutes and seconds, 01:23:45, as formatElapsed() in resources/js/utils/number.js
+     * writes them; fractions are dropped and below zero is 00:00:00.
+     */
     public function formatElapsed(int|float $seconds): string
     {
         $seconds = max(0, (int) floor($seconds));

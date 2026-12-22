@@ -13,6 +13,12 @@ use UnitEnum;
 
 trait InteractsWithOptions
 {
+    /**
+     * Internal: pulls options and the option-* mappings from the bag and gives the value => label list (a group label
+     * => such a list for a group) a select, radio group or listbox renders. Options may be an enum class, a model class
+     * (queried), a query, a collection, a model, a list or a keyed array; a list of scalars uses each value as its key,
+     * and a keyed array without mappings is a set of groups.
+     */
     public function parseOptions(ComponentAttributeBag $attributes): array
     {
         $options = $attributes->pull('options');
@@ -139,6 +145,10 @@ trait InteractsWithOptions
         return $option instanceof Model ? $option->getKey() : $option;
     }
 
+    /**
+     * Internal: a selected value as the options key it: an enum's value (its name when not backed), each item of an
+     * array or collection, anything else as is.
+     */
     public function optionValue(mixed $value): mixed
     {
         return match (true) {
@@ -159,7 +169,7 @@ trait InteractsWithOptions
     /**
      * What a value shows of itself, for a badge of a status or a type: the label, color and icon an enum or any
      * object gives through its label(), color() and icon() methods (an enum without label() shows its name), or
-     * a scalar as the label. A color or icon that is not a string counts as none.
+     * a scalar as the label. A color or icon that is not a non-empty string counts as none.
      *
      * @return array{label: mixed, color: ?string, icon: ?string}
      */
