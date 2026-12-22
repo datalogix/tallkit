@@ -1,6 +1,6 @@
 # Heatmap
 
-Counts per day as a calendar of colored cells: the more on a day, the stronger its color. One small calendar per month, with a legend from less to more. Use it for activity over weeks or months, such as the requests finished or the deploys made each day.
+Counts per day as a calendar of colored cells: the more on a day, the stronger its color. One small calendar per month, or with `weeks` one grid of a column per week, with a legend from less to more. Use it for activity over weeks or months, such as the requests finished or the deploys made each day.
 
 ## Usage
 
@@ -55,6 +55,20 @@ The values cover the last eight weeks, so the heatmap shows the three months the
 
 Only the last two weeks have cells, in the one or two months they cross; the other days of those months are left blank. With `levels="2"` there are two strengths of color besides the gray, and without `days` the cells are plain squares.
 
+### A year in weeks
+
+```blade
+<tk:heatmap
+    :values="collect(range(0, 364))->mapWithKeys(fn ($day) => [now()->subDays($day)->toDateString() => ($day * 7) % 5])->all()"
+    :start="now()->subYear()->addDay()"
+    :end="now()"
+    color="emerald"
+    weeks
+/>
+```
+
+The last twelve months in one grid, as on a profile page: a column per week, a row per weekday and the short name of each month over its weeks. The cells are small squares without the day number, and the grid scrolls sideways when it doesn't fit.
+
 ### Days that open something
 
 ```blade
@@ -80,7 +94,8 @@ Each day of the last week is a link to `?day=` and its date (`2026-12-04`), whic
 | `levels` | int | `4` | How many strengths of color, besides the gray of an empty day: `1` to `5`. |
 | `color` | string | `accent` | A color name for the cells (`emerald`, `blue`...). Any other value uses the accent. |
 | `legend` | bool | `true` | Shows the "Less … More" legend under the months. |
-| `days` | bool | `true` | Shows the day's number in each cell. |
+| `days` | bool | `true` | Shows the day's number in each cell. Not with `weeks`. |
+| `weeks` | bool | `false` | Draws one grid, a column per week and a row per weekday, with smaller cells and the months over the columns, instead of a calendar per month. |
 | `href` | string | `null` | Makes each day a link to this URL, with `:date` replaced by the day as `Y-m-d` (`href="/tasks?day=:date"`). |
 | `action` | string | `null` | Without `href`, makes each day a button that calls this Livewire method with the day as `Y-m-d`: `action="openDay"` calls `openDay('2026-12-04')`. A method name, without parentheses. |
 | `navigate` | bool | `null` | With `href`, `false` drops the `wire:navigate` the links get; `day:target="_blank"` drops it too. |
@@ -92,9 +107,9 @@ Classes and attributes go to the outer `<div>`. The parts take prefixes:
 
 | Prefix | Goes to |
 |--------|---------|
-| `month:` | Each month's `<table>`. |
-| `caption:` | The name of each month. |
-| `weekday:` | The weekday headers. |
+| `month:` | Each month's `<table>`, or the grid's with `weeks`. |
+| `caption:` | The name of each month. With `weeks`, the range ("December 2, 2026 – January 20, 2027"), only for screen readers (`caption:class="not-sr-only"` shows it). |
+| `weekday:` | The weekday headers, and with `weeks` the months over the columns. |
 | `cell:` | Each day with a cell (`cell:class="rounded-full"`). |
 | `day:` | The link or button of each day, with `href` or `action` (`day:target="_blank"`). |
 | `legend:` | The legend. |
@@ -116,6 +131,7 @@ Each month is a `<table>` named by its `<caption>`, with a header per weekday (i
 
 - The levels split the range from 1 to the busiest day shown evenly (values outside `start` and `end` don't count): with `4`, a day reaches the strongest color at more than three quarters of the busiest day's count. A day with nothing, or with `0`, is gray.
 - The months, the weekday names and the dates are in the app's locale at render time, and the week starts on its first day: Sunday in `pt_BR` and `en_US`, Monday in `en`.
+- With `weeks`, the grid starts on the first day of the week that holds `start`; the days before `start` and after `end` are empty cells. A month's name heads the weeks whose first day in the range falls in it, so the week a month starts in goes with the month before; a month with a single week has no room for its name and leaves it out.
 - The legend's ranges follow the levels: with whole counts, a level no whole count reaches (a peak of 2 in four levels has two) has no tooltip.
 - Cells from the level of 60% of the color up have their text in the color's contrasting shade (`--tallkit-on-fill`, or `accent-foreground` with the accent).
 

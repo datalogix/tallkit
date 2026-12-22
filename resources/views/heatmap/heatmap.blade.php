@@ -6,6 +6,7 @@
     'color' => null,
     'legend' => true,
     'days' => true,
+    'weeks' => false,
     'href' => null,
     'action' => null,
     'navigate' => null,
@@ -86,16 +87,44 @@
         )
         : null;
     $dateKey = TALLKit::dataKey('heatmap-date');
-    $cellSize = TALLKit::generateClassBySize(size: $size, name: 'size', values: ['6', '7', '9', '10', '12', '14', '16']);
+    // weeks: one grid, a column per week and a row per weekday, with small cells and no day numbers.
+    $weeks = filter_var($weeks, FILTER_VALIDATE_BOOLEAN);
+    $days = $days && ! $weeks;
+    $cellSize = $weeks
+        ? TALLKit::generateClassBySize(size: $size, name: 'size', values: ['2.5', '3', '3.5', '4', '5', '6', '7'])
+        : TALLKit::generateClassBySize(size: $size, name: 'size', values: ['6', '7', '9', '10', '12', '14', '16']);
     $weekdays = collect(range(0, 6))->map(fn ($index) => now()->locale($locale)->startOfWeek($firstDay)->addDays($index));
     // Built once, not per day: the attributes of a cell at each level, and of a header.
-    $cellAttributes = array_map(fn ($class) => (string) $attributes->prefixed('cell:')->classes('rounded tabular-nums', $cellSize, $class), $levelClasses);
-    $weekdayAttributes = (string) $attributes->prefixed('weekday:')->classes('font-normal text-zinc-500 dark:text-zinc-400');
+    $cellAttributes = array_map(fn ($class) => (string) $attributes->prefixed('cell:')->classes($weeks ? 'rounded-sm' : 'rounded tabular-nums', $cellSize, $class), $levelClasses);
+    $weekdayAttributes = (string) $attributes->prefixed('weekday:')->classes('font-normal text-zinc-500 dark:text-zinc-400', $weeks ? 'pe-1 text-start leading-none' : null);
     // The long date of each cell ("December 4, 2026"), from one ICU formatter for the whole calendar: a Carbon and
     // isoFormat('LL') per cell were most of the render. It reads a UTC timestamp of the day, so in UTC.
     $dateFormatter = TALLKit::hasIntl() ? new \IntlDateFormatter($locale, \IntlDateFormatter::LONG, \IntlDateFormatter::NONE, 'UTC') : null;
     // Most days share a count (0 above all): each one is formatted once.
     $numbers = [];
+    $navigable = filled($href) && $navigate !== false && ($navigate === true || $attributes->get('day:target') !== '_blank');
+
+    // The cell of a day, from the UTC timestamp of its midnight; a day outside the range is an empty cell.
+    $cell = function (int $timestamp) use ($startDay, $endDay, $counts, $level, $cellAttributes, $cellSize, $dateFormatter, $locale, $days, $href, $action, $interactive, $dayAttributes, $dateKey, $navigable, &$numbers): string {
+        $dayKey = gmdate('Y-m-d', $timestamp);
+
+        if ($dayKey < $startDay || $dayKey > $endDay) {
+            return '<td class="'.$cellSize.'"></td>';
+        }
+
+        $count = $counts[$dayKey] ?? 0;
+        $date = $dateFormatter?->format($timestamp) ?: \Illuminate\Support\Carbon::createFromTimestampUTC($timestamp)->locale($locale)->isoFormat('LL');
+        $label = e($date.': '.($numbers[(string) $count] ??= TALLKit::formatNumber($count, floor($count) == $count ? 0 : 1)));
+        $content = ($days ? '<span aria-hidden="true">'.gmdate('j', $timestamp).'</span>' : '').'<span class="sr-only">'.$label.'</span>';
+
+        if (filled($href)) {
+            $content = '<a '.$dayAttributes.' href="'.e(str_replace(':date', $dayKey, $href)).'" '.$dateKey.'="'.$dayKey.'"'.($navigable ? ' wire:navigate' : '').'>'.$content.'</a>';
+        } elseif ($interactive) {
+            $content = '<button '.$dayAttributes.' type="button" wire:click="'.e($action)."('".$dayKey."')".'" '.$dateKey.'="'.$dayKey.'">'.$content.'</button>';
+        }
+
+        return '<td '.$cellAttributes[$level($count)].' title="'.$label.'">'.$content.'</td>';
+    };
 @endphp
 <div {{
     $attributes
@@ -103,88 +132,109 @@
         ->whereDoesntStartWith(['month:', 'caption:', 'weekday:', 'cell:', 'day:', 'legend:'])
         ->classes($accent ? null : 'tallkit-color-'.$color, TALLKit::fontSize(size: $size, mode: 'small'))
 }}>
-    <div class="flex flex-wrap items-start gap-x-8 gap-y-6">
-        @for ($month = $start->copy()->startOfMonth(); $month->lte($end); $month->addMonth())
-            @php
-                $month->locale($locale);
-                $offset = ($month->dayOfWeek - $firstDay + 7) % 7;
-                $cells = [...array_fill(0, $offset, null), ...range(1, $month->daysInMonth)];
-                $monthKey = $month->format('Y-m');
-            @endphp
+    @if ($weeks)
+        @php
+            // The weeks from the one holding start to the one holding end, as UTC midnights.
+            $firstDayOfGrid = gmmktime(0, 0, 0, $start->month, $start->day - ($start->dayOfWeek - $firstDay + 7) % 7, $start->year);
+            $weekCount = intdiv(intdiv(gmmktime(0, 0, 0, $end->month, $end->day, $end->year) - $firstDayOfGrid, 86400), 7) + 1;
+            $startTimestamp = gmmktime(0, 0, 0, $start->month, $start->day, $start->year);
+            // A month's name heads the weeks whose first day of the range falls in it: the first full week, as the
+            // week it starts in is the month before's.
+            $monthGroups = [];
+            foreach (range(0, $weekCount - 1) as $week) {
+                $month = gmdate('Y-m', max($firstDayOfGrid + $week * 7 * 86400, $startTimestamp));
+                $last = array_key_last($monthGroups);
+                $last !== null && $monthGroups[$last]['month'] === $month ? $monthGroups[$last]['span']++ : $monthGroups[] = ['month' => $month, 'span' => 1];
+            }
+        @endphp
+        <div class="overflow-x-auto">
             <table
-                {{ $attributes->prefixed('month:')->classes('border-separate border-spacing-1 text-center') }}
-                wire:key="{{ TALLKit::generateId(prefix: 'heatmap-month', name: $month->format('Y-m')) }}"
+                {{ $attributes->prefixed('month:')->classes('border-separate border-spacing-[3px]') }}
+                wire:key="{{ TALLKit::generateId(prefix: 'heatmap-weeks', name: $startDay.'-'.$endDay) }}"
             >
-                <caption {{ $attributes->prefixed('caption:')->classes('mb-1 text-start font-medium text-zinc-800 dark:text-white') }}>
-                    {{ Str::ucfirst($month->isoFormat('MMMM YYYY')) }}
+                <caption {{ $attributes->prefixed('caption:')->classes('sr-only') }}>
+                    {{ Str::ucfirst($start->copy()->locale($locale)->isoFormat('LL')) }} – {{ $end->copy()->locale($locale)->isoFormat('LL') }}
                 </caption>
                 <thead>
                     <tr>
-                        @foreach ($weekdays as $weekday)
+                        <td></td>
+                        @foreach ($monthGroups as $group)
                             <th
                                 {!! $weekdayAttributes !!}
-                                scope="col"
+                                scope="colgroup"
+                                colspan="{{ $group['span'] }}"
+                            >
+                                {{-- A month with one week in the range has no room for its name. --}}
+                                @if ($group['span'] > 1)
+                                    {{ Str::ucfirst(\Illuminate\Support\Carbon::parse($group['month'].'-01')->locale($locale)->isoFormat('MMM')) }}
+                                @endif
+                            </th>
+                        @endforeach
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($weekdays as $row => $weekday)
+                        <tr>
+                            <th
+                                {!! $weekdayAttributes !!}
+                                scope="row"
                             >
                                 <abbr
                                     title="{{ $weekday->isoFormat('dddd') }}"
                                     class="no-underline"
                                 >{{ $weekday->isoFormat('dd') }}</abbr>
                             </th>
-                        @endforeach
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (array_chunk($cells, 7) as $week)
-                        <tr>
-                            @foreach (array_pad($week, 7, null) as $day)
-                                @php
-                                    $dayKey = $day ? $monthKey.'-'.str_pad((string) $day, 2, '0', STR_PAD_LEFT) : null;
-                                    $inRange = $dayKey && $dayKey >= $startDay && $dayKey <= $endDay;
-                                    $count = $inRange ? $counts[$dayKey] ?? 0 : null;
-                                    $label = $inRange
-                                        ? ($dateFormatter?->format(gmmktime(0, 0, 0, $month->month, $day, $month->year)) ?: $month->copy()->day($day)->isoFormat('LL')).': '.($numbers[(string) $count] ??= TALLKit::formatNumber($count, floor($count) == $count ? 0 : 1))
-                                        : null;
-                                @endphp
-                                @if ($inRange)
-                                    <td
-                                        {!! $cellAttributes[$level($count)] !!}
-                                        title="{{ $label }}"
-                                    >
-                                        @php
-                                            $content = ($days ? '<span aria-hidden="true">'.$day.'</span>' : '').'<span class="sr-only">'.e($label).'</span>';
-                                        @endphp
-                                        @if (filled($href))
-                                            <a
-                                                {!! $dayAttributes !!}
-                                                href="{{ str_replace(':date', $dayKey, $href) }}"
-                                                {{ $dateKey }}="{{ $dayKey }}"
-                                                @if ($navigate !== false && ($navigate === true || $attributes->get('day:target') !== '_blank'))
-                                                    wire:navigate
-                                                @endif
-                                            >{!! $content !!}</a>
-                                        @elseif ($interactive)
-                                            <button
-                                                {!! $dayAttributes !!}
-                                                type="button"
-                                                wire:click="{{ $action }}('{{ $dayKey }}')"
-                                                {{ $dateKey }}="{{ $dayKey }}"
-                                            >
-                                                {!! $content !!}
-                                            </button>
-                                        @else
-                                            {!! $content !!}
-                                        @endif
-                                    </td>
-                                @else
-                                    <td class="{{ $cellSize }}"></td>
-                                @endif
-                            @endforeach
+                            @for ($week = 0; $week < $weekCount; $week++)
+                                {!! $cell($firstDayOfGrid + ($week * 7 + $row) * 86400) !!}
+                            @endfor
                         </tr>
                     @endforeach
                 </tbody>
             </table>
-        @endfor
-    </div>
+        </div>
+    @else
+        <div class="flex flex-wrap items-start gap-x-8 gap-y-6">
+            @for ($month = $start->copy()->startOfMonth(); $month->lte($end); $month->addMonth())
+                @php
+                    $month->locale($locale);
+                    $offset = ($month->dayOfWeek - $firstDay + 7) % 7;
+                    $cells = [...array_fill(0, $offset, null), ...range(1, $month->daysInMonth)];
+                @endphp
+                <table
+                    {{ $attributes->prefixed('month:')->classes('border-separate border-spacing-1 text-center') }}
+                    wire:key="{{ TALLKit::generateId(prefix: 'heatmap-month', name: $month->format('Y-m')) }}"
+                >
+                    <caption {{ $attributes->prefixed('caption:')->classes('mb-1 text-start font-medium text-zinc-800 dark:text-white') }}>
+                        {{ Str::ucfirst($month->isoFormat('MMMM YYYY')) }}
+                    </caption>
+                    <thead>
+                        <tr>
+                            @foreach ($weekdays as $weekday)
+                                <th
+                                    {!! $weekdayAttributes !!}
+                                    scope="col"
+                                >
+                                    <abbr
+                                        title="{{ $weekday->isoFormat('dddd') }}"
+                                        class="no-underline"
+                                    >{{ $weekday->isoFormat('dd') }}</abbr>
+                                </th>
+                            @endforeach
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (array_chunk($cells, 7) as $week)
+                            <tr>
+                                @foreach (array_pad($week, 7, null) as $day)
+                                    {!! $day ? $cell(gmmktime(0, 0, 0, $month->month, $day, $month->year)) : '<td class="'.$cellSize.'"></td>' !!}
+                                @endforeach
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @endfor
+        </div>
+    @endif
 
     @if ($legend)
         <div
