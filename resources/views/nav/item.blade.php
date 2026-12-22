@@ -44,6 +44,8 @@
                 [&:is(a,button):not([data-current])]:hover:bg-zinc-800/5
                 dark:[&:is(a,button):not([data-current])]:hover:bg-white/5
             ' => ! $indicator || $indicator === 'bg',
+            // In a frame, in its text color (as tk:nav.indicator).
+            '[.tallkit-frame_&:is(a,button):not([data-current])]:hover:bg-current/10',
             match ($list) {
                 true => 'w-full justify-start',
                 default => '',
@@ -66,6 +68,7 @@
                     $color !== null => 'data-current:bg-(--tallkit-soft)',
                     default => TALLKit::neutralBackground(prefix: 'data-current:'),
                 },
+                '[.tallkit-frame_&]:data-current:bg-current/20',
             )
         )
     "

@@ -26,6 +26,11 @@
                     'line-top', 'line-bottom' => 'h-0.5',
                     default => '',
                 },
+                // In a header, sidebar or aside frame, in its text color: the colors below barely show on its background.
+                match ($mode) {
+                    'bg' => '[.tallkit-frame_&]:bg-current/20',
+                    default => '[.tallkit-frame_&]:bg-current',
+                },
                 match (true) {
                     $variant === 'accent' => match ($mode) {
                         'bg' => 'bg-[color-mix(in_oklab,_var(--color-accent-content),_transparent_90%)]',

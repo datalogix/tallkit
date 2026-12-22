@@ -84,3 +84,10 @@ test('sidebar takes its frame palette as color, with the same frame as variant',
         $this->assertSame(Blade::render('<tk:sidebar variant="'.$value.'">A</tk:sidebar>'), $html);
     }
 });
+
+test('the current nav item of a sidebar frame takes the frame text color', function () {
+    $html = Blade::render('<tk:sidebar color="accent"><tk:nav list><tk:nav.item href="/a" current>A</tk:nav.item></tk:nav></tk:sidebar>');
+
+    $this->assertStringContainsString('[.tallkit-frame_&]:bg-current/20', $html);
+    $this->assertStringContainsString('[.tallkit-frame_&:is(a,button):not([data-current])]:hover:bg-current/10', $html);
+});

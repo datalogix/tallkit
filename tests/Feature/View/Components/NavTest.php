@@ -116,8 +116,10 @@ test('nav color colors the current item and the indicator in its palette', funct
 
     $lines = Blade::render('<tk:nav color="red" indicator="line-bottom" :persist="false"><tk:nav.item href="/a" current>A</tk:nav.item></tk:nav>');
     $this->assertStringContainsString('tallkit-color-red bg-(--tallkit-text)', $lines);
+    $this->assertStringContainsString('[.tallkit-frame_&]:bg-current', $lines);
 
     $plain = Blade::render('<tk:nav color="red" :indicator="false"><tk:nav.item href="/a" current>A</tk:nav.item></tk:nav>');
     $this->assertStringContainsString('data-current:bg-(--tallkit-soft)', $plain);
+    $this->assertStringContainsString('[.tallkit-frame_&]:data-current:bg-current/20', $plain);
     $this->assertStringNotContainsString('tallkit-color-', Blade::render('<tk:nav color="unknown" :persist="false"><tk:nav.item href="/a" current>A</tk:nav.item></tk:nav>'));
 });
