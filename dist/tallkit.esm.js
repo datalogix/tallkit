@@ -1341,6 +1341,64 @@ function blurOnFocusLeave(root, field, onBlur = () => field.dispatchEvent(new Ev
 		onBlur();
 	});
 }
+var currencies_default = {
+	currencies: {
+		"BRL": {
+			"symbol": "R$",
+			"delimiter": ",",
+			"thousands": ".",
+			"position": "prepend",
+			"placeholder": "0,00",
+			"precision": 2
+		},
+		"USD": {
+			"symbol": "$",
+			"delimiter": ".",
+			"thousands": ",",
+			"position": "prepend",
+			"placeholder": "0.00",
+			"precision": 2
+		},
+		"GBP": {
+			"symbol": "£",
+			"delimiter": ".",
+			"thousands": ",",
+			"position": "prepend",
+			"placeholder": "0.00",
+			"precision": 2
+		},
+		"JPY": {
+			"symbol": "¥",
+			"delimiter": "",
+			"thousands": ",",
+			"position": "prepend",
+			"placeholder": "0",
+			"precision": 0
+		},
+		"EUR": {
+			"symbol": "€",
+			"delimiter": ",",
+			"thousands": ".",
+			"position": "prepend",
+			"placeholder": "0,00",
+			"precision": 2
+		}
+	},
+	locales: {
+		"pt-BR": "BRL",
+		"pt-PT": "EUR",
+		"en-US": "USD",
+		"en": "USD",
+		"en-GB": "GBP",
+		"ja-JP": "JPY"
+	},
+	languages: {
+		"pt": "BRL",
+		"en": "USD",
+		"ja": "JPY"
+	},
+	"default": "EUR"
+};
 // resources/js/utils/money.js
 function moneyFormat({ delimiter = ",", thousands = ".", precision = 2, as = "decimal" } = {}) {
 	const toDecimal = (text) => {
@@ -1366,7 +1424,7 @@ function moneyFormat({ delimiter = ",", thousands = ".", precision = 2, as = "de
 	};
 	const toDisplay = (amount) => {
 		if (amount === null || amount === void 0 || amount === "") return "";
-		const text = typeof amount === "number" ? Number.isFinite(amount) ? amount.toFixed(Math.min(precision + 2, 20)) : "" : String(amount).trim();
+		const text = typeof amount === "number" ? Number.isFinite(amount) ? Math.abs(amount) >= 1e21 ? BigInt(amount).toString() : amount.toFixed(Math.min(precision + 2, 20)) : "" : String(amount).trim();
 		const match = /^(-?)(\d*)(?:\.(\d*))?$/.exec(text);
 		if (!match || match[2] === "" && !match[3]) return "";
 		const [, minus, integer, fraction = ""] = match;
@@ -1389,6 +1447,56 @@ function moneyFormat({ delimiter = ",", thousands = ".", precision = 2, as = "de
 		toValue,
 		fromValue
 	};
+}
+function currencyFormat(currency = null) {
+	const locale = resolveLocale();
+	const code = String(currency ?? currencies_default.locales[locale] ?? currencies_default.languages[locale.split("-")[0]] ?? currencies_default.default).toUpperCase();
+	const format = currencies_default.currencies[code];
+	return format ? {
+		code,
+		...format
+	} : null;
+}
+function formatMoney(amount, options = {}) {
+	const { currency = null, cents = false } = typeof options === "string" ? { currency: options } : options ?? {};
+	const value = moneyAmount(amount);
+	if (value === null) return "";
+	const format = currencyFormat(currency) ?? {
+		symbol: String(currency ?? "").toUpperCase(),
+		...localeSeparators(resolveLocale()),
+		position: "prepend",
+		precision: 2
+	};
+	const text = moneyFormat({
+		delimiter: format.delimiter || ".",
+		thousands: format.thousands,
+		precision: format.precision,
+		as: cents ? "cents" : "decimal"
+	}).fromValue(value);
+	const number = text.replace(/^-/, "");
+	const money = format.position === "append" ? `${number}\u00a0${format.symbol}` : `${format.symbol}\u00a0${number}`;
+	return text.startsWith("-") ? `-${money}` : money;
+}
+function moneyAmount(amount) {
+	if (typeof amount === "bigint") return String(amount);
+	if (typeof amount === "number") return Number.isFinite(amount) ? amount : null;
+	if (typeof amount !== "string") return null;
+	const text = amount.trim();
+	if (/^-?(?:\d+\.?\d*|\.\d+)$/.test(text)) return text;
+	if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(text)) return null;
+	const number = Number(text);
+	return Number.isFinite(number) ? number : null;
+}
+var separators = /* @__PURE__ */ new Map();
+function localeSeparators(locale) {
+	if (!separators.has(locale)) {
+		const parts = new Intl.NumberFormat(locale).formatToParts(1000.1);
+		separators.set(locale, {
+			delimiter: parts.find((part) => part.type === "decimal")?.value ?? ".",
+			thousands: parts.find((part) => part.type === "group")?.value ?? ","
+		});
+	}
+	return separators.get(locale);
 }
 // resources/js/utils/object.js
 var isPlainObject = (value) => value !== null && typeof value === "object" && [Object.prototype, null].includes(Object.getPrototypeOf(value));
@@ -12610,6 +12718,7 @@ consent.open = () => {
 var tallkit = {
 	announce,
 	copy: (text) => copyText(text),
+	formatMoney,
 	plugin,
 	appearance,
 	confirm,

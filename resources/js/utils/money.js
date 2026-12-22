@@ -1,3 +1,6 @@
+import currencies from './currencies.json'
+import { resolveLocale } from './locale'
+
 export function moneyFormat({ delimiter = ',', thousands = '.', precision = 2, as = 'decimal' } = {}) {
   const toDecimal = (text) => {
     let value = String(text ?? '').trim()
@@ -36,7 +39,10 @@ export function moneyFormat({ delimiter = ',', thousands = '.', precision = 2, a
     const text =
       typeof amount === 'number'
         ? Number.isFinite(amount)
-          ? amount.toFixed(Math.min(precision + 2, 20))
+          ? // toFixed() writes 1e21 and above in exponent notation: those are whole numbers, written out by BigInt.
+            Math.abs(amount) >= 1e21
+            ? BigInt(amount).toString()
+            : amount.toFixed(Math.min(precision + 2, 20))
           : ''
         : String(amount).trim()
 
@@ -70,4 +76,75 @@ export function moneyFormat({ delimiter = ',', thousands = '.', precision = 2, a
   }
 
   return { toValue, fromValue }
+}
+
+// How a currency is written, from the table TALLKit::currencyFormat() reads too.
+export function currencyFormat(currency = null) {
+  const locale = resolveLocale()
+  const code = String(
+    currency ?? currencies.locales[locale] ?? currencies.languages[locale.split('-')[0]] ?? currencies.default
+  ).toUpperCase()
+  const format = currencies.currencies[code]
+
+  return format ? { code, ...format } : null
+}
+
+// An amount of money as text, as TALLKit::formatMoney() writes it: "R$ 1.234,56" for BRL. The second argument is
+// the options or just the currency: formatMoney(total, 'USD').
+export function formatMoney(amount, options = {}) {
+  const { currency = null, cents = false } = typeof options === 'string' ? { currency: options } : (options ?? {})
+  const value = moneyAmount(amount)
+
+  if (value === null) return ''
+
+  const format = currencyFormat(currency) ?? {
+    symbol: String(currency ?? '').toUpperCase(),
+    ...localeSeparators(resolveLocale()),
+    position: 'prepend',
+    precision: 2
+  }
+
+  const text = moneyFormat({
+    delimiter: format.delimiter || '.',
+    thousands: format.thousands,
+    precision: format.precision,
+    as: cents ? 'cents' : 'decimal'
+  }).fromValue(value)
+  const number = text.replace(/^-/, '')
+  const money = format.position === 'append' ? `${number}\u00a0${format.symbol}` : `${format.symbol}\u00a0${number}`
+
+  return text.startsWith('-') ? `-${money}` : money
+}
+
+// The amounts PHP's is_numeric() takes: a plain decimal string stays as written (no float rounding), any other
+// ("1e3", "+5") becomes a number; null for anything else, a boolean or a value that is not finite.
+function moneyAmount(amount) {
+  if (typeof amount === 'bigint') return String(amount)
+  if (typeof amount === 'number') return Number.isFinite(amount) ? amount : null
+  if (typeof amount !== 'string') return null
+
+  const text = amount.trim()
+
+  if (/^-?(?:\d+\.?\d*|\.\d+)$/.test(text)) return text
+  if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(text)) return null
+
+  const number = Number(text)
+
+  return Number.isFinite(number) ? number : null
+}
+
+// The separators of a locale, for the currencies outside the table: made once per locale.
+const separators = new Map()
+
+function localeSeparators(locale) {
+  if (!separators.has(locale)) {
+    const parts = new Intl.NumberFormat(locale).formatToParts(1000.1)
+
+    separators.set(locale, {
+      delimiter: parts.find((part) => part.type === 'decimal')?.value ?? '.',
+      thousands: parts.find((part) => part.type === 'group')?.value ?? ','
+    })
+  }
+
+  return separators.get(locale)
 }
