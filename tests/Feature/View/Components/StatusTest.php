@@ -99,3 +99,13 @@ test('status shows the trend with its direction and color', function () {
     $this->assertStringNotContainsString('tallkit-color-', $trend(Blade::render('<tk:status value="1" :trend="0" />')));
     $this->assertStringNotContainsString('data-tallkit-status-trend', Blade::render('<tk:status value="1" />'));
 });
+
+test('status soft variant is the default look and undoes the group variant', function () {
+    $tile = fn (string $html) => preg_match('/<(?:div|a)[^>]*data-tallkit-status[^>]*>/', $html, $m) ? $m[0] : '';
+
+    $this->assertSame($tile(Blade::render('<tk:status value="1" color="blue" />')), $tile(Blade::render('<tk:status variant="soft" value="1" color="blue" />')));
+
+    $html = Blade::render('<tk:status.group variant="card"><tk:status variant="soft" value="1" /><tk:status value="2" /></tk:status.group>');
+    $this->assertSame(1, substr_count($html, 'bg-zinc-400/20'));
+    $this->assertSame(1, substr_count($html, 'shadow-sm'));
+});

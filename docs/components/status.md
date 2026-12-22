@@ -191,6 +191,7 @@ The slot goes under the texts.
 
 - `outline`: no background, a thin border (in the tint of `color`, when given); a link tile gets a soft background on hover.
 - `ghost`: no background and no border, for tiles inside a card or a panel; a link tile gets a soft background on hover.
+- `soft`: the default look, written out so a tile can undo the group's variant, or one set in `tallkit.defaults`.
 - `solid`: a strong background, dark gray (light gray in dark mode) or the solid shade of `color`, with the value and the texts in its contrasting text color. The trend keeps its arrow but takes that text color too.
 
 ### Trend colors
@@ -303,7 +304,7 @@ The trend's color comes from its sign: "+8%" is green with an upward arrow, "-2%
 | `icon` | string \| slot | `null` | An icon before the texts. |
 | `color` | string | gray | A color name for the background and the value (`green`, `red`, `blue`...); with `card`, for the value only; with `outline`, for the border and the value; with `ghost`, for the value and the hover; with `solid`, for the background only. |
 | `href` | string | `null` | Makes the tile a link. |
-| `variant` | string | `null` | The tile's look instead of the soft background: `card` (white, with a border and a shadow, like `tk:card`), `outline` (a border only), `ghost` (nothing around the content) or `solid` (a strong background). Inherited from the group. |
+| `variant` | string | `null` | The tile's look: `soft` (the default, a gray or tinted background), `card` (white, with a border and a shadow, like `tk:card`), `outline` (a border only), `ghost` (nothing around the content) or `solid` (a strong background). Inherited from the group. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets the value size and the padding. Inherited from the group. |
 | `prepend`, `append`, `actions` | slot | `null` | Content before the value, after the texts, and actions. |
 
@@ -313,7 +314,7 @@ The trend's color comes from its sign: "+8%" is green with an upward arrow, "-2%
 |------|------|---------|-------------|
 | `items` | array | `null` | The tiles, as arrays of `tk:status` props. |
 | `size` | string | `md` | Passed to every tile; also sets the gap. |
-| `variant` | string | `null` | Passed to every tile (`card`, `outline`, `ghost` or `solid`). |
+| `variant` | string | `null` | Passed to every tile (`soft`, `card`, `outline`, `ghost` or `solid`). |
 
 ## Slots
 
