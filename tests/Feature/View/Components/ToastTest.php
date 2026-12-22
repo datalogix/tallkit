@@ -1,0 +1,24 @@
+<?php
+
+namespace TALLKit\Tests\Feature\View\Components;
+
+use Illuminate\Support\Facades\Blade;
+use TALLKit\Facades\TALLKit;
+
+test('flashed toasts render a safe script with nonce', function () {
+    $this->startSession();
+
+    TALLKit::flashToast(['title' => '</script><b>x</b>']);
+
+    $html = Blade::render('<tk:toast.flashed nonce="abc" />');
+
+    $this->assertStringContainsString('nonce="abc"', $html);
+    $this->assertSame(1, substr_count($html, '</script>'));
+    $this->assertSame('', trim(Blade::render('<tk:toast.flashed />')));
+});
+
+test('toast container marks each toast with its id', function () {
+    $html = Blade::render('<tk:toast :flashed="false" />');
+
+    $this->assertStringContainsString('x-bind:'.TALLKit::dataKey('toast-id').'="toast.id"', $html);
+});

@@ -15,3 +15,11 @@ function withOldInput(array $input): void
     $session->put('_old_input', $input);
     request()->setLaravelSession($session);
 }
+
+// What a false @if leaves in a slot inside Livewire.
+const MARKERS = '<!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->';
+
+function withoutClasses(string $html): string
+{
+    return preg_replace('/\sclass="[^"]*"/', '', $html);
+}

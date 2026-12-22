@@ -81,8 +81,8 @@ Follow `CLAUDE.md` and the existing components; the points that are easy to miss
   view uses, rebuild the bundle with `tallkit:icons --bundle`.
 - **Livewire**: if the component needs a mixin, synthesizer or action, it goes in
   `src/Livewire`, enabled only when Livewire is installed.
-- **Tests**: Pest tests in the matching `tests/Feature/View/*ComponentsTest.php` (render with
-  `Blade::render('<tk:...>')` and assert on roles, ARIA, ids and the props that change the
+- **Tests**: Pest tests in `tests/Feature/View/Components/<Name>Test.php`, one file per
+  component with its sub-parts (render with `Blade::render('<tk:...>')` and assert on roles, ARIA, ids and the props that change the
   markup); a new JS util or mixin gets a Vitest file in `tests/js/`.
 - **Shipped guides**: add the component to the list in `resources/boost/guidelines/core.blade.php`,
   in its category, with a short hint in parentheses when the name alone doesn't say what it

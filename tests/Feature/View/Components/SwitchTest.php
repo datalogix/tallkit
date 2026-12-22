@@ -1,0 +1,35 @@
+<?php
+
+namespace TALLKit\Tests\Feature\View\Components;
+
+use Illuminate\Support\Facades\Blade;
+use TALLKit\Facades\TALLKit;
+
+test('state labels are hidden and the name stays', function () {
+    $switch = Blade::render('<tk:switch label="Notify" label-on="On" label-off="Off" />');
+    $toggle = Blade::render('<tk:toggle label="Favorite" label-on="Favorited" label-off="Favorite" />');
+
+    $this->assertStringContainsString('aria-label="Notify"', $switch);
+    $this->assertMatchesRegularExpression('/<label[^>]*aria-hidden="true"/', withoutClasses($switch));
+    $this->assertStringContainsString('aria-label="Favorite"', $toggle);
+    $this->assertSame(2, substr_count(withoutClasses($toggle), 'aria-hidden="true"') - substr_count(withoutClasses(Blade::render('<tk:toggle label="Favorite" />')), 'aria-hidden="true"'));
+});
+
+test('a switch with state labels names itself from the text of a label slot', function () {
+    $html = Blade::render(<<<'BLADE'
+        <tk:switch label-on="On" label-off="Off">
+            <x-slot:label>Notify <b>me</b></x-slot:label>
+        </tk:switch>
+        BLADE);
+
+    $this->assertStringContainsString('aria-label="Notify me"', $html);
+});
+
+test('switch all is a switch bound to its group', function () {
+    $html = Blade::render('<tk:switch.all group="perms" label="Everything" />');
+
+    $this->assertMatchesRegularExpression('/<div\s+x-data="switchAll\(JSON.parse\(\'\{\\\\u0022group\\\\u0022:\\\\u0022perms\\\\u0022\}\'\)\)"\s+'.TALLKit::dataKey('check-all').'/', $html);
+    $this->assertMatchesRegularExpression('/<input[^>]*type="checkbox"[^>]*role="switch"/', withoutClasses($html));
+    $this->assertStringContainsString('Everything', $html);
+    $this->assertStringNotContainsString('Mark all', $html);
+});

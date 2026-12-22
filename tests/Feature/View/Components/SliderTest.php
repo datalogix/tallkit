@@ -1,0 +1,13 @@
+<?php
+
+namespace TALLKit\Tests\Feature\View\Components;
+
+use Illuminate\Support\Facades\Blade;
+use TALLKit\Facades\TALLKit;
+
+test('slider ticks carry their value and a mark without a label', function () {
+    $html = withoutClasses(Blade::render('<tk:slider name="v"><tk:slider.tick value="0" label="Min" /><tk:slider.tick value="50" /></tk:slider>'));
+
+    $this->assertMatchesRegularExpression('/data-value="0" '.TALLKit::dataKey('slider-tick').'[^>]*>\s*Min\s*</', $html);
+    $this->assertMatchesRegularExpression('/data-value="50" '.TALLKit::dataKey('slider-tick').'[^>]*>\s*<span><\/span>/', $html);
+});
