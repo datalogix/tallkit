@@ -3,6 +3,7 @@
 namespace TALLKit\Tests\Feature\View\Components;
 
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Str;
 
 test('alert role follows the type and the tag wins', function () {
     $danger = Blade::render('<tk:alert type="danger" message="Oops" />');
@@ -56,4 +57,19 @@ test('alert color replaces the type color but not its icon or role', function ()
     $this->assertStringNotContainsString('tallkit-color-green', $html);
     $this->assertStringContainsString('role="status"', $html);
     $this->assertStringContainsString('tallkit-color-green', Blade::render('<tk:alert type="success" color="nope" message="Saved" />'));
+});
+
+test('alert duration reads milliseconds or seconds', function () {
+    $duration = fn (string $attribute) => json_decode(Str::match(
+        '/\\\\u0022duration\\\\u0022:(\d+|true)/',
+        Blade::render('<tk:alert message="Saved" '.$attribute.' />'),
+    ));
+
+    $this->assertSame(5000, $duration('duration="5s"'));
+    $this->assertSame(1500, $duration('duration="1.5 s"'));
+    $this->assertSame(500, $duration('duration="500ms"'));
+    $this->assertSame(300, $duration(':duration="300"'));
+    $this->assertTrue($duration('duration'));
+    $this->assertSame(0, $duration('duration="soon"'));
+    $this->assertSame(0, $duration(''));
 });

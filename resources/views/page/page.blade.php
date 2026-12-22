@@ -3,13 +3,13 @@
     'menu' => null,
 ])
 <tk:section :attributes="$attributes->whereDoesntStartWith(['container:', 'menu:', 'nav:', 'select:', 'area:'])">
-    @isset($header)
+    @if (TALLKit::hasContent($header ?? null))
         <x-slot:append :attributes="$header->attributes">{{ $header }}</x-slot:append>
-    @endisset
+    @endif
 
-    @isset($actions)
+    @if (TALLKit::hasContent($actions ?? null))
         <x-slot:actions :attributes="$actions->attributes">{{ $actions }}</x-slot:actions>
-    @endisset
+    @endif
 
     <div {{
         $attributes->prefixed('container:')->classes(

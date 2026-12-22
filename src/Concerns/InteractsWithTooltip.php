@@ -34,7 +34,7 @@ trait InteractsWithTooltip
                 $this->dataKey('tooltip-id') => $describes ? $id : null,
                 $this->dataKey('tooltip-position') => $options->get('position'),
                 $this->dataKey('tooltip-align') => $options->get('align'),
-                $this->dataKey('tooltip-delay') => $this->tooltipDelay($delay),
+                $this->dataKey('tooltip-delay') => $this->toMilliseconds($delay, null),
                 $this->dataKey('tooltip-variant') => $options->get('variant'),
                 $this->dataKey('tooltip-color') => $options->get('color'),
                 $this->dataKey('tooltip-size') => $options->get('size'),
@@ -46,15 +46,6 @@ trait InteractsWithTooltip
             'describedBy' => $describes ? $id : null,
             'html' => $html,
         ];
-    }
-
-    protected function tooltipDelay(mixed $delay): int|string|null
-    {
-        if (is_numeric($delay)) {
-            return (int) $delay;
-        }
-
-        return is_string($delay) && preg_match('/^\d*\.?\d+m?s$/', $delay = trim($delay)) ? $delay : null;
     }
 
     protected function tooltipContent(mixed $tooltip): array
@@ -101,14 +92,28 @@ trait InteractsWithTooltip
         return $describe ? $this->withDescribedBy($attributes, $tooltip['describedBy']) : $attributes;
     }
 
-    public function withDescribedBy(ComponentAttributeBag $attributes, ?string $id): ComponentAttributeBag
+    /**
+     * Adds ids to the bag's aria-describedby, after the ones it has: blank ids are skipped and each id is kept once.
+     */
+    public function withDescribedBy(ComponentAttributeBag $attributes, ?string ...$ids): ComponentAttributeBag
     {
-        if (! $id) {
+        if (array_filter($ids) === []) {
             return $attributes;
         }
 
-        $ids = collect(explode(' ', (string) $attributes->get('aria-describedby')))->filter()->push($id)->unique()->implode(' ');
+        return $attributes->except('aria-describedby')->merge([
+            'aria-describedby' => $this->describedBy($attributes->get('aria-describedby'), ...$ids),
+        ]);
+    }
 
-        return $attributes->except('aria-describedby')->merge(['aria-describedby' => $ids]);
+    /**
+     * An aria-describedby value from lists of ids ('a b', null, 'c'): blank ones skipped, each id once; null when
+     * there is none.
+     */
+    public function describedBy(?string ...$ids): ?string
+    {
+        $list = implode(' ', array_unique(preg_split('/\s+/', implode(' ', $ids), -1, PREG_SPLIT_NO_EMPTY)));
+
+        return $list !== '' ? $list : null;
     }
 }

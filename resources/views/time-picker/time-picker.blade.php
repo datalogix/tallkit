@@ -142,7 +142,7 @@
                     "
                     variant="none"
                     :$id
-                    :aria-labelledby="TALLKit::hasContent($label) ? $id.'-label '.$id.'-value' : null"
+                    :aria-labelledby="TALLKit::hasContent($label) ? TALLKit::fieldLabelId($id).' '.$id.'-value' : null"
                     :aria-describedby="$describedBy"
                     :aria-readonly="$readonly ? 'true' : null"
                     :$disabled

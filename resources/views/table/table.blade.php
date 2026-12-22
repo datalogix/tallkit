@@ -96,7 +96,7 @@
     $stackCell = fn ($key, $col, bool $first) => match (true) {
         $stackClass === null => [],
         $first => [TALLKit::dataKey('cell-title') => true],
-        default => ['heading' => data_get($col, 'label', Str::headline((string) data_get($col, 'name', $key)))],
+        default => ['heading' => data_get($col, 'label', TALLKit::labelFromName((string) data_get($col, 'name', $key)))],
     };
 
     $tableAttributes = array_filter([

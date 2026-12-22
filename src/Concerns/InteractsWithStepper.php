@@ -43,7 +43,7 @@ trait InteractsWithStepper
         $counts = $this->state('component-state');
         $key = 'stepper-status|'.$this->stepperStackIndex();
         $record = $counts[$key] ?? ['active' => null, 'pending' => null, 'labels' => []];
-        $record['labels'][$position] = is_string($label) && filled($label) ? $label : null;
+        $record['labels'][$position] = $this->stringValue($label);
 
         if ($status === 'active' || $status === 'pending') {
             $record[$status] ??= $position;

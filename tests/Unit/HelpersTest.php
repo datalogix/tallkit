@@ -42,6 +42,8 @@ test('string value', function () {
     $this->assertSame('d', TALLKit::stringValue('', 'd'));
     $this->assertSame('d', TALLKit::stringValue(1, 'd'));
     $this->assertNull(TALLKit::stringValue(['a']));
+    $this->assertNull(TALLKit::stringValue('  '));
+    $this->assertSame(' a ', TALLKit::stringValue(' a '));
 });
 
 test('make model', function () {

@@ -17,8 +17,8 @@
         ])
         ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE);
 
-    $localeCountry = strtolower(Str::afterLast(str_replace('-', '_', app()->getLocale()), '_'));
-    $country = strtolower((string) ($country ?? ($options->has($localeCountry) ? $localeCountry : 'us')));
+    $localeCountry = TALLKit::localeRegion();
+    $country = strtolower((string) ($country ?? ($localeCountry !== null && $options->has($localeCountry) ? $localeCountry : 'us')));
     $country = $options->has($country) ? $country : $options->keys()->first();
 
     $modelAttributes = $attributes->whereStartsWith(['wire:model', 'x-model'])->getAttributes();

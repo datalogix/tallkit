@@ -195,7 +195,7 @@
                     "
                     variant="none"
                     :$id
-                    :aria-labelledby="TALLKit::hasContent($label) ? $id.'-label '.$id.'-value' : null"
+                    :aria-labelledby="TALLKit::hasContent($label) ? TALLKit::fieldLabelId($id).' '.$id.'-value' : null"
                     :aria-describedby="$describedBy"
                     :aria-readonly="$readonly ? 'true' : null"
                     :$disabled
@@ -228,7 +228,7 @@
             animation="none"
             keep-open
             role="dialog"
-            :aria-labelledby="TALLKit::hasContent($label) ? $id.'-label' : null"
+            :aria-labelledby="TALLKit::fieldLabelId($id, $label)"
             :aria-label="TALLKit::hasContent($label) ? null : 'Calendar'"
         >
             <div {{

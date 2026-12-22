@@ -52,11 +52,11 @@
         <tk:avatar
             :attributes="$attributes->prefixed('avatar:')
                 ->merge(match (true) {
-                    is_string($avatar) && filled($avatar) => ['src' => e($avatar)],
+                    TALLKit::stringValue($avatar) !== null => ['src' => e($avatar)],
                     filled($user) => ['user' => $user],
                     default => [],
                 }, escape: false)
-                ->merge(is_string($author) && filled($author) && ! $attributes->has('avatar:name') ? ['name' => e($author)] : [], escape: false)
+                ->merge(TALLKit::stringValue($author) !== null && ! $attributes->has('avatar:name') ? ['name' => e($author)] : [], escape: false)
                 ->merge($hasAuthor && ! $attributes->has('avatar:alt') ? ['alt' => ''] : [])"
             :size="TALLKit::adjustSize(size: $size, move: -1)"
             class="shrink-0"

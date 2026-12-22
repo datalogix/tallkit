@@ -23,7 +23,11 @@ trait InteractsWithErrorBags
             ?: app('view')->getConsumableComponentData('errorBag') ?: null);
     }
 
-    protected function errorKey(string $name): string
+    /**
+     * A field name as the dotted key its errors and old input are under: items[0][name] => items.0.name,
+     * items[][name] => items.*.name, files[] => files.
+     */
+    public function errorKey(string $name): string
     {
         $name = Str::replace('[]', '[*]', Str::beforeLast(Str::finish($name, '[]'), '[]'));
 

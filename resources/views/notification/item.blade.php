@@ -14,7 +14,7 @@
     $title = data_get($data, 'title') ?? data_get($notification, 'title');
     $message = data_get($data, 'message') ?? data_get($notification, 'message');
     $type = data_get($data, 'type') ?? data_get($notification, 'type');
-    $created_at = Carbon\Carbon::parse(data_get($notification, 'created_at') ?? data_get($data, 'created_at'));
+    $created_at = TALLKit::notificationDate($notification);
     $read_at = data_get($notification, 'read_at') ?? data_get($data, 'read_at');
 @endphp
 <div
@@ -96,7 +96,7 @@
             :size="TALLKit::adjustSize(size: $size, move: $compact ? -2 : -1)"
             variant="subtle"
         >
-            {{ $created_at->diffForHumans(['options' => \Carbon\CarbonInterface::JUST_NOW]) }}
+            {{ TALLKit::relativeTime($created_at) }}
         </tk:text>
     </div>
 

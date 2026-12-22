@@ -45,13 +45,12 @@
     if (! TALLKit::inLivewire() && $name) {
         $baseName = Str::before($name, '[]');
         $keptName = (str_ends_with($baseName, ']') ? substr($baseName, 0, -1).'_kept]' : $baseName.'_kept');
-        $keptField = Str::replace(['[', ']'], ['.', ''], $keptName);
+        $keptField = TALLKit::errorKey($keptName);
+        $keptFiles = TALLKit::fieldOldValue($keptField, $missing);
 
-        $oldInput = request()->hasSession() ? request()->session()->getOldInput() : [];
-
-        if (Arr::has($oldInput, $keptField)) {
+        if ($keptFiles !== $missing) {
             $value = array_values(array_filter(
-                (array) Arr::get($oldInput, $keptField),
+                (array) $keptFiles,
                 fn ($file) => is_string($file) && ($stored !== false
                     ? TALLKit::isUploadInDirectory($file, $stored, $disk)
                     : TALLKit::isUploadStored($file, $value, $disk)),

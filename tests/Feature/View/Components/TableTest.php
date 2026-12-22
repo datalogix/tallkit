@@ -264,3 +264,11 @@ test('stack takes every breakpoint, and a value it does not take stacks none of 
         ->and(TALLKit::tableStacked(false))->toBeFalse()
         ->and(TALLKit::tableStacked(null))->toBeFalse();
 });
+
+test('table headers come from the column names as field labels do', function () {
+    $html = Blade::render('<tk:table :rows="$rows" :cols="[\'user_id\', \'unit_price\']" :map-relations-column="false" />', ['rows' => [['user_id' => 1, 'unit_price' => 2]]]);
+
+    $this->assertMatchesRegularExpression('/<th[^>]*>.*User\s*</s', $html);
+    $this->assertStringNotContainsString('User Id', $html);
+    $this->assertStringContainsString('Unit Price', $html);
+});

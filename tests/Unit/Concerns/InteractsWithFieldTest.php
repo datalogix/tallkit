@@ -244,6 +244,26 @@ test('field old checked', function () {
     $this->assertFalse(TALLKit::fieldOldChecked('missing', true));
 });
 
+test('label from name', function () {
+    $this->assertSame('User', TALLKit::labelFromName('user_id'));
+    $this->assertSame('Author', TALLKit::labelFromName('authorId'));
+    $this->assertSame('Name', TALLKit::labelFromName('user.name'));
+    $this->assertSame('Unit Price', TALLKit::labelFromName('items.0.unit_price'));
+    $this->assertSame('Tags', TALLKit::labelFromName('tags.*'));
+    $this->assertSame('Id', TALLKit::labelFromName('id'));
+    $this->assertSame('0', TALLKit::labelFromName('0'));
+    $this->assertNull(TALLKit::labelFromName(''));
+    $this->assertNull(TALLKit::labelFromName(null));
+});
+
+test('field label id', function () {
+    $this->assertSame('email-label', TALLKit::fieldLabelId('email'));
+    $this->assertSame('email-label', TALLKit::fieldLabelId('email', 'Email'));
+    $this->assertNull(TALLKit::fieldLabelId('email', null));
+    $this->assertNull(TALLKit::fieldLabelId('email', ''));
+    $this->assertNull(TALLKit::fieldLabelId(null, 'Email'));
+});
+
 test('field described by', function () {
     $this->assertNull(TALLKit::fieldDescribedBy(null, 'd', 'h', true));
     $this->assertNull(TALLKit::fieldDescribedBy('f'));

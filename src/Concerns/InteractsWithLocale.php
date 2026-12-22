@@ -3,6 +3,7 @@
 namespace TALLKit\Concerns;
 
 use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Js;
 use Illuminate\Support\Str;
@@ -10,14 +11,38 @@ use TALLKit\View\TranslatedText;
 
 trait InteractsWithLocale
 {
+    /**
+     * The app's current locale (app()->getLocale()), as the app wrote it: 'pt_BR', 'en'.
+     */
     public function locale(): string
     {
         return app()->getLocale();
     }
 
+    /**
+     * A locale as a BCP 47 tag for the browser and Intl ('pt_BR' => 'pt-BR'); the app's locale when none is given.
+     */
     public function resolveLocale(?string $locale = null): string
     {
         return str_replace('_', '-', $locale ?: $this->locale());
+    }
+
+    /**
+     * The region of a locale in lower case ('pt_BR' and 'pt-BR' => 'br'), null when it names none ('en'); the
+     * app's locale when none is given.
+     */
+    public function localeRegion(?string $locale = null): ?string
+    {
+        $parts = explode('-', $this->resolveLocale($locale));
+
+        // The region is the two letters or three digits after the language (and the script, as in zh-Hant-TW).
+        foreach (array_slice($parts, 1) as $part) {
+            if (preg_match('/^([a-z]{2}|\d{3})$/i', $part)) {
+                return strtolower($part);
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -41,6 +66,28 @@ trait InteractsWithLocale
         }
     }
 
+    /**
+     * When a notification (a DatabaseNotification or an array) was created, from its created_at or its
+     * data.created_at; now when it has none or it can't be read, as tk:notification shows it.
+     */
+    public function notificationDate(mixed $notification): Carbon
+    {
+        return $this->parseDate(data_get($notification, 'created_at') ?? data_get($notification, 'data.created_at')) ?? Carbon::now();
+    }
+
+    /**
+     * How long ago (or from now) a date is, in the app's locale: '5 minutes ago', 'just now' under a second. A
+     * value parseDate() can't read gives null.
+     */
+    public function relativeTime(mixed $date): ?string
+    {
+        return $this->parseDate($date)?->locale($this->locale())->diffForHumans(['options' => CarbonInterface::JUST_NOW]);
+    }
+
+    /**
+     * The first day of the week of a locale, 0 (Sunday) to 6, as the JavaScript util of the same name; the app's
+     * locale when none is given.
+     */
     public function localeFirstDayOfWeek(?string $locale = null): int
     {
         $locale = str_replace('-', '_', $locale ?: $this->locale());

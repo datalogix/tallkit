@@ -36,7 +36,7 @@
     $compactLabel = $compactPosition > $items->count() ? $handWritten['labels'][$compactPosition] ?? null : data_get($items->get($compactPosition - 1), 'label');
     $compactText = collect([
         __('Step :current of :total', ['current' => $compactPosition, 'total' => $totalSteps]),
-        is_string($compactLabel) && filled($compactLabel) ? TALLKit::translate($compactLabel) : null,
+        TALLKit::translate(TALLKit::stringValue($compactLabel)),
     ])->filter()->join(' · ').($compactDone ? ' '.__('(completed)') : '');
 @endphp
 @if ($compactClass !== null)

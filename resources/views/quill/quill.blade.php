@@ -31,7 +31,7 @@
                         'scripts' => $scripts ?? [],
                         'styles' => $styles ?? [],
                         'upload' => $upload,
-                        'labelledBy' => TALLKit::hasContent($label) ? $id.'-label' : null,
+                        'labelledBy' => TALLKit::fieldLabelId($id, $label),
                         'messages' => TALLKit::editorUploadMessages(),
                         'i18n' => TALLKit::editorTranslations('quill'),
                     ])

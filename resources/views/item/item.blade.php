@@ -13,7 +13,7 @@
     $unread = $read === false;
     $isRead = ! $unread && filled($read);
     // An int isn't taken as a timestamp: :read="1" marks the row read, as true does.
-    $readTime = $isRead && ! is_int($read) ? TALLKit::parseDate($read)?->locale(app()->getLocale()) : null;
+    $readTime = $isRead && ! is_int($read) ? TALLKit::parseDate($read) : null;
 
     $markable = $unread && TALLKit::hasContent($readAction);
     // A linked row makes its title the link and stretches it over the row, so the controls in the actions stay clickable above it.
@@ -44,7 +44,7 @@
         ->when($stretched, fn ($attrs) => $attrs->except(['title:class', 'actions:class', ...($stateId ? ['title:aria-describedby'] : [])])->merge([
             ...collect($target)->mapWithKeys(fn ($value, $key) => ['title:'.$key => $value])->all(),
             'title:'.TALLKit::dataKey('item-link') => true,
-            ...($stateId ? ['title:aria-describedby' => trim($attrs->get('title:aria-describedby').' '.$stateId)] : []),
+            ...($stateId ? ['title:aria-describedby' => TALLKit::describedBy($attrs->get('title:aria-describedby'), $stateId)] : []),
             'title:class' => trim(($acting ? 'cursor-pointer ' : '').'outline-none after:absolute after:inset-0 after:rounded-[inherit] '.$attrs->get('title:class')),
             'actions:class' => trim('[&_:is(a,button,input,select,textarea,label)]:relative [&_:is(a,button,input,select,textarea,label)]:z-10 '.$attrs->get('actions:class')),
         ], escape: false))
@@ -103,7 +103,7 @@
             <span
                 @if ($stateId) id="{{ $stateId }}" @endif
                 class="sr-only"
-            >{{ $unread ? __('(unread)') : __('(read :time)', ['time' => $readTime->diffForHumans(['options' => \Carbon\CarbonInterface::JUST_NOW])]) }}</span>
+            >{{ $unread ? __('(unread)') : __('(read :time)', ['time' => TALLKit::relativeTime($readTime)]) }}</span>
         </x-slot:actions>
     @endif
 </tk:content>

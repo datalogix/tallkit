@@ -26,7 +26,7 @@
     }, []);
     $dates = array_keys($counts);
     sort($dates);
-    $locale = app()->getLocale();
+    $locale = TALLKit::locale();
     // Without start and end, the whole months the values fall in (this month when there are none).
     // A start or an end that isn't a date counts as left out.
     $start = TALLKit::parseDate($start)?->startOfDay() ?? \Illuminate\Support\Carbon::parse($dates[0] ?? now())->startOfMonth();

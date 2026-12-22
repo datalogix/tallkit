@@ -29,7 +29,7 @@
             ->except('aria-describedby')
             ->merge([
                 'id' => $id,
-                'aria-describedby' => collect([$attributes->get('aria-describedby'), TALLKit::hasContent($description) ? $descriptionId : null])->filter()->implode(' ') ?: null,
+                'aria-describedby' => TALLKit::describedBy($attributes->get('aria-describedby'), TALLKit::hasContent($description) ? $descriptionId : null),
             ])
     }}
 >

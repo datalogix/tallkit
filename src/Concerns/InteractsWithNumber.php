@@ -50,7 +50,7 @@ trait InteractsWithNumber
 
     /**
      * A size in bytes, readable in units of 1024: "512 B", "15,3 MB" in pt_BR. Written as the upload's script writes
-     * it (formatBytes()): $decimals above bytes, and the next unit once the rounding reaches 1024.
+     * it (formatFileSize()): $decimals above bytes, and the next unit once the rounding reaches 1024.
      */
     public function formatFileSize(int $bytes, int $decimals = 1): string
     {
@@ -63,6 +63,31 @@ trait InteractsWithNumber
         }
 
         return $this->formatNumber($bytes / 1024 ** $exponent, $exponent === 0 ? 0 : $decimals).' '.$units[$exponent];
+    }
+
+    /**
+     * A duration in milliseconds, read as toMilliseconds() in resources/js/utils/timer.js reads it: a number or
+     * "500ms" is milliseconds, "1.5s" seconds; the number at the start counts ("10m" is 10), and below zero is 0.
+     * $fallback when there is no number (null, true, "soon").
+     */
+    public function toMilliseconds(mixed $value, int|float|null $fallback = 0): int|float|null
+    {
+        // parseFloat(): the number at the start of the text, after any spaces.
+        if (is_int($value) || is_float($value)) {
+            $number = $value;
+        } elseif (is_string($value) && preg_match('/^\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)/i', $value, $matches)) {
+            $number = (float) $matches[1];
+        } else {
+            return $fallback;
+        }
+
+        if (! is_finite($number)) {
+            return $fallback;
+        }
+
+        $number = max(is_string($value) && preg_match('/\d\s*s$/i', trim($value)) ? $number * 1000 : $number, 0);
+
+        return $number == (int) $number ? (int) $number : $number;
     }
 
     // The same format as formatElapsed() in resources/js/utils/number.js: hours, minutes and seconds, 01:23:45.

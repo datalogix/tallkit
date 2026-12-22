@@ -8,6 +8,32 @@ test('has intl tells whether the extension is loaded', function () {
     $this->assertSame(extension_loaded('intl'), TALLKit::hasIntl());
 });
 
+test('to milliseconds reads a duration as the script does', function (mixed $value, int|float|null $expected) {
+    $this->assertSame($expected, TALLKit::toMilliseconds($value, null));
+})->with([
+    [300, 300],
+    [1.5, 1.5],
+    ['500', 500],
+    ['500ms', 500],
+    ['5s', 5000],
+    [' 1.5 s ', 1500],
+    ['2S', 2000],
+    ['.5s', 500],
+    ['10m', 10],
+    ['-5s', 0],
+    ['soon', null],
+    ['', null],
+    [null, null],
+    [true, null],
+    [[], null],
+]);
+
+test('to milliseconds falls back without a number', function () {
+    $this->assertSame(0, TALLKit::toMilliseconds(null));
+    $this->assertSame(5000, TALLKit::toMilliseconds('soon', 5000));
+    $this->assertSame(5000, TALLKit::toMilliseconds(INF, 5000));
+});
+
 test('format number writes the number as the locale does', function () {
     app()->setLocale('pt_BR');
 

@@ -14,7 +14,7 @@
     $modelAttributes = $attributes->whereStartsWith(['wire:model', 'x-model'])->getAttributes() ?: array_filter(['wire:model' => $wireModel]);
     $options = TALLKit::parseOptions(attributes: $attributes);
     $required = $attributes->isEnabled('required') ?: null;
-    $errorId = $fieldName && filled(TALLKit::errorMessage(name: $fieldName, bag: TALLKit::fieldErrorBag($groupId))) ? $groupId.'-error' : null;
+    $errorId = $fieldName && TALLKit::hasError($fieldName, TALLKit::fieldErrorBag($groupId)) ? $groupId.'-error' : null;
 @endphp
 @if ($slot->hasActualContent() || filled($options))
     <tk:fieldset
