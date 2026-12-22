@@ -199,6 +199,42 @@ test('stepper line prefix reaches the steps of items', function () {
     $this->assertStringNotContainsString('line:class', $html);
 });
 
+test('compact stepper shows one line with the position and the current label in place of the steps', function () {
+    $items = [['label' => 'Cart'], ['label' => 'Shipping'], ['label' => 'Payment']];
+    $md = Blade::render('<tk:stepper :$items current="2" compact="md" class="row-x" compact:class="text-x" />', compact('items'));
+
+    $this->assertMatchesRegularExpression('/<[^>]*data-tallkit-stepper-compact[^>]*>/', $md);
+    $this->assertMatchesRegularExpression('/class="[^"]*font-medium md:hidden text-x"[^>]*data-tallkit-stepper-compact|data-tallkit-stepper-compact[^>]*class="[^"]*font-medium md:hidden text-x"/', $md);
+    $this->assertMatchesRegularExpression('/Step 2 of 3\s*·\s*Shipping/', $md);
+    $this->assertMatchesRegularExpression('/<div\s+class="[^"]*\bmax-md:hidden row-x"[^>]*role="list"/', $md);
+    $this->assertStringNotContainsString('compact:class', $md);
+
+    $always = Blade::render('<tk:stepper :$items current="9" compact />', compact('items'));
+    $this->assertMatchesRegularExpression('/Step 3 of 3\s*·\s*Payment\s*\(completed\)/', $always);
+    $this->assertMatchesRegularExpression('/<div\s+class="[^"]* hidden"[^>]*role="list"/', $always);
+
+    $this->assertMatchesRegularExpression('/Step 1 of 3\s*·\s*Cart/', Blade::render('<tk:stepper :$items compact />', compact('items')));
+    $this->assertStringNotContainsString('data-tallkit-stepper-compact', Blade::render('<tk:stepper :$items current="2" />', compact('items')));
+});
+
+test('compact stepper follows the status of the steps written by hand and names them', function () {
+    $compact = fn (string $template, array $data = []) => preg_match_all('/data-tallkit-stepper-compact[^>]*>\s*(.*?)\s*</s', Blade::render($template, $data), $matches) ? $matches[1] : [];
+
+    $this->assertSame(['Step 3 of 3 · Documents'], $compact('<tk:stepper compact><tk:stepper.step label="Identity" status="completed" /><tk:stepper.step label="Address" status="pending" /><tk:stepper.step label="Documents" status="active" /></tk:stepper>'));
+    $this->assertSame(['Step 2 of 2 · Address'], $compact('<tk:stepper compact><tk:stepper.step label="Identity" status="completed" /><tk:stepper.step label="Address" status="pending" /></tk:stepper>'));
+    $this->assertSame(['Step 2 of 2 · Address (completed)'], $compact('<tk:stepper compact><tk:stepper.step label="Identity" status="completed" /><tk:stepper.step label="Address" status="completed" /></tk:stepper>'));
+    $this->assertSame(['Step 2 of 3 · B'], $compact('<tk:stepper compact current="2"><tk:stepper.step label="A" /><tk:stepper.step label="B" /><tk:stepper.step label="C" /></tk:stepper>'));
+    $this->assertSame(['Step 2 of 2'], $compact('<tk:stepper compact current="2"><tk:stepper.step label="A" /><tk:stepper.step><x-slot:label><b>B</b></x-slot:label></tk:stepper.step></tk:stepper>'));
+
+    $items = [['label' => 'Cart'], ['label' => 'Shipping']];
+    $this->assertSame(['Step 3 of 3 · Review'], $compact('<tk:stepper compact current="3" :$items><tk:stepper.step label="Review" /></tk:stepper>', compact('items')));
+    $this->assertSame(['Step 3 of 3 · Review'], $compact('<tk:stepper compact :$items><tk:stepper.step label="Review" status="active" /></tk:stepper>', compact('items')));
+    $this->assertSame(['Step 1 of 3 · Cart'], $compact('<tk:stepper compact :$items><tk:stepper.step label="Review" /></tk:stepper>', compact('items')));
+    $this->assertSame(['Step 3 of 3 · Review (completed)'], $compact('<tk:stepper compact current="4" :$items><tk:stepper.step label="Review" /></tk:stepper>', compact('items')));
+    $this->assertSame(['Step 1 of 2 · A', 'Step 1 of 1 · X'], $compact('<tk:stepper compact current="1"><tk:stepper.step label="A" /><tk:stepper.step label="B"><tk:stepper compact><tk:stepper.step label="X" status="active" /></tk:stepper></tk:stepper.step></tk:stepper>'));
+    $this->assertSame(['Step 1 of 0'], $compact('<tk:stepper compact />'));
+});
+
 test('address formats its parts from data in an address element', function () {
     $html = tags(Blade::render('<tk:address :data="$data" number="20" />', ['data' => ['address' => 'Rua A', 'number' => '10', 'city' => 'Curitiba', 'state' => 'PR', 'zipcode' => '80000000']]));
 
@@ -215,4 +251,16 @@ test('inline address joins the lines with a comma', function () {
 test('address renders nothing when every part is empty', function () {
     $this->assertSame('', trim(Blade::render('<tk:address />')));
     $this->assertStringContainsString('Extra', Blade::render('<tk:address>Extra</tk:address>'));
+});
+
+test('hand-written steps take the size and vertical of their stepper, also from an outer one', function () {
+    $inherited = Blade::render('<tk:stepper size="lg" vertical><tk:stepper.step label="A" /><tk:stepper.step label="B" /></tk:stepper>');
+    $written = Blade::render('<tk:stepper size="lg" vertical><tk:stepper.step label="A" size="lg" vertical /><tk:stepper.step label="B" size="lg" vertical /></tk:stepper>');
+
+    expect($inherited)->toBe($written);
+
+    $nested = Blade::render('<tk:stepper size="lg" vertical><tk:stepper.step label="A"><tk:stepper><tk:stepper.step label="X" /></tk:stepper></tk:stepper.step></tk:stepper>');
+    $nestedWritten = Blade::render('<tk:stepper size="lg" vertical><tk:stepper.step label="A"><tk:stepper><tk:stepper.step label="X" size="lg" vertical /></tk:stepper></tk:stepper.step></tk:stepper>');
+
+    expect($nested)->toBe($nestedWritten);
 });

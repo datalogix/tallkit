@@ -1,7 +1,7 @@
 <tk:button.group
     :attributes="$attributes->whereDoesntStartWith(['system:', 'light:', 'dark:'])"
     role="radiogroup"
-    :aria-label="__('Theme')"
+    aria-label="Theme"
     x-data="appearanceSelector"
     wire:ignore
 >

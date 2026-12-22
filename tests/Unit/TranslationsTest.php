@@ -21,7 +21,7 @@ function sources(): string
 }
 
 test('every literal key is translated', function () {
-    preg_match_all("/(?:__|trans_choice|@lang)\\(\\s*'((?:[^'\\\\]|\\\\.)+)'/", sources(), $matches);
+    preg_match_all("/(?:__|trans_choice|@lang|jsTranslate)\\(\\s*'((?:[^'\\\\]|\\\\.)+)'/", sources(), $matches);
 
     $missing = collect($matches[1])
         ->map(fn ($key) => stripslashes($key))

@@ -229,7 +229,7 @@
             keep-open
             role="dialog"
             :aria-labelledby="TALLKit::hasContent($label) ? $id.'-label' : null"
-            :aria-label="TALLKit::hasContent($label) ? null : __('Calendar')"
+            :aria-label="TALLKit::hasContent($label) ? null : 'Calendar'"
         >
             <div {{
                 $attributes->prefixed('layout:')

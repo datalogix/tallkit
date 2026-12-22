@@ -5,7 +5,7 @@
     @if (! $slot->hasActualContent())
         <tk:button
             :attributes="$attributes->prefixed('button:')"
-            :aria-label="__('Row details')"
+            aria-label="Row details"
             data-role="row-expanded"
             aria-expanded="false"
             icon="mdi:chevron-down"

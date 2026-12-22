@@ -16,6 +16,13 @@ trait InteractsWithNumber
     protected static array $numberFormatters = [];
 
     /**
+     * resources/js/utils/currencies.json, which the money script reads too: the currencies and the default by locale.
+     *
+     * @var array{currencies: array<string, array<string, mixed>>, locales: array<string, string>, languages: array<string, string>, default: string}|null
+     */
+    protected static ?array $currencies = null;
+
+    /**
      * Whether the intl extension is loaded: the locale's own number formats and country names.
      */
     public function hasIntl(): bool
@@ -64,6 +71,48 @@ trait InteractsWithNumber
         $seconds = max(0, (int) floor($seconds));
 
         return sprintf('%02d:%02d:%02d', intdiv($seconds, 3600), intdiv($seconds % 3600, 60), $seconds % 60);
+    }
+
+    /**
+     * How a currency is written (symbol, delimiter, thousands, position, placeholder, precision), the one of the app's
+     * locale when none is given, or null for a currency the table doesn't have. tk:money and formatMoney() read it.
+     *
+     * @return array{code: string, symbol: string, delimiter: string, thousands: string, position: string, placeholder: string, precision: int}|null
+     */
+    public function currencyFormat(?string $currency = null): ?array
+    {
+        $data = static::$currencies ??= json_decode((string) file_get_contents(__DIR__.'/../../resources/js/utils/currencies.json'), true);
+        $locale = $this->resolveLocale();
+        $code = strtoupper($currency ?? $data['locales'][$locale] ?? $data['languages'][explode('-', $locale)[0]] ?? $data['default']);
+
+        return isset($data['currencies'][$code]) ? ['code' => $code] + $data['currencies'][$code] : null;
+    }
+
+    /**
+     * An amount of money as text, as tk:money writes it: "R$ 1.234,56" for BRL. The currency of the app's locale when
+     * none is given; with $cents, the amount is in the currency's smallest unit (123456 is R$ 1.234,56). Written as
+     * the script's formatMoney() writes it. Empty for a value that is not a number (a boolean included) or not finite.
+     */
+    public function formatMoney(mixed $amount, ?string $currency = null, bool $cents = false): string
+    {
+        if (! is_numeric($amount) || ! is_finite((float) $amount)) {
+            return '';
+        }
+
+        [$decimalSeparator, $thousandsSeparator] = $this->numberSeparators();
+        // A currency the table doesn't have: its code before the number, the locale's separators and two decimals.
+        $fallback = ['symbol' => strtoupper((string) $currency), 'delimiter' => $decimalSeparator, 'thousands' => $thousandsSeparator, 'position' => 'prepend', 'precision' => 2];
+        $format = $this->currencyFormat($currency) ?? $fallback;
+
+        $precision = (int) $format['precision'];
+        $value = $cents ? $amount / 10 ** $precision : (float) $amount;
+        // A value that rounds to zero has no sign: -0.004 is "R$ 0,00".
+        $value = round($value, $precision) == 0 ? 0.0 : $value;
+        $number = number_format(abs($value), $precision, $format['delimiter'] !== '' ? $format['delimiter'] : '.', $format['thousands']);
+        // A no-break space keeps the symbol with the number.
+        $text = $format['position'] === 'append' ? $number."\u{00A0}".$format['symbol'] : $format['symbol']."\u{00A0}".$number;
+
+        return ($value < 0 ? '-' : '').$text;
     }
 
     /**

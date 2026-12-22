@@ -88,6 +88,7 @@
                 {{
                     $attributes
                         ->dataKey('input')
+                        ->translateAriaLabel()
                         ->dataKey('control')
                         ->dataKey('group-target')
                         ->merge([

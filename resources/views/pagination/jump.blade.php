@@ -35,7 +35,7 @@
         :max="$lastPage"
         :value="$paginator->currentPage()"
         :label="false"
-        :aria-label="__('Page')"
+        aria-label="Page"
         :x-on:change="'const page = '.$page.'; $el.value = page; '.$goTo"
         :$size
     />

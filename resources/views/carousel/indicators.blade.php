@@ -44,7 +44,7 @@
                 type="button"
                 x-on:click="goToPage(page - 1)"
                 :aria-current="isPageActive(page - 1) ? 'true' : null"
-                :aria-label="advancesByPage() ? {{ Js::from(__('Go to page :page')) }}.replace(':page', page) : {{ Js::from(__('Go to slide :number')) }}.replace(':number', page)"
+                :aria-label="advancesByPage() ? {{ TALLKit::jsTranslate('Go to page :page', ['page' => 'page']) }} : {{ TALLKit::jsTranslate('Go to slide :number', ['number' => 'page']) }}"
                 :data-active="isPageActive(page - 1) ? '' : null"
             ></button>
         </template>

@@ -7,7 +7,7 @@
     @else
         <tk:checkbox
             :attributes="$attributes->prefixed('checkbox:')"
-            :aria-label="__('Select row')"
+            aria-label="Select row"
             data-role="row-selection"
             size="sm"
         />

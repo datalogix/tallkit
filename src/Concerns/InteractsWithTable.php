@@ -20,6 +20,15 @@ use UnitEnum;
 
 trait InteractsWithTable
 {
+    /**
+     * Whether a value of tk:table's stack shows the rows as cards: true at every width, or below a breakpoint.
+     * The table and its parts read it, so a value it doesn't take stacks none of them.
+     */
+    public function tableStacked(mixed $stack): bool
+    {
+        return in_array($stack, [true, 'sm', 'md', 'lg', 'xl', '2xl'], true);
+    }
+
     public function tableColumnAttributes(
         ?string $name,
         bool $toggleable = false,

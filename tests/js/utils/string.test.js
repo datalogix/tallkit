@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { escapeHtml, parseCommaList, safeUrl, slug } from '../../../resources/js/utils/string'
+import { escapeHtml, format, parseCommaList, safeUrl, slug } from '../../../resources/js/utils/string'
 
 describe('parseCommaList', () => {
   it('splits, trims and drops empty items', () => {
@@ -52,5 +52,23 @@ describe('safeUrl', () => {
 
   it('rejects URLs that do not parse', () => {
     expect(safeUrl('http://[')).toBeNull()
+  })
+})
+
+describe('format', () => {
+  it('fills the placeholders in one pass', () => {
+    expect(format('Slide :n of :total', { n: 2, total: 5 })).toBe('Slide 2 of 5')
+    expect(format(':name and :name', { name: ':total' })).toBe(':total and :total')
+  })
+
+  it('inserts the values as written', () => {
+    expect(format('Remove :name', { name: 'a$&b.pdf' })).toBe('Remove a$&b.pdf')
+  })
+
+  it('keeps unknown or empty placeholders and empty texts', () => {
+    expect(format('Go to :page', {})).toBe('Go to :page')
+    expect(format('Go to :page', { page: null })).toBe('Go to :page')
+    expect(format('Go to :page')).toBe('Go to :page')
+    expect(format(null, { page: 1 })).toBe(null)
   })
 })

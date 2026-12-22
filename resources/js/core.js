@@ -4,11 +4,12 @@ import { confirm } from './confirm'
 import { consent } from './consent'
 import { toast } from './toast'
 import { tooltip } from './tooltip'
-import { announce, copyText, emit, eventName, loadScript, loadStyle, markPlatform } from './utils'
+import { announce, copyText, emit, eventName, formatMoney, loadScript, loadStyle, markPlatform } from './utils'
 
 export const tallkit = {
   announce,
   copy: (text) => copyText(text),
+  formatMoney,
   plugin,
   appearance,
   confirm,

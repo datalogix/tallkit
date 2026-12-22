@@ -46,7 +46,7 @@
         }}
     >
         <tk:text :attributes="$attributes->prefixed('message:')->classes('min-w-48 flex-1')">
-            {{ is_string($message) ? TALLKit::translate($message) : $message }}
+            {{ TALLKit::translate($message) }}
 
             {{ $slot }}
 

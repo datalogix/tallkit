@@ -222,7 +222,7 @@ test('nav item hover background is fainter when the current item has a backgroun
 test('nav group with a label shows a heading above its items', function () {
     $html = tags(Blade::render('<tk:nav><tk:nav.group label="Team"><tk:nav.item label="A" href="/a" /></tk:nav.group></tk:nav>'));
 
-    $this->assertMatchesRegularExpression('/<div> <p '.app(TALLKit::class)->dataKey('heading').'="[^"]*" > Team <\/p> <div[^>]*><a[^>]*href="\/a"/', $html);
+    $this->assertMatchesRegularExpression('/<div> <p '.app(TALLKit::class)->dataKey('heading').'="[^"]*" >Team<\/p> <div[^>]*><a[^>]*href="\/a"/', $html);
 });
 
 test('nav group without a label only wraps its items', function () {
@@ -257,7 +257,7 @@ test('toc is a hidden nav named by its label with the default options', function
 
     $this->assertMatchesRegularExpression('/<nav wire:ignore.self x-data="toc\([^"]*\)" x-bind:hidden="! items.length" hidden aria-labelledby="contents-label" '.app(TALLKit::class)->dataKey('toc').'="[^"]*" id="contents"/', $html);
     $this->assertSame(['target' => 'main', 'levels' => [2, 3]], tocOptions($html));
-    $this->assertMatchesRegularExpression('/<p[^>]*id="contents-label"[^>]*> On this page <\/p>/', $html);
+    $this->assertMatchesRegularExpression('/<p[^>]*id="contents-label"[^>]*>On this page<\/p>/', $html);
     $this->assertMatchesRegularExpression('/<ul wire:ignore\s*>\s*<template x-for="item in items" x-bind:key="item.id"\s*>/', $html);
     $this->assertStringContainsString('x-bind:aria-current="current === item.id ? \'location\' : null"', $html);
     $this->assertStringContainsString('x-on:click="go($event, item.id)"', $html);
@@ -294,11 +294,11 @@ test('toc label is translated and false hides it but keeps the name', function (
     $default = tags(Blade::render('<tk:toc />'));
     $hidden = tags(Blade::render('<tk:toc :label="false" />'));
 
-    $this->assertStringContainsString('> Nesta página </p>', $default);
+    $this->assertStringContainsString('>Nesta página</p>', $default);
     $this->assertStringContainsString('aria-label="Nesta página"', $hidden);
     $this->assertStringNotContainsString('aria-labelledby', $hidden);
     $this->assertStringNotContainsString('<p', $hidden);
-    $this->assertStringContainsString('> Contents </p>', tags(Blade::render('<tk:toc label="Contents" />')));
+    $this->assertStringContainsString('>Contents</p>', tags(Blade::render('<tk:toc label="Contents" />')));
 });
 
 test('toc size and prefixed attributes reach their parts', function () {
