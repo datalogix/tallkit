@@ -39,7 +39,7 @@
 
         $attributes = $attributes->withElementProps(get_defined_vars());
 
-        $closeName = is_string($label) && $label !== '' ? TALLKit::translate($label) : trim(strip_tags((string) $slot));
+        $closeName = TALLKit::plainText($label, $slot);
         $closeAttributes = $attributes->prefixed('close:')
             ->merge($closeName !== '' ? ['aria-label' => __('Remove').': '.$closeName] : []);
 

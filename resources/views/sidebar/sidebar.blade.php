@@ -50,8 +50,8 @@
             ->merge([
                 'id' => TALLKit::generateId(prefix: 'sidebar', name: $name ?? 'main'),
                 'role' => $ariaLabel ? 'region' : null,
-                'aria-label' => $ariaLabel ? TALLKit::translate($ariaLabel) : null,
             ])
+            ->ariaLabel($ariaLabel)
             ->classes(
                 '
                     [*:has(>[data-tallkit-main])>&]:[grid-area:sidebar] [*:has(>[data-tallkit-main])>[data-tallkit-sidebar-persist]>&]:[grid-area:sidebar]

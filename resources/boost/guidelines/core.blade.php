@@ -22,7 +22,7 @@ Before writing markup, Alpine or JavaScript for any interface (a form, a field, 
 - Icon names include the Iconify collection (`mdi:check`).
 - `color="teal"` uses a built-in palette; a custom color name goes in `tallkit.colors` with a `.tallkit-color-{name}` class.
 - Fields build their label, error and Livewire binding from the name or `wire:model`.
-- Text props (`label`, `placeholder`, `tooltip`, options) are passed through `__()`; slot content is printed as is, so translate it yourself or use the prop.
+- Text props (`label`, `placeholder`, `tooltip`, `aria-label`, options) are passed through `__()`: write `label="Save"`, not `:label="__('Save')"`, which translates twice; use `__()` only for a text with replacements, wrapped in `TALLKit::translated()` so the component doesn't look the result up again (`:label="TALLKit::translated(__('Page :page', ['page' => $page]))"`). Slot content is printed as is, so translate it yourself or use the prop.
 - Feedback from PHP: `toast()`, `alert()` and `TALLKit::modal($name)->show()`; in a Livewire component `$this->toast()` and `$this->modal($name)->show()`.
 - `tk:pagination` uses `WithPagination` in Livewire; for a page kept in the component's own state, `action="goToPage(:page)"` replaces its calls, `per-page-name` binds the page size and `jump` adds a field to type the page.
 - To ask before a button, link or menu item acts, give it `confirm="The message."` (a `danger` variant asks with a red Confirm); from JavaScript, use `$tallkit.confirm({ message, danger }).then((confirmed) => ...)`. Not a modal of your own: `tk:html` renders the shared dialog.

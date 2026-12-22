@@ -48,11 +48,7 @@
                     'multiple' => $multiple,
                     'trigger' => $trigger,
                     'creatable' => (bool) $creatable,
-                    'texts' => [
-                        'none' => __('No records found'),
-                        'one' => __(':count result available'),
-                        'other' => __(':count results available'),
-                    ],
+                    'texts' => TALLKit::resultCountMessages(),
                 ])
             }})"
             {{ $attributes->only('wire:key')->classes('flex-1') }}
@@ -491,7 +487,7 @@
                             icon="mdi:plus"
                             :size="TALLKit::adjustSize(size: $size)"
                         />
-                        <span x-text="{{ Js::from(__('Create ":value"')) }}.replace(':value', creatableQuery())"></span>
+                        <span x-text="{{ TALLKit::jsTranslate('Create ":value"', ['value' => 'creatableQuery()']) }}"></span>
                     </button>
                 @endif
             </tk:popover>

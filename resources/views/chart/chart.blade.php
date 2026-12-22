@@ -17,9 +17,9 @@
             $attributes->whereDoesntStartWith(['loadable:'])
                 ->except('wire:key')
                 ->when($library === 'echarts', fn ($attrs) => $attrs->classes('[:where(&)]:w-full [:where(&)]:h-100'))
+                ->ariaLabel($label, default: 'Chart')
                 ->merge([
                     'role' => 'figure',
-                    'aria-label' => TALLKit::translate($label ?? 'Chart'),
                     'aria-describedby' => $descriptionId,
                     'x-init' => $options || ($attributes->has('data-options') && ! $attributes->has('x-effect')) ? 'render(serverOptions() ?? '.Js::from($options).')' : null,
                 ])

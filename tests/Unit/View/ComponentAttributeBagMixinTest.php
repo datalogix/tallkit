@@ -146,3 +146,35 @@ test('data key', function () {
     $this->assertEquals(['id' => 'a', 'data-tallkit-button' => true], $bag->dataKey('button')->getAttributes());
     $this->assertEquals(['id' => 'a', 'data-tallkit-size' => 'sm'], $bag->dataKey('size', 'sm')->getAttributes());
 });
+
+test('translateAriaLabel translates the aria-label once', function () {
+    app('translator')->addLines(['*.Tom & Jerry' => 'Tom e Jerry'], 'en');
+
+    $bag = new ComponentAttributeBag(['aria-label' => 'Tom &amp; Jerry', 'id' => 'a']);
+    $translated = $bag->translateAriaLabel();
+
+    $this->assertNotSame($bag, $translated);
+    $this->assertSame('Tom e Jerry', $translated->get('aria-label'));
+    $this->assertSame('a', $translated->get('id'));
+    $this->assertSame('Tom &amp; Jerry', $bag->get('aria-label'));
+});
+
+test('translateAriaLabel keeps a bag without a translation for its aria-label', function () {
+    foreach ([[], ['aria-label' => ''], ['aria-label' => true], ['aria-label' => 'No key here']] as $attributes) {
+        $bag = new ComponentAttributeBag($attributes);
+
+        $this->assertSame($bag, $bag->translateAriaLabel());
+    }
+});
+
+test('ariaLabel merges the translated text or the default', function () {
+    app('translator')->addLines(['*.Chart' => 'Gráfico', '*.Sales' => 'Vendas'], 'en');
+
+    $this->assertSame('Vendas', (new ComponentAttributeBag)->ariaLabel('Sales', default: 'Chart')->get('aria-label'));
+    $this->assertSame('Gráfico', (new ComponentAttributeBag)->ariaLabel(null, default: 'Chart')->get('aria-label'));
+    $this->assertSame('Mine', (new ComponentAttributeBag(['aria-label' => 'Mine']))->ariaLabel('Sales')->get('aria-label'));
+
+    $bag = new ComponentAttributeBag;
+    $this->assertSame($bag, $bag->ariaLabel(null));
+    $this->assertSame($bag, $bag->ariaLabel(false));
+});

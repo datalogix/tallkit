@@ -21,7 +21,7 @@
                 $attributes
                     ->dataKey('nav')
                     ->whereDoesntStartWith(['item:', 'indicator:'])
-                    ->merge(['aria-label' => TALLKit::hasContent($label) ? TALLKit::translate($label) : null])
+                    ->ariaLabel($label)
                     ->classes(
                         '
                             relative flex flex-1

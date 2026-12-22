@@ -22,8 +22,8 @@
     $message ??= match (true) {
         $same => 'Use the existing record or change the name.',
         ! TALLKit::hasContent($value) => 'Do you want to continue anyway?',
-        $updating => __('Do you want to save ":value" anyway?', ['value' => $value]),
-        default => __('Do you want to create ":value" anyway?', ['value' => $value]),
+        $updating => TALLKit::translated(__('Do you want to save ":value" anyway?', ['value' => $value])),
+        default => TALLKit::translated(__('Do you want to create ":value" anyway?', ['value' => $value])),
     };
 @endphp
 @if ($items->isNotEmpty())

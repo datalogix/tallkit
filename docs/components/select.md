@@ -242,7 +242,7 @@ Classes on the tag go to the box around the select (a class alone is enough to r
 
 ## Accessibility
 
-A native `<select>`, with the label linked by `for` and `aria-describedby` listing the description, help and error. Keyboard and screen reader support are the browser's own.
+A native `<select>`, with the label linked by `for` and `aria-describedby` listing the description, help and error. Keyboard and screen reader support are the browser's own. An `aria-label` given to the select is translated: pass the key, `aria-label="Country"`, not `:aria-label="__('Country')"`.
 
 ## Behavior notes
 

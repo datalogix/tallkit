@@ -9,7 +9,7 @@
     'align' => null,
 ])
 @php
-    $title = TALLKit::isSlot($label) ? trim(strip_tags((string) $label)) : TALLKit::translate((string) $label);
+    $title = TALLKit::plainText($label);
 @endphp
 <tk:dropdown
     :attributes="$attributes->whereDoesntStartWith(['heading:', 'trigger:', 'popover:', 'command:', 'search:', 'item:'])"
@@ -26,7 +26,7 @@
                 ->dataKey('control')
                 ->classes('[:where(&)]:min-h-11 [:where(&)]:min-w-11 [:where(&)]:h-auto [:where(&)]:-mx-2 px-2 [:where(&)]:text-[length:inherit] [:where(&)]:font-[inherit] [:where(&)]:whitespace-normal')"
             variant="ghost"
-            :aria-label="TALLKit::hasContent($ariaLabel) ? TALLKit::translate($ariaLabel) : __('Switch from :label', ['label' => $title])"
+            :aria-label="TALLKit::hasContent($ariaLabel) ? $ariaLabel : TALLKit::translated(__('Switch from :label', ['label' => $title]))"
             :icon-trailing="$arrow ?? 'mdi:chevron-down'"
             icon-trailing:class="transition-transform"
             icon-trailing::class="{ 'rotate-180': opened }"
@@ -42,7 +42,7 @@
         <tk:command
             :attributes="$attributes->prefixed('command:', with: ['search:'])
                 ->classes('[:where(&)]:w-80 [:where(&)]:max-w-full [:where(&)]:shadow-md')"
-            :label="$title"
+            :label="TALLKit::isSlot($label) ? $title : $label"
             :$size
             search:autofocus
             x-on:selected="close()"

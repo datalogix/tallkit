@@ -23,7 +23,7 @@
             :attributes="$attributes->prefixed('cancel:')"
             :href="$cancel"
             variant="ghost"
-            :label="__('Cancel')"
+            label="Cancel"
         />
     @endif
 
