@@ -192,13 +192,13 @@ test('heading anchor is translated and absent without anchor or text', function 
 test('heading suffix flows with the text and does not break', function () {
     $html = Blade::render('<tk:heading level="1" label="Order & co" suffix="#42 & 1" suffix:class="xx-suffix" content:class="xx-content" />');
 
-    $this->assertSame('<h1 data-tallkit-heading="data-tallkit-heading" > <span > Order &amp; co <span > #42 &amp; 1 </span> </span> </h1> ', tags($html));
+    $this->assertSame('<h1 data-tallkit-heading="data-tallkit-heading" ><span >Order &amp; co <span >#42 &amp; 1</span></span></h1> ', tags($html));
     $this->assertMatchesRegularExpression('/<span\s+class="(?![^"]*inline-flex)[^"]*\[:where\(&\)\]:block xx-content"/', $html);
     $this->assertMatchesRegularExpression('/<span\s+class="[^"]*\[:where\(&\)\]:whitespace-nowrap \[:where\(&\)\]:align-middle xx-suffix"/', $html);
 
-    $this->assertSame('<h2 data-tallkit-heading="data-tallkit-heading" > <span > Orders <b>3</b> <span > <i>new</i> </span> </span> </h2> ', tags(Blade::render('<tk:heading level="2">Orders <b>3</b><x-slot:suffix><i>new</i></x-slot:suffix></tk:heading>')));
-    $this->assertStringContainsString('<h1 data-tallkit-heading="data-tallkit-heading" > <span > Order <span > #42 </span> </span> </h1>', tags(Blade::render('<tk:page.header title="Order" title:suffix="#42" />')));
-    $this->assertSame('<p data-tallkit-heading="data-tallkit-heading" > <span > only </span> </p> ', tags(Blade::render('<tk:heading suffix="only" />')));
+    $this->assertSame('<h2 data-tallkit-heading="data-tallkit-heading" ><span >Orders <b>3</b> <span ><i>new</i></span></span></h2> ', tags(Blade::render('<tk:heading level="2">Orders <b>3</b><x-slot:suffix><i>new</i></x-slot:suffix></tk:heading>')));
+    $this->assertStringContainsString('<h1 data-tallkit-heading="data-tallkit-heading" ><span >Order <span >#42</span></span></h1>', tags(Blade::render('<tk:page.header title="Order" title:suffix="#42" />')));
+    $this->assertSame('<p data-tallkit-heading="data-tallkit-heading" ><span >only</span></p> ', tags(Blade::render('<tk:heading suffix="only" />')));
     $this->assertMatchesRegularExpression('/<span\s+class="(?![^"]*align-middle)[^"]*\[:where\(&\)\]:ms-auto[^"]*"\s*>\s*Ctrl/', Blade::render('<tk:button label="Save" suffix="Ctrl" />'));
 });
 
@@ -429,4 +429,65 @@ test('property shows a list value joined, from wire:model or value', function ()
         ->assertSeeHtml('data-tallkit-property-empty');
 
     $this->assertStringContainsString('</span>A &amp; B, C', Blade::render('<tk:property label="Tags" :value="collect([\'A & B\', \'\', \'C\'])" />'));
+});
+
+test('text clamp cuts the text to its lines and adds a button that shows the rest', function () {
+    $html = Blade::render('<tk:text clamp="8" class="whitespace-pre-line" more:label="Read on" more:class="read-on">Long text</tk:text>');
+
+    $this->assertMatchesRegularExpression('/<div x-data="textClamp">\s*<p\s+class="[^"]*\bline-clamp-8\b[^"]*whitespace-pre-line/', $html);
+    $this->assertMatchesRegularExpression('/id="(tallkit-text-\d+)" x-ref="text" x-bind:class="\{ &#039;line-clamp-8&#039;: ! expanded \}" x-on:focusin="expand" wire:ignore\.self/', $html);
+    preg_match('/<p[^>]*\sid="([^"]+)"/', $html, $id);
+    $this->assertMatchesRegularExpression('/<button[^>]*class="[^"]*\bread-on"[^>]*x-show="long"[^>]*aria-expanded="false" aria-controls="'.$id[1].'"/', $html);
+    $this->assertStringContainsString('x-text="expanded ? \'Show less\' : \'Read on\'">Read on</span>', $html);
+    $this->assertStringNotContainsString('more:', $html);
+
+    $this->assertStringNotContainsString('x-data', Blade::render('<tk:text clamp="11">Short</tk:text>'));
+    $this->assertStringNotContainsString('x-data', Blade::render('<tk:text>Short</tk:text>'));
+    $this->assertSame('', trim(Blade::render('<tk:text clamp="3"></tk:text>')));
+
+    $label = Blade::render('<tk:text clamp="2" :label="$text" />', ['text' => "One\nTwo\nThree"]);
+
+    $this->assertStringContainsString('x-data="textClamp"', $label);
+    $this->assertStringContainsString('One<br />', $label);
+});
+
+test('element prints its content against its tags, so whitespace-pre-line shows no line break of its markup', function () {
+    $html = Blade::render('<tk:text class="whitespace-pre-line">'."\n    One\n    two\n".'</tk:text>');
+
+    $this->assertMatchesRegularExpression('/"\s*>One\n    two<\/p>/', $html);
+    $this->assertMatchesRegularExpression('/>Save<\/button>/', Blade::render('<tk:button>  Save  </tk:button>'));
+    $this->assertStringContainsString('</a>', Blade::render('<tk:link href="/x" as="a">Go</tk:link>'));
+});
+
+test('element joins its parts with one space, so whitespace-pre-line shows no line break between them', function () {
+    $bare = fn (string $html) => preg_replace('/<(\w+)(?:"[^"]*"|[^>"])*>/', '<$1>', $html);
+
+    $this->assertSame("<p>Hello <span><span>New</span></span> <kbd>K</kbd></p>\n", $bare(Blade::render('<tk:text class="whitespace-pre-line" badge="New" kbd="K">Hello</tk:text>')));
+    $this->assertSame("<p><span><span><b>i</b></span> <span><span>3</span></span></span> Inbox</p>\n", $bare(Blade::render('<tk:text label="Inbox" icon-dot="3" :icon="new \Illuminate\Support\HtmlString(\'<b>i</b>\')" />')));
+});
+
+test('element trims its parts across the morph markers of livewire, keeping the markers and the slot', function () {
+    $component = Livewire::test(new class extends Component
+    {
+        public bool $show = true;
+
+        public function render()
+        {
+            return <<<'BLADE'
+                <div>
+                    <tk:text class="whitespace-pre-line" badge="New">Hello @if ($show) <b>you</b> @endif</tk:text>
+                </div>
+            BLADE;
+        }
+    });
+
+    $p = fn () => preg_replace('/<(\w+)(?:"[^"]*"|[^>"])*>/', '<$1>', str($component->html())->after('-->')->beforeLast('<!--')->trim()->toString());
+
+    $this->assertStringContainsString('<!--[if BLOCK]><![endif]-->Hello <!--[if BLOCK]><![endif]--> <b>you</b><!--[if ENDBLOCK]>', $p());
+    $this->assertSame(substr_count($p(), '<!--[if BLOCK]>'), substr_count($p(), '<!--[if ENDBLOCK]>'));
+    $this->assertSame('<p>Hello  <b>you</b> <span><span>New</span></span></p>', trim(preg_replace('/<!--\[if (END)?BLOCK\]><!\[endif\]-->/', '', $p())));
+
+    $component->set('show', false);
+
+    $this->assertSame('<p>Hello <span><span>New</span></span></p>', trim(preg_replace('/<!--\[if (END)?BLOCK\]><!\[endif\]-->/', '', $p())));
 });
