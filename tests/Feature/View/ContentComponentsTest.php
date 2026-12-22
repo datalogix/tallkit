@@ -492,6 +492,55 @@ test('comment puts the replies after the body and the actions, outside the body'
     $this->assertStringNotContainsString('replies:class', $html);
 });
 
+test('comment variants: bubble puts the text in a balloon, own on the other side, card in a box, ghost without avatar', function () {
+    $bubble = Blade::render('<tk:comment variant="bubble" author="Ana" body="Hi" />');
+    $this->assertMatchesRegularExpression('/<div class="[^"]*bg-zinc-100[^"]*rounded-2xl[^"]*rounded-ss-md[^"]*">\s*Hi/', $bubble);
+
+    $own = Blade::render('<tk:comment variant="bubble" own author="Me" body="Hello" />');
+    $this->assertMatchesRegularExpression('/<article[^>]*class="[^"]*flex-row-reverse/', $own);
+    $this->assertMatchesRegularExpression('/class="[^"]*bg-\[var\(--color-accent\)\][^"]*ms-auto[^"]*rounded-se-md/', $own);
+    $this->assertStringContainsString('justify-end', $own);
+
+    $ownColored = Blade::render('<tk:comment variant="bubble" own color="emerald" body="Hello" />');
+    $this->assertStringContainsString('tallkit-color-emerald bg-(--tallkit-solid) text-(--tallkit-on-solid)', $ownColored);
+
+    $note = Blade::render('<tk:comment variant="bubble" color="amber" body="Note" />');
+    $this->assertStringContainsString('tallkit-color-amber bg-(--tallkit-soft) text-(--tallkit-on-soft)', $note);
+
+    $card = Blade::render('<tk:comment variant="card" author="Ana" body="Hi" />');
+    $this->assertMatchesRegularExpression('/<article[^>]*class="[^"]*border border-zinc-200 bg-white/', $card);
+    $this->assertStringContainsString('tallkit-color-blue border border-(--tallkit-border) bg-(--tallkit-soft)', Blade::render('<tk:comment variant="card" color="blue" body="Hi" />'));
+
+    $ghost = Blade::render('<tk:comment variant="ghost" author="System" body="Moved" />');
+    $this->assertStringNotContainsString('data-tallkit-avatar', $ghost);
+    $this->assertStringContainsString('mt-0.5', $ghost);
+
+    // own only changes a bubble, color only a bubble or a card.
+    $plain = Blade::render('<tk:comment own color="red" author="Ana" body="Hi" />');
+    $this->assertStringNotContainsString('flex-row-reverse', $plain);
+    $this->assertStringNotContainsString('tallkit-color-red', $plain);
+});
+
+test('comment takes the variant of its group, replies included, and ignores one it does not know', function () {
+    $html = Blade::render(<<<'BLADE'
+        <tk:comment.group variant="bubble">
+            <tk:comment body="One">
+                <x-slot:replies>
+                    <tk:comment body="Reply" />
+                </x-slot:replies>
+            </tk:comment>
+            <tk:comment variant="card" body="Two" />
+        </tk:comment.group>
+    BLADE);
+
+    $this->assertSame(2, substr_count($html, 'rounded-2xl'));
+    $this->assertMatchesRegularExpression('/<article[^>]*class="[^"]*border border-zinc-200 bg-white/', $html);
+
+    $modal = Blade::render('<tk:comment variant="flyout" body="Hi" />');
+    $this->assertStringNotContainsString('rounded-2xl', $modal);
+    $this->assertStringContainsString('data-tallkit-avatar', $modal);
+});
+
 test('comment group stacks the comments and puts the reply under a border', function () {
     $html = Blade::render('<tk:comment.group aria-label="Comments" reply:class="r-x"><tk:comment author="A">One</tk:comment><x-slot:reply><textarea></textarea></x-slot:reply></tk:comment.group>');
 

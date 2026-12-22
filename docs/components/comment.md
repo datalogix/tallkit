@@ -143,6 +143,56 @@ With `user`, the name comes from it and the avatar is the user's, as on [Avatar]
 
 Ana's comment, and under its text, lined up with it rather than with the avatar, Bruno's reply in a smaller size. The `replies` slot comes after the text and the actions, outside the text's styles, so any comments, or a whole `tk:comment.group` with its own reply form, fit in it.
 
+### Variants
+
+```blade
+<div class="space-y-8">
+    <tk:comment.group variant="bubble">
+        <tk:comment
+            author="Bruno Reis"
+            meta="client"
+            :time="now()->subMinutes(12)"
+            body="Can we move the call to Friday?"
+        />
+        <tk:comment
+            author="Ana Souza"
+            :time="now()->subMinutes(5)"
+            body="Friday at 10 works for us."
+            own
+        />
+        <tk:comment
+            author="Ana Souza"
+            meta="internal note"
+            :time="now()->subMinutes(4)"
+            body="Remember to send the agenda."
+            color="amber"
+        />
+    </tk:comment.group>
+
+    <tk:comment
+        author="Carla Dias"
+        :time="now()->subDays(3)"
+        body="Clear brief and quick answers."
+        variant="card"
+    />
+
+    <tk:comment.group variant="ghost">
+        <tk:comment
+            author="System"
+            :time="now()->subHour()"
+            body="Moved the task to Review."
+        />
+        <tk:comment
+            author="System"
+            :time="now()->subHours(2)"
+            body="Assigned the task to Ana Souza."
+        />
+    </tk:comment.group>
+</div>
+```
+
+`bubble` puts each text in a balloon, as in a chat: `own` moves the comment of whoever is reading to the other side, in the accent color, and `color` tints a balloon, here an internal note in amber. `card` boxes a comment with a border, as a review on a page. `ghost` drops the avatar and tightens the spacing, for dense lists such as the system's notes. A `variant` on the group reaches every comment in it, the replies included.
+
 ## Props
 
 ### `tk:comment`
@@ -157,6 +207,9 @@ Ana's comment, and under its text, lined up with it rather than with the avatar,
 | `avatar` | string \| `false` | `null` | The URL of the avatar image, over the user's. Without either, the avatar shows the author's initials. `false` renders no avatar. |
 | `actions` | slot | `null` | Buttons or links in a row under the text. |
 | `replies` | slot | `null` | The replies, under the text and the actions: comments or a `tk:comment.group`. |
+| `variant` | string | `null` | `bubble` (the text in a balloon), `card` (the comment in a box with a border) or `ghost` (no avatar, tighter spacing); without it, the text sits under the header. Inherited from the group. |
+| `own` | bool | `false` | With `bubble`, the comment of whoever is reading: on the other side, its balloon in the accent color (or the solid shade of `color`). |
+| `color` | string | `null` | With `bubble` or `card`, a color of the palette (`amber`, `blue`...) that tints the balloon or the box. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Inherited from the group. |
 
 ### `tk:comment.group`
@@ -164,6 +217,7 @@ Ana's comment, and under its text, lined up with it rather than with the avatar,
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `reply` | slot | `null` | Content under the comments, past a line: the form to write a new one. |
+| `variant` | string | `null` | Passed to every comment in it, the replies included: `bubble`, `card` or `ghost`. |
 | `size` | string | `md` | Passed to every comment. |
 
 ## Slots
@@ -212,6 +266,8 @@ Each comment is an `<article>` named by its header, so a screen reader announces
 - The "·" before `meta` shows only after an author.
 - `avatar` wins over the user's image; `avatar:name` replaces the name used for the initials and the image's description.
 - A comment needs no group: on its own it renders the same `<article>`.
+- A comment takes `variant` from the nearest group or comment that has one, so the replies look like their thread; a variant of its own wins. Any other value (such as another component's variant around it) is ignored.
+- `own` and `color` are the comment's own, never inherited. `own` only changes a `bubble`; `color` only a `bubble` or a `card`.
 
 ## Related
 

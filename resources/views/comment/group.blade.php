@@ -1,5 +1,7 @@
 @props([
     'size' => null,
+    // Read by the comments inside through @aware, the replies' groups included.
+    'variant' => null,
     'reply' => null,
 ])
 <section {{
