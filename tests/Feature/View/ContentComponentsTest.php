@@ -429,8 +429,9 @@ test('comment shows the avatar, the author, the meta, the time, the body and the
 
     $this->assertMatchesRegularExpression('/<article[^>]*id="c1"[^>]*aria-labelledby="c1-header"|<article[^>]*aria-labelledby="c1-header"[^>]*id="c1"/', $html);
     $this->assertMatchesRegularExpression('/<img[^>]*src="https:\/\/example.com\/a.png"/', $html);
-    $this->assertMatchesRegularExpression('/id="c1-header"[^>]*>\s*<span class="font-semibold[^"]*who">Ana &amp; Bia<\/span>\s*<span[^>]*>· team<\/span>\s*<time[^>]*>5 minutes ago<\/time>/', $html);
-    $this->assertStringContainsString('whitespace-pre-line', $html);
+    $this->assertMatchesRegularExpression('/id="c1-header"[^>]*>\s*<span class="font-semibold[^"]*who">Ana &amp; Bia<\/span>\s*<span[^>]*>\s*<span aria-hidden="true">·<\/span>\s*team\s*<\/span>\s*<time[^>]*>5 minutes ago<\/time>/', $html);
+    $this->assertStringNotContainsString('whitespace-pre', $html);
+    $this->assertStringContainsString('line <b>two</b>', $html);
     $this->assertStringContainsString('line &lt;b&gt;two&lt;/b&gt;', Blade::render('<tk:comment author="A">{{ $body }}</tk:comment>', ['body' => 'line <b>two</b>']));
     $this->assertMatchesRegularExpression('/<div class="mt-2 flex[^"]*">\s*<button[^>]*>.*Reply/s', $html);
     $this->assertStringNotContainsString('author:class', $html);
@@ -442,6 +443,53 @@ test('comment takes the author from the user and its initials without an image',
     $this->assertStringContainsString('Bruno Reis</span>', $html);
     $this->assertStringContainsString('BR', $html);
     $this->assertStringNotContainsString('<time', $html);
+});
+
+test('comment body prop is plain text that keeps its line breaks, the slot renders as written', function () {
+    $html = Blade::render('<tk:comment author="A" :body="$body" />', ['body' => "One <b>\ntwo"]);
+
+    $this->assertMatchesRegularExpression('/One &lt;b&gt;<br \/>\ntwo/', $html);
+
+    $html = Blade::render('<tk:comment author="A"><p>One</p>'."\n\n".'<p>Two</p></tk:comment>');
+
+    $this->assertMatchesRegularExpression('/<p>One<\/p>\s*<p>Two<\/p>/', $html);
+    $this->assertStringNotContainsString('<br', $html);
+});
+
+test('comment makes the avatar decorative beside the name, and leaves it out with avatar false', function () {
+    $html = Blade::render('<tk:comment author="Ana Souza">Hi</tk:comment>');
+
+    $this->assertMatchesRegularExpression('/<[^>]*aria-hidden="true"[^>]*>\s*<span[^>]*>\s*AS\s*<\/span>/', $html);
+    $this->assertStringNotContainsString('aria-label="Ana Souza"', $html);
+    $this->assertStringContainsString('aria-label="Ana"', Blade::render('<tk:comment author="Ana Souza" avatar:alt="Ana">Hi</tk:comment>'));
+    $this->assertStringContainsString('aria-label="Bot"', Blade::render('<tk:comment avatar:name="Bot" meta="system">Hi</tk:comment>'));
+
+    $html = Blade::render('<tk:comment author="Ana Souza" :avatar="false">Hi</tk:comment>');
+
+    $this->assertStringNotContainsString('AS', $html);
+    $this->assertStringNotContainsString('data-tallkit-avatar', $html);
+});
+
+test('comment separates the meta only after an author, and drops the header without any of its parts', function () {
+    $html = Blade::render('<tk:comment meta="team">Hi</tk:comment>');
+
+    $this->assertStringNotContainsString('·', $html);
+    $this->assertMatchesRegularExpression('/<span class="text-zinc-500[^"]*">\s*team\s*<\/span>/', $html);
+    $this->assertStringContainsString('aria-labelledby', $html);
+
+    $html = Blade::render('<tk:comment>Hi</tk:comment>');
+
+    $this->assertStringNotContainsString('aria-labelledby', $html);
+    $this->assertStringNotContainsString('-header', $html);
+    $this->assertStringNotContainsString('mt-1', $html);
+});
+
+test('comment puts the replies after the body and the actions, outside the body', function () {
+    $html = Blade::render('<tk:comment author="A" replies:class="r-x">Parent<x-slot:actions><tk:button>Reply</tk:button></x-slot:actions><x-slot:replies><tk:comment.group><tk:comment author="B">Child</tk:comment></tk:comment.group></x-slot:replies></tk:comment>');
+
+    $this->assertMatchesRegularExpression('/>\s*Parent\s*<\/div>.*Reply.*<div class="mt-4 r-x">\s*<section[^>]*data-tallkit-comment-group.*<article.*Child/s', $html);
+    $this->assertSame(2, substr_count($html, '<article'));
+    $this->assertStringNotContainsString('replies:class', $html);
 });
 
 test('comment group stacks the comments and puts the reply under a border', function () {

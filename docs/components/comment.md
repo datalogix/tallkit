@@ -1,10 +1,12 @@
 # Comment
 
-A comment in a thread: the author's photo or initials, their name, a note such as their role, and when they wrote it, the text with its line breaks, and actions under it. `tk:comment.group` stacks the comments of a thread and puts the reply form under them. Use it for the comments of a document or a request; for a history of events, use [Timeline](timeline.md).
+A comment in a thread: the author's photo or initials, their name, a note such as their role, and when they wrote it, the text, actions under it and the replies. `tk:comment.group` stacks the comments of a thread and puts the reply form under them. Use it for the comments of a document or a request; for a history of events, use [Timeline](timeline.md).
 
 ```
 tk:comment.group
 ├── tk:comment ...
+│   └── replies slot
+│       └── tk:comment.group ...
 └── reply slot
 ```
 
@@ -17,12 +19,11 @@ tk:comment.group
     :time="now()->subHour()"
     avatar="https://i.pravatar.cc/80?img=5"
 >
-    Sent the new layout.
-    Can you check the menu?
+    Sent the new layout. Can you check the menu?
 </tk:comment>
 ```
 
-Ana's photo on the left. Beside it, "**Ana Souza** · team 1 hour ago", with the name in bold and the rest muted, and the text under it on two lines, as written.
+Ana's photo on the left. Beside it, "**Ana Souza** · team 1 hour ago", with the name in bold and the rest muted, and the text under it.
 
 ### A thread with a reply form
 
@@ -34,9 +35,8 @@ Ana's photo on the left. Beside it, "**Ana Souza** · team 1 hour ago", with the
             :author="$comment['author']"
             :meta="$comment['role']"
             :time="now()->subMinutes($comment['minutes'])"
-        >
-            {{ $comment['body'] }}
-        </tk:comment>
+            :body="$comment['body']"
+        />
     @endforeach
 
     <x-slot:reply>
@@ -65,7 +65,7 @@ public string $body = '';
 
 public array $comments = [
     ['author' => 'Ana Souza', 'role' => 'team', 'body' => 'Sent the new layout.', 'minutes' => 90],
-    ['author' => 'Bruno Reis', 'role' => 'client', 'body' => 'Looks good, but the logo is small.', 'minutes' => 30],
+    ['author' => 'Bruno Reis', 'role' => 'client', 'body' => "Looks good.\nBut the logo is small.", 'minutes' => 30],
 ];
 
 public function addComment(): void
@@ -78,7 +78,7 @@ public function addComment(): void
 }
 ```
 
-Two comments, each with the author's initials, as there is no image. Under them, past a line, a box to write in: Enter sends it, `addComment` adds it to the end of the thread as "You · just now", and the box empties.
+Two comments, each with the author's initials, as there is no image. `body` takes the text as the user typed it: escaped, with its line breaks, so Bruno's comment shows on two lines. Under them, past a line, a box to write in: Enter sends it, `addComment` adds it to the end of the thread as "You · just now", and the box empties.
 
 ### From the user, with actions
 
@@ -117,6 +117,32 @@ public function with(): array
 
 With `user`, the name comes from it and the avatar is the user's, as on [Avatar](avatar.md): its `image`, a picture found from the e-mail when `tallkit.avatar.unavatar` is on, or the initials. The buttons sit in a row under the text.
 
+### With replies
+
+```blade
+<tk:comment
+    author="Ana Souza"
+    meta="team"
+    :time="now()->subHours(2)"
+>
+    Which logo goes on the cover?
+
+    <x-slot:replies>
+        <tk:comment.group size="sm">
+            <tk:comment
+                author="Bruno Reis"
+                meta="client"
+                :time="now()->subHour()"
+            >
+                The blue one.
+            </tk:comment>
+        </tk:comment.group>
+    </x-slot:replies>
+</tk:comment>
+```
+
+Ana's comment, and under its text, lined up with it rather than with the avatar, Bruno's reply in a smaller size. The `replies` slot comes after the text and the actions, outside the text's styles, so any comments, or a whole `tk:comment.group` with its own reply form, fit in it.
+
 ## Props
 
 ### `tk:comment`
@@ -127,8 +153,10 @@ With `user`, the name comes from it and the avatar is the user's, as on [Avatar]
 | `meta` | string \| slot | `null` | A note after the author, muted, such as their role or the page commented on: "· team". |
 | `time` | string \| DateTimeInterface \| int | `null` | When it was written, as a relative [Time](time.md) ("5 minutes ago") with the full date on hover. |
 | `user` | object \| array | `null` | The author: gives the avatar and, without `author`, the name. |
-| `avatar` | string | `null` | The URL of the avatar image, over the user's. Without either, the avatar shows the author's initials. |
+| `body` | string | `null` | The text as plain text, such as what a user typed: escaped, with its line breaks kept. Shown before the default slot. |
+| `avatar` | string \| `false` | `null` | The URL of the avatar image, over the user's. Without either, the avatar shows the author's initials. `false` renders no avatar. |
 | `actions` | slot | `null` | Buttons or links in a row under the text. |
+| `replies` | slot | `null` | The replies, under the text and the actions: comments or a `tk:comment.group`. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Inherited from the group. |
 
 ### `tk:comment.group`
@@ -142,8 +170,9 @@ With `user`, the name comes from it and the avatar is the user's, as on [Avatar]
 
 | Tag | Slot | Description |
 |-----|------|-------------|
-| `tk:comment` | default | The text. Its line breaks are kept. |
+| `tk:comment` | default | The text, as HTML: paragraphs, links, other components. Rendered as written; for plain text with line breaks, use `body`. |
 | `tk:comment` | `actions` | Buttons or links under the text. |
+| `tk:comment` | `replies` | The replies, under the actions. |
 | `tk:comment.group` | default | The comments. |
 | `tk:comment.group` | `reply` | The reply form. |
 
@@ -159,6 +188,7 @@ Classes and attributes on `tk:comment` go to its `<article>`, and on `tk:comment
 | `time:` | `tk:comment` | The [time](time.md) (`time:format="LL"`). |
 | `body:` | `tk:comment` | The text. |
 | `actions:` | `tk:comment` | The row of actions. |
+| `replies:` | `tk:comment` | The box around the replies slot. |
 | `reply:` | `tk:comment.group` | The box around the reply slot. |
 
 ```blade
@@ -174,11 +204,12 @@ Classes and attributes on `tk:comment` go to its `<article>`, and on `tk:comment
 
 ## Accessibility
 
-Each comment is an `<article>` named by its header, so a screen reader announces it as "Ana Souza · team 1 hour ago" and moves from one comment to the next. The avatar is an image named after the author. The group is a `<section>`: with an `aria-label` (or `aria-labelledby`), it becomes a region with that name, which screen readers list among the landmarks of the page.
+Each comment is an `<article>` named by its header, so a screen reader announces it as "Ana Souza team 1 hour ago" (the "·" is hidden from it) and moves from one comment to the next; a comment without author, meta or time has no header and no name. Beside the author's name the avatar is hidden from screen readers, so the name is not read twice; without an author, it is an image named after `avatar:name` or the user. `avatar:alt` gives it a name of its own. The group is a `<section>`: with an `aria-label` (or `aria-labelledby`), it becomes a region with that name, which screen readers list among the landmarks of the page.
 
 ## Behavior notes
 
-- The text keeps its line breaks and drops the spaces and breaks around it that come from the template: write the text right in the slot, or print it with `{{ }}`, which escapes it.
+- The default slot is HTML and the template's line breaks and indentation in it do not show. Text from a user goes in `body`, which escapes it and turns its line breaks into `<br>`; `body` and the slot can be used together.
+- The "·" before `meta` shows only after an author.
 - `avatar` wins over the user's image; `avatar:name` replaces the name used for the initials and the image's description.
 - A comment needs no group: on its own it renders the same `<article>`.
 
