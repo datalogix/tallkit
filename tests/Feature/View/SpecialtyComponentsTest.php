@@ -295,6 +295,59 @@ test('heatmap with a range spans its months, uses the accent and leaves out the 
     $this->assertStringNotContainsString('aria-hidden="true">20<', $html);
 });
 
+test('heatmap leaves out keys that are not dates, and a start or end that is not one', function () {
+    $html = Blade::render('<tk:heatmap start="nope" :values="$values" />', ['values' => ['abc' => 3, 0 => 9, '2026-12-02' => 2]]);
+
+    $this->assertSame(31, substr_count($html, 'title="December'));
+    $this->assertStringContainsString('title="December 2, 2026: 2"', $html);
+    $this->assertStringNotContainsString(': 9"', $html);
+    // false counts as left out too, and a DateTimeInterface is read as is.
+    $dated = Blade::render('<tk:heatmap :start="false" :end="$end" :values="$values" />', ['end' => new \DateTimeImmutable('2026-12-03 18:00'), 'values' => ['2026-12-02' => 2]]);
+    $this->assertSame(3, substr_count($dated, 'title="December'));
+});
+
+test('heatmap runs a range given the other way round from the earlier day', function () {
+    $html = Blade::render('<tk:heatmap start="2026-12-05" end="2026-12-01" :values="[]" />');
+
+    $this->assertSame(5, substr_count($html, 'class="sr-only"'));
+    $this->assertStringContainsString('December 1, 2026: 0', $html);
+    $this->assertStringContainsString('December 5, 2026: 0', $html);
+});
+
+test('heatmap legend gives each color the counts it stands for', function () {
+    $whole = Blade::render('<tk:heatmap start="2026-12-01" end="2026-12-03" :values="$values" />', ['values' => ['2026-12-01' => 6, '2026-12-02' => 1]]);
+    preg_match_all('/<span\s+class="size-3[^"]*"\s+title="([^"]+)"/', $whole, $titles);
+    $this->assertSame(['0', '1', '2–3', '4', '5–6'], $titles[1]);
+
+    // A peak of 2 in four levels: the first and the third hold no whole count.
+    $sparse = Blade::render('<tk:heatmap start="2026-12-01" end="2026-12-02" :values="$values" />', ['values' => ['2026-12-01' => 2]]);
+    preg_match_all('/<span\s+class="size-3[^"]*"(?:\s+title="([^"]+)")?/', $sparse, $titles);
+    $this->assertSame(['0', '', '1', '', '2'], $titles[1]);
+
+    $fractional = Blade::render('<tk:heatmap start="2026-12-01" end="2026-12-01" :levels="2" :values="$values" />', ['values' => ['2026-12-01' => 1.5]]);
+    $this->assertStringContainsString('title="0–0.8"', $fractional);
+    $this->assertStringContainsString('title="0.8–1.5"', $fractional);
+
+    $empty = Blade::render('<tk:heatmap start="2026-12-01" end="2026-12-01" :values="[]" />');
+    $this->assertSame(1, substr_count($empty, 'title="0"'));
+});
+
+test('heatmap days link with href, the date in place of :date, or call the action with the date', function () {
+    $linked = Blade::render('<tk:heatmap start="2026-12-01" end="2026-12-02" href="/tasks?day=:date" day:class="x-day" :values="[]" />');
+    $this->assertMatchesRegularExpression('/<a\s+class="[^"]*focus-visible:tallkit-focus-outline[^"]*x-day"\s+href="\/tasks\?day=2026-12-01"\s+data-tallkit-heatmap-date="2026-12-01"\s+wire:navigate\s*><span aria-hidden="true">1<\/span><span class="sr-only">December 1, 2026: 0<\/span><\/a>/', $linked);
+    $this->assertStringNotContainsString('day:class', $linked);
+
+    $this->assertStringNotContainsString('wire:navigate', Blade::render('<tk:heatmap start="2026-12-01" end="2026-12-01" href="/d/:date" :navigate="false" :values="[]" />'));
+    $this->assertStringNotContainsString('wire:navigate', Blade::render('<tk:heatmap start="2026-12-01" end="2026-12-01" href="/d/:date" day:target="_blank" :values="[]" />'));
+
+    $acting = Blade::render('<tk:heatmap start="2026-12-01" end="2026-12-01" action="openDay" :days="false" :values="[]" />');
+    $this->assertMatchesRegularExpression('/<button\s+class="[^"]*cursor-pointer"\s+type="button"\s+wire:click="openDay\(\'2026-12-01\'\)"\s+data-tallkit-heatmap-date="2026-12-01"\s*>\s*<span class="sr-only">December 1, 2026: 0<\/span>\s*<\/button>/', $acting);
+
+    $plain = Blade::render('<tk:heatmap start="2026-12-01" end="2026-12-01" :values="[]" />');
+    $this->assertStringNotContainsString('</a>', $plain);
+    $this->assertStringNotContainsString('<button', $plain);
+});
+
 test('hand-written steps take the size and vertical of their stepper, also from an outer one', function () {
     $inherited = Blade::render('<tk:stepper size="lg" vertical><tk:stepper.step label="A" /><tk:stepper.step label="B" /></tk:stepper>');
     $written = Blade::render('<tk:stepper size="lg" vertical><tk:stepper.step label="A" size="lg" vertical /><tk:stepper.step label="B" size="lg" vertical /></tk:stepper>');
