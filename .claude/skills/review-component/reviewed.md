@@ -481,12 +481,14 @@ skip code that has not changed since.
 - src/Concerns/InteractsWithColor.php 6e62530232ad3df964426e03eec0c10707f3e063
 
 ## form
-- 2026-11-30 — bugs, a11y, perf (quick), code, api
-- resources/views/form/form.blade.php 95ed535c5e023f5d269981cac11e614603b3a829
-- resources/views/form/card.blade.php 9e6cf49875e8e13797797fe1e3ea06667b74cb45
-- resources/views/form/section.blade.php f62dc19716b874f28d78268bcd9efddfa63603ae
+- 2026-12-21 — bugs, a11y, perf (quick), code, api
+- resources/views/form/form.blade.php 29dc3fdca5a46b302c3cf293784fae8cf4c7f5b7
+- resources/views/form/card.blade.php 5bad08a8dd1876cdb547ea6e7e0e022595f068c8
+- resources/views/form/section.blade.php 59fc9de4f232786b41e480e914bc311579a080e8
+- resources/views/form/actions.blade.php 02290d3dbb6a294b7df76d7c73d83d9d24f4237a
 - resources/js/components/form.js 2350b0d9cb25d1e35f423df9b2f00a1c594280a8
-- src/Concerns/InteractsWithUrl.php bdaf8ef46ce7acd8911b4641afd4535955f3b303
+- resources/js/components/form-actions.js e3891de1ee4be5ee5e5fe96c083c29791d7e180b
+- src/Concerns/InteractsWithUrl.php c74e8476171216a68f3fca25f5c3886924c654d8
 
 ## frappe-charts
 - 2026-11-30 — bugs, a11y, perf (quick), code, api
