@@ -218,10 +218,12 @@ A `<dl>` with a `<dt>` and a `<dd>` for each pair, grouped in a `<div>`, which s
 - A value is empty when it is `null`, `''`, `false` or an empty slot; `0` is shown.
 - A key with an array of props can set `label` itself (`'tax' => ['label' => 'Tax id', 'value' => $taxId]`), which wins over the key. A list without string keys can be made of such arrays.
 - The pairs from `items` have a `wire:key` from their position, so a Livewire update that adds or removes pairs patches the list in place.
+- Placed straight in the body of a [`flush` card](card.md), the list lines its items up with the card's title (`--tallkit-card-padding`); with `divided`, its lines run edge to edge between them.
 
 ## Related
 
 - [List](list.md): a bulleted or numbered list of texts.
 - [Table](table.md): the same fields for many records.
 - [Display](display.md): a read-only value styled as a form field, for a form in view mode.
+- [Card](card.md): a box with a title for the list.
 - [Status](status.md): a large number for a dashboard.
