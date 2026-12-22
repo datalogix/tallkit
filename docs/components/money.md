@@ -162,7 +162,6 @@ A text input with `inputmode="decimal"` (`numeric` with no decimals), so phones 
 
 ## Related
 
-- To show an amount as text, outside a field, use `TALLKit::formatMoney($amount, 'BRL')` in PHP or `$tallkit.formatMoney(amount, { currency: 'BRL' })` in Alpine: same symbol, separators and decimals as the field ([PHP](../guides/php.md), [JavaScript](../guides/javascript.md#the-tallkit-object)).
-
+- To show an amount as text, outside a field, use `TALLKit::formatMoney($amount, 'BRL')` in PHP or `$tallkit.formatMoney(amount, 'BRL')` in Alpine: same symbol, separators and decimals as the field ([PHP](../guides/php.md), [JavaScript](../guides/javascript.md#the-tallkit-object)).
 - [Input](input.md): the input it is built on, with masks for other formats.
 - [Slider](slider.md): picking a number in a range.
