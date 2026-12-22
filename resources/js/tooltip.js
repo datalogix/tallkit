@@ -44,6 +44,8 @@ let pruneScheduled = false
 
 const layer = { close: () => hide(), popoverElement: null, ariaTrigger: null }
 
+// Internal: the document listeners that open the tooltips of [data-tallkit-tooltip] elements, and their
+// aria-describedby text, kept up to date after Livewire updates and navigation; once per page.
 export function installTooltips() {
   if (installed) return
 
@@ -75,7 +77,9 @@ export function installTooltips() {
   }
 }
 
+// tallkit.tooltip: one shared panel for every tooltip on the page.
 export const tooltip = {
+  // Opens el's tooltip as a manual one; with text, shows that text instead until it closes.
   show(el, text = null) {
     if (!el) return
 
@@ -93,23 +97,28 @@ export const tooltip = {
     if (!('restore' in current)) current.restore = original
   },
 
+  // Closes the open tooltip, or only when it is el's.
   hide(el = null) {
     if (el && current?.trigger !== el) return
 
     hide()
   },
 
+  // Merges new defaults (delay, position, align, arrow, variant, size); a 'false' string turns the arrow off.
   configure(options = {}) {
     Object.assign(config, options)
 
     config.arrow = config.arrow !== false && config.arrow !== 'false'
   },
 
+  // Links every tooltip to its element again (aria-describedby), for markup added without Alpine or Livewire.
   refresh() {
     describeAll()
   }
 }
 
+// Internal: the x-tooltip directive (reactive text, position/align/arrow/manual/click modifiers) and the hook that
+// describes the tooltips Alpine initializes.
 export function tooltipDirective(Alpine) {
   Alpine.interceptInit((el) => {
     if (!el.hasAttribute?.(dataKey('tooltip'))) return

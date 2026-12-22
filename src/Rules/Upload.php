@@ -16,6 +16,11 @@ class Upload implements ValidationRule, ValidatorAwareRule
 {
     protected ?ValidationValidator $validator = null;
 
+    /**
+     * $rules must hold a mimes: or mimetypes: rule as its own item (they check the content); $original is the field's
+     * stored value (paths, not a boolean), so those paths pass without a file. $type and $maxSize narrow the size
+     * limit, as TALLKit::uploadMaxSize() reads them.
+     */
     public function __construct(
         protected array $rules,
         protected mixed $original = null,
@@ -34,6 +39,9 @@ class Upload implements ValidationRule, ValidatorAwareRule
         }
     }
 
+    /**
+     * Gives the outer validator, whose custom messages and attribute names the inner check uses.
+     */
     public function setValidator($validator): static
     {
         $this->validator = $validator;
@@ -41,6 +49,10 @@ class Upload implements ValidationRule, ValidatorAwareRule
         return $this;
     }
 
+    /**
+     * Passes a path already stored for this field ($original on $disk); validates a new file with $rules plus the size
+     * limit, and anything else as a file, under the attribute's displayable name.
+     */
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         if (is_string($value) && TALLKit::isUploadStored($value, $this->original, $this->disk)) {

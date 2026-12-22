@@ -1,5 +1,7 @@
 import { dataSelector, hasLivewire, onLivewireCommit, prefersReducedMotion } from '../utils'
 
+// tk:form: after a Livewire call of `action`, shows the success or error toast, focuses the first invalid field with
+// focusError and clears the old errors first with clearErrorsOnSubmit; without Livewire, focusError on load only.
 export function form({
   action = null,
   focusError = null,

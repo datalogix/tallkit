@@ -21,6 +21,8 @@ function columnVar(side, name) {
   return `--tallkit-column-${side}-${String(name).replace(/[^\w-]/g, '-')}`
 }
 
+// tk:table with draggable, resizable, toggleable or pinnable columns: keeps the order, widths, hidden and pinned
+// columns (in storage under `persist`) and the selection. Its members are public: see docs/components/table.md.
 export function table({
   draggable = false,
   resizable = false,

@@ -14,6 +14,8 @@ let navigating = false
 document.addEventListener('livewire:navigating', () => (navigating = true))
 document.addEventListener('livewire:navigated', () => (navigating = false))
 
+// tk:alert: announces itself when it shows after the page loaded, and closes after `duration` (milliseconds, "5s",
+// or true for the text's reading time), paused while the tab is hidden and, with pauseOnHover, under the mouse.
 export function alertComponent({ duration: given = 0, pauseOnHover = false } = {}) {
   const _dismissible = dismissible('collapse')
   let duration = 0

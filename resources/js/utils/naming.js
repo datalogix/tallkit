@@ -1,7 +1,9 @@
 import { slug } from './string'
 
+// Internal: the prefix of every data attribute, event, storage key and global, TALLKit::PREFIX in PHP.
 export const PREFIX = 'tallkit'
 
+// Internal: "tallkit:name", the name of a package event, as TALLKit::eventName().
 export function eventName(name) {
   return `${PREFIX}:${name}`
 }
@@ -23,20 +25,24 @@ export const TOAST_CONTAINER_KEY = globalKey('ToastContainer')
 export const TOAST_READY_KEY = globalKey('ToastReady')
 export const TOAST_QUEUE_KEY = globalKey('ToastQueue')
 
+// Internal: "data-tallkit-name", as TALLKit::dataKey().
 export function dataKey(name) {
   return `data-${PREFIX}-${name}`
 }
 
+// Internal: "[data-tallkit-name]", or "[data-tallkit-name=\"value\"]" (escaped) when value is not null or ''.
 export function dataSelector(name, value) {
   return value !== null && value !== undefined && value !== ''
     ? `[${dataKey(name)}="${CSS.escape(String(value))}"]`
     : `[${dataKey(name)}]`
 }
 
+// Internal: the first element under root that matches dataSelector(name, value), or null (also for a missing root).
 export function queryData(root, name, value) {
   return root?.querySelector(dataSelector(name, value)) ?? null
 }
 
+// Internal: every element under root that matches dataSelector(name, value), as an array.
 export function queryAllData(root, name, value) {
   return Array.from(root?.querySelectorAll(dataSelector(name, value)) ?? [])
 }

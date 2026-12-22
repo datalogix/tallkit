@@ -12,11 +12,14 @@ function readAsDataURL(file) {
   })
 }
 
+// Internal: Laravel's XSRF-TOKEN cookie, decoded, or null.
 export function getCsrfToken() {
   const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)
   return match ? decodeURIComponent(match[1]) : null
 }
 
+// Internal: the CSRF header for a request to url: X-XSRF-TOKEN from the cookie, else X-CSRF-TOKEN from the
+// csrf-token meta; none for another origin, so the token never leaves the app.
 export function csrfHeaders(url) {
   if (new URL(url, window.location.href).origin !== window.location.origin) return {}
 
@@ -41,6 +44,9 @@ function text(messages, key, replace = {}) {
   )
 }
 
+// Internal: uploads an editor's image or video to upload.url (POST /tallkit/upload) and resolves to its URL, after
+// checking type and size against upload.maxSize (KB by type); without upload.url, resolves to a data: URL. Throws an
+// Error with the translated message from messages.
 export async function uploadEditorFile(file, type, upload, messages = {}, signal = null) {
   if (!upload?.url) {
     return readAsDataURL(file)
@@ -79,6 +85,8 @@ export async function uploadEditorFile(file, type, upload, messages = {}, signal
   return result.url
 }
 
+// Internal: logs a failed upload and dispatches a cancelable, bubbling upload-failed event on el; unless it is
+// canceled or notify is false, shows the message as an error toast (alert() without the toast area). Returns it.
 export function reportUploadFailed(el, error, file, type, messages = {}, notify = true) {
   console.error('[tallkit] An upload failed.', error)
 

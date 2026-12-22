@@ -13,14 +13,24 @@ use Stringable;
  */
 class TranslatedText implements CanBeEscapedWhenCastToString, Htmlable, Stringable
 {
+    /**
+     * $text is plain text already translated: it is escaped on output, never read as HTML.
+     */
     public function __construct(protected string $text) {}
 
+    /**
+     * The text escaped, so an Htmlable consumer (Blade's {{ }}, a slot check, TALLKit::toText()) gets HTML for the text
+     * as written.
+     */
     public function toHtml(): string
     {
         return e($this->text);
     }
 
-    // Always escaped: the text is never HTML.
+    /**
+     * Ignores Blade's request to escape when it casts a bound attribute: toHtml() always escapes, and returning the
+     * object keeps the mark through the child component's bag.
+     */
     public function escapeWhenCastingToString($escape = true): static
     {
         return $this;

@@ -17,6 +17,10 @@ class PruneUploadsCommand extends Command
 
     protected $description = 'Delete the files sent to the upload route (the editors\' images and videos) that nothing uses anymore';
 
+    /**
+     * Deletes the uploads in tallkit.upload.directory older than --days that the app's resolveUploadsInUseUsing()
+     * callback doesn't report as used; refuses to run without that callback.
+     */
     public function handle(): int
     {
         $disk = TALLKit::uploadDisk($this->option('disk'));

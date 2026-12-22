@@ -7,6 +7,14 @@ use Illuminate\View\ComponentAttributeBag;
 
 trait InteractsWithTooltip
 {
+    /**
+     * Internal: the data attributes of a tooltip from its text and the bag's tooltip:* options, for withTooltip(). The
+     * text is translated; describedBy is its id when the tooltip adds to $name (the element's accessible name) and is
+     * not open="manual", null when it repeats it or with $isName; html is set when the translated text or an Htmlable
+     * has tags. Empty for no text.
+     *
+     * @return array{attributes: array<string, mixed>, describedBy: ?string, html: ?string}
+     */
     public function parseTooltip(mixed $tooltip, ComponentAttributeBag $attributes, ?string $name = null, bool $isName = false): array
     {
         [$text, $html] = $this->tooltipContent($tooltip);
@@ -81,6 +89,10 @@ trait InteractsWithTooltip
         return mb_strtolower(trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5))));
     }
 
+    /**
+     * Internal: the bag without its tooltip:* attributes and with the parseTooltip() result merged, its id added to
+     * aria-describedby unless $describe is false.
+     */
     public function withTooltip(ComponentAttributeBag $attributes, array $tooltip, bool $describe = true): ComponentAttributeBag
     {
         if ($tooltip['attributes'] === [] && ! $tooltip['describedBy'] && ! preg_grep('/^tooltip:/', array_keys($attributes->getAttributes()))) {

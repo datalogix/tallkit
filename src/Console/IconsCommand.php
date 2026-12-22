@@ -19,6 +19,10 @@ class IconsCommand extends Command
 
     protected $description = 'Fetch the icons the views use ahead of time, so they render on the first page load';
 
+    /**
+     * Fetches the icons named in the views (and as arguments) into the icon cache; with --missing, lists the ones that
+     * can't be found and fails when there are any.
+     */
     public function handle(): int
     {
         if ($this->option('bundle')) {

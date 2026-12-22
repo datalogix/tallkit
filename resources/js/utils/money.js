@@ -2,6 +2,9 @@ import currencies from './currencies.json'
 import { resolveLocale } from './locale'
 import { numberSeparators } from './number'
 
+// Internal: { toValue, fromValue } for a money input with these separators and precision: toValue() turns typed text
+// into a decimal string (or cents, a number, or a string past the safe integers), null when empty; fromValue() writes
+// a value back as text, rounding half up. Works on strings and BigInt, so large amounts lose no digits.
 export function moneyFormat({ delimiter = ',', thousands = '.', precision = 2, as = 'decimal' } = {}) {
   const toDecimal = (text) => {
     let value = String(text ?? '').trim()

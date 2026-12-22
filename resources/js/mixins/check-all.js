@@ -1,5 +1,6 @@
 import { dataSelector, queryData, allChecked, onFormReset, onLivewireCommit } from '../utils'
 
+// Internal: the "all" checkbox or switch of checkboxAll and switchAll.
 export function checkAll(type, group) {
   return {
     all: null,

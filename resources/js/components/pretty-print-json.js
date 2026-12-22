@@ -1,6 +1,7 @@
 import { loadRemoteAssets, escapeHtml, isDarkMode, onColorSchemeChange } from '../utils'
 import { loadable } from './loadable'
 
+// tk:pretty-print-json: loads pretty-print-json from the CDN and follows the color scheme.
 export function prettyPrintJson() {
   const _loadable = loadable()
 

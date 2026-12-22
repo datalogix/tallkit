@@ -19,6 +19,8 @@ import {
 import { bindableField } from '../mixins/bindable-field'
 import { serverOptions } from '../mixins/server-options'
 
+// tk:calendar, also the panel of tk:date-picker: single, multiple or range selection between min and max, with
+// `unavailable` dates and a minRange/maxRange in days; emits `picked`. Dates are ISO strings (YYYY-MM-DD).
 export function calendar({
   value = null,
   multiple = false,

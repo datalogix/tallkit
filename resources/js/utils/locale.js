@@ -6,6 +6,8 @@ function canonical(locale) {
   }
 }
 
+// A BCP 47 locale, as TALLKit::resolveLocale(): the one given (pt_BR is pt-BR), else the page's lang, else the
+// browser's, else en-US; an invalid one is skipped.
 export function resolveLocale(locale = null) {
   return (
     (locale && canonical(locale)) ||

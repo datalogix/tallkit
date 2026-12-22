@@ -20,6 +20,8 @@ const LONG_PRESS = 500
 
 const claimedEvents = new WeakSet()
 
+// tk:popover and tk:dropdown, and the panel of combobox, autocomplete and submenu: `mode` is hover, dropdown (click),
+// context (right click) or manual; hover opens on click on touch screens. Placed by `position`, `align`, `margin`.
 export function popover({
   mode = 'hover',
   position = 'bottom',

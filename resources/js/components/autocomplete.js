@@ -2,6 +2,8 @@ import { bind, emit, queryData, setFieldValue } from '../utils'
 import { popover } from './popover'
 import { listbox } from './listbox'
 
+// tk:autocomplete: suggestions in a popover under a free text input, which keeps what was typed; the options go to
+// listbox(), which here lists nothing until something is typed.
 export function autocomplete(options = {}) {
   const _popover = popover({ mode: 'manual', position: 'bottom', align: 'start', matchTriggerWidth: true })
   const _listbox = listbox({

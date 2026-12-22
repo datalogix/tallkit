@@ -1,6 +1,7 @@
 import { formatColor, normalizeColor, parseColor, setFieldValue } from '../utils'
 import { bindableField } from '../mixins/bindable-field'
 
+// tk:color-picker and its button: the color in `format` (hex by default), written to the field's input.
 export function colorPicker({ value = null, format = null } = {}) {
   const _bindableField = bindableField({
     key: 'color-picker',

@@ -4,13 +4,19 @@ namespace TALLKit\Concerns;
 
 trait InteractsWithKeyboard
 {
-    /** A shortcut written as Alpine key modifiers with at least one modifier key: `mod.k`, `ctrl.shift.p`. */
+    /**
+     * Internal: whether a value is a shortcut written as Alpine key modifiers with at least one modifier key: `mod.k`,
+     * `ctrl.shift.p`.
+     */
     public function isShortcut(mixed $value): bool
     {
         return is_string($value) && preg_match('/^(?:(?:mod|ctrl|cmd|super|meta|alt|shift)\.)+[a-z0-9-]+$/', $value) === 1;
     }
 
-    /** A guess from the request headers; the script corrects it in the browser. */
+    /**
+     * Internal: whether the request comes from macOS or iOS, for the shortcut labels rendered on the server: a guess
+     * from the request headers; the script corrects it in the browser.
+     */
     public function isApplePlatform(): bool
     {
         $request = request();
@@ -19,7 +25,10 @@ trait InteractsWithKeyboard
         return preg_match('/mac|iphone|ipad|ipod/i', $platform !== '' ? $platform : (string) $request->userAgent()) === 1;
     }
 
-    /** The keys of a shortcut in Alpine syntax as shown on a platform: `mod.k` is "⌘K" on Apple and "Ctrl K" elsewhere. */
+    /**
+     * Internal: the keys of a shortcut in Alpine syntax as shown on a platform: `mod.k` is "⌘K" on Apple and "Ctrl K"
+     * elsewhere.
+     */
     public function shortcutKeys(string $shortcut, bool $apple): string
     {
         $modifiers = [];

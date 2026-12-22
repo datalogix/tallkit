@@ -1,5 +1,6 @@
 import { bind, clamp, onFormReset, onLivewireCommit, toNumber } from '../utils'
 
+// tk:textarea: grows with its text from `rows` up to maxRows, and with `counter` keeps the length of the text.
 export function textarea({ maxRows = null, counter = null, length = 0 } = {}) {
   return {
     length,

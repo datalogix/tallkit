@@ -1,5 +1,7 @@
 import { dataSelector, bind, isRtl, emit } from '../utils'
 
+// tk:tab.group: selects a tab by click or by the arrows of its `orientation`, showing its panel; selectFirst picks
+// the first tab when none is selected. Nested groups keep to their own tabs.
 export function tab({ selectFirst = null, orientation = null } = {}) {
   return {
     selected: null,

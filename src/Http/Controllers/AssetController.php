@@ -7,7 +7,10 @@ use Illuminate\Routing\Controller;
 
 class AssetController extends Controller
 {
-    // A controller, not a closure: `route:cache` breaks closures that hold objects.
+    /**
+     * Serves dist/tallkit.js with app.debug on, dist/tallkit.min.js otherwise, cached for a year as immutable (the URL
+     * carries the version).
+     */
     public function script()
     {
         return $this->pretendResponseIsFile(

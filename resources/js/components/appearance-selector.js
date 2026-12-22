@@ -1,5 +1,6 @@
 import { bind, isRtl } from '../utils'
 
+// tk:appearance.selector: its [data-mode] buttons are a radio group over $tallkit.appearance, moved with the arrows.
 export function appearanceSelector() {
   return {
     init() {

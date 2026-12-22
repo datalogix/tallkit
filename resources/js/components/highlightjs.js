@@ -42,6 +42,8 @@ function followTheme() {
   onColorSchemeChange(syncTheme)
 }
 
+// tk:highlightjs: loads highlight.js and the theme of the color scheme; render(code, language) gives the highlighted
+// HTML, guessing the language without one and escaping the code when it fails.
 export function highlightjs() {
   return {
     ...loadable(),

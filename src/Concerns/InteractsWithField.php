@@ -11,6 +11,10 @@ use TALLKit\Livewire\DateRange;
 
 trait InteractsWithField
 {
+    /**
+     * Internal: the props every field declares with ...TALLKit::fieldProps() and forwards to tk:field with
+     * withFieldProps() (see shared-props.md); PropsCompiler writes them out as literal keys for Blaze.
+     */
     public function fieldProps(): array
     {
         return [
@@ -35,6 +39,10 @@ trait InteractsWithField
         ];
     }
 
+    /**
+     * Internal: the props of the control inside a field (prepend, append, icons, kbd, loading), declared with
+     * ...TALLKit::fieldControlProps() and forwarded with withFieldControlProps().
+     */
     public function fieldControlProps(): array
     {
         return [
@@ -47,6 +55,13 @@ trait InteractsWithField
         ];
     }
 
+    /**
+     * Internal: what a field works out from its bag, pulling name, placeholder, bag, invalid and wire-model out of it
+     * (a $scope, the view's get_defined_vars(), wins over the bag): [name, the dotted field name, label (from the name
+     * when true or null), placeholder (the label when true), invalid (whether it has an error unless given), the
+     * Livewire property to wire:model (false when there is none to bind), id]. Also records the field's bag and whether
+     * it has an error, for fieldErrorBag() and fieldShowsError().
+     */
     public function fieldContext(
         ComponentAttributeBag $attributes,
         mixed $label = null,
@@ -100,8 +115,8 @@ trait InteractsWithField
     }
 
     /**
-     * A label from a field or column name, as a field without a label shows it: the last part that isn't an index
-     * or *, without an _id (or Id) ending, in words: user_id => "User", items.0.unit_price => "Unit Price",
+     * Internal: a label from a field or column name, as a field without a label shows it: the last part that isn't an
+     * index or *, without an _id (or Id) ending, in words: user_id => "User", items.0.unit_price => "Unit Price",
      * user.name => "Name". The name as given when it has no such part, null when it is blank.
      */
     public function labelFromName(?string $name): ?string
@@ -115,14 +130,18 @@ trait InteractsWithField
         return $part ? Str::headline(preg_replace('/(_id|(?<=[a-z])Id)$/', '', $part)) : $name;
     }
 
+    /**
+     * Internal: the error bag fieldContext() resolved for the field $id, for its tk:error; null when it used the
+     * default.
+     */
     public function fieldErrorBag(?string $id): ?string
     {
         return $id !== null ? ($this->state('field-bags')[$id] ?? null) : null;
     }
 
     /**
-     * The outer corners of the controls in a field group (roundedSize large), for a button, prefix or suffix at either
-     * end: the radius the group's row gives its children through --tallkit-group-radius.
+     * Internal: the outer corners of the controls in a field group (roundedSize large), for a button, prefix or suffix
+     * at either end: the radius the group's row gives its children through --tallkit-group-radius.
      */
     public function fieldGroupRadius(?string $size): string
     {
@@ -135,8 +154,9 @@ trait InteractsWithField
     }
 
     /**
-     * Keeps the error of a field without a row of its own (no label, prefix...) for the field group around it, which
-     * shows the errors of its fields once, under its row. False outside a field group: the field shows it itself.
+     * Internal: keeps the error of a field without a row of its own (no label, prefix...) for the field group around
+     * it, which shows the errors of its fields once, under its row. False outside a field group: the field shows it
+     * itself.
      */
     public function deferFieldGroupError(?string $id, ?string $name, mixed $size, ComponentAttributeBag $attributes): bool
     {
@@ -154,7 +174,8 @@ trait InteractsWithField
     }
 
     /**
-     * The errors deferFieldGroupError() kept for a field group, and forgets them. Runs in group.blade, after its slot.
+     * Internal: the errors deferFieldGroupError() kept for a field group, and forgets them. Runs in group.blade, after
+     * its slot.
      */
     public function pullFieldGroupErrors(?int $scope): array
     {
@@ -172,6 +193,10 @@ trait InteractsWithField
         return $this->stableId('field', $fieldName);
     }
 
+    /**
+     * Internal: the old input of a field after a failed validation redirect, else $value. Never for a password or file,
+     * nor inside Livewire (which keeps its state); a field sent empty still counts as sent.
+     */
     public function fieldOldValue(?string $fieldName, mixed $value = null, ?string $type = null): mixed
     {
         if (blank($fieldName) || in_array($type, ['password', 'file'], true) || ! $this->hasOldInput()) {
@@ -182,6 +207,10 @@ trait InteractsWithField
         return Arr::has((array) request()->session()->getOldInput(), $fieldName) ? request()->old($fieldName) : $value;
     }
 
+    /**
+     * Internal: a date value as a date input writes it ($format, in app.timezone): a DateTimeInterface, a DateRange as
+     * [start, end], each item of a list, or a "Y-m-d H..." string read with parseDate(). Anything else as given.
+     */
     public function fieldDateValue(mixed $value, string $format = 'Y-m-d'): mixed
     {
         return match (true) {
@@ -196,6 +225,10 @@ trait InteractsWithField
         };
     }
 
+    /**
+     * Internal: whether a checkbox or radio is checked after a failed validation redirect: its value ("on" by default)
+     * is the old input or in it; $checked without old input or inside Livewire.
+     */
     public function fieldOldChecked(?string $fieldName, bool $checked, mixed $value = null): bool
     {
         if (blank($fieldName) || ! $this->hasOldInput()) {
@@ -217,12 +250,19 @@ trait InteractsWithField
             && request()->session()->has('_old_input');
     }
 
-    // False once fieldContext() found no error for the field: its tk:error would render nothing.
+    /**
+     * Internal: false once fieldContext() found no error (and no error:message) for the field $id, whose tk:error would
+     * render nothing; true for an unknown id.
+     */
     public function fieldShowsError(?string $id): bool
     {
         return $id === null || ($this->state('field-errors')[$id] ?? true);
     }
 
+    /**
+     * Internal: the aria-describedby of a field's control: the ids of its description, help, hint and, when invalid and
+     * the error shows, its error (each "{$id}-part"). Null without an id or any of them.
+     */
     public function fieldDescribedBy(
         ?string $id,
         mixed $description = null,
@@ -246,14 +286,17 @@ trait InteractsWithField
     }
 
     /**
-     * The id tk:label gives itself for the control $id (its `for`), for an aria-labelledby; null without an id or
-     * when $label, the control's label, is empty.
+     * Internal: the id tk:label gives itself for the control $id (its `for`), for an aria-labelledby; null without an
+     * id or when $label, the control's label, is empty.
      */
     public function fieldLabelId(?string $id, mixed $label = true): ?string
     {
         return $id && ($label === true || $this->hasContent($label)) ? "{$id}-label" : null;
     }
 
+    /**
+     * Internal: aria-invalid and data-invalid for an invalid control; both null (left out by a merge) when it is valid.
+     */
     public function fieldInvalidAttributes(mixed $invalid): array
     {
         return [
@@ -263,7 +306,7 @@ trait InteractsWithField
     }
 
     /**
-     * The element around the options of tk:radio.group and tk:checkbox.group in their `cards` and `segmented`
+     * Internal: the element around the options of tk:radio.group and tk:checkbox.group in their `cards` and `segmented`
      * variants, styling each option's field from outside, so options written in the slot get it too. The inputs
      * stay native radios and checkboxes: the label covers the tile (a click checks it), and in `segmented` the
      * control is visually hidden but keeps the focus, the arrow keys and its name for screen readers.
@@ -301,6 +344,10 @@ trait InteractsWithField
         };
     }
 
+    /**
+     * Internal: the input type a field name suggests, by its last word ("user_email" => email, "published_at" =>
+     * datetime-local, "phone_number" => tel); "text" when none matches.
+     */
     public function fieldType(?string $name = null): string
     {
         if (blank($name)) {
@@ -393,6 +440,11 @@ trait InteractsWithField
         return $memo[2];
     }
 
+    /**
+     * Internal: the mask of an input. A string is a name from tallkit.masks (mask="cpf", any locale's set) or the mask
+     * itself. Without one, only for text and tel inputs: a card mask from autocomplete (cc-number, cc-exp, cc-csc),
+     * else the mask of the app's locale whose names match the field name or type. Null for mask=false or no match.
+     */
     public function fieldMask(
         ?string $name = null,
         null|string|bool $mask = null,

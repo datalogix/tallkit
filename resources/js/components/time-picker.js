@@ -15,6 +15,8 @@ import { serverOptions } from '../mixins/server-options'
 const FORMATS = ['12-hour', '24-hour']
 const MINUTES_IN_DAY = 24 * 60
 
+// tk:time-picker: times as "HH:MM" every `interval` minutes (30 by default) between min and max, minus `unavailable`,
+// shown as `format` says ('12-hour', '24-hour') or the locale's way; with `multiple` the value is a list.
 export function timePicker({
   value = null,
   multiple = null,

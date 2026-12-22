@@ -20,6 +20,9 @@ class ComponentMixins
         UploadMixin::class,
     ];
 
+    /**
+     * Internal: adds the toast, alert, modal, notification and upload macros to every Livewire component.
+     */
     public static function register()
     {
         foreach (static::MIXINS as $mixin) {
