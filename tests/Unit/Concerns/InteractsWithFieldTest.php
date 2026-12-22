@@ -389,3 +389,10 @@ test('field mask without masks', function () {
     $this->assertNull(TALLKit::fieldMask('cpf', null, 'text'));
     $this->assertSame('cpf', TALLKit::fieldMask(mask: 'cpf'));
 });
+
+test('choiceGroupClasses styles the options of the cards and segmented variants only', function () {
+    $this->assertStringContainsString('[&_[data-tallkit-field]:has(:checked)]:border-zinc-800', TALLKit::choiceGroupClasses('cards'));
+    $this->assertStringContainsString('[&_[data-tallkit-control]]:sr-only', TALLKit::choiceGroupClasses('segmented'));
+    $this->assertNull(TALLKit::choiceGroupClasses(null));
+    $this->assertNull(TALLKit::choiceGroupClasses('other'));
+});
