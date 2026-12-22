@@ -57,3 +57,15 @@ test('alert color replaces the type color but not its icon or role', function ()
     $this->assertStringContainsString('role="status"', $html);
     $this->assertStringContainsString('tallkit-color-green', Blade::render('<tk:alert type="success" color="nope" message="Saved" />'));
 });
+
+test('solid alert fills the box with the strong color, its icon, border and close button in the light text', function () {
+    $html = Blade::render('<tk:alert type="danger" variant="solid" message="M" border="left" closable progress="top" duration="3s" />');
+
+    $this->assertStringContainsString('tallkit-frame tallkit-color-red bg-(--tallkit-solid) text-(--tallkit-on-solid)', $html);
+    $this->assertStringContainsString('border-black/20 dark:border-white/25', $html);
+    $this->assertStringContainsString('text-current hover:bg-current/15 focus-visible:ring-current', $html);
+    $this->assertStringContainsString('bg-current/40', $html);
+    $this->assertStringNotContainsString('text-(--tallkit-text)', $html);
+    $this->assertStringNotContainsString('bg-(--tallkit-soft)', $html);
+    $this->assertStringContainsString('tallkit-color-blue bg-(--tallkit-solid)', Blade::render('<tk:alert variant="solid" color="blue" message="M" />'));
+});
