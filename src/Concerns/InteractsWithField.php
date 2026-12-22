@@ -187,6 +187,12 @@ trait InteractsWithField
             && request()->session()->has('_old_input');
     }
 
+    // False once fieldContext() found no error for the field: its tk:error would render nothing.
+    public function fieldShowsError(?string $id): bool
+    {
+        return $id === null || ($this->state('field-errors')[$id] ?? true);
+    }
+
     public function fieldDescribedBy(
         ?string $id,
         mixed $description = null,
@@ -203,7 +209,7 @@ trait InteractsWithField
             $this->hasContent($description) ? "{$id}-description" : null,
             $this->hasContent($help) ? "{$id}-help" : null,
             $this->hasContent($hint) ? "{$id}-hint" : null,
-            $invalid && $showError !== false && ($this->state('field-errors')[$id] ?? true) ? "{$id}-error" : null,
+            $invalid && $showError !== false && $this->fieldShowsError($id) ? "{$id}-error" : null,
         ])->filter();
 
         return $ids->isNotEmpty() ? $ids->implode(' ') : null;
