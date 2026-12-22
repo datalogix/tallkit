@@ -2,7 +2,10 @@
 
 namespace TALLKit\Tests\Feature\View\Components;
 
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Blade;
+use Livewire\Component;
+use Livewire\Livewire;
 use TALLKit\Facades\TALLKit;
 
 beforeEach(function () {
@@ -271,4 +274,143 @@ test('table headers come from the column names as field labels do', function () 
     $this->assertMatchesRegularExpression('/<th[^>]*>.*User\s*</s', $html);
     $this->assertStringNotContainsString('User Id', $html);
     $this->assertStringContainsString('Unit Price', $html);
+});
+
+test('toolbar renders the search, the collapsible filters with their count, the clear link and the actions', function () {
+    request()->query->replace(['search' => 'ana', 'status' => 'paid', 'sortBy' => 'name', 'page' => '3']);
+
+    $html = Blade::render(<<<'BLADE'
+        <tk:table.toolbar searchable :active="2" clearable>
+            <x-slot:filters><span>Status filter</span></x-slot:filters>
+            <x-slot:actions><span>Export</span></x-slot:actions>
+        </tk:table.toolbar>
+        BLADE);
+
+    $this->assertStringContainsString('data-tallkit-table-toolbar', $html);
+    $this->assertMatchesRegularExpression('/<form[^>]*method="GET"[^>]*role="search"/', $html);
+    $this->assertMatchesRegularExpression('/<input[^>]*type="search"[^>]*name="search"[^>]*value="ana"/', $html);
+    $this->assertStringContainsString('name="status" value="paid"', preg_replace('/\s+/', ' ', $html));
+    $this->assertStringNotContainsString('name="page"', $html);
+    $this->assertStringContainsString('Filters (2)', $html);
+    $this->assertMatchesRegularExpression('/aria-controls="(tallkit-table-filters[^"]*)"/', $html);
+    preg_match('/aria-controls="(tallkit-table-filters[^"]*)"/', $html, $match);
+    $this->assertMatchesRegularExpression('/id="'.preg_quote($match[1], '/').'"[^>]*x-show="filtersOpen"/', $html);
+    $this->assertStringContainsString('x-data="{ filtersOpen: false }"', $html);
+    $this->assertStringContainsString('href="'.url('/').'?sortBy=name"', $html);
+    $this->assertStringNotContainsString('aria-current', $html);
+    $this->assertStringContainsString('Clear filters', $html);
+    $this->assertStringContainsString('Export', $html);
+});
+
+test('toolbar shows inline filters, hides the clear button while nothing is filtered and keeps a search slot', function () {
+    $html = Blade::render(<<<'BLADE'
+        <tk:table.toolbar :collapsible="false" :active="0" clearable="resetFilters" open>
+            <x-slot:search><input aria-label="Find" /></x-slot:search>
+            <x-slot:filters><span>Status filter</span></x-slot:filters>
+        </tk:table.toolbar>
+        BLADE);
+
+    $this->assertStringContainsString('aria-label="Find"', $html);
+    $this->assertStringContainsString('Status filter', $html);
+    $this->assertStringNotContainsString('filtersOpen', $html);
+    $this->assertStringNotContainsString('Clear filters', $html);
+
+    $active = Blade::render('<tk:table.toolbar :active="1" clearable="resetFilters" />');
+
+    $this->assertStringContainsString('wire:click="resetFilters"', $active);
+
+    $open = Blade::render('<tk:table.toolbar open><x-slot:filters>F</x-slot:filters></tk:table.toolbar>');
+
+    $this->assertStringContainsString('x-data="{ filtersOpen: true }"', $open);
+    $this->assertDoesNotMatchRegularExpression('/x-show="filtersOpen"[^>]*x-cloak/', $open);
+});
+
+test('toolbar search binds the livewire property it names', function () {
+    Livewire::test(new class extends Component
+    {
+        public string $query = 'bia';
+
+        public function render()
+        {
+            return <<<'BLADE'
+                <div><tk:table.toolbar searchable="query" /></div>
+            BLADE;
+        }
+    })
+        ->assertSeeHtml('wire:model.live.debounce.300ms="query"')
+        ->assertDontSeeHtml('<form');
+
+    expect(TALLKit::tableSearch('search'))->toMatchArray(['model' => null, 'value' => '']);
+});
+
+test('table puts its toolbar and the columns menu inside its alpine scope', function () {
+    $html = Blade::render(<<<'BLADE'
+        <tk:table :rows="$rows" :cols="['name' => 'Person', 'score' => ['label' => 'Points', 'toggleable' => false]]" toggleable toolbar:class="toolbar-x">
+            <x-slot:toolbar>
+                <tk:button.menu><tk:table.columns-menu /></tk:button.menu>
+            </x-slot:toolbar>
+        </tk:table>
+        BLADE, ['rows' => $this->rows]);
+
+    $this->assertMatchesRegularExpression('/<div(?=[^<]*data-tallkit-table-container)[^<]*x-data="table\(/', $html);
+    $this->assertMatchesRegularExpression('/data-tallkit-table-toolbar-area[^<]*toolbar-x/', $html);
+    $this->assertStringContainsString('x-for="column in columnsMenu()"', $html);
+    $this->assertStringContainsString('x-model="columnVisibility[column.name]"', $html);
+    $this->assertStringContainsString('x-on:click="columnReset()"', $html);
+    $this->assertStringContainsString('Reset columns', $html);
+    $this->assertMatchesRegularExpression('/<th(?=[^>]*data-tallkit-column-key="name")(?=[^>]*data-tallkit-column-toggleable)[^>]*data-tallkit-column-label="Person"/', $html);
+    $this->assertDoesNotMatchRegularExpression('/<th(?=[^>]*data-tallkit-column-key="score")[^>]*data-tallkit-column-toggleable/', $html);
+    $this->assertDoesNotMatchRegularExpression('/<table[^>]*toolbar/', $html);
+
+    $plain = Blade::render('<tk:button.menu><tk:table.columns-menu :label="false" :reset="false" /></tk:button.menu>');
+
+    $this->assertStringNotContainsString('Reset columns', $plain);
+    $this->assertStringNotContainsString('Columns', $plain);
+
+    $withToolbarOnly = Blade::render('<tk:table :rows="$rows" :cols="[\'name\']"><x-slot:toolbar>T</x-slot:toolbar></tk:table>', ['rows' => $this->rows]);
+
+    $this->assertStringContainsString('x-data="table(', $withToolbarOnly);
+});
+
+test('bulk actions turn on row selection and show the count, select all results and the max selection message', function () {
+    $paginator = new LengthAwarePaginator($this->rows, 40, 2, 1);
+
+    $html = Blade::render(<<<'BLADE'
+        <tk:table :rows="$rows" :cols="['name']" total>
+            <x-slot:bulk-actions><button>Archive</button></x-slot:bulk-actions>
+        </tk:table>
+        BLADE, ['rows' => $paginator]);
+
+    $this->assertStringContainsString('data-role="row-selection"', $html);
+    $this->assertMatchesRegularExpression('/data-tallkit-table-bulk-actions[^<]*\s+x-show="selectedIds.length > 0"\s+x-cloak/', $html);
+    $this->assertStringContainsString('role="status"', $html);
+    $this->assertStringContainsString('selectedIds.length === 1', $html);
+    $this->assertStringContainsString('Select all 40 results', $html);
+    $this->assertStringContainsString('All :count results selected', html_entity_decode($html));
+    $this->assertStringContainsString('x-on:click="selectAllResults()"', $html);
+    $this->assertStringContainsString('Clear selection', $html);
+    $this->assertStringContainsString('Archive', $html);
+
+    $capped = Blade::render(<<<'BLADE'
+        <tk:table :rows="$rows" :cols="['name']" :total="500" :max-selection="100">
+            <x-slot:bulk-actions><button>Archive</button></x-slot:bulk-actions>
+        </tk:table>
+        BLADE, ['rows' => $this->rows]);
+
+    $this->assertStringNotContainsString('selectAllResults()', $capped);
+    $this->assertStringContainsString('At most 100 results can be selected at once.', $capped);
+    $this->assertDoesNotMatchRegularExpression('/<table[^>]*(max-selection|total=)/', $capped);
+
+    $plain = Blade::render('<tk:table :rows="$rows" :cols="[\'name\']" total><x-slot:bulk-actions>B</x-slot:bulk-actions></tk:table>', ['rows' => $this->rows]);
+
+    $this->assertStringNotContainsString('selectAllResults()', $plain);
+    $this->assertStringNotContainsString('At most', $plain);
+});
+
+test('table drops its border and lines its cells up with a flush card', function () {
+    $html = Blade::render('<tk:card flush><tk:table :rows="$rows" :cols="[\'name\']" border /></tk:card>', ['rows' => $this->rows]);
+
+    $this->assertStringContainsString('[[data-tallkit-card-flush]>&]:border-0', $html);
+    $this->assertStringContainsString('[[data-tallkit-card-flush]>&_td:first-child]:ps-(--tallkit-card-padding)!', $html);
+    $this->assertStringContainsString('[[data-tallkit-card-flush]>&_[data-tallkit-pagination-container]]:px-(--tallkit-card-padding)', $html);
 });

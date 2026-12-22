@@ -41,6 +41,9 @@
         TALLKit::dataKey('column-draggable') => $canDrag ? true : null,
         TALLKit::dataKey('column-resizable') => $canResize ? true : null,
         TALLKit::dataKey('column-pinnable') => $canPin ? true : null,
+        // The columns menu lists the columns the user can hide, by this name.
+        TALLKit::dataKey('column-toggleable') => $canHide ? true : null,
+        TALLKit::dataKey('column-label') => $canHide ? e(TALLKit::plainText($label, $slot, Str::headline((string) $key))) : null,
         'x-sort:item' => $canDrag ? Js::from($key) : null,
         'class' => $canResize ? 'relative' : null,
     ], escape: false);

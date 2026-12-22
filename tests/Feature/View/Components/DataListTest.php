@@ -28,3 +28,11 @@ test('data list without items shows the empty state', function () {
     $this->assertSame('', trim(Blade::render('<tk:data-list :items="[]" :empty="false" />')));
     $this->assertStringContainsString('<p>custom</p>', Blade::render('<tk:data-list><x-slot:empty><p>custom</p></x-slot:empty></tk:data-list>'));
 });
+
+test('data list lines its items up with a flush card', function () {
+    $divided = Blade::render('<tk:card flush><tk:data-list divided :items="[\'Name\' => \'Ana\']" /></tk:card>');
+    $plain = Blade::render('<tk:card flush><tk:data-list :items="[\'Name\' => \'Ana\']" /></tk:card>');
+
+    $this->assertStringContainsString('[[data-tallkit-card-flush]>&]:*:px-(--tallkit-card-padding)', $divided);
+    $this->assertStringContainsString('[[data-tallkit-card-flush]>&]:pb-(--tallkit-card-padding)', $plain);
+});

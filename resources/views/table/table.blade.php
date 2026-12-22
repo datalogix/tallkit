@@ -29,6 +29,10 @@
     'rowExpanded' => null,
     'tree' => null,
     'stack' => null,
+    'toolbar' => null,
+    'bulkActions' => null,
+    'total' => null,
+    'maxSelection' => null,
 ])
 @php
     $attributes = $attributes->filter(fn ($value, $key) => ! preg_match('/^(row|col)_/', $key));
@@ -65,13 +69,16 @@
     $cols = $treeKey ? $cols->except($treeKey) : $cols;
 
     $hasRowExpanded = isset($expanded) || isset($rowExpanded) || Str::contains($slot, 'data-role="row-expanded"', true);
-    $hasRowSelection = $rowSelection || Str::contains($slot, 'data-role="row-selection"', true) || $selectAll;
+    $hasBulkActions = TALLKit::hasContent($bulkActions);
+    $hasToolbar = TALLKit::hasContent($toolbar);
+    $hasRowSelection = $rowSelection || Str::contains($slot, 'data-role="row-selection"', true) || $selectAll || $hasBulkActions;
     $colspan = max(1, $cols->count() + ($hasRowSelection ? 1 : 0) + ($hasRowExpanded ? 1 : 0));
 
     $hasPinnedColumns = Str::contains($slot, TALLKit::dataKey('column-sticky'), true) || Str::contains($slot, TALLKit::dataKey('column-pinnable'), true) || $cols->contains(fn ($col) => data_get($col, 'sticky') === 'left');
     $hasColumnFeatures = $draggable || $resizable || $toggleable || $pinnable || $hasPinnedColumns;
 
-    $tableData = $hasRowSelection || $hasRowExpanded || $hasColumnFeatures || $treeKey
+    // The toolbar's columns menu reads the table's columns.
+    $tableData = $hasRowSelection || $hasRowExpanded || $hasColumnFeatures || $treeKey || $hasToolbar
         ? ['x-data' => 'table('.Js::from(array_filter([
             'draggable' => (bool) $draggable,
             'resizable' => (bool) $resizable,
@@ -99,21 +106,117 @@
         default => ['heading' => data_get($col, 'label', TALLKit::labelFromName((string) data_get($col, 'name', $key)))],
     };
 
+    if ($hasBulkActions) {
+        // "Select all :count results" reaches past this page, up to maxSelection; past it, a message says why it is not there.
+        $selectTotal = match (true) {
+            $total === true => $rows instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator ? $rows->total() : null,
+            is_numeric($total) => (int) $total,
+            default => null,
+        };
+        $canSelectAll = $selectTotal !== null && ($maxSelection === null || $selectTotal <= (int) $maxSelection);
+        $selectionText = ($canSelectAll ? 'selectionAll ? '.TALLKit::jsTranslate('All :count results selected', ['count' => Js::from(TALLKit::formatNumber($selectTotal))]).' : ' : '')
+            .'(selectedIds.length === 1 ? '.TALLKit::jsTranslate(':count row selected', ['count' => 'selectedIds.length'])
+            .' : '.TALLKit::jsTranslate(':count rows selected', ['count' => 'selectedIds.length']).')';
+    }
+
     $tableAttributes = array_filter([
         'role' => $stackClass ? 'table' : null,
         'x-bind:style' => $resizable || $pinnable || $hasPinnedColumns ? 'columnTableStyle()' : null,
         'x-bind:'.TALLKit::dataKey('column-resized') => $resizable ? 'columnResizeActive()' : null,
     ]);
 @endphp
-<div {{
-    $attributes->prefixed('container:')
-        ->dataKey('table-container')
-        ->classes([
-            'overflow-hidden',
-            'border border-zinc-800/10 dark:border-white/20 rounded-md' => $dense || $border,
-        ])
-        ->merge($tableData)
-}}>
+<div
+    {{
+        $attributes->prefixed('container:')
+            ->dataKey('table-container')
+            ->classes([
+                'overflow-hidden',
+                'border border-zinc-800/10 dark:border-white/20 rounded-md' => $dense || $border,
+                // In a flush card the table runs edge to edge: the card draws the border, and the first and last cells line up with its title.
+                '
+                    [[data-tallkit-card-flush]>&]:rounded-[inherit] [[data-tallkit-card-flush]>&]:border-0
+                    [[data-tallkit-card-flush]>&_th:first-child]:ps-(--tallkit-card-padding)! [[data-tallkit-card-flush]>&_td:first-child]:ps-(--tallkit-card-padding)!
+                    [[data-tallkit-card-flush]>&_th:last-child]:pe-(--tallkit-card-padding)! [[data-tallkit-card-flush]>&_td:last-child]:pe-(--tallkit-card-padding)!
+                    [[data-tallkit-card-flush]>&_[data-tallkit-pagination-container]]:px-(--tallkit-card-padding)
+                ',
+            ])
+            ->merge($tableData)
+    }}
+>
+    @if ($hasToolbar)
+        <div {{
+            $attributes->prefixed('toolbar:')
+                ->dataKey('table-toolbar-area')
+                ->classes(
+                    $dense || $border ? 'p-2.5' : 'pb-4',
+                    '[[data-tallkit-card-flush]>*>&]:px-(--tallkit-card-padding)',
+                )
+        }}>
+            {{ $toolbar }}
+        </div>
+    @endif
+
+    @if ($hasBulkActions)
+        <span
+            class="sr-only"
+            role="status"
+            x-text="selectedIds.length > 0 ? {{ $selectionText }} : ''"
+        ></span>
+
+        <div
+            {{
+                $attributes->prefixed('bulk-actions:')
+                    ->dataKey('table-bulk-actions')
+                    ->classes(
+                        '
+                            flex flex-wrap items-center gap-2 py-2
+                            bg-zinc-50 dark:bg-white/5
+                            border-y border-zinc-800/10 dark:border-white/20
+                            [[data-tallkit-card-flush]>*>&]:px-(--tallkit-card-padding)
+                        ',
+                        $dense ? 'px-2.5' : 'px-6',
+                    )
+            }}
+            x-show="selectedIds.length > 0"
+            x-cloak
+        >
+            <span
+                {{ $attributes->prefixed('selection-count:')->classes('text-sm font-medium', TALLKit::neutralText(variant: 'strong')) }}
+                aria-hidden="true"
+                x-text="{{ $selectionText }}"
+            ></span>
+
+            @if ($canSelectAll)
+                <tk:button
+                    :attributes="$attributes->prefixed('select-all-results:')"
+                    x-show="selectAllChecked && ! selectionAll && selectedIds.length < {{ Js::from($selectTotal) }}"
+                    x-on:click="selectAllResults()"
+                    :label="TALLKit::translated(__('Select all :count results', ['count' => TALLKit::formatNumber($selectTotal)]))"
+                    variant="ghost"
+                    size="sm"
+                />
+            @elseif ($selectTotal !== null)
+                <tk:text
+                    x-show="selectAllChecked && selectedIds.length < {{ Js::from($selectTotal) }}"
+                    variant="subtle"
+                    size="sm"
+                >
+                    {{ __('At most :max results can be selected at once.', ['max' => TALLKit::formatNumber((int) $maxSelection)]) }}
+                </tk:text>
+            @endif
+
+            <tk:button
+                :attributes="$attributes->prefixed('clear-selection:')"
+                x-on:click="resetSelection()"
+                label="Clear selection"
+                variant="ghost"
+                size="sm"
+            />
+
+            <div class="ms-auto flex flex-wrap items-center gap-2">{{ $bulkActions }}</div>
+        </div>
+    @endif
+
     @if ($toggleable)
         <div
             {{ $attributes->prefixed('hidden-columns:')->classes('flex justify-end p-2') }}
@@ -155,6 +258,7 @@
                 $attributes
                     ->whereDoesntStartWith([
                         'container:', 'area:', 'hidden-columns:', 'show-columns:',
+                        'toolbar:', 'bulk-actions:', 'selection-count:', 'select-all-results:', 'clear-selection:',
                         'columns:', 'select-all:', 'column:', 'column-',
                         'rows:', 'row:', 'row-', 'cell:', 'cell-',
                         'no-records:', 'footer:',

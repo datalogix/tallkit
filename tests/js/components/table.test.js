@@ -1,0 +1,101 @@
+// @vitest-environment happy-dom
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { table } from '../../../resources/js/components/table'
+import { fakeAlpine, html, mount } from '../alpine'
+
+function setup(options = {}) {
+  const root = html(`
+    <div>
+      <table>
+        <thead>
+          <tr>
+            <th><input type="checkbox" /></th>
+            <th data-tallkit-column-key="name" data-tallkit-column-toggleable data-tallkit-column-label="Person">Person</th>
+            <th data-tallkit-column-key="email" data-tallkit-column-toggleable>Email</th>
+            <th data-tallkit-column-key="score">Points</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr role="row" data-id="1"><td><input type="checkbox" data-role="row-selection" /></td><td data-tallkit-column-key="name">Ana</td></tr>
+          <tr role="row" data-id="2"><td><input type="checkbox" data-role="row-selection" /></td><td data-tallkit-column-key="name">Bia</td></tr>
+        </tbody>
+      </table>
+    </div>
+  `)
+  const data = table({ toggleable: true, ...options })
+
+  data.$watch = vi.fn()
+  mount(data, root)
+
+  const events = []
+  root.querySelector('table').addEventListener('selection-changed', (event) => events.push(event.detail))
+
+  return { root, data, events, boxes: [...root.querySelectorAll('[data-role=row-selection]')] }
+}
+
+beforeEach(() => {
+  fakeAlpine()
+})
+
+describe('table', () => {
+  it('lists the columns the user can hide, in order, with their labels', () => {
+    const { data } = setup()
+
+    expect(data.columnsMenu()).toEqual([
+      { name: 'name', label: 'Person' },
+      { name: 'email', label: 'Email' }
+    ])
+
+    data.columnOrder = ['email', 'score', 'name']
+
+    expect(data.columnsMenu().map((column) => column.name)).toEqual(['email', 'name'])
+  })
+
+  it('reads its own root, even when called from a nested scope', () => {
+    const { root, data } = setup()
+
+    expect(data.tableElement.call({ ...data, $root: document.body })).toBe(root.querySelector('table'))
+  })
+
+  it('announces the selection, and whether every result is selected', () => {
+    const { data, events, boxes } = setup()
+
+    boxes.forEach((box) => (box.checked = true))
+    data._syncSelect()
+
+    expect(events.at(-1)).toEqual({ ids: ['1', '2'], all: false })
+
+    data.selectAllResults()
+
+    expect(data.selectionAll).toBe(true)
+    expect(events.at(-1)).toEqual({ ids: ['1', '2'], all: true })
+
+    boxes[0].checked = false
+    data._syncSelect()
+
+    expect(data.selectionAll).toBe(false)
+    expect(events.at(-1)).toEqual({ ids: ['2'], all: false })
+
+    const count = events.length
+    data._syncSelect()
+
+    expect(events).toHaveLength(count)
+  })
+
+  it('selects every result only while the whole page is selected, and resets it with the selection', () => {
+    const { data, boxes, events } = setup()
+
+    data.selectAllResults()
+
+    expect(data.selectionAll).toBe(false)
+    expect(events).toHaveLength(0)
+
+    boxes.forEach((box) => (box.checked = true))
+    data._syncSelect()
+    data.selectAllResults()
+    data.resetSelection()
+
+    expect(data.selectionAll).toBe(false)
+    expect(data.selectedIds).toEqual([])
+  })
+})
