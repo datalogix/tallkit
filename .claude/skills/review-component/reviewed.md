@@ -871,18 +871,18 @@ skip code that has not changed since.
 - resources/css/animation.css 50d1b223b1e3a0e3a38b3518cdaf6a6e6f7a540d
 
 ## upload
-- 2026-11-30 — bugs, a11y, perf (quick), code, api
-- resources/views/upload/upload.blade.php 96ee2d0fbbb494899d66dfce64efe6c122c85601
-- resources/views/upload/chip.blade.php 1ddc1279d8aec54ceea46250907c265b1cb7f6b9
-- resources/views/upload/dropzone.blade.php c1e32fd030754cc35ce8f72028cfa797e5279214
-- resources/views/upload/hint.blade.php 9925808f517a2d45ea79cdef28110b09b4f28521
-- resources/views/upload/list-item.blade.php 2da20bf4bfefa7cd04d7a21ad23055a05dd68adb
-- resources/views/upload/modal.blade.php 225c0681659619b8f54880cf8b1e4e54f4fdf063
+- 2026-12-21 — bugs, a11y, perf (quick), code, api
+- resources/views/upload/upload.blade.php e74e01b750681cf04cd0de7811160a0674c0f0d1
+- resources/views/upload/chip.blade.php d0a81e1d210314ce14aed296798a1b7d0137a2e2
+- resources/views/upload/dropzone.blade.php ce246b6ae325bf0f730a84659d598703b86b1b1a
+- resources/views/upload/hint.blade.php 62031c7efce2d6d377533b57c58ac1d881674f51
+- resources/views/upload/list-item.blade.php d40da16539a18bc0ed3b96b1b606618a3594c936
+- resources/views/upload/modal.blade.php 2be6b7dd14fe2749b5abccc529d0ec69714581f2
 - resources/views/upload/preview.blade.php bf54a8fe5c25e2bc9ef46d1d8af4b7c780a28a56
-- resources/views/upload/tile.blade.php f39e52d76708f764a00c169614bf5793cc013f86
-- resources/views/upload/type-icon.blade.php 00dcd190509addea1637d62c1306a8cb15c44b03
+- resources/views/upload/tile.blade.php 45e7786955f13de982b13ddcf629098b0fdb9736
+- resources/views/upload/type-icon.blade.php 72671ef9ada319bd7f878f78863ec3f868aa79a5
 - resources/js/components/upload.js 2c18257413d1313b874ac8a5113009b34085fcc9
-- src/Concerns/InteractsWithUpload.php 136733d8472614fbcacebd4f3a5ba3f309a5fd03
+- src/Concerns/InteractsWithUpload.php 581e9e0ab87c121b3ccf4f7cfc0117df49f0bd1a
 
 ## code
 - 2026-11-19 — bugs, a11y, perf, code, api
