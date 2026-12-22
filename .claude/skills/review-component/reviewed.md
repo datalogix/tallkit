@@ -84,7 +84,7 @@ skip code that has not changed since.
 - resources/views/field/control.blade.php c48417ee0daa690614f5a5b0eeded179fb7ecc18
 - resources/views/section/section.blade.php 3c8c860e7e0712ac3213d040ed92ee33bf1caee8
 - resources/views/card/card.blade.php f117c2583a28bec7d40b755b55b574700e1f222e
-- resources/views/text/text.blade.php f0202bc544e105f3999c150f6720e022da2062ba
+- resources/views/text/text.blade.php 77d48c39727fbbd36b018a0f96139ae91abea505
 - src/Concerns/InteractsWithField.php 0753e0ce98140e0633bb13ce09559d7b392ab12a
 - src/Concerns/InteractsWithNaming.php 149e3fd9432413f45648316895c712d61936b72f
 - src/View/ComponentAttributeBagMixin.php 6e967bdbb5dac82473e4fa9ed6bfd686999841cc
@@ -812,10 +812,11 @@ skip code that has not changed since.
 - resources/views/terms/acceptance.blade.php 1c85be6122c92b256744250a4e47f4c92eb21da2
 
 ## text
-- 2026-11-17 — bugs, a11y, perf (quick), code, api
+- 2026-12-21 — bugs, a11y, code (the clamp prop; the rest as of 2026-11-17)
 - resources/views/text/text.blade.php f0202bc544e105f3999c150f6720e022da2062ba
 - resources/views/element/wrapper.blade.php 08b59123fccefe509c8602d41934cc853cd23f08
 - resources/views/element/element.blade.php 44ba53dd5242085b7b66eacbb8c274612e897846
+- resources/js/components/text-clamp.js 5e8dfc0525c09503e8da9f07b69b2383aa7129f2
 
 ## textarea
 - 2026-10-14 — bugs, a11y, perf, code, api
