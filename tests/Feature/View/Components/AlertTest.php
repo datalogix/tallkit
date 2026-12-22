@@ -3,8 +3,8 @@
 namespace TALLKit\Tests\Feature\View\Components;
 
 use Illuminate\Support\Facades\Blade;
-use TALLKit\Facades\TALLKit;
 use Illuminate\Support\Str;
+use TALLKit\Facades\TALLKit;
 
 test('alert role follows the type and the tag wins', function () {
     $danger = Blade::render('<tk:alert type="danger" message="Oops" />');

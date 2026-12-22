@@ -3,8 +3,8 @@
 namespace TALLKit\Concerns;
 
 use Carbon\Carbon;
-use Illuminate\Contracts\Support\Htmlable;
 use Carbon\CarbonInterface;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Js;
 use Illuminate\Support\Str;
