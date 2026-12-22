@@ -56,7 +56,7 @@ const KEYS = {
 }
 
 // "mod.shift.p" as the user's platform writes it: ⇧⌘P on Apple, Ctrl Shift P elsewhere.
-export function formatShortcut(shortcut, apple = isApplePlatform()) {
+export function shortcutKeys(shortcut, apple = isApplePlatform()) {
   const modifiers = new Set()
   const keys = []
 

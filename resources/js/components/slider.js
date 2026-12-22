@@ -2,6 +2,7 @@ import {
   queryData,
   queryAllData,
   bind,
+  clamp,
   dataKey,
   getWireModelInfo,
   keepAttributesOnMorph,
@@ -134,7 +135,7 @@ export function slider() {
             ? (index * 100) / (ticks.length - 1)
             : 0
 
-        tick.style.setProperty('--tallkit-tick-percent', `${Math.min(100, Math.max(0, percent))}%`)
+        tick.style.setProperty('--tallkit-tick-percent', `${clamp(percent, 0, 100)}%`)
       })
 
       queryData(this.$root, 'slider-ticks')?.toggleAttribute('data-positioned', ticks.length > 0)

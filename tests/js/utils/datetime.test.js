@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   addDays,
+  dateTimeFormatter,
   addMonths,
   diffDays,
   endOfMonth,
@@ -95,8 +96,38 @@ describe('localeFirstDayOfWeek', () => {
     expect(localeFirstDayOfWeek('en-GB')).toBe(1)
   })
 
-  it('falls back to sunday', () => {
-    expect(localeFirstDayOfWeek('not a locale!')).toBe(0)
+  it('falls back to the page locale', () => {
+    vi.stubGlobal('document', { documentElement: { lang: 'en-GB' } })
+
+    expect(localeFirstDayOfWeek('not a locale!')).toBe(1)
+    expect(localeFirstDayOfWeek()).toBe(1)
+
+    vi.unstubAllGlobals()
+  })
+
+  it('without week data, starts on the day of the region or the language, else monday', () => {
+    const { Locale } = Intl
+
+    vi.stubGlobal(
+      'Intl',
+      Object.assign(Object.create(Intl), {
+        Locale: class extends Locale {
+          get weekInfo() {
+            return undefined
+          }
+
+          getWeekInfo = undefined
+        }
+      })
+    )
+
+    expect(localeFirstDayOfWeek('en-US')).toBe(0)
+    expect(localeFirstDayOfWeek('ja')).toBe(0)
+    expect(localeFirstDayOfWeek('ar-EG')).toBe(6)
+    expect(localeFirstDayOfWeek('de-DE')).toBe(1)
+    expect(localeFirstDayOfWeek('fr')).toBe(1)
+
+    vi.unstubAllGlobals()
   })
 })
 
@@ -169,5 +200,21 @@ describe('parseTypedTime', () => {
 
   it('converts a time to minutes', () => {
     expect(timeToMinutes('01:30')).toBe(90)
+  })
+})
+
+describe('dateTimeFormatter', () => {
+  it('makes one formatter per locale and options', () => {
+    const formatter = dateTimeFormatter('en-US', { month: 'long' })
+
+    expect(dateTimeFormatter('en-US', { month: 'long' })).toBe(formatter)
+    expect(dateTimeFormatter('pt-BR', { month: 'long' })).not.toBe(formatter)
+    expect(formatter.format(new Date(2026, 0, 2))).toBe('January')
+  })
+
+  it('falls back to the fallback options for options the browser refuses', () => {
+    const formatter = dateTimeFormatter('en-US', { dateStyle: 'huge' }, { dateStyle: 'short' })
+
+    expect(formatter.resolvedOptions().dateStyle).toBe('short')
   })
 })

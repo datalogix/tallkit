@@ -1,4 +1,5 @@
 import {
+  dateTimeFormatter,
   queryData,
   formatIsoDate,
   parseIsoDate,
@@ -39,8 +40,6 @@ export function datePicker({
   }
 
   const mode = range ? 'range' : null
-  let formatter = null
-  let formatterLocale = null
   const _popover = popover({ mode: 'dropdown', position: 'bottom', align: 'start' })
   const _calendar = calendar({ range, multiple, openTo, ...calendarOptions })
   const _bindableField = bindableField({
@@ -174,15 +173,11 @@ export function datePicker({
     formatted() {
       if (!this.value) return null
 
-      if (formatterLocale !== this.locale) {
-        try {
-          formatter = new Intl.DateTimeFormat(this.locale, { dateStyle: format ?? DEFAULT_FORMAT })
-        } catch {
-          formatter = new Intl.DateTimeFormat(undefined, { dateStyle: DEFAULT_FORMAT })
-        }
-
-        formatterLocale = this.locale
-      }
+      const formatter = dateTimeFormatter(
+        this.locale,
+        { dateStyle: format ?? DEFAULT_FORMAT },
+        { dateStyle: DEFAULT_FORMAT }
+      )
 
       if (mode === 'range') {
         if (!this.value.start || !this.value.end) return null

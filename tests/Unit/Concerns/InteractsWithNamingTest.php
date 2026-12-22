@@ -14,6 +14,7 @@ class InteractsWithNamingCapture
 test('data key and event name use the prefix', function () {
     $this->assertSame('data-tallkit-field', TALLKit::dataKey('field'));
     $this->assertSame('tallkit:open', TALLKit::eventName('open'));
+    $this->assertSame('__tallkitToastQueue', TALLKit::globalKey('ToastQueue'));
 });
 
 test('data selector with and without value', function () {

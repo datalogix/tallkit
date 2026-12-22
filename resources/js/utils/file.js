@@ -1,6 +1,6 @@
 import { formatNumber } from './number'
 
-export function formatBytes(bytes, decimals = 1) {
+export function formatFileSize(bytes, decimals = 1) {
   const units = ['B', 'KB', 'MB', 'GB', 'TB']
   let exponent = bytes > 0 ? Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1) : 0
 
