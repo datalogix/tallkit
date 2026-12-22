@@ -1,8 +1,14 @@
-@aware(['variant'])
+@aware(['variant', 'color'])
 @props([
     'mode' => null,
     'variant' => null,
+    'color' => null,
 ])
+@php
+    // As in tk:nav.item: color="accent" is the accent variant, another palette colors the indicator.
+    $variant = $variant ?: ($color === 'accent' ? 'accent' : null);
+    $color = $variant !== 'accent' && TALLKit::isColor($color) ? $color : null;
+@endphp
 <div
     wire:ignore.self
     x-data="navIndicator({{ Js::from(['mode' => $mode]) }})"
@@ -20,10 +26,14 @@
                     'line-top', 'line-bottom' => 'h-0.5',
                     default => '',
                 },
-                match ($variant) {
-                    'accent' => match ($mode) {
+                match (true) {
+                    $variant === 'accent' => match ($mode) {
                         'bg' => 'bg-[color-mix(in_oklab,_var(--color-accent-content),_transparent_90%)]',
                         default => 'bg-[var(--color-accent-content)]',
+                    },
+                    $color !== null => 'tallkit-color-'.$color.' '.match ($mode) {
+                        'bg' => 'bg-(--tallkit-soft)',
+                        default => 'bg-(--tallkit-text)',
                     },
                     default => match ($mode) {
                         'bg' => TALLKit::neutralBackground(),

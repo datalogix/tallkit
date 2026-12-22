@@ -44,6 +44,8 @@ dataset('frameVariants', fn () => [
 
 test('is color', function () {
     $this->assertTrue(TALLKit::isColor('red'));
+    $this->assertTrue(TALLKit::isColor('accent'));
+    $this->assertTrue(TALLKit::isColor('inverse'));
     $this->assertTrue(TALLKit::isColor('stone'));
     $this->assertFalse(TALLKit::isColor('brand'));
     $this->assertFalse(TALLKit::isColor('Red'));
@@ -189,9 +191,10 @@ test('every palette defines the same variables', function () {
 
     preg_match_all('/\.tallkit-color-([a-z]+) \{(.*?)\n  \}/s', $css, $palettes, PREG_SET_ORDER);
 
-    $this->assertSame(TALLKit::colors(), array_column($palettes, 1));
+    $this->assertSame([...TALLKit::colors(), 'accent', 'inverse'], array_column($palettes, 1));
 
-    foreach ($palettes as [, $name, $body]) {
+    // accent and inverse are not hues: they also set their frame colors and change more in dark mode.
+    foreach (array_filter($palettes, fn ($palette) => ! in_array($palette[1], ['accent', 'inverse'], true)) as [, $name, $body]) {
         [$light, $dark] = explode('@variant dark', $body);
 
         preg_match_all('/(--tallkit-[\w-]+):/', $light, $lightVariables);
@@ -202,6 +205,26 @@ test('every palette defines the same variables', function () {
             '--tallkit-solid', '--tallkit-solid-hover', '--tallkit-on-solid', '--tallkit-fill',
         ], $lightVariables[1], $name);
         $this->assertSame(['--tallkit-fill', '--tallkit-on-fill'], $darkVariables[1], $name);
+    }
+});
+
+test('accent and inverse are palettes but not hues', function () {
+    $this->assertNotContains('accent', TALLKit::colors());
+    $this->assertNotContains('inverse', TALLKit::colors());
+    $this->assertSame('tallkit-color-accent text-(--tallkit-text)', TALLKit::text('accent'));
+    $this->assertSame('tallkit-color-inverse bg-(--tallkit-fill) text-(--tallkit-on-fill)', TALLKit::background('inverse'));
+
+    $css = File::get(__DIR__.'/../../../resources/css/colors.css');
+
+    foreach (['accent', 'inverse'] as $name) {
+        preg_match('/\.tallkit-color-'.$name.' \{(.*?)\n  \}/s', $css, $palette);
+        [$light, $dark] = explode('@variant dark', $palette[1]);
+
+        foreach (['--tallkit-solid', '--tallkit-on-solid', '--tallkit-fill', '--tallkit-frame', '--tallkit-on-frame'] as $variable) {
+            $this->assertStringContainsString($variable.':', $light, $name);
+        }
+
+        $this->assertStringContainsString('--tallkit-on-fill:', $dark, $name);
     }
 });
 

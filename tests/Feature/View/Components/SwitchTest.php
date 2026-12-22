@@ -49,3 +49,10 @@ test('switch renders a slot label as HTML', function () {
     $this->assertStringContainsString('Hi <b>there</b>', $html);
     $this->assertStringNotContainsString('&lt;b&gt;', $html);
 });
+
+test('an inverse switch has a dark thumb on its light dark-mode track', function () {
+    $html = Blade::render('<tk:switch name="on" color="inverse" />');
+
+    $this->assertStringContainsString('tallkit-color-inverse has-[input:checked]:bg-(--tallkit-fill)', $html);
+    $this->assertStringContainsString('dark:has-[input:checked]:[&_span]:bg-zinc-800', $html);
+});

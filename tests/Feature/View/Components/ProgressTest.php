@@ -54,3 +54,9 @@ test('progress takes the color of the highest threshold reached', function () {
     $this->assertStringContainsString('x-bind:class=', $variable);
     $this->assertStringContainsString('tallkit-color-amber', $variable);
 });
+
+test('progress takes the accent and inverse palettes as color', function () {
+    $this->assertStringContainsString('tallkit-color-accent bg-(--tallkit-fill)', Blade::render('<tk:progress color="accent" value="40" />'));
+    $this->assertStringContainsString('tallkit-color-inverse bg-(--tallkit-fill)', Blade::render('<tk:progress color="inverse" value="40" />'));
+    $this->assertStringContainsString('bg-[var(--color-accent)]', Blade::render('<tk:progress variant="accent" value="40" />'));
+});

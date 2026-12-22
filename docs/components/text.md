@@ -193,8 +193,8 @@ One line per payment, with a color and an icon picked from its status; the amoun
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets the font and icon size. |
 | `scale` | string | `null` | `smallest`, `small`, `large` or `largest`: moves the font size one or two steps from `size`. |
 | `weight` | bool | `false` | Uses the heavier weight of the size. |
-| `variant` | string | default | `strong` (darker), `subtle` (muted), `accent` (the accent color), `none` (no color class), or the default body color. |
-| `color` | string | `null` | A color name (`red`, `green`...). Takes precedence over `variant`. |
+| `variant` | string | default | `strong` (darker), `subtle` (muted), `accent` (the accent color, as `color="accent"`, kept as its alias), `none` (no color class), or the default body color. |
+| `color` | string | `null` | A palette: a color name (`red`, `green`...), `accent` or `inverse` (the strongest text: dark in light mode, light in dark mode). Takes precedence over `variant`. |
 | `clamp` | int | `null` | Cuts the text at this many lines, from 1 to 10, with a button under it that shows the rest. The button appears only when the text is longer. |
 | `info` | string | `null` | A help icon at the end, with this text as its tooltip (`info:` reaches the icon). |
 

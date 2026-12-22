@@ -2,7 +2,12 @@
     'sticky' => null,
     'container' => null,
     'variant' => null,
+    'color' => null,
 ])
+@php
+    // A palette (accent, inverse or a color) as color is the frame of that color, as the same value as variant.
+    $variant = TALLKit::isColor($color) ? $color : $variant;
+@endphp
 <footer {{
     $attributes
         ->dataKey('footer')

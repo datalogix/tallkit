@@ -100,3 +100,24 @@ test('nav translates a caller aria-label once', function () {
     $this->assertStringContainsString('aria-label="B"', $html);
     $this->assertStringNotContainsString('TWICE', $html);
 });
+
+test('nav color accent is the accent variant', function () {
+    $nav = fn (string $attributes) => Blade::render('<tk:nav '.$attributes.' :persist="false"><tk:nav.item href="/a" current>A</tk:nav.item></tk:nav>');
+
+    $this->assertSame($nav('variant="accent"'), $nav('color="accent"'));
+    $this->assertStringContainsString('data-current:text-[var(--color-accent-content)]', $nav('color="accent"'));
+});
+
+test('nav color colors the current item and the indicator in its palette', function () {
+    $html = Blade::render('<tk:nav color="inverse" :persist="false"><tk:nav.item href="/a" current>A</tk:nav.item></tk:nav>');
+
+    $this->assertStringContainsString('tallkit-color-inverse data-current:text-(--tallkit-text)', $html);
+    $this->assertStringContainsString('tallkit-color-inverse bg-(--tallkit-soft)', $html);
+
+    $lines = Blade::render('<tk:nav color="red" indicator="line-bottom" :persist="false"><tk:nav.item href="/a" current>A</tk:nav.item></tk:nav>');
+    $this->assertStringContainsString('tallkit-color-red bg-(--tallkit-text)', $lines);
+
+    $plain = Blade::render('<tk:nav color="red" :indicator="false"><tk:nav.item href="/a" current>A</tk:nav.item></tk:nav>');
+    $this->assertStringContainsString('data-current:bg-(--tallkit-soft)', $plain);
+    $this->assertStringNotContainsString('tallkit-color-', Blade::render('<tk:nav color="unknown" :persist="false"><tk:nav.item href="/a" current>A</tk:nav.item></tk:nav>'));
+});

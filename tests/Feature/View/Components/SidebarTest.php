@@ -75,3 +75,12 @@ test('sidebar variants take the frame background, the neutral ones keeping the b
         $this->assertStringNotContainsString('border-e', $html);
     }
 });
+
+test('sidebar takes its frame palette as color, with the same frame as variant', function () {
+    foreach (['accent', 'inverse', 'blue'] as $value) {
+        $html = Blade::render('<tk:sidebar color="'.$value.'">A</tk:sidebar>');
+
+        $this->assertStringContainsString('tallkit-frame', $html);
+        $this->assertSame(Blade::render('<tk:sidebar variant="'.$value.'">A</tk:sidebar>'), $html);
+    }
+});

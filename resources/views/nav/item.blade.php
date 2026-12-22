@@ -1,13 +1,17 @@
-@aware(['list', 'size', 'variant', 'indicator'])
+@aware(['list', 'size', 'variant', 'color', 'indicator'])
 @props([
     ...TALLKit::elementProps(),
     'size' => null,
     'variant' => null,
+    'color' => null,
     'square' => null,
     'label' => null,
 ])
 @php
     $list = (bool) $list;
+    // color="accent" is the accent variant (variant="accent" stays as its alias); another palette colors the current item.
+    $variant = $variant ?: ($color === 'accent' ? 'accent' : null);
+    $color = $variant !== 'accent' && TALLKit::isColor($color) ? $color : null;
     $square ??= ! TALLKit::hasContent($slot, $label);
 @endphp
 <tk:element
@@ -44,22 +48,24 @@
                 true => 'w-full justify-start',
                 default => '',
             },
-            match ($variant) {
-                'accent' => '
+            match (true) {
+                $variant === 'accent' => '
                     data-current:text-[var(--color-accent-content)]
                     hover:data-current:text-[var(--color-accent-content)]
                     hover:data-current:bg-[color-mix(in_oklab,_var(--color-accent-content),_transparent_90%)]
                 ',
+                $color !== null => 'tallkit-color-'.$color.' data-current:text-(--tallkit-text) hover:data-current:bg-(--tallkit-soft)',
                 default => TALLKit::neutralText(variant: 'strong', prefix: 'data-current:'),
             },
         ])
         ->when(
             $indicator === false,
             fn ($c) => $c->classes(
-                match ($variant) {
-                    'accent' => 'data-current:bg-[color-mix(in_oklab,_var(--color-accent-content),_transparent_90%)]',
+                match (true) {
+                    $variant === 'accent' => 'data-current:bg-[color-mix(in_oklab,_var(--color-accent-content),_transparent_90%)]',
+                    $color !== null => 'data-current:bg-(--tallkit-soft)',
                     default => TALLKit::neutralBackground(prefix: 'data-current:'),
-                }
+                },
             )
         )
     "

@@ -213,8 +213,8 @@ Three boxes, each with a positioned parent: a square bar along the top edge, one
 | `title` | string \| slot | `null` | A visible title above the bar, translated, at the start of a row that also holds the value. Not shown in overlays. |
 | `value-text` | string | `null` | A text shown in place of the percentage (`8.5 h of 10 h`) and announced as the value (`aria-valuetext`). It does not follow `variable`. |
 | `position` | string | `bottom` | Where the percentage goes: `bottom`, `top`, `left`, `right`, or `none` to hide it. With `title` and no `position`, it goes at the end of the title row. |
-| `color` | string | neutral | A color name for the bar (`blue`, `green`...). |
-| `variant` | string | `null` | `accent` paints the bar in the accent color. |
+| `color` | string | neutral | A palette for the bar: a color name (`blue`, `green`...), `accent` or `inverse`. |
+| `variant` | string | `null` | `accent` paints the bar in the accent color, as `color="accent"`; kept as its alias. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets the bar height and the text size. |
 | `square` | bool | `false` | Square ends instead of rounded ones. |
 | `thresholds` | array | `null` | `limit => color`: the bar takes the color of the highest limit the value reaches (`[80 => 'amber', 100 => 'red']`). Below the first limit it keeps `color` or `variant`. |

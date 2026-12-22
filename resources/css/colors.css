@@ -426,6 +426,63 @@
       --tallkit-on-fill: var(--color-white);
     }
   }
+
+  /* The app's accent theme colors (theme.css), which already change in dark mode. */
+  .tallkit-color-accent {
+    --tallkit-100: color-mix(in oklab, var(--color-accent) 10%, var(--color-white));
+    --tallkit-200: color-mix(in oklab, var(--color-accent) 20%, var(--color-white));
+    --tallkit-300: var(--color-accent);
+    --tallkit-400: var(--color-accent);
+    --tallkit-500: var(--color-accent);
+    --tallkit-700: var(--color-accent-content);
+    --tallkit-800: var(--color-accent-content);
+    --tallkit-solid: var(--color-accent);
+    --tallkit-solid-hover: color-mix(in oklab, var(--color-accent), transparent 30%);
+    --tallkit-on-solid: var(--color-accent-foreground);
+    --tallkit-fill: var(--color-accent);
+    --tallkit-frame: var(--color-accent);
+    --tallkit-on-frame: var(--color-accent-foreground);
+
+    @variant dark {
+      --tallkit-100: var(--color-accent-content);
+      --tallkit-200: var(--color-accent-content);
+      --tallkit-300: var(--color-accent-content);
+      --tallkit-400: var(--color-accent-content);
+      --tallkit-800: var(--color-accent);
+      --tallkit-fill: var(--color-accent);
+      --tallkit-on-fill: var(--color-accent-foreground);
+    }
+  }
+
+  /* Dark in light mode, light in dark mode. */
+  .tallkit-color-inverse {
+    --tallkit-100: var(--color-zinc-100);
+    --tallkit-200: var(--color-zinc-200);
+    --tallkit-300: var(--color-zinc-300);
+    --tallkit-400: var(--color-zinc-400);
+    --tallkit-500: var(--color-zinc-500);
+    --tallkit-700: var(--color-zinc-800);
+    --tallkit-800: var(--color-zinc-900);
+    --tallkit-solid: var(--color-zinc-700);
+    --tallkit-solid-hover: var(--color-zinc-800);
+    --tallkit-on-solid: var(--color-white);
+    --tallkit-fill: var(--color-zinc-800);
+    --tallkit-frame: var(--color-zinc-800);
+    --tallkit-on-frame: var(--color-white);
+
+    @variant dark {
+      --tallkit-100: var(--color-white);
+      --tallkit-300: var(--color-zinc-200);
+      --tallkit-400: var(--color-zinc-100);
+      --tallkit-solid: var(--color-zinc-200);
+      --tallkit-solid-hover: var(--color-zinc-300);
+      --tallkit-on-solid: var(--color-zinc-800);
+      --tallkit-frame: var(--color-zinc-100);
+      --tallkit-on-frame: var(--color-zinc-900);
+      --tallkit-fill: var(--color-zinc-100);
+      --tallkit-on-fill: var(--color-zinc-900);
+    }
+  }
 }
 
 .tallkit-frame

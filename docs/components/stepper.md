@@ -212,7 +212,7 @@ A step takes the link props of [Element](element.md#props), such as `href`, so t
 | `vertical` | bool | `false` | Lays the steps out in a column. |
 | `iconCompleted` | string | `null` | An icon for the completed steps, in place of their number or icon. |
 | `iconActive` | string | `null` | An icon for the current step. |
-| `color` | string | neutral | A color name (or `accent`) for the completed and current steps and the lines between them. |
+| `color` | string | neutral | A color name (or `accent` or `inverse`) for the completed and current steps and the lines between them. |
 | `compact` | bool \| string | `false` | Shows one line, "Step 2 of 5 · Shipping", in place of the steps. `true` (or `compact` with no value) always; `sm`, `md`, `lg` or `xl` only below that breakpoint, for a stepper too wide for a phone. Any other value, `false` included, shows the steps alone. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. |
 
