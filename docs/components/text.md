@@ -234,13 +234,13 @@ With `clamp`, `more:` reaches the button (a ghost [`tk:button`](button.md)), and
 
 ## Accessibility
 
-Plain text in a `<p>`; read in order. With `clamp`, the whole text is still in the page, so screen readers read all of it; the button has `aria-expanded` and `aria-controls` pointing to the text, and is reached with Tab and pressed with Enter or Space. A paragraph that names something (a field, a section) should be linked to it with `aria-describedby`, as the field props do for their description and help.
+Plain text in a `<p>`; read in order. With `clamp`, the whole text is still in the page, so screen readers read all of it; the button has `aria-expanded` and `aria-controls` pointing to the text, and is reached with Tab and pressed with Enter or Space. A link or button in the hidden lines is still reached with Tab, and the text opens when it takes the focus, so the focused element is never hidden. A paragraph that names something (a field, a section) should be linked to it with `aria-describedby`, as the field props do for their description and help.
 
 ## Behavior notes
 
 - With no label, no slot content and no other part (icon, badge...), nothing is rendered.
 - A `tk:text` right after a `tk:heading` gets a small gap above it.
-- With `clamp`, the button is shown or hidden again when the width or the text changes, and an open text stays open across Livewire updates. Classes changed by a Livewire update do not reach a clamped text, which keeps the ones it was rendered with.
+- With `clamp`, the button is shown or hidden again when the width or the text changes and once the web fonts have loaded, and an open text stays open across Livewire updates. Classes changed by a Livewire update do not reach a clamped text, which keeps the ones it was rendered with.
 - To keep the line breaks of a clamped text, pass it as `label`, which turns them into `<br>`; a `whitespace-pre-line` class would also show the line breaks around the text in the component's markup.
 
 ## Related

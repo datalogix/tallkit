@@ -10464,7 +10464,7 @@ function textClamp() {
 		init() {
 			const text = this.$refs.text;
 			this._measure = () => {
-				this.long = this.expanded || text.scrollHeight > text.clientHeight + 1;
+				if (text.isConnected) this.long = this.expanded || text.scrollHeight > text.clientHeight + 1;
 			};
 			this._resize = new ResizeObserver(() => this._measure());
 			this._resize.observe(text);
@@ -10474,11 +10474,14 @@ function textClamp() {
 				characterData: true,
 				subtree: true
 			});
-			this._measure();
+			document.fonts?.ready.then(() => this._measure());
 		},
 		toggle() {
 			this.expanded = !this.expanded;
 			this.$nextTick(() => this._measure());
+		},
+		expand() {
+			if (!this.expanded) this.toggle();
 		},
 		destroy() {
 			this._resize?.disconnect();

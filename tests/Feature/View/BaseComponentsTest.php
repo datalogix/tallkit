@@ -425,7 +425,7 @@ test('text clamp cuts the text to its lines and adds a button that shows the res
     $html = Blade::render('<tk:text clamp="8" class="whitespace-pre-line" more:label="Read on" more:class="read-on">Long text</tk:text>');
 
     $this->assertMatchesRegularExpression('/<div x-data="textClamp">\s*<p\s+class="[^"]*\bline-clamp-8\b[^"]*whitespace-pre-line/', $html);
-    $this->assertMatchesRegularExpression('/id="(tallkit-text-\d+)" x-ref="text" x-bind:class="\{ &#039;line-clamp-8&#039;: ! expanded \}" wire:ignore\.self/', $html);
+    $this->assertMatchesRegularExpression('/id="(tallkit-text-\d+)" x-ref="text" x-bind:class="\{ &#039;line-clamp-8&#039;: ! expanded \}" x-on:focusin="expand" wire:ignore\.self/', $html);
     preg_match('/<p[^>]*\sid="([^"]+)"/', $html, $id);
     $this->assertMatchesRegularExpression('/<button[^>]*class="[^"]*\bread-on"[^>]*x-show="long"[^>]*aria-expanded="false" aria-controls="'.$id[1].'"/', $html);
     $this->assertStringContainsString('x-text="expanded ? \'Show less\' : \'Read on\'">Read on</span>', $html);

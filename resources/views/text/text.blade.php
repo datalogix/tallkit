@@ -47,7 +47,7 @@
         $moreLabel = TALLKit::translate((string) ($attributes->get('more:label') ?? 'Show all'));
         $lessLabel = TALLKit::translate((string) ($attributes->get('less:label') ?? 'Show less'));
     @endphp
-    {{-- The button shows only when the text is longer than the lines; wire:ignore.self keeps it open across Livewire updates. --}}
+    {{-- The button shows only when the text is longer than the lines; wire:ignore.self keeps it open across Livewire updates, and a focus inside (a link in the hidden lines) opens it. --}}
     <div x-data="textClamp">
         <tk:element.wrapper
             kind="text"
@@ -56,6 +56,7 @@
                 'id' => $textId,
                 'x-ref' => 'text',
                 'x-bind:class' => '{ '.Js::from($clampClass).': ! expanded }',
+                'x-on:focusin' => 'expand',
                 'wire:ignore.self' => true,
             ])"
         >

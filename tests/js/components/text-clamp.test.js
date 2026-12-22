@@ -34,11 +34,71 @@ function setup(scrollHeight, clientHeight) {
 
   const data = textClamp()
   data.$refs = { text }
+  mount(data, root)
+  resized()
 
-  return { data: mount(data, root), size }
+  return { data, size, text }
 }
 
 describe('textClamp', () => {
+  it('reads no layout in init, only when the observer first reports', () => {
+    const root = html('<div><p>Text</p></div>')
+    const text = root.querySelector('p')
+    const scrollHeight = vi.fn(() => 160)
+
+    Object.defineProperty(text, 'scrollHeight', { get: scrollHeight })
+    Object.defineProperty(text, 'clientHeight', { get: () => 100 })
+
+    const data = textClamp()
+    data.$refs = { text }
+    mount(data, root)
+
+    expect(scrollHeight).not.toHaveBeenCalled()
+    expect(data.long).toBe(false)
+
+    resized()
+    expect(data.long).toBe(true)
+  })
+
+  it('measures again once the web fonts load', async () => {
+    let loaded
+    Object.defineProperty(document, 'fonts', {
+      configurable: true,
+      value: { ready: new Promise((resolve) => (loaded = resolve)) }
+    })
+
+    const { data, size } = setup(100, 100)
+    expect(data.long).toBe(false)
+
+    size.scrollHeight = 160
+    loaded()
+    await document.fonts.ready
+    expect(data.long).toBe(true)
+
+    delete document.fonts
+  })
+
+  it('opens when the focus goes into the hidden lines', () => {
+    const { data, size } = setup(160, 100)
+
+    data.expand()
+    expect(data.expanded).toBe(true)
+    expect(data.long).toBe(true)
+
+    size.clientHeight = 160
+    data.expand()
+    expect(data.expanded).toBe(true)
+  })
+
+  it('measures nothing once the text left the page', () => {
+    const { data, size, text } = setup(100, 100)
+
+    text.remove()
+    size.scrollHeight = 160
+    resized()
+    expect(data.long).toBe(false)
+  })
+
   it('shows the button only when the lines cut the text', () => {
     expect(setup(100, 100).data.long).toBe(false)
     expect(setup(101, 100).data.long).toBe(false)
