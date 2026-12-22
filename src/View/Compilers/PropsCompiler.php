@@ -17,6 +17,8 @@ class PropsCompiler
     public static function compile(string $value, ?string $component = null): string
     {
         $offset = 0;
+        $found = false;
+        $package = $component !== null;
         $component = $component === null ? 'null' : \var_export($component, true);
 
         while (\preg_match('/(?<![\w@])@props[ \t]*\(/', $value, $match, PREG_OFFSET_CAPTURE, $offset)) {
@@ -39,11 +41,13 @@ class PropsCompiler
                 .'<?php if (isset($__blaze)) { foreach (\\array_keys($attributes->getAttributes()) as $__tkKey) { if (! \\in_array($__tkKey, [\'attributes\', \'slot\', \'__env\', \'__blaze\'], true)) { unset($$__tkKey); } } unset($__tkKey); } ?>';
             $value = \substr_replace($value, $compiled, $start, $end + 1 - $start);
             $offset = $start + \strlen($compiled);
+            $found = true;
             // Only the first @props merges the defaults.
             $component = 'null';
         }
 
-        return $value;
+        // A package view without @props still marks the request and gets its defaults.
+        return $package && ! $found ? static::prelude($component).'?>'.$value : $value;
     }
 
     protected static function prelude(string $component): string

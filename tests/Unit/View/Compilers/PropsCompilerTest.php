@@ -196,3 +196,11 @@ test('unescape keeps kebab attribute when prop is declared kebab', function () {
 
     $this->assertSame([], PropsCompiler::unescape(['attributes' => $attributes], ['icon-trailing']));
 });
+
+test('compile gives a package view without props the prelude', function () {
+    $this->assertSame(
+        "<?php \$attributes = \\TALLKit\\View\\Compilers\\PropsCompiler::prepare('table.row', \$attributes); ?><tr></tr>",
+        PropsCompiler::compile('<tr></tr>', 'table.row'),
+    );
+    $this->assertSame('<tr></tr>', PropsCompiler::compile('<tr></tr>'));
+});
