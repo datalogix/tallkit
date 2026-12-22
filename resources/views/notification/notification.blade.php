@@ -63,7 +63,7 @@
             <tk:button
                 :attributes="$attributes->prefixed('trigger:')->except('icon-dot:class')"
                 :aria-label="$unreadCount
-                    ? trans_choice('Notifications (:count unread)', $unreadCount, ['count' => $unreadCount])
+                    ? TALLKit::translated(trans_choice('Notifications (:count unread)', $unreadCount, ['count' => $unreadCount]))
                     : 'Notifications'"
                 :$size
                 variant="subtle"

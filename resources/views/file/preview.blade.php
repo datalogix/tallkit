@@ -58,7 +58,7 @@
                         :navigate="false"
                         icon="mdi:download"
                         label="Download"
-                        :aria-label="__('Download :name', ['name' => $name])"
+                        :aria-label="TALLKit::translated(__('Download :name', ['name' => $name]))"
                         :$size
                     />
                 </x-slot:actions>

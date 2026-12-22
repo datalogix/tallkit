@@ -26,7 +26,7 @@
                 ->dataKey('control')
                 ->classes('[:where(&)]:min-h-11 [:where(&)]:min-w-11 [:where(&)]:h-auto [:where(&)]:-mx-2 px-2 [:where(&)]:text-[length:inherit] [:where(&)]:font-[inherit] [:where(&)]:whitespace-normal')"
             variant="ghost"
-            :aria-label="TALLKit::hasContent($ariaLabel) ? $ariaLabel : __('Switch from :label', ['label' => $title])"
+            :aria-label="TALLKit::hasContent($ariaLabel) ? $ariaLabel : TALLKit::translated(__('Switch from :label', ['label' => $title]))"
             :icon-trailing="$arrow ?? 'mdi:chevron-down'"
             icon-trailing:class="transition-transform"
             icon-trailing::class="{ 'rotate-180': opened }"

@@ -52,11 +52,17 @@ Follow `CLAUDE.md` and the existing components; the points that are easy to miss
     `Js::from`) goes through `__()`.
   - Text passed to a prop that translates (`label`, `placeholder`, `tooltip`, `description`,
     a component's `aria-label`) goes as the key, without `__()`: `label="Cancel"`, not
-    `:label="__('Cancel')"`. Only a text with replacements keeps `__()`.
+    `:label="__('Cancel')"`. Only a text with replacements keeps `__()`, wrapped in
+    `TALLKit::translated()` so the component shows it as is (a bound attribute reaches the
+    child's bag as that object, not as a string to look up again):
+    `:aria-label="TALLKit::translated(__('Download :name', ['name' => $name]))"`.
   - Placeholders filled in the browser go through `TALLKit::jsTranslate('Remove :name',
     ['name' => 'file.name'])` in the view and `format()` in the script, never
     `.replace(':name', ...)`.
-  - An accessible name comes from `TALLKit::plainText($label, $slot)`; `->ariaLabel($label)`
+  - An accessible name comes from `TALLKit::plainText($label, $slot)`, which strips the tags
+    of a slot but keeps a string as text (`List<string>` stays): pass the slot, not its HTML
+    as a string (`fieldContext()` turns a label slot into one, so read the slot before it);
+    `->ariaLabel($label)`
     puts it in the bag, and `->translateAriaLabel()` goes where the component prints its bag
     on an HTML element.
 - **Prop left out or written as `null`**: `@props` gives both the same default. When they must

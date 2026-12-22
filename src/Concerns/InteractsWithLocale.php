@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Js;
 use Illuminate\Support\Str;
+use TALLKit\View\TranslatedText;
 
 trait InteractsWithLocale
 {
@@ -64,6 +65,16 @@ trait InteractsWithLocale
         $translated = __($text, $replace);
 
         return is_string($translated) ? $translated : $text;
+    }
+
+    /**
+     * A text already translated with its replacements (__('Download :name', [...]), trans_choice()) for a prop or
+     * attribute that the component receiving it translates (label, tooltip, aria-label): that component shows it
+     * as is instead of looking the result up again.
+     */
+    public function translated(string $text): TranslatedText
+    {
+        return new TranslatedText($text);
     }
 
     // The texts announced as a list filters: autocomplete, combobox and listbox.

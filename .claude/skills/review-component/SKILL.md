@@ -100,7 +100,10 @@ content whatever is staged or committed, and compare:
 - Listeners, observers and timers not cleaned up on destroy
 - Form integration: reset, `wire:model`, hidden fields
 - Text translated twice: a `__()` or `TALLKit::translate()` result passed to a prop or bag that
-  translates it again (`label`, `placeholder`, `tooltip`, a component's `aria-label`)
+  translates it again (`label`, `placeholder`, `tooltip`, a component's `aria-label`); a `__()`
+  with replacements passed there goes through `TALLKit::translated()`
+- A slot's HTML read as a string for an accessible name (`plainText()` keeps a string's
+  `<tags>` as text): pass the slot itself
 - A placeholder filled with `.replace(':x', value)` in JS: `$&` and the like in the value change
   the text; use `format()` or `TALLKit::jsTranslate()`
 
