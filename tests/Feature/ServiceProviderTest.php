@@ -157,8 +157,9 @@ test('compiled views are cleared when the version changes', function () {
     $this->assertFileExists($compiled.'/c.php');
 });
 
-test('blaze optimizes the package views except the stepper and the field group themselves', function () {
-    $blaze = new class
+function fakeBlaze(): object
+{
+    return new class
     {
         public array $paths = [];
 
@@ -174,17 +175,13 @@ test('blaze optimizes the package views except the stepper and the field group t
             return $this;
         }
     };
+}
 
-    $this->app->instance('blaze', $blaze);
+test('blaze optimizes every package view', function () {
+    $this->app->instance('blaze', $blaze = fakeBlaze());
     callProvider('bootBlaze');
 
-    $views = realpath(__DIR__.'/../../resources/views');
-
-    expect($blaze->paths)->toBe([
-        $views => true,
-        $views.'/stepper/stepper.blade.php' => false,
-        $views.'/field/group/group.blade.php' => false,
-    ]);
+    expect($blaze->paths)->toBe([realpath(__DIR__.'/../../resources/views') => true]);
 });
 
 test('compiled views are kept when the stamp cannot be written', function () {

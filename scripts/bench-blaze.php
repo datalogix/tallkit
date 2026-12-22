@@ -81,10 +81,7 @@ $app = Application::createFromConfig(Config::loadFromYaml($root));
 if ($mode === 'blaze') {
     $app->register(BlazeServiceProvider::class);
     // What TALLKitServiceProvider::bootBlaze() does; it ran before Blaze was registered here.
-    app('blaze')->optimize()
-        ->in($root.'/resources/views')
-        ->in($root.'/resources/views/stepper', compile: false)
-        ->in($root.'/resources/views/field/group', compile: false);
+    app('blaze')->optimize()->in($root.'/resources/views');
 }
 
 // Each mode compiles to its own folder: a view compiled by Blaze renders nothing on plain Blade.

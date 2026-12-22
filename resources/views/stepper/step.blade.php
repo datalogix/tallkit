@@ -13,21 +13,19 @@
 ])
 @php
     if ($index === null) {
-        // Read from the nearest stepper: aware would climb to an outer stepper when the inner one omits them.
+        // From the nearest stepper, whose tag always holds its current and items (ComponentTagCompiler).
         $stepper = TALLKit::stepperData();
-        // What @aware does, read from Blade's component stack: under Blaze, @aware only reads Blaze's own stack, which the
-        // stepper (kept on Blade) is not on.
-        $size ??= app('view')->getConsumableComponentData('size');
-        $vertical ??= app('view')->getConsumableComponentData('vertical');
-        $current = (int) ($stepper['current'] ?? 0);
-        $position = TALLKit::advanceStepperPosition() + collect($stepper['items'] ?? null)->filter()->count();
+        $size ??= $stepper['size'];
+        $vertical ??= $stepper['vertical'];
+        $current = (int) $stepper['current'];
+        $position = TALLKit::advanceStepperPosition($stepper['scope']) + collect($stepper['items'])->filter()->count();
         $status ??= match (true) {
             $position < $current => 'completed',
             $position === $current => 'active',
             default => 'pending',
         };
         // The stepper's compact line names the step in progress, and it renders after its steps.
-        TALLKit::recordStepperStatus(position: $position, status: $status, label: $label);
+        TALLKit::recordStepperStatus(scope: $stepper['scope'], position: $position, status: $status, label: $label);
     }
 
     $stepState = __(match ($status) {

@@ -122,28 +122,32 @@ trait InteractsWithField
         };
     }
 
+    /**
+     * Keeps the error of a field without a row of its own (no label, prefix...) for the field group around it, which
+     * shows the errors of its fields once, under its row. False outside a field group: the field shows it itself.
+     */
     public function deferFieldGroupError(?string $id, ?string $name, mixed $size, ComponentAttributeBag $attributes): bool
     {
-        $stack = $this->viewComponentStack();
-        $index = array_key_last($stack);
-
-        if ($index === null || ! is_string($stack[$index]) || ! str_ends_with($stack[$index], '::field.group.group')) {
+        if (($scope = $this->scopeData('tallkitFieldGroup')['scope']) === null) {
             return false;
         }
 
         $groups = $this->state('component-state');
-        $groups['field-group-errors|'.$index] = [
-            ...$groups['field-group-errors|'.$index] ?? [],
+        $groups['field-group-errors|'.$scope] = [
+            ...$groups['field-group-errors|'.$scope] ?? [],
             ['id' => $id, 'name' => $name, 'size' => $size, 'attributes' => $attributes],
         ];
 
         return true;
     }
 
-    public function pullFieldGroupErrors(): array
+    /**
+     * The errors deferFieldGroupError() kept for a field group, and forgets them. Runs in group.blade, after its slot.
+     */
+    public function pullFieldGroupErrors(?int $scope): array
     {
         $groups = $this->state('component-state');
-        $key = 'field-group-errors|'.count($this->viewComponentStack());
+        $key = 'field-group-errors|'.$scope;
         $errors = $groups[$key] ?? [];
 
         unset($groups[$key]);

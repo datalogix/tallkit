@@ -76,3 +76,25 @@ test('the four tag prefixes compile to the same component', function () {
     $this->assertStringNotContainsString('<x-tallkit::', $compiled[0]);
     $this->assertSame([$compiled[0]], array_values(array_unique($compiled)));
 });
+
+test('a stepper and a field group get a scope on their tag, and a stepper its current and items', function () {
+    $this->assertSame(
+        '<x-tallkit::stepper current="2" :items="null" :tallkit-stepper="app(\'tallkit\')->nextScope(\'tallkitStepper\')"><x-tallkit::stepper.step /></x-tallkit::stepper>',
+        ComponentTagCompiler::compile('<tk:stepper current="2"><tk:stepper.step /></tk:stepper>'),
+    );
+    $this->assertSame(
+        "<x-tallkit::stepper\n    :\$current :items=\"\$steps\" :tallkit-stepper=\"app('tallkit')->nextScope('tallkitStepper')\" />",
+        ComponentTagCompiler::compile("<tk:stepper\n    :\$current :items=\"\$steps\" />"),
+    );
+    $this->assertSame(
+        '<x-tallkit::field.group prefix="$" :tallkit-field-group="app(\'tallkit\')->nextScope(\'tallkitFieldGroup\')">x</x-tallkit::field.group>',
+        ComponentTagCompiler::compile('<tk:field.group prefix="$">x</tk:field.group>'),
+    );
+});
+
+test('a stepper forwarding attributes keeps their current and items', function () {
+    $this->assertSame(
+        '<x-tallkit::stepper :attributes="$attributes" :tallkit-stepper="app(\'tallkit\')->nextScope(\'tallkitStepper\')" />',
+        ComponentTagCompiler::compile('<tk:stepper :attributes="$attributes" />'),
+    );
+});

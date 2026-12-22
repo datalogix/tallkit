@@ -54,3 +54,32 @@ test('inline field marks its alignment for the layout', function () {
     $this->assertStringContainsString('data-tallkit-field-inline=""', Blade::render('<tk:field inline>x</tk:field>'));
     $this->assertStringNotContainsString('data-tallkit-field-inline', Blade::render('<tk:field>x</tk:field>'));
 });
+
+test('field group errors stay with the nearest group, also from a field in its prefix slot', function () {
+    View::share('errors', (new ViewErrorBag)->put('default', new MessageBag(['a' => ['Bad a'], 'b' => ['Bad b'], 'c' => ['Bad c']])));
+
+    $html = Blade::render(<<<'BLADE'
+        <tk:field.group>
+            <x-slot:prefix><tk:input name="c" id="c" :label="false" /></x-slot:prefix>
+            <tk:input name="a" id="a" :label="false" />
+            <tk:field.group suffix="!"><tk:input name="b" id="b" :label="false" /></tk:field.group>
+        </tk:field.group>
+        BLADE);
+
+    foreach (['a', 'b', 'c'] as $name) {
+        $this->assertSame(1, substr_count($html, 'id="'.$name.'-error"'));
+    }
+
+    // The inner group's error comes right after the inner row, the outer ones after the outer row.
+    $this->assertMatchesRegularExpression('/>!<\/span><\/span>\s*<\/div>\s*<div[^>]*id="b-error".*id="c-error".*id="a-error"/s', $html);
+    $this->assertSame([], app('tallkit')->state('component-state')->getArrayCopy());
+});
+
+test('field group size reaches a button in it', function () {
+    $group = Blade::render('<tk:field.group size="lg"><tk:input name="q" /><tk:button>Go</tk:button></tk:field.group>');
+    $button = Blade::render('<tk:button size="lg">Go</tk:button>');
+
+    preg_match('/<button\s+class="([^"]*)"/', $group, $inGroup);
+    preg_match('/<button\s+class="([^"]*)"/', $button, $alone);
+    $this->assertSame($alone[1], $inGroup[1]);
+});

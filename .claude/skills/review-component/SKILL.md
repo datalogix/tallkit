@@ -113,11 +113,11 @@ content whatever is staged or committed, and compare:
 - `@aware` on a generic name (`variant`, `size`, `color`) reaches every descendant that
   declares it, not only the component's own children: a `tk:status` or `tk:comment` inside a
   `tk:timeline` item picks up the timeline's `variant`
-- Blaze: the views also compile with Blaze, except `stepper/stepper.blade.php` and
-  `field/group/group.blade.php`. Under Blaze, `@aware` reads only Blaze's own stack, so a child
-  of one of those Blade-only parents reads the parent with
-  `app('view')->getConsumableComponentData()` (as `stepper/step.blade.php` does); slots render
-  before the parent's body, so a child cannot see state the parent sets while rendering. When
+- Blaze: every view also compiles with Blaze. Under Blaze, `@aware`
+  reads only Blaze's own stack, and slots render before the parent's body, so a child cannot
+  see state the parent sets while rendering: a parent its children must find gets a scope id on
+  its tag from `ComponentTagCompiler` (as `tk:stepper` and `tk:field.group` do), read with
+  `TALLKit::scopeData()`, never Blade's component stack. When
   the component uses `@aware` or a parent's stack, run its tests with Blaze installed:
   `composer require --dev livewire/blaze`, run the tests, then restore `composer.json` and
   `composer.lock` (`git checkout composer.json composer.lock`) and `composer install`
@@ -141,8 +141,8 @@ optional attributes are not findings.
 A performance finding needs a number, and `perf-baseline.md` (next to this file) has the
 recorded ones. `scripts/bench-blaze.php` (with Blaze installed as in Bugs) measures every
 component's first Usage example on Blade and on Blaze: a change that takes the component out of
-Blaze (added to the exclusions of `bootBlaze()`, or relying on Blade's component stack) is a
-performance finding.
+Blaze (an exclusion in `bootBlaze()`, or relying on Blade's component stack) is a performance
+finding.
 
 - **Quick check, every run**: measure the server render with `bench.php`, as described in
   `perf-baseline.md`, and compare with the component's rows. It takes seconds and changes

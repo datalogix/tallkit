@@ -97,12 +97,7 @@ class TALLKitServiceProvider extends ServiceProvider
             return;
         }
 
-        // A stepper and a field group are found by their children in Blade's component stack, which Blaze doesn't fill:
-        // the two stay on Blade, their children (steps, prefixes, fields) use Blaze and still see them there.
-        $this->app->make('blaze')->optimize()
-            ->in(__DIR__.'/../resources/views')
-            ->in(__DIR__.'/../resources/views/stepper/stepper.blade.php', compile: false)
-            ->in(__DIR__.'/../resources/views/field/group/group.blade.php', compile: false);
+        $this->app->make('blaze')->optimize()->in(__DIR__.'/../resources/views');
     }
 
     protected function registerTagCompiler(BladeCompiler $bladeCompiler)

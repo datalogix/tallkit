@@ -48,7 +48,7 @@ The editors' uploads go to the `public` disk by default: run `php artisan storag
 composer require livewire/blaze
 ```
 
-Measured with Blaze 1.0 on the usage example of each component, with warm caches: 1.6 times faster at the median, from 1.1 to 2.3 times (`tk:button` renders in 0.112 ms instead of 0.161 ms). `tk:stepper` and `tk:field.group` themselves stay on plain Blade, since their children find them in Blade's component stack; their steps, prefixes, suffixes and fields use Blaze. The views compiled before are cleared once when Blaze is installed, removed or turned off with `blaze => false`. Views you override in `resources/views/tallkit/` stay on Blade unless you add that folder to Blaze yourself.
+Measured with Blaze 1.0 on the usage example of each component, with warm caches: 1.6 times faster at the median, from 1.1 to 2.3 times (`tk:button` renders in 0.112 ms instead of 0.161 ms). Every component uses Blaze, `tk:stepper` and `tk:field.group` included. The views compiled before are cleared once when Blaze is installed, removed or turned off with `blaze => false`. Views you override in `resources/views/tallkit/` stay on Blade unless you add that folder to Blaze yourself.
 
 ## Translations
 
