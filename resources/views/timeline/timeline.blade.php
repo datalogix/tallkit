@@ -59,7 +59,7 @@
             size="sm"
             class="mt-2"
         >
-            <span x-text="{{ Js::from(__('Show :count more')) }}.replace(':count', hidden)">{{ __('Show :count more', ['count' => $remaining]) }}</span>
+            <span x-text="{{ TALLKit::jsTranslate('Show :count more', ['count' => 'hidden']) }}">{{ __('Show :count more', ['count' => $remaining]) }}</span>
         </tk:button>
         </div>
     @endif
