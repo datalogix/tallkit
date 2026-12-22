@@ -135,6 +135,34 @@ public function open(int $id): void
 
 A column with a subtitle, a red badge and a menu button, a card that is a button opening the task, with a badge above its text and an avatar under it, and an "Add card" button at the bottom of the column.
 
+### Empty columns
+
+```blade
+<tk:kanban>
+    <tk:kanban.column
+        key="todo"
+        heading="To do"
+        empty
+    >
+        <tk:kanban.card key="1">Write the docs</tk:kanban.card>
+    </tk:kanban.column>
+
+    <tk:kanban.column
+        key="doing"
+        heading="Doing"
+        empty
+    />
+
+    <tk:kanban.column
+        key="done"
+        heading="Done"
+        empty="No tasks. Drag one here."
+    />
+</tk:kanban>
+```
+
+A column with a card and two empty ones, each showing a dashed box: "No cards" in "Doing" and "No tasks. Drag one here." in "Done". Dragging the card onto one of the boxes drops it there: the box gives way to the card as soon as it is over the column, and comes back in "To do", now empty.
+
 ## Props
 
 ### `tk:kanban`
@@ -152,6 +180,7 @@ A column with a subtitle, a red badge and a menu button, a card that is a button
 | `subheading` | string \| slot | `null` | Muted text under the title. |
 | `count` | int | `null` | A small round badge with the number next to the title. |
 | `badge` | string \| slot | `null` | A badge next to the title. |
+| `empty` | bool \| string \| slot | `null` | Shown in a dashed box while the column has no cards: `true` says "No cards", a string is translated. Without it, an empty column shows nothing. |
 
 ### `tk:kanban.card`
 
@@ -167,6 +196,7 @@ A column with a subtitle, a red badge and a menu button, a card that is a button
 | `tk:kanban` | default | The columns. |
 | `tk:kanban.column` | default | The cards. |
 | `tk:kanban.column` | `actions` | Controls at the end of the header. |
+| `tk:kanban.column` | `empty` | Replaces the text of the dashed box shown with no cards (the `empty` prop). |
 | `tk:kanban.column` | `footer` | Content under the cards. |
 | `tk:kanban.card` | default | The card's content. |
 | `tk:kanban.card` | `header`, `footer` | Content above and under it. |
@@ -194,6 +224,7 @@ Classes go to the board, the column's `<section>` and the card. The column takes
 | `header:` | `tk:kanban.column` | The header. |
 | `badge:` | `tk:kanban.column` | The badge (`badge:color="red"`). |
 | `cards:` | `tk:kanban.column` | The list of cards. |
+| `empty:` | `tk:kanban.column` | The dashed box of an empty column (`empty:class="py-8"`). |
 | `footer:` | `tk:kanban.column`, `tk:kanban.card` | The footer. |
 | `header:` | `tk:kanban.card` | The content above the card's. |
 
@@ -207,12 +238,13 @@ Classes go to the board, the column's `<section>` and the card. The column takes
 
 ## Accessibility
 
-Each column is a `<section>` whose title is an `<h3>`. Dragging works with a mouse, a pen or touch; there is no keyboard way to move a card, so give keyboard users another one, such as a menu on the card (`as="button"`) with the stages to move it to.
+Each column is a `<section>` whose title is an `<h3>`. The empty state is plain text in the column, read as its content, with no focusable element; it is removed from the page (and from what screen readers read) while the column has cards. Dragging works with a mouse, a pen or touch; there is no keyboard way to move a card, so give keyboard users another one, such as a menu on the card (`as="button"`) with the stages to move it to.
 
 ## Behavior notes
 
 - Dropping a card moves it in the page right away. Save the move in `moved` and render the board in the new order: on the next Livewire update the board shows what the server sends.
 - The columns don't change their counts by themselves; they show what you pass.
+- The empty state lies under the list of cards, which stays the drop target over the whole box, and it never counts in the `position` of `moved`. It hides with CSS as soon as a card is in the column, while it is dragged over too, and shows again when the last card leaves, without waiting for Livewire.
 
 ## Related
 
