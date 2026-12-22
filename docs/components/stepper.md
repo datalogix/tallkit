@@ -163,7 +163,7 @@ The steps in a column, each with a line down to the next; content in a step's sl
 </tk:stepper>
 ```
 
-`status` sets each step to `completed`, `active` or `pending` without `current`, for progress that isn't linear: Identity is done and Documents is in progress while Address is still pending.
+`status` sets each step to `completed`, `active` or `pending` without `current`, for progress that isn't linear: Identity is done and Documents is in progress while Address is still pending. With `compact`, the line follows them: "Step 3 of 3 · Documents".
 
 ### Compact on small screens
 
@@ -213,7 +213,7 @@ A step takes the link props of [Element](element.md#props), such as `href`, so t
 | `iconCompleted` | string | `null` | An icon for the completed steps, in place of their number or icon. |
 | `iconActive` | string | `null` | An icon for the current step. |
 | `color` | string | neutral | A color name (or `accent`) for the completed and current steps and the lines between them. |
-| `compact` | bool \| string | `false` | Shows one line, "Step 2 of 5 · Shipping", in place of the steps. `true` always; `sm`, `md`, `lg` or `xl` only below that breakpoint, for a stepper too wide for a phone. |
+| `compact` | bool \| string | `false` | Shows one line, "Step 2 of 5 · Shipping", in place of the steps. `true` (or `compact` with no value) always; `sm`, `md`, `lg` or `xl` only below that breakpoint, for a stepper too wide for a phone. Any other value, `false` included, shows the steps alone. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. |
 
 ### `tk:stepper.step`
@@ -264,7 +264,8 @@ A `role="list"` with one `role="listitem"` per step, holding the step, its lines
 ## Behavior notes
 
 - `current="0"` (the default) leaves every step pending; a `current` past the last step marks all of them completed.
-- The `compact` line counts from step 1 when `current` is `0`, and shows the last step followed by "(completed)" when `current` is past it. It names the current step only for steps from `items`; with steps written by hand it shows the position alone. The steps and the line are two siblings: classes on `tk:stepper` reach the steps, `compact:` the line.
+- The `compact` line shows the step in progress: the one at `current` from `items`, else the first step written by hand that is `active` (by its own `status` or by `current`), else the first step from `items` when `current` is `0`, else the first step written by hand that is `pending`. With every step completed (`current` past the last one, or each step written by hand `completed`), it shows the last step followed by "(completed)". It names the step by its `label` when that is a string, from `items` or written by hand; a label given as a slot shows the position alone.
+- The steps and the line are two siblings: classes and other attributes on `tk:stepper` reach the list of steps, so `class="hidden"` would hide the steps alone; give the line its classes with `compact:class`.
 - Steps written by hand get their state from their order inside the stepper, after those from `items`, and count in the "Step 2 of 3" total of the steps from `items`. They don't announce a position of their own.
 - A stepper can sit in a step's slot. The inner one keeps its own `current` (`0` when omitted) and `items`, and counts its steps separately. Its steps written by hand still inherit `size` and `vertical` from the outer stepper when the inner one doesn't set them, while its steps from `items` don't: set both on the inner stepper when they differ.
 

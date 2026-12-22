@@ -23,6 +23,8 @@
             $position === $current => 'active',
             default => 'pending',
         };
+        // The stepper's compact line names the step in progress, and it renders after its steps.
+        TALLKit::recordStepperStatus(position: $position, status: $status, label: $label);
     }
 
     $stepState = __(match ($status) {

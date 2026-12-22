@@ -3,6 +3,7 @@
 namespace TALLKit\Tests\Unit\Concerns;
 
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\HtmlString;
 use TALLKit\Facades\TALLKit;
 
 function statuses(string $html): array
@@ -129,4 +130,31 @@ test('inner stepper without current leaves its steps pending', function () {
     BLADE);
 
     $this->assertSame(['completed', 'active', 'pending', 'pending'], statuses($html));
+});
+
+test('steps written by hand record the first active and pending positions and their labels for the stepper', function () {
+    $view = app('view');
+    $view->startComponent('tallkit::stepper.stepper');
+    $view->startComponent('step');
+
+    try {
+        TALLKit::recordStepperStatus(position: 1, status: 'completed', label: 'A');
+        TALLKit::recordStepperStatus(position: 2, status: 'pending', label: 'B');
+        TALLKit::recordStepperStatus(position: 3, status: 'active', label: new HtmlString('<b>C</b>'));
+        TALLKit::recordStepperStatus(position: 4, status: 'pending', label: '');
+        TALLKit::recordStepperStatus(position: 5, status: 'active', label: 'E');
+    } finally {
+        ob_end_clean();
+        ob_end_clean();
+        $view->flushState();
+    }
+
+    // The stepper reads them after its own pop, with the stack back to its index.
+
+    $this->assertSame(
+        ['active' => 3, 'pending' => 2, 'labels' => [1 => 'A', 2 => 'B', 3 => null, 4 => null, 5 => 'E']],
+        TALLKit::pullStepperStatus(),
+    );
+    $this->assertSame(['active' => null, 'pending' => null, 'labels' => []], TALLKit::pullStepperStatus());
+    $this->assertSame([], app('tallkit')->state('component-state')->getArrayCopy());
 });

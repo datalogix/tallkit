@@ -23,12 +23,21 @@
         'xl' => ['xl:hidden', 'max-xl:hidden'],
         default => [null, null],
     };
-    $compactPosition = min(max($currentStep, 1), max($totalSteps, 1));
-    $compactLabel = data_get($items->get($compactPosition - 1), 'label');
+    // The step in progress: the current one from items, else the first written by hand that is active (a status of its
+    // own or from current), else the first pending one. With every step completed, the last one and "(completed)".
+    $handWritten = TALLKit::pullStepperStatus();
+    [$compactPosition, $compactDone] = match (true) {
+        $currentStep >= 1 && $currentStep <= $items->count() => [$currentStep, false],
+        $handWritten['active'] !== null => [$handWritten['active'], false],
+        $currentStep < 1 && $items->isNotEmpty() => [1, false],
+        $handWritten['pending'] !== null => [$handWritten['pending'], false],
+        default => [max($totalSteps, 1), $totalSteps > 0 || $currentStep > 0],
+    };
+    $compactLabel = $compactPosition > $items->count() ? $handWritten['labels'][$compactPosition] ?? null : data_get($items->get($compactPosition - 1), 'label');
     $compactText = collect([
         __('Step :current of :total', ['current' => $compactPosition, 'total' => $totalSteps]),
         is_string($compactLabel) && filled($compactLabel) ? TALLKit::translate($compactLabel) : null,
-    ])->filter()->join(' · ').($currentStep > $totalSteps ? ' '.__('(completed)') : '');
+    ])->filter()->join(' · ').($compactDone ? ' '.__('(completed)') : '');
 @endphp
 @if ($compactClass !== null)
     <tk:text

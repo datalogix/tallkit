@@ -217,6 +217,24 @@ test('compact stepper shows one line with the position and the current label in 
     $this->assertStringNotContainsString('data-tallkit-stepper-compact', Blade::render('<tk:stepper :$items current="2" />', compact('items')));
 });
 
+test('compact stepper follows the status of the steps written by hand and names them', function () {
+    $compact = fn (string $template, array $data = []) => preg_match_all('/data-tallkit-stepper-compact[^>]*>\s*(.*?)\s*</s', Blade::render($template, $data), $matches) ? $matches[1] : [];
+
+    $this->assertSame(['Step 3 of 3 · Documents'], $compact('<tk:stepper compact><tk:stepper.step label="Identity" status="completed" /><tk:stepper.step label="Address" status="pending" /><tk:stepper.step label="Documents" status="active" /></tk:stepper>'));
+    $this->assertSame(['Step 2 of 2 · Address'], $compact('<tk:stepper compact><tk:stepper.step label="Identity" status="completed" /><tk:stepper.step label="Address" status="pending" /></tk:stepper>'));
+    $this->assertSame(['Step 2 of 2 · Address (completed)'], $compact('<tk:stepper compact><tk:stepper.step label="Identity" status="completed" /><tk:stepper.step label="Address" status="completed" /></tk:stepper>'));
+    $this->assertSame(['Step 2 of 3 · B'], $compact('<tk:stepper compact current="2"><tk:stepper.step label="A" /><tk:stepper.step label="B" /><tk:stepper.step label="C" /></tk:stepper>'));
+    $this->assertSame(['Step 2 of 2'], $compact('<tk:stepper compact current="2"><tk:stepper.step label="A" /><tk:stepper.step><x-slot:label><b>B</b></x-slot:label></tk:stepper.step></tk:stepper>'));
+
+    $items = [['label' => 'Cart'], ['label' => 'Shipping']];
+    $this->assertSame(['Step 3 of 3 · Review'], $compact('<tk:stepper compact current="3" :$items><tk:stepper.step label="Review" /></tk:stepper>', compact('items')));
+    $this->assertSame(['Step 3 of 3 · Review'], $compact('<tk:stepper compact :$items><tk:stepper.step label="Review" status="active" /></tk:stepper>', compact('items')));
+    $this->assertSame(['Step 1 of 3 · Cart'], $compact('<tk:stepper compact :$items><tk:stepper.step label="Review" /></tk:stepper>', compact('items')));
+    $this->assertSame(['Step 3 of 3 · Review (completed)'], $compact('<tk:stepper compact current="4" :$items><tk:stepper.step label="Review" /></tk:stepper>', compact('items')));
+    $this->assertSame(['Step 1 of 2 · A', 'Step 1 of 1 · X'], $compact('<tk:stepper compact current="1"><tk:stepper.step label="A" /><tk:stepper.step label="B"><tk:stepper compact><tk:stepper.step label="X" status="active" /></tk:stepper></tk:stepper.step></tk:stepper>'));
+    $this->assertSame(['Step 1 of 0'], $compact('<tk:stepper compact />'));
+});
+
 test('address formats its parts from data in an address element', function () {
     $html = tags(Blade::render('<tk:address :data="$data" number="20" />', ['data' => ['address' => 'Rua A', 'number' => '10', 'city' => 'Curitiba', 'state' => 'PR', 'zipcode' => '80000000']]));
 
