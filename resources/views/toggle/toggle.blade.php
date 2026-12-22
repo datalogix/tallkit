@@ -135,7 +135,7 @@
                         'wire:model' => $wireModel,
                         // The state text is aria-hidden, so the name stays the same when the state changes.
                         'aria-label' => match (true) {
-                            $hasStateLabel => TALLKit::hasContent($content) ? trim(strip_tags((string) (is_string($content) ? TALLKit::translate($content) : $content))) : ($tipText ?: __('Toggle')),
+                            $hasStateLabel => TALLKit::plainText($content) ?: ($tipText ?: __('Toggle')),
                             $hasContent => null,
                             default => $tipText ?: __('Toggle'),
                         },

@@ -1,4 +1,4 @@
-@aware(['dense', 'toggleable' => null, 'pinnable' => null])
+@aware(['dense', 'toggleable' => null, 'pinnable' => null, 'stack' => null])
 @props([
     'align' => null,
     'label' => null,
@@ -7,6 +7,7 @@
     'toggleable' => null,
     'pinnable' => null,
     'hidden' => null,
+    'heading' => null,
 ])
 @php
     $columnAttributes = TALLKit::tableColumnAttributes(
@@ -16,6 +17,8 @@
         sticky: $sticky,
         pinnable: (bool) $pinnable && $column !== null && $column !== '',
     );
+    // Stacked, the column heading goes in an attribute the CSS shows beside the value, silent for screen readers.
+    $stacked = TALLKit::tableStacked($stack);
 @endphp
 <td
     {{
@@ -31,6 +34,8 @@
                 TALLKit::neutralText(prefix: '[:where(&)]:'),
             ])
             ->merge($columnAttributes->getAttributes(), escape: false)
+            ->merge($stacked ? ['role' => 'cell'] : [])
+            ->merge($stacked && TALLKit::hasContent($heading) ? [TALLKit::dataKey('cell-heading') => (string) TALLKit::translate($heading)] : [])
     }}
 >
     <div {{

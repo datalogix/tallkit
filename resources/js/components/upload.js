@@ -1,5 +1,6 @@
 import {
   announce,
+  format,
   dataSelector,
   queryData,
   queryAllData,
@@ -325,7 +326,7 @@ export function upload({
         if (!entry.error) {
           this.queue.push(entry.id)
           this.batchIds.push(entry.id)
-          announce(addedMessage.replace(':name', entry.name))
+          announce(format(addedMessage, { name: entry.name }))
         }
       })
 
@@ -364,7 +365,7 @@ export function upload({
       const limit = maxSizes[kind] ?? maxSizes.default ?? maxSize
 
       if (limit && file.size > limit * 1024) {
-        return tooLargeMessage.replaceAll(':size', formatBytes(limit * 1024))
+        return format(tooLargeMessage, { size: formatBytes(limit * 1024) })
       }
 
       if (this.accept() && !this.matchesAccept(file, this.accept())) {
@@ -520,7 +521,7 @@ export function upload({
       this.syncInput()
       this.syncFieldError()
 
-      announce(removedMessage.replace(':name', entry.name))
+      announce(format(removedMessage, { name: entry.name }))
 
       if (hadFocus) {
         this.$nextTick(() => {
@@ -682,7 +683,7 @@ export function upload({
       this.$nextTick(() => {
         if (focused?.isConnected && document.activeElement !== focused) focused.focus()
 
-        announce(movedMessage.replaceAll(':position', String(to + 1)).replaceAll(':total', String(this.files.length)))
+        announce(format(movedMessage, { position: to + 1, total: this.files.length }))
       })
     },
 

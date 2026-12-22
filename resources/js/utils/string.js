@@ -48,3 +48,12 @@ export function safeUrl(url) {
     return null
   }
 }
+
+// Fills the :placeholders of a translated text in one pass; a value is inserted as written ($& and the like stay as they are).
+export function format(text, values = {}) {
+  if (text == null) return text
+
+  return String(text).replace(/:([\w-]+)/g, (match, key) =>
+    Object.hasOwn(values, key) && values[key] != null ? String(values[key]) : match
+  )
+}

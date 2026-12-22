@@ -149,7 +149,7 @@ test('display with a class moves the box to a wrapper', function () {
 test('field group suffix renders after the control', function () {
     $html = Blade::render('<tk:field.group suffix=".com" suffix:class="xx-suffix"><tk:input name="domain" /></tk:field.group>');
 
-    $this->assertMatchesRegularExpression('/<input[^>]*name="domain".*<span '.TALLKit::dataKey('input-group-suffix').'="[^"]*" > <span > \.com <\/span> <\/span>/', tags($html));
+    $this->assertMatchesRegularExpression('/<input[^>]*name="domain".*<span '.TALLKit::dataKey('input-group-suffix').'="[^"]*" ><span >\.com<\/span><\/span>/', tags($html));
     $this->assertMatchesRegularExpression('/<span\s+class="[^"]*xx-suffix[^"]*"\s+'.TALLKit::dataKey('input-group-suffix').'/', $html);
     $this->assertStringContainsString('rounded-e-lg border-e', $html);
 });
@@ -284,6 +284,15 @@ test('form actions ends the form with its submit button, the cancel link and the
     $this->assertMatchesRegularExpression('/Draft.*<a[^>]*aria-label="Back"[^>]*href="\/back".*<button[^>]*class="[^"]*\bsave"[^>]*aria-label="Save"[^>]*type="submit"[^>]*data-tallkit-button-loading/s', $html);
     $this->assertStringContainsString('data-tallkit-icon', $html);
     $this->assertSame(1, substr_count($html, 'type="submit"'));
+});
+
+test('form actions with a bare cancel closes the modal it sits in and stacks on small screens', function () {
+    $html = Blade::render('<tk:form.actions cancel label="Save" cancel:label="Back" />');
+
+    $this->assertMatchesRegularExpression('/<button[^>]*aria-label="Back"[^>]*data-tallkit-modal-close/s', $html);
+    $this->assertStringNotContainsString('<a', $html);
+    $this->assertStringContainsString('max-sm:flex-col-reverse', $html);
+    $this->assertStringNotContainsString('max-sm:flex-col-reverse', Blade::render('<tk:form.actions cancel="/back" />'));
 });
 
 test('form actions without a cancel url or sticky has only the submit button in a plain row', function () {

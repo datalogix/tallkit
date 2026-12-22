@@ -27,10 +27,12 @@
     @endforeach
 
     @if ($max && collect($items)->count() > $max)
+        @php($more = TALLKit::translated(__(':count more', ['count' => collect($items)->count() - $max])))
         {{-- Without :user="false" it would take the signed-in user's name and photo. --}}
         <tk:avatar
             initials="+{{ collect($items)->count() - $max }}"
-            :tooltip="__(':count more', ['count' => collect($items)->count() - $max])"
+            :alt="$more"
+            :tooltip="$more"
             :user="false"
             :$size
             :$square

@@ -392,6 +392,46 @@ public function saveDraft(): void
 
 `tk:form.actions` ends a page form with its row of buttons: the slot ("Save draft"), a "Cancel" link to `/` and the "Publish" submit button, at the end of the line. In a form taller than the screen, the row sticks to the bottom of the screen while its own place is below it, and gets a top border, a shadow and the page background only while stuck; scrolled to the end of the form, it sits in its place again. Its submit button counts as the form's, so `tk:form` adds no "Send" of its own.
 
+### Actions in a modal
+
+```blade
+<tk:modal
+    name="cancel-order"
+    title="Cancel order"
+>
+    <x-slot:trigger>
+        <tk:button label="Cancel order" />
+    </x-slot:trigger>
+
+    <tk:form wire:submit="cancelOrder">
+        <tk:textarea
+            wire:model="reason"
+            label="Reason"
+            rows="3"
+        />
+        <tk:form.actions
+            label="Cancel order"
+            submit:variant="danger"
+            cancel
+            cancel:label="Keep it"
+        />
+    </tk:form>
+</tk:modal>
+```
+
+```php live
+public string $reason = '';
+
+public function cancelOrder(): void
+{
+    $this->validate(['reason' => 'required']);
+
+    $this->reset('reason');
+}
+```
+
+`cancel` written alone makes "Keep it" a button that closes the modal, without sending the form. On a small screen the buttons stack at full width, "Cancel order" on top. A bare `cancel` only works inside a [modal](modal.md): elsewhere the button has no modal to close and does nothing, so give a page form the URL to go back to (`cancel="/orders"`).
+
 ## Props
 
 ### `tk:form`
@@ -428,7 +468,7 @@ Every prop of `tk:form`, plus the section's: `title`, `subtitle`, `description`,
 |------|------|---------|-------------|
 | `label` | string | `Send` | The text of the submit button. |
 | `icon` | string | `null` | The icon of the submit button. |
-| `cancel` | string | `null` | The URL of the "Cancel" link, shown only when set. |
+| `cancel` | string \| bool | `null` | The URL of the "Cancel" link, shown only when set. `true` (`cancel` written alone) makes it a button that closes the [modal](modal.md) the form is in, and stacks the buttons on small screens, the submit button on top; it only works inside a modal, so outside one pass a URL. |
 | `sticky` | bool | `true` | Sticks the row to the bottom of the screen while its place is below it. `false` leaves it in its place. |
 
 ## Slots
@@ -455,7 +495,7 @@ Classes and attributes on `tk:form` go to the `<form>`. To reach the parts, pref
 | `card:` | `tk:form.card` | The card, and its own prefixes (`card:title:`...); `icon`, `badge`, `image` and the card's prefixes (`title:`, `actions:`...) also reach it written as they are. |
 | `section:` | `tk:form.section` | The section, and its own prefixes. |
 | `submit:` | `tk:form.actions` | Its submit button (`submit:variant="danger"`). |
-| `cancel:` | `tk:form.actions` | The "Cancel" link (`cancel:label="Back"`). |
+| `cancel:` | `tk:form.actions` | The "Cancel" link, or the button that closes the modal (`cancel:label="Back"`). |
 
 Classes and attributes on `tk:form.actions` go to the row. While stuck it has a `data-stuck` attribute, for the `data-stuck:` variant.
 
@@ -489,7 +529,7 @@ The stuck `tk:form.actions` does not hide the focused field: a field that gets t
 - Inside Livewire the form still has a method (`POST` unless `get`), so a submit before Livewire loads does not put the fields in the URL.
 - Outside Livewire, the submit buttons are disabled while the page posts; see [Submit](submit.md#behavior-notes).
 - The submit button of `tk:form.actions` is a [Submit](submit.md) in the `primary` variant, with its loading state; the "Cancel" link is a `ghost` [Button](button.md).
-- `tk:form.actions` sticks within its form: the bar is as wide as the form and stops at the form's end. Its stuck background is white (`zinc-900` in dark mode); on a page of another color, set it with `data-stuck:` and `dark:data-stuck:` (`class="data-stuck:bg-zinc-50 dark:data-stuck:bg-zinc-800"`).
+- `tk:form.actions` sticks within its form: the bar is as wide as the form and stops at the form's end. Its stuck background is white (`zinc-900` in dark mode, `zinc-800` inside a [modal](modal.md), as the modal); on a page of another color, set it with `data-stuck:` and `dark:data-stuck:` (`class="data-stuck:bg-zinc-50 dark:data-stuck:bg-zinc-800"`).
 
 ## Related
 

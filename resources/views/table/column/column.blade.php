@@ -1,4 +1,4 @@
-@aware(['dense', 'draggable' => null, 'resizable' => null, 'toggleable' => null, 'pinnable' => null])
+@aware(['dense', 'draggable' => null, 'resizable' => null, 'toggleable' => null, 'pinnable' => null, 'stack' => null])
 @props([
     'name' => null,
     'label' => null,
@@ -70,6 +70,7 @@
                     default => false,
                 },
             ])
+            ->merge(TALLKit::tableStacked($stack) ? ['role' => 'columnheader'] : [])
     }}
 >
     @if ($hasControls)
