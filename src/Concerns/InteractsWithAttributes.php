@@ -13,6 +13,12 @@ trait InteractsWithAttributes
         return ! in_array($value, [null, false, '', '0', 0, 'false'], true);
     }
 
+    /**
+     * One attribute bag from arrays and bags, in order: a later set's value wins over an earlier one's, classes are
+     * joined, and null values (and null sets) are left out, so a key is only sent when it has a value:
+     * attributesMerge(['type' => 'button', 'class' => 'a'], $bag, ['x-bind:hidden' => $hidden ? '...' : null]).
+     * The values are written as given (not escaped), as a bag holds HTML.
+     */
     public function attributesMerge(array|ComponentAttributeBag|null ...$sets): ComponentAttributeBag
     {
         $attributes = null;

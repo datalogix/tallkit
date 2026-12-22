@@ -28,6 +28,13 @@ Numbers and files, as the components write them:
 | `TALLKit::fileType($filename, $type = null)` | The kind of a file, as `tk:file` reads it: `pdf`, `image`, `xls`... or `unknown`. `$type` is a kind (returned as is) or a MIME type (`application/pdf`), read before the extension. |
 | `TALLKit::fileTypeIcon($type)` | The icon of a kind of file: `ph:file-pdf`... or `ph:file`. |
 
+Attributes and links, for views and classes that build what a component receives:
+
+| Method | What it does |
+|--------|--------------|
+| `TALLKit::attributesMerge(...$sets)` | One `ComponentAttributeBag` from arrays and bags, in order: a later set's value wins, classes are joined, and `null` values are left out, so a key is sent only when it has a value: `:attributes="TALLKit::attributesMerge(['x-bind:colspan' => $resizable ? 'columnColspan()' : null], $bag)"`. Values are written as given, not escaped: a bag holds HTML. |
+| `TALLKit::safeHref($href)` | `$href` when a link may point to it (a relative URL, or a scheme in `tallkit.url.allowed_schemes`: `http`, `https`, `mailto`, `tel`, `sms` and `whatsapp` by default), else `null`. `javascript:`, `vbscript:` and `data:` are always dropped, and anything but a string is `null`. Use it on a URL that comes from data before putting it in an `href`. |
+
 A text with replacements is translated with `__()` before it reaches a component, which would look the result up again as a key: wrap it in `TALLKit::translated()`, which the components show as is, `:aria-label="TALLKit::translated(__('Download :name', ['name' => $file]))"` (see [Translations](../getting-started/configuration.md#translations)).
 
 Only the methods these guides and the component docs name are stable API. The facade's other public methods exist for the package views and may change in a minor release.
