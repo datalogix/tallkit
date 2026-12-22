@@ -10519,23 +10519,22 @@
 	var time_elapsed_exports = /* @__PURE__ */ __exportAll({ timeElapsed: () => timeElapsed });
 	function timeElapsed() {
 		return {
-			_rendered: null,
-			_seconds: 0,
-			_since: 0,
+			_value: null,
+			_start: 0,
 			_interval: null,
 			init() {
 				this.tick();
 				this._interval = setInterval(() => this.tick(), 1e3);
 			},
 			tick() {
-				const rendered = this.$el.getAttribute(dataKey("time-rendered"));
-				if (rendered === null) return this.destroy();
-				if (rendered !== this._rendered) {
-					this._rendered = rendered;
-					this._seconds = Number(this.$el.getAttribute(dataKey("time-elapsed"))) || 0;
-					this._since = Date.now();
+				const seconds = this.$el.getAttribute(dataKey("time-elapsed"));
+				if (seconds === null) return this.destroy();
+				const value = this.$el.getAttribute("datetime");
+				if (value !== this._value) {
+					this._value = value;
+					this._start = Date.now() - (Number(seconds) || 0) * 1e3;
 				}
-				this.$el.textContent = formatElapsed(this._seconds + Math.floor((Date.now() - this._since) / 1e3));
+				this.$el.textContent = formatElapsed(Math.floor((Date.now() - this._start) / 1e3));
 			},
 			destroy() {
 				clearInterval(this._interval);

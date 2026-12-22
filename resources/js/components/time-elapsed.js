@@ -1,13 +1,12 @@
 import { dataKey, formatElapsed } from '../utils'
 
-// The time since a moment, as 01:23:45, ticking every second. The server renders the seconds and the moment it
-// rendered them; counting from there with the browser's own clock keeps a skewed clock out of it, and a Livewire
-// update that renders them again (a timer restarted) is picked up on the next tick.
+// The time since a moment, as 01:23:45, ticking every second. The server renders the seconds since the start
+// (negative before it); the browser turns them into a start on its own clock, so a skewed clock stays out of it.
+// A Livewire update that renders them again keeps that start, unless `value` changed (a timer restarted).
 export function timeElapsed() {
   return {
-    _rendered: null,
-    _seconds: 0,
-    _since: 0,
+    _value: null,
+    _start: 0,
     _interval: null,
 
     init() {
@@ -16,18 +15,19 @@ export function timeElapsed() {
     },
 
     tick() {
-      const rendered = this.$el.getAttribute(dataKey('time-rendered'))
+      const seconds = this.$el.getAttribute(dataKey('time-elapsed'))
 
-      // An update that set `end` renders the still time without these attributes: stop counting.
-      if (rendered === null) return this.destroy()
+      // An update that set `end` renders the still time without this attribute: stop counting.
+      if (seconds === null) return this.destroy()
 
-      if (rendered !== this._rendered) {
-        this._rendered = rendered
-        this._seconds = Number(this.$el.getAttribute(dataKey('time-elapsed'))) || 0
-        this._since = Date.now()
+      const value = this.$el.getAttribute('datetime')
+
+      if (value !== this._value) {
+        this._value = value
+        this._start = Date.now() - (Number(seconds) || 0) * 1000
       }
 
-      this.$el.textContent = formatElapsed(this._seconds + Math.floor((Date.now() - this._since) / 1000))
+      this.$el.textContent = formatElapsed(Math.floor((Date.now() - this._start) / 1000))
     },
 
     destroy() {

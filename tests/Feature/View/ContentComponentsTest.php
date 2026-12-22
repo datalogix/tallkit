@@ -34,9 +34,10 @@ test('time elapsed counts from the value as a timer, and stops at end', function
     $live = Blade::render('<tk:time :value="$start" elapsed class="x" />', compact('start'));
 
     $this->assertMatchesRegularExpression('/<time[^>]*>01:23:45<\/time>/', $live);
-    foreach (['role="timer"', 'x-data="timeElapsed"', 'data-tallkit-time-elapsed="5025"', 'data-tallkit-time-rendered="'.now()->getTimestamp().'"', 'class="x"'] as $attribute) {
+    foreach (['role="timer"', 'x-data="timeElapsed"', 'data-tallkit-time-elapsed="5025"', 'class="tabular-nums x"'] as $attribute) {
         $this->assertStringContainsString($attribute, $live);
     }
+    $this->assertStringNotContainsString('time-rendered', $live);
     $this->assertStringContainsString('datetime="'.$start->toIso8601String().'"', $live);
 
     $ended = Blade::render('<tk:time :value="$start" :end="$end" elapsed />', ['start' => $start, 'end' => $start->copy()->addSeconds(90)]);
@@ -45,6 +46,16 @@ test('time elapsed counts from the value as a timer, and stops at end', function
     $this->assertStringNotContainsString('x-data', $ended);
     $this->assertStringContainsString('>00:00:00<', Blade::render('<tk:time :value="now()->addHour()" :end="now()" elapsed />'));
     $this->assertStringNotContainsString('x-data', Blade::render('<tk:time :value="$start" elapsed>Running</tk:time>', compact('start')));
+});
+
+test('time elapsed with a value in the future sends the signed seconds and shows zero until then', function () {
+    $this->freezeTime();
+
+    $html = Blade::render('<tk:time :value="now()->addSeconds(90)" elapsed />');
+
+    $this->assertStringContainsString('data-tallkit-time-elapsed="-90"', $html);
+    $this->assertMatchesRegularExpression('/<time[^>]*>00:00:00<\/time>/', $html);
+    $this->assertStringNotContainsString('tabular-nums', Blade::render('<tk:time :value="now()" />'));
 });
 
 test('copyable keeps its name with a markers only slot', function () {

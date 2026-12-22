@@ -146,8 +146,9 @@ A native `<time>` with an ISO 8601 `datetime`. With `elapsed` it has `role="time
 ## Behavior notes
 
 - The relative text is computed when the page renders and does not update while it stays open; a Livewire update renders it again.
-- An `elapsed` time counts in the browser from the seconds computed on the server, so a computer clock set wrong does not change it. A Livewire update that changes `value` (a timer started again) starts the count over; one that sets `end` stops it.
-- `elapsed` with a slot shows the slot and does not count. A `value` after `end`, or in the future, shows `00:00:00`.
+- An `elapsed` time counts in the browser from the seconds computed on the server, so a computer clock set wrong does not change it. A Livewire update that changes `value` (a timer started again) starts the count over, one that sets `end` stops it, and any other update leaves the count running as it was.
+- `elapsed` with a slot shows the slot and does not count. A `value` after `end` shows `00:00:00`, and so does one in the future, until that moment comes and the count starts.
+- The `elapsed` text uses `tabular-nums`, so its width stays the same as the digits change.
 - The language is the app's locale at render time.
 
 ## Related
