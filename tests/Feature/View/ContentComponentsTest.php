@@ -305,24 +305,25 @@ test('a linked item stretches its title link over the row and keeps its actions 
     $this->assertDoesNotMatchRegularExpression('/<div[^>]*href=/', $html);
 });
 
-test('a read state of null marks the item unread, with a dot and the word for screen readers, after its actions', function () {
-    $html = Blade::render('<tk:item href="/n/1" title="New request" title:class="custom" bullet:class="extra" :read="null"><x-slot:actions><tk:badge>2h</tk:badge></x-slot:actions></tk:item>');
+test('a read state of false marks the item unread, with a dot and the word for screen readers, after its actions', function () {
+    $html = Blade::render('<tk:item href="/n/1" title="New request" title:class="custom" bullet:class="extra" :read="false"><x-slot:actions><tk:badge>2h</tk:badge></x-slot:actions></tk:item>');
 
     $this->assertMatchesRegularExpression('/2h.*<span\s+class="block shrink-0 rounded-full bg-accent[^"]*extra"\s+aria-hidden="true"\s*><\/span>\s*<span\s+id="(tallkit-item-state-\d+)"\s+class="sr-only"\s*>\(unread\)<\/span>/s', $html);
     $this->assertStringContainsString('data-tallkit-item-unread', $html);
     $this->assertStringNotContainsString('bullet:', $html);
     $this->assertStringNotContainsString('font-normal', $html);
-    $this->assertMatchesRegularExpression('/<span\s+class="sr-only"\s*>\(unread\)<\/span>/', Blade::render('<tk:item title="New request" :read="false" />'));
 });
 
-test('an item without a read state, or read, has no dot', function () {
+test('an item without a read state (left out or null), or read, has no dot', function () {
     $none = Blade::render('<tk:item title="New request" />');
+    $null = Blade::render('<tk:item title="New request" :read="null" />');
     $read = Blade::render('<tk:item title="New request" read />');
     $readAt = Blade::render('<tk:item title="New request" :read="now()->subHours(2)" />');
     $unparsable = Blade::render('<tk:item title="New request" read="yes" />');
 
     $this->assertStringNotContainsString('sr-only', $none);
     $this->assertStringNotContainsString('font-normal', $none);
+    $this->assertSame($none, $null);
     $this->assertStringNotContainsString('bg-accent', $read);
     $this->assertStringContainsString('font-normal', $read);
     $this->assertStringNotContainsString('sr-only', $read);
@@ -332,7 +333,7 @@ test('an item without a read state, or read, has no dot', function () {
 });
 
 test('a linked row, or a row with an action, points its title at the read state, which screen readers then read with it', function () {
-    $linked = Blade::render('<tk:item href="/n/1" title="New request" title:aria-describedby="hint" :read="null" />');
+    $linked = Blade::render('<tk:item href="/n/1" title="New request" title:aria-describedby="hint" :read="false" />');
     $acting = Blade::render('<tk:item wire:click="open(1)" title="New request" :read="now()->subHours(2)" />');
 
     preg_match('/<span\s+id="([^"]+)"\s+class="sr-only"\s*>\(unread\)/', $linked, $unread);
@@ -352,7 +353,7 @@ test('a read state given as a number marks the row read, without taking it for a
 });
 
 test('read-action puts a mark as read button in place of the dot of an unread item', function () {
-    $html = Blade::render('<tk:item href="/n/1" title="New request" :read="null" read-action="markAsRead(1)" read:class="extra" />');
+    $html = Blade::render('<tk:item href="/n/1" title="New request" :read="false" read-action="markAsRead(1)" read:class="extra" />');
     $read = Blade::render('<tk:item href="/n/1" title="New request" read read-action="markAsRead(1)" />');
 
     $this->assertStringContainsString('group/item', $html);
@@ -364,7 +365,7 @@ test('read-action puts a mark as read button in place of the dot of an unread it
 });
 
 test('the mark as read button stops its click, so the action left on a row without a title does not run too', function () {
-    $html = Blade::render('<tk:item wire:click="open(1)" :read="null" read-action="markAsRead(1)" />');
+    $html = Blade::render('<tk:item wire:click="open(1)" :read="false" read-action="markAsRead(1)" />');
 
     $this->assertMatchesRegularExpression('/<div class="[^"]*group\/item[^"]*"[^>]*wire:click="open\(1\)"/', $html);
     $this->assertMatchesRegularExpression('/wire:click="markAsRead\(1\)"[^\n]*x-on:click.stop=""/', $html);

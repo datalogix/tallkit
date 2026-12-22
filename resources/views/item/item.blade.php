@@ -1,8 +1,4 @@
 @aware(['size'])
-{{-- Read before @props, which drops the key: a read written as null (a read_at not set yet) means unread, a read left out means no read state. --}}
-@php
-    $hasReadState = $attributes->has('read');
-@endphp
 @props([
     'size' => null,
     'icon' => null,
@@ -13,18 +9,11 @@
     'readAction' => null,
 ])
 @php
-    $unread = $hasReadState && ($read === null || $read === false || $read === '');
-    $isRead = $hasReadState && ! $unread;
-    $readTime = null;
-
+    // null (or left out): no read state; false: unread; true: read; a date: read at that time.
+    $unread = $read === false;
+    $isRead = ! $unread && filled($read);
     // An int isn't taken as a timestamp: :read="1" marks the row read, as true does.
-    if ($isRead && ($read instanceof DateTimeInterface || is_string($read))) {
-        try {
-            $readTime = \Illuminate\Support\Carbon::parse($read)->locale(app()->getLocale());
-        } catch (\Throwable) {
-            $readTime = null;
-        }
-    }
+    $readTime = $isRead && ! is_int($read) ? TALLKit::parseDate($read)?->locale(app()->getLocale()) : null;
 
     $markable = $unread && TALLKit::hasContent($readAction);
     // A linked row makes its title the link and stretches it over the row, so the controls in the actions stay clickable above it.

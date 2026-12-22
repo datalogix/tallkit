@@ -5,6 +5,7 @@ namespace TALLKit\Livewire;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Carbon\CarbonPeriod;
+use TALLKit\Facades\TALLKit;
 
 class DateRange extends CarbonPeriod
 {
@@ -108,15 +109,7 @@ class DateRange extends CarbonPeriod
 
     public static function parseDate($value): ?Carbon
     {
-        if (blank($value)) {
-            return null;
-        }
-
-        try {
-            return Carbon::parse($value);
-        } catch (\Throwable) {
-            return null;
-        }
+        return TALLKit::parseDate($value);
     }
 
     public static function custom($start, $end = null): ?static
