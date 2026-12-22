@@ -20,6 +20,27 @@ trait InteractsWithLocale
         return str_replace('_', '-', $locale ?: $this->locale());
     }
 
+    /**
+     * A date as Carbon, from a DateTimeInterface or anything Carbon reads (a read_at, '2024-01-05 10:00'); null when
+     * it is blank, a boolean or can't be read.
+     */
+    public function parseDate(mixed $value): ?Carbon
+    {
+        if (blank($value) || is_bool($value)) {
+            return null;
+        }
+
+        if ($value instanceof \DateTimeInterface) {
+            return Carbon::instance($value);
+        }
+
+        try {
+            return Carbon::parse($value);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
     public function localeFirstDayOfWeek(?string $locale = null): int
     {
         $locale = str_replace('-', '_', $locale ?: $this->locale());
