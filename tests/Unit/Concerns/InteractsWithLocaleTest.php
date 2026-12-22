@@ -49,6 +49,18 @@ test('translate keeps a text that names a translation file', function () {
     $this->assertSame('', TALLKit::translate(''));
 });
 
+test('parse date reads a date or a string, and gives null for anything else', function () {
+    $date = new \DateTimeImmutable('2024-01-05 10:00:00');
+
+    $this->assertSame('2024-01-05 10:00:00', TALLKit::parseDate($date)->format('Y-m-d H:i:s'));
+    $this->assertSame('2024-01-05 10:00:00', TALLKit::parseDate('2024-01-05 10:00:00')->format('Y-m-d H:i:s'));
+    $this->assertNull(TALLKit::parseDate(null));
+    $this->assertNull(TALLKit::parseDate('  '));
+    $this->assertNull(TALLKit::parseDate(true));
+    $this->assertNull(TALLKit::parseDate(false));
+    $this->assertNull(TALLKit::parseDate('not a date'));
+});
+
 test('js translate translates and fills the placeholders in one pass', function () {
     app('translator')->addLines(['*.Remove :name' => 'Remover :name'], 'en');
 

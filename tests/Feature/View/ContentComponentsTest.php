@@ -385,6 +385,72 @@ test('a linked item stretches its title link over the row and keeps its actions 
     $this->assertDoesNotMatchRegularExpression('/<div[^>]*href=/', $html);
 });
 
+test('a read state of false marks the item unread, with a dot and the word for screen readers, after its actions', function () {
+    $html = Blade::render('<tk:item href="/n/1" title="New request" title:class="custom" bullet:class="extra" :read="false"><x-slot:actions><tk:badge>2h</tk:badge></x-slot:actions></tk:item>');
+
+    $this->assertMatchesRegularExpression('/2h.*<span\s+class="block shrink-0 rounded-full bg-accent[^"]*extra"\s+aria-hidden="true"\s*><\/span>\s*<span\s+id="(tallkit-item-state-\d+)"\s+class="sr-only"\s*>\(unread\)<\/span>/s', $html);
+    $this->assertStringContainsString('data-tallkit-item-unread', $html);
+    $this->assertStringNotContainsString('bullet:', $html);
+    $this->assertStringNotContainsString('font-normal', $html);
+});
+
+test('an item without a read state (left out or null), or read, has no dot', function () {
+    $none = Blade::render('<tk:item title="New request" />');
+    $null = Blade::render('<tk:item title="New request" :read="null" />');
+    $read = Blade::render('<tk:item title="New request" read />');
+    $readAt = Blade::render('<tk:item title="New request" :read="now()->subHours(2)" />');
+    $unparsable = Blade::render('<tk:item title="New request" read="yes" />');
+
+    $this->assertStringNotContainsString('sr-only', $none);
+    $this->assertStringNotContainsString('font-normal', $none);
+    $this->assertSame($none, $null);
+    $this->assertStringNotContainsString('bg-accent', $read);
+    $this->assertStringContainsString('font-normal', $read);
+    $this->assertStringNotContainsString('sr-only', $read);
+    $this->assertMatchesRegularExpression('/<span\s+class="sr-only"\s*>\(read 2 hours ago\)<\/span>/', $readAt);
+    $this->assertStringNotContainsString('sr-only', $unparsable);
+    $this->assertStringNotContainsString('aria-describedby', $readAt);
+});
+
+test('a linked row, or a row with an action, points its title at the read state, which screen readers then read with it', function () {
+    $linked = Blade::render('<tk:item href="/n/1" title="New request" title:aria-describedby="hint" :read="false" />');
+    $acting = Blade::render('<tk:item wire:click="open(1)" title="New request" :read="now()->subHours(2)" />');
+
+    preg_match('/<span\s+id="([^"]+)"\s+class="sr-only"\s*>\(unread\)/', $linked, $unread);
+    $this->assertMatchesRegularExpression('/<a[^>]*aria-describedby="hint '.$unread[1].'"/', $linked);
+
+    preg_match('/<span\s+id="([^"]+)"\s+class="sr-only"\s*>\(read 2 hours ago\)/', $acting, $read);
+    $this->assertMatchesRegularExpression('/<button[^>]*wire:click="open\(1\)"[^>]*aria-describedby="'.$read[1].'"/', $acting);
+    $this->assertNotSame($unread[1], $read[1]);
+});
+
+test('a read state given as a number marks the row read, without taking it for a timestamp', function () {
+    $html = Blade::render('<tk:item title="New request" :read="1700000000" />');
+
+    $this->assertStringContainsString('font-normal', $html);
+    $this->assertStringNotContainsString('sr-only', $html);
+    $this->assertStringNotContainsString('2023', $html);
+});
+
+test('read-action puts a mark as read button in place of the dot of an unread item', function () {
+    $html = Blade::render('<tk:item href="/n/1" title="New request" :read="false" read-action="markAsRead(1)" read:class="extra" />');
+    $read = Blade::render('<tk:item href="/n/1" title="New request" read read-action="markAsRead(1)" />');
+
+    $this->assertStringContainsString('group/item', $html);
+    $this->assertStringContainsString('wire:click="markAsRead(1)"', $html);
+    $this->assertStringContainsString('group-hover/item:hidden', $html);
+    $this->assertMatchesRegularExpression('/<button[^>]*class="[^"]*extra/', $html);
+    $this->assertStringNotContainsString('read:class', $html);
+    $this->assertStringNotContainsString('markAsRead', $read);
+});
+
+test('the mark as read button stops its click, so the action left on a row without a title does not run too', function () {
+    $html = Blade::render('<tk:item wire:click="open(1)" :read="false" read-action="markAsRead(1)" />');
+
+    $this->assertMatchesRegularExpression('/<div class="[^"]*group\/item[^"]*"[^>]*wire:click="open\(1\)"/', $html);
+    $this->assertMatchesRegularExpression('/wire:click="markAsRead\(1\)"[^\n]*x-on:click.stop=""/', $html);
+});
+
 test('an item without a link has no link state, and an external link skips wire:navigate', function () {
     $plain = Blade::render('<tk:item title="Email" />');
     $external = Blade::render('<tk:item href="https://example.com" target="_blank" title="Docs" />');

@@ -3,6 +3,8 @@
     "(current)": "(atual)",
     "(opens in a new tab)": "(abre em nova aba)",
     "(pending)": "(pendente)",
+    "(read :time)": "(lida :time)",
+    "(unread)": "(não lida)",
     ":count files": ":count arquivos",
     ":count more": "mais :count",
     ":count result available": ":count resultado disponível",
