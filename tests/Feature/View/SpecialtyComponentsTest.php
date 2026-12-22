@@ -293,6 +293,7 @@ test('heatmap with a range spans its months, uses the accent and leaves out the 
     $this->assertStringContainsString('bg-zinc-100', $html);
     $this->assertStringNotContainsString('Less', $html);
     $this->assertStringNotContainsString('aria-hidden="true">20<', $html);
+});
 
 test('hand-written steps take the size and vertical of their stepper, also from an outer one', function () {
     $inherited = Blade::render('<tk:stepper size="lg" vertical><tk:stepper.step label="A" /><tk:stepper.step label="B" /></tk:stepper>');
