@@ -26,9 +26,9 @@ test('status card variant gives the tile a border and a shadow instead of the mu
 
     $card = $tile(Blade::render('<tk:status variant="card" value="1" />'));
     $this->assertStringContainsString('bg-white', $card);
-    $this->assertStringContainsString('dark:bg-zinc-800', $card);
-    $this->assertStringContainsString('border-zinc-200', $card);
-    $this->assertStringContainsString('dark:border-zinc-700', $card);
+    $this->assertStringContainsString('dark:[:where(&)]:bg-zinc-800', $card);
+    $this->assertStringContainsString('border-zinc-100', $card);
+    $this->assertStringContainsString('dark:border-white/10', $card);
     $this->assertStringContainsString('shadow-sm', $card);
     $this->assertStringNotContainsString('bg-zinc-400/20', $card);
     $this->assertStringNotContainsString('variant=', $card);

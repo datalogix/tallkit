@@ -111,6 +111,17 @@ trait InteractsWithColor
         };
     }
 
+    /**
+     * The box of a card, shared by tk:card and the card variant of tk:status, tk:comment and tk:timeline.item:
+     * a white panel with a faint border and a small shadow, or a known color's border and soft background.
+     * The white background is in :where() so a class beats it.
+     */
+    public function cardClasses(?string $color = null): string
+    {
+        return $this->colorClass($color, 'border border-(--tallkit-border) bg-(--tallkit-soft)')
+            ?? '[:where(&)]:bg-white dark:[:where(&)]:bg-zinc-800 border border-zinc-100 dark:border-white/10 shadow-sm';
+    }
+
     public function mutedBackground(?string $color, string $as = 'a'): ?string
     {
         return $this->colorClass($color, "bg-(--tallkit-soft) [&:is({$as})]:hover:bg-(--tallkit-soft-hover)");

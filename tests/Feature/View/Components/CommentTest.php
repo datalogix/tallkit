@@ -89,7 +89,7 @@ test('comment variants: bubble puts the text in a balloon, own on the other side
     $this->assertStringContainsString('tallkit-color-amber bg-(--tallkit-soft) text-(--tallkit-on-soft)', $note);
 
     $card = Blade::render('<tk:comment variant="card" author="Ana" body="Hi" />');
-    $this->assertMatchesRegularExpression('/<article[^>]*class="[^"]*border border-zinc-200 bg-white/', $card);
+    $this->assertMatchesRegularExpression('/<article[^>]*class="[^"]*bg-white dark:\[:where\(&\)\]:bg-zinc-800 border border-zinc-100 dark:border-white\/10 shadow-sm/', $card);
     $this->assertStringContainsString('tallkit-color-blue border border-(--tallkit-border) bg-(--tallkit-soft)', Blade::render('<tk:comment variant="card" color="blue" body="Hi" />'));
 
     $ghost = Blade::render('<tk:comment variant="ghost" author="System" body="Moved" />');
@@ -115,7 +115,7 @@ test('comment takes the variant of its group, replies included, and ignores one 
     BLADE);
 
     $this->assertSame(2, substr_count($html, 'rounded-2xl'));
-    $this->assertMatchesRegularExpression('/<article[^>]*class="[^"]*border border-zinc-200 bg-white/', $html);
+    $this->assertMatchesRegularExpression('/<article[^>]*class="[^"]*bg-white dark:\[:where\(&\)\]:bg-zinc-800 border border-zinc-100 dark:border-white\/10 shadow-sm/', $html);
 
     $modal = Blade::render('<tk:comment variant="flyout" body="Hi" />');
     $this->assertStringNotContainsString('rounded-2xl', $modal);

@@ -24,11 +24,8 @@
                 'icon', 'badge', 'container:', 'list:', 'title:', 'subtitle:', 'separator:', 'content:', 'actions:',
             ])
             ->classes(
-                '
-                    [:where(&)]:bg-white dark:[:where(&)]:bg-zinc-800
-                    border border-zinc-100 dark:border-white/10
-                    overflow-hidden shadow-sm
-                ',
+                TALLKit::cardClasses(),
+                'overflow-hidden',
                 TALLKit::fontSize(size: $size),
                 TALLKit::roundedSize(size: $size, mode: 'large'),
             )

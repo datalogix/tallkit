@@ -40,9 +40,7 @@
             ? [
                 TALLKit::roundedSize(size: $size, mode: 'large'),
                 TALLKit::padding(size: $size, mode: 'large'),
-                $colored
-                ? 'tallkit-color-'.$color.' border border-(--tallkit-border) bg-(--tallkit-soft)'
-                : 'border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-800',
+                TALLKit::cardClasses($color),
             ]
             : null,
         )
