@@ -1,0 +1,23 @@
+# table
+
+- 2026-12-21 — bugs, a11y, code (the stack prop; the rest as of 2026-11-27)
+- resources/views/table/table.blade.php a055ce977c9515819b8089c1d1ef419b1b790aa6
+- resources/views/table/col.blade.php 3d3cb19060c586720948b631ea878e1c9ac13b34
+- resources/views/table/colgroup.blade.php 23c51b26e1dfba8d6585786aee1f89579b18271d
+- resources/views/table/columns.blade.php d6cc35d3fbe0ca85322a0c4cf54075ac310a9ae7
+- resources/views/table/footer.blade.php fed1a6f788c1c08d9d78eacb4eba65e842dabed9
+- resources/views/table/rows.blade.php 2574d4eca6e210cce1db0d97ef71a8e4041e2604
+- resources/views/table/cell/cell.blade.php 229eaf61c936b39ae16a8550303210bc48d30046
+- resources/views/table/cell/expanded.blade.php d73bb1fc2da4764c44c7bb4c438d48cce4873ed1
+- resources/views/table/cell/selection.blade.php 0b77ac230223fe45a6908cad0fb89e55fe229c8c
+- resources/views/table/column/column.blade.php 99afd29213599d5da4d5f48579f5c195446ec4aa
+- resources/views/table/column/expanded.blade.php 518f97e45483d3950d60222c030a5da705de958e
+- resources/views/table/column/select-all.blade.php 3fe4bfc00dcda8a09a3fc1c9348ea21bbb8ed687
+- resources/views/table/columns/row.blade.php cd3ac3f7683b2e5b2fe5abc86118b83f3dfcc474
+- resources/views/table/row/expanded.blade.php ba934da778ccd8c82c7f24c3635673cf1da63044
+- resources/views/table/row/no-records.blade.php ef834c47d328dd118db53ad5d7c286442136bfaa
+- resources/views/table/row/row.blade.php cdecce3cb9d7b0bdeadf60341e26f4ea892193aa
+- resources/js/components/table.js 03c671932324e3e02ebe70c0336ff174125a6560
+- src/Concerns/InteractsWithTable.php 559ecca9a5926642905ed17a470bb43d539304be
+- resources/css/table.css 983b01fc69d14bcc67fb68f8b79cdaa1fb9b9308
+- resources/css/forced-colors.css 8470575bde692b04024c3c024804ac9f89779059

@@ -23,6 +23,8 @@
 /composer.lock linguist-generated=true
 /package-lock.json linguist-generated=true
 
+/.claude/skills/review-component/perf-baseline.md merge=union
+
 /.ai export-ignore
 /.claude export-ignore
 /.editorconfig export-ignore

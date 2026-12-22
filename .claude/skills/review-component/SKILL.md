@@ -16,10 +16,14 @@ If no component was given, ask which one and stop.
 
 Review one component per run. If asked for several, do the first and list the rest as pending.
 
-`reviewed.md`, `declined.md` and `perf-baseline.md` (next to this file) grow with every run:
-read only the component's part of each (`grep -n -A40 '^## <component>$'` for the first two,
-`grep -n '^| <component> |'` for the rows of the third, plus its "How to measure" section),
-never the whole file.
+The records next to this file hold one file per component, named in tag form (`button.md`,
+`button.group.md`, `page.header.md`; `shared-base.md` covers the shared base views):
+`reviewed/<component>.md` (the last completed review) and `declined/<component>.md` (what the
+user rejected). Read only the component's own files (a missing file means no record).
+`perf-baseline.md` is one table sorted by component then case: read only the component's rows
+(`grep -n '^| <component> |'`) and its "How to measure" section, never the whole file.
+Running several reviews in parallel branches then touches different files, and
+`perf-baseline.md` merges as a union (`.gitattributes`).
 
 ## What counts as a finding
 
@@ -45,7 +49,7 @@ A finding is reported only if all of these hold:
   - anything below that (style, naming, duplicated code, micro-optimizations, optional ARIA,
     defensive checks) is not reported
 - It is not already a deliberate choice. Check the memory notes and nearby code comments for
-  intentional exceptions, and read the component's section in `declined.md` (next to this file):
+  intentional exceptions, and read `declined/<component>.md` (next to this file), if it exists:
   what is listed there was already proposed and rejected, so it is not raised again. The only
   exception is when the code changed since and there is a new failure scenario; then say it was
   declined before and what is different now.
@@ -77,7 +81,7 @@ the report must then list every other file it would change, so it is approved kn
 
 ### Skip what was already reviewed
 
-`reviewed.md` (next to this file) records, per component, the dimensions the last review
+`reviewed/<component>.md` (next to this file) records the dimensions the last review
 covered and the content hash of each mapped file at that point. Re-auditing code that has not
 changed only produces a different opinion about the same code, so after mapping, hash every
 mapped file (own and shared) with `git hash-object <file>`, which hashes the working tree
@@ -132,7 +136,7 @@ recorded ones.
 - **Full check, only with `perf`**: also measure the Alpine init in the browser with
   `measureInit` from the `browser-test` skill, on a few hundred instances.
 
-If the component has no row yet, add the row: a first measurement is a baseline, not a
+If the component has no row yet, add the row, in its place in the component-then-case order: a first measurement is a baseline, not a
 finding, unless it is far out of line with comparable components. If it is in line with the
 baseline, or the gain would be too small for a user to notice, there is no finding. When the
 code reading suggests an init problem the quick check cannot confirm, say so in "Checked" and
@@ -234,7 +238,7 @@ are none, stop after "Checked".
 ## 5. Record what was declined
 
 When the user answers, add every finding, cleanup or suggestion they explicitly rejected to
-`declined.md`, under a `## <component>` heading (create it if missing), one line each:
+`declined/<component>.md` (create it with a `# <component>` title if missing), one line each:
 
 `- YYYY-MM-DD — <what was proposed, described by behavior> — <the user's reason, if given>`
 
@@ -276,16 +280,18 @@ implementing, and also when everything was rejected.
   changed lines as clickable `file:line` or `file:start-end` (several ranges comma separated)
   and a few words on what changed. Take the lines from your own edits, not from `git diff`,
   since the tree may hold other uncommitted work. Leave out build output (`dist/`) and this
-  skill's records (`declined.md`, `reviewed.md`, `perf-baseline.md`)
+  skill's records (`declined/`, `reviewed/`, `perf-baseline.md`)
 
 ## 7. Record the review
 
 Once every reported item was either implemented or declined (or right after the report, if it
-had none), update the component's entry in `reviewed.md`. Hash the files as they are now, after
+had none), write `reviewed/<component>.md`. Hash the files as they are now, after
 the fixes:
 
 ```markdown
-## <component>
+# <component>
+
+
 - YYYY-MM-DD — <dimensions covered, comma separated>
 - <file path> <hash>
 ```

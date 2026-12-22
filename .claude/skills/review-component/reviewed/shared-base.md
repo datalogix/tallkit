@@ -1,0 +1,28 @@
+# shared-base
+
+- 2026-11-19 — bugs, perf (quick)
+- src/View/Compilers/PropsCompiler.php 5df082850ae66407458811f974a8bb71442fa055
+- src/View/Compilers/ComponentTagCompiler.php c14f4801e76d020dd94f9ef8660e64fc6057a433
+- src/View/ComponentAttributeBagMixin.php 711b916834aaf0b0c96580802120d1ccc06c41d4
+- src/View/ClassBuilder.php c9909bc6e0c41f8caf2144808c5a44c44c4dbf97
+- src/View/ClassCache.php 0ea334b10f27108e41278c9d631ea5f491fca637
+- src/Concerns/InteractsWithAttributes.php 0755dc80709b3ee93cb4cabc065d3da32c216ff4
+- src/Concerns/InteractsWithElement.php 542f26daf13b8429dad3e327f256c06b63a94c65
+- src/Concerns/InteractsWithField.php f2e3a5b98e345390fe4c214e6bb7de06c3edc74d
+- src/Concerns/InteractsWithUrl.php bdaf8ef46ce7acd8911b4641afd4535955f3b303
+- src/helpers.php ec33b845700a00e882fabc368bc44f4fa56cc917
+- resources/views/element/element.blade.php efa2cf6db0d89103669001cb6ac8c7e439f0ba8d
+- resources/views/button/button.blade.php 19471379043dc765626ac7bb04d007f45ff947c0
+- resources/js/utils/bind.js c2321d2a9ff5a08b2369760df8414feb6c6b44c9
+- resources/js/utils/event.js 22be4fccab1b64c33071749084c4156774299d78
+- resources/js/utils/naming.js 4c84db6832f4e23e878110425193d6930ca15f80
+- resources/js/utils/livewire.js 3d6eb34f2b8075cebc02603cce4384d4fffdd105
+- resources/js/utils/field.js 79c25d567fd5e4c200f1ab1c7c1476a72fef0657
+- resources/js/utils/focus.js a8efbe2be5fe22c6443e4f3c2d42f6c1fca902dc
+- resources/js/utils/escape-key.js a31ceabf9585fbf0d0ff22e6d19588ac6da16169
+- resources/js/utils/timer.js 5c25ebe4e1c62bbbea56c500a8b75a55884061b3
+- resources/js/utils/submit.js a95927eb4423ddb8c3ae399bacfeb8e3c1a26008
+- resources/js/utils/shortcut.js c7ad4272cb30ae9ab487f4b0fb9af4c726968025
+- resources/js/utils/storage.js 87a80e39b80c3e0898f1e2dfd4949f8932cb1242
+- resources/js/utils/cache.js 0e07c207c9627ef23a7753f3a3fee3b4ae1dfc1b
+- resources/js/utils/fetch.js 00fda9cc4005c338d6bccac3882acb93b5f3f5b4
