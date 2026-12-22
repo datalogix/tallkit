@@ -65,6 +65,14 @@ trait InteractsWithNumber
         return $this->formatNumber($bytes / 1024 ** $exponent, $exponent === 0 ? 0 : $decimals).' '.$units[$exponent];
     }
 
+    // The same format as formatElapsed() in resources/js/utils/number.js: hours, minutes and seconds, 01:23:45.
+    public function formatElapsed(int|float $seconds): string
+    {
+        $seconds = max(0, (int) floor($seconds));
+
+        return sprintf('%02d:%02d:%02d', intdiv($seconds, 3600), intdiv($seconds % 3600, 60), $seconds % 60);
+    }
+
     /**
      * How a currency is written (symbol, delimiter, thousands, position, placeholder, precision), the one of the app's
      * locale when none is given, or null for a currency the table doesn't have. tk:money and formatMoney() read it.

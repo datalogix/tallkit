@@ -35,6 +35,11 @@
 	function formatNumber(value, options = {}) {
 		return new Intl.NumberFormat(resolveLocale(), options).format(value);
 	}
+	function formatElapsed(total) {
+		const seconds = Math.max(0, Math.floor(toNumber(total, 0)));
+		const pad = (value) => String(value).padStart(2, "0");
+		return `${pad(Math.floor(seconds / 3600))}:${pad(Math.floor(seconds % 3600 / 60))}:${pad(seconds % 60)}`;
+	}
 	// resources/js/utils/timer.js
 	function toMilliseconds(value, fallback = 0) {
 		const parsed = toNumber(value);
@@ -10659,6 +10664,32 @@
 			}
 		};
 	}
+	// resources/js/components/time-elapsed.js
+	var time_elapsed_exports = /* @__PURE__ */ __exportAll({ timeElapsed: () => timeElapsed });
+	function timeElapsed() {
+		return {
+			_value: null,
+			_start: 0,
+			_interval: null,
+			init() {
+				this.tick();
+				this._interval = setInterval(() => this.tick(), 1e3);
+			},
+			tick() {
+				const seconds = this.$el.getAttribute(dataKey("time-elapsed"));
+				if (seconds === null) return this.destroy();
+				const value = this.$el.getAttribute("datetime");
+				if (value !== this._value) {
+					this._value = value;
+					this._start = Date.now() - (Number(seconds) || 0) * 1e3;
+				}
+				this.$el.textContent = formatElapsed(Math.floor((Date.now() - this._start) / 1e3));
+			},
+			destroy() {
+				clearInterval(this._interval);
+			}
+		};
+	}
 	// resources/js/components/time-picker.js
 	var time_picker_exports = /* @__PURE__ */ __exportAll({ timePicker: () => timePicker });
 	var FORMATS = ["12-hour", "24-hour"];
@@ -12610,6 +12641,7 @@
 			table_exports,
 			text_clamp_exports,
 			textarea_exports,
+			time_elapsed_exports,
 			time_picker_exports,
 			tinymce_exports,
 			tiptap_exports,

@@ -70,6 +70,31 @@ The slot replaces the relative text, here the date alone, while the element keep
 
 Past dates read as "3 days ago", future dates as "2 days from now" and the current moment as "just now".
 
+### A running timer
+
+```blade
+<tk:time
+    :value="$startedAt"
+    elapsed
+/>
+<tk:time
+    :value="$startedAt"
+    :end="$startedAt->copy()->addMinutes(95)"
+    elapsed
+/>
+```
+
+```php live
+public function with(): array
+{
+    return [
+        'startedAt' => now()->subMinutes(83)->subSeconds(45),
+    ];
+}
+```
+
+With `elapsed`, the text is the time since `value` as hours, minutes and seconds: the first reads "01:23:45" and goes up every second while the page is open. With `end`, the second shows the time between the two, "01:35:00", and stays still. Both keep the start in `datetime` and the tooltip.
+
 ### Tooltip format
 
 ```blade
@@ -94,6 +119,8 @@ Past dates read as "3 days ago", future dates as "2 days from now" and the curre
 | `value` | string \| DateTimeInterface \| int | `null` | The date: anything `Carbon::parse()` reads. |
 | `format` | string | `LLL` | The [ISO format](https://carbon.nesbot.com/docs/#iso-format-available-replacements) of the tooltip. |
 | `fallback` | string | `null` | Text shown when `value` is empty, translated. |
+| `elapsed` | bool | `false` | Shows the time since `value` as `01:23:45`, counting every second, in place of the relative time. |
+| `end` | string \| DateTimeInterface \| int | `null` | With `elapsed`, the end of the time shown, which then stops counting. |
 
 ## Slots
 
@@ -114,11 +141,14 @@ Classes and attributes go to the `<time>` (or to the fallback `<span>`).
 
 ## Accessibility
 
-A native `<time>` with an ISO 8601 `datetime`. The full date is in the `title`, which not every screen reader announces: when the exact date matters, show it in the text with the slot.
+A native `<time>` with an ISO 8601 `datetime`. With `elapsed` it has `role="timer"`, whose changes screen readers don't announce on their own, so the count does not interrupt them every second. The full date is in the `title`, which not every screen reader announces: when the exact date matters, show it in the text with the slot.
 
 ## Behavior notes
 
 - The relative text is computed when the page renders and does not update while it stays open; a Livewire update renders it again.
+- An `elapsed` time counts in the browser from the seconds computed on the server, so a computer clock set wrong does not change it. A Livewire update that changes `value` (a timer started again) starts the count over, one that sets `end` stops it, and any other update leaves the count running as it was.
+- `elapsed` with a slot shows the slot and does not count. A `value` after `end` shows `00:00:00`, and so does one in the future, until that moment comes and the count starts.
+- The `elapsed` text uses `tabular-nums`, so its width stays the same as the digits change.
 - The language is the app's locale at render time.
 
 ## Related

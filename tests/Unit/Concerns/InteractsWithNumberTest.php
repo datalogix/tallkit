@@ -84,6 +84,13 @@ test('without intl numbers take the configured separators or the plain ones', fu
     $this->assertSame('15,3 MB', TALLKit::formatFileSize(16_000_000));
 });
 
+test('format elapsed as hours, minutes and seconds', function () {
+    $this->assertSame('00:00:00', TALLKit::formatElapsed(-5));
+    $this->assertSame('00:00:59', TALLKit::formatElapsed(59.9));
+    $this->assertSame('01:23:45', TALLKit::formatElapsed(5025));
+    $this->assertSame('26:00:01', TALLKit::formatElapsed(93601));
+});
+
 test('currency format reads the shared table, with the currency of the locale by default', function () {
     app()->setLocale('pt_BR');
     $this->assertSame(['code' => 'BRL', 'symbol' => 'R$', 'delimiter' => ',', 'thousands' => '.', 'position' => 'prepend', 'placeholder' => '0,00', 'precision' => 2], TALLKit::currencyFormat());
