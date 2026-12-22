@@ -42,7 +42,7 @@
                             TALLKit::neutralText(variant: 'subtle'),
                         )
                     }}
-                >{{ is_string($title) ? TALLKit::translate($title) : $title }}</span>
+                >{{ TALLKit::translate($title) }}</span>
             @endif
 
             <div class="ms-auto flex items-center">
@@ -105,7 +105,7 @@
                     size="xs"
                     variant="outline"
                     icon="mdi:unfold-more-horizontal"
-                    :label="__('Expand')"
+                    label="Expand"
                     aria-controls="{{ $bodyId }}"
                     x-bind:aria-expanded="expanded"
                     x-on:click="expanded = true; $nextTick(() => document.getElementById({{ Js::from($bodyId) }})?.focus({ preventScroll: true }))"

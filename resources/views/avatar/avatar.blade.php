@@ -40,7 +40,7 @@
     :$tooltip
     :attributes="$attributes->withProps(get_defined_vars(), ['ariaLabel' => null, 'iconDot' => null, 'iconTrailing' => null])
         ->whereDoesntStartWith(['image:', 'initials:', 'icon:'])
-        ->merge($alt === '' ? ['aria-hidden' => 'true'] : ($avatarName ? ['role' => $attributes->hasAny(['href', 'route', 'action', 'type']) ? null : 'img', 'aria-label' => (string) $avatarName] : []))
+        ->merge($alt === '' ? ['aria-hidden' => 'true'] : ($avatarName ? ['role' => $attributes->hasAny(['href', 'route', 'action', 'type']) ? null : 'img', 'aria-label' => $avatarName instanceof \Illuminate\Contracts\Support\Htmlable ? $avatarName : (string) $avatarName] : []))
         ->classes(
             '
                 justify-center

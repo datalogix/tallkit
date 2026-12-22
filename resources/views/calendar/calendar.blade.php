@@ -123,7 +123,7 @@
             @if ($selectableHeader && $canNavigate && $monthsCount === 1)
                 <tk:select
                     :attributes="$attributes->prefixed('month-select:')->classes('border-none min-w-32')"
-                    :aria-label="__('Month')"
+                    aria-label="Month"
                     :size="TALLKit::adjustSize(size: $size, move: -2)"
                     :label="false"
                     :placeholder="false"
@@ -144,7 +144,7 @@
 
                 <tk:select
                     :attributes="$attributes->prefixed('year-select:')->classes('border-none shrink-0 w-auto min-w-20')"
-                    :aria-label="__('Year')"
+                    aria-label="Year"
                     :size="TALLKit::adjustSize(size: $size, move: -2)"
                     :label="false"
                     :placeholder="false"

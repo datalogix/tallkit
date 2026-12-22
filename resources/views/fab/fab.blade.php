@@ -8,7 +8,7 @@
     'tooltip' => null,
 ])
 @php
-    $label = TALLKit::hasContent($label) ? $label : __('Add');
+    $label = TALLKit::hasContent($label) ? $label : 'Add';
 
     $hidden = match ($hideFrom) {
         null, false, '' => null,

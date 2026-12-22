@@ -9,7 +9,7 @@
     role="combobox"
     aria-autocomplete="list"
     aria-expanded="true"
-    :aria-label="__('Search')"
+    aria-label="Search"
     placeholder="Search..."
     :label="false"
     type="search"

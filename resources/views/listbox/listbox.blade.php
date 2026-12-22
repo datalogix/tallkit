@@ -22,11 +22,7 @@
             Js::from([
                 'hideEmpty' => $hideEmpty,
                 'clearOnSelect' => $clearOnSelect,
-                'texts' => [
-                    'none' => __('No records found'),
-                    'one' => __(':count result available'),
-                    'other' => __(':count results available'),
-                ],
+                'texts' => TALLKit::resultCountMessages(),
                 ...($fuseOptions ?? []),
             ])
         }})"

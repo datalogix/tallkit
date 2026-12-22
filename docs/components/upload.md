@@ -237,6 +237,38 @@ public array $media = [];
 
 The built hint always tells the size limit. When the accepted types have different limits, it gives the one of each group: without `accept` or `max-size`, the default configuration reads "Images up to 5 MB, videos up to 50 MB, other files up to 20 MB"; with `accept="image/*,.pdf"`, "Images up to 5 MB, PDF up to 20 MB". With a single limit it stays short: "Max 5 MB each · Images".
 
+### Limits from the Livewire rules
+
+```blade
+<tk:upload
+    wire:model="headshot"
+    label="Headshot"
+    accept="image/*"
+/>
+
+<tk:upload
+    wire:model="gallery"
+    label="Gallery"
+    accept="image/*"
+    multiple
+/>
+```
+
+```php live
+use Livewire\Attributes\Validate;
+use Livewire\WithFileUploads;
+
+use WithFileUploads;
+
+#[Validate('nullable|image|max:2048')]
+public $headshot;
+
+#[Validate(['gallery' => 'array|max:4', 'gallery.*' => 'image|max:1024'])]
+public array $gallery = [];
+```
+
+Inside a Livewire component, an upload without `max-size` takes it from the `max` of the field's rule (of `field.*` with `multiple`), from `rules()`, `$rules` or `#[Validate]` of the component, or of its Form object with `wire:model="form.photo"`, in a string (`'image|max:2048'`) or an array, or from a `File` rule (`File::types(['pdf'])->max(5120)`). It shows in the hint and is checked in the browser, still up to the configured limit of each kind of file. With `multiple` and no `max-files`, the `max` of the array's rule (`'gallery' => 'array|max:4'`) is the number of files. Here the hints read "Max 2 MB · Images" and "Up to 4 files · max 1 MB each · Images". An item of an array (`wire:model="documents.0"`, `items.0.photo`) without a rule of its own reads the wildcard one (`documents.*`, `items.*.photo`). `max-size` and `max-files` on the tag win over the rules, and the component's `rules()` runs at render only when one of them is missing: give both on the tag when `rules()` needs state the render may not have yet (`Rule::unique(...)->ignore($this->post->id)`) or queries the database.
+
 ### Texts, size and disabled
 
 ```blade
@@ -280,8 +312,8 @@ A path (or a list of paths) on the disk is shown as an existing file, with its p
 | `variant` | string | `dropzone` | `dropzone`, `button`, `list`, `gallery`, `avatar`, `logo` (a square that shows the whole image), `inline` (one line, the height of an input) or `document` (a card for a required document, with its label as title and a pending or sent state). |
 | `multiple` | bool | `false` | Lets several files be chosen. Off for `avatar` and `logo`. |
 | `accept` | string | `null` | Accepted types, as the native attribute: `image/*`, `.pdf,.docx`... |
-| `maxSize` | int | per type | The size limit in KB, up to the configured limit for each kind of file (`tallkit.upload.max_size`), which applies without it. |
-| `maxFiles` | int | `null` | How many files can be chosen, with `multiple`. |
+| `maxSize` | int | per type | The size limit in KB, up to the configured limit for each kind of file (`tallkit.upload.max_size`), which applies without it. Inside Livewire, the `max` of the field's rule when not given. |
+| `maxFiles` | int | `null` | How many files can be chosen, with `multiple`. Inside Livewire, the `max` of the field's array rule when not given. |
 | `droppable` | bool | `true` | Accepts files dropped on the area. |
 | `sortable` | bool | with `multiple` | Lets the files be reordered. Not for `button`, `avatar` and `logo`. |
 | `hint` | string \| false | from the limits | The text under the area: a string replaces the one built from the limits (the number of files, the size limit, per group of types when they differ, and the accepted types), `false` removes it. |

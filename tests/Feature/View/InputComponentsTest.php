@@ -133,6 +133,16 @@ test('state labels are hidden and the name stays', function () {
     $this->assertSame(2, substr_count(withoutClasses($toggle), 'aria-hidden="true"') - substr_count(withoutClasses(Blade::render('<tk:toggle label="Favorite" />')), 'aria-hidden="true"'));
 });
 
+test('a switch with state labels names itself from the text of a label slot', function () {
+    $html = Blade::render(<<<'BLADE'
+        <tk:switch label-on="On" label-off="Off">
+            <x-slot:label>Notify <b>me</b></x-slot:label>
+        </tk:switch>
+        BLADE);
+
+    $this->assertStringContainsString('aria-label="Notify me"', $html);
+});
+
 test('money picks the currency of the locale written with a hyphen or an underscore', function (string $locale, string $symbol) {
     app()->setLocale($locale);
 
