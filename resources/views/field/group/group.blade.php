@@ -8,10 +8,13 @@
     'description' => null,
     'help' => null,
     'badge' => null,
+    // Written on the tag by ComponentTagCompiler: the fields inside find this group by it (read below as they read it).
+    'tallkitFieldGroup' => null,
 ])
 @php
-    // Pulled before tk:field.wrapper starts: the children's errors are keyed by this view's component stack depth.
-    $childErrors = TALLKit::pullFieldGroupErrors();
+    // The fields in the slot rendered before this view and kept their errors for it. The id comes from the tag's data,
+    // as the fields read it: Blade evaluates the tag's value again for the attributes.
+    $childErrors = TALLKit::pullFieldGroupErrors(TALLKit::scopeData('tallkitFieldGroup')['scope']);
     $groupId = TALLKit::hasContent($label, $description, $help) && ! $attributes->has('label:for') ? ($attributes->get('id') ?? TALLKit::stableId('field-group')) : null;
 @endphp
 <tk:field.wrapper
@@ -24,13 +27,7 @@
     <div {{
         $attributes->only('class')->classes(
             'tallkit-field-group',
-            // The outer corners of the controls (roundedSize large), for a button, prefix or suffix at either end.
-            match ($size) {
-                'xs', 'sm' => '[--tallkit-group-radius:var(--radius-md)]',
-                'xl', '2xl' => '[--tallkit-group-radius:var(--radius-xl)]',
-                '3xl' => '[--tallkit-group-radius:var(--radius-2xl)]',
-                default => '[--tallkit-group-radius:var(--radius-lg)]',
-            },
+            TALLKit::fieldGroupRadius($size),
         )->merge($groupId ? [
             'role' => 'group',
             'aria-labelledby' => TALLKit::hasContent($label) ? $groupId.'-label' : null,

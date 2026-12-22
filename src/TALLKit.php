@@ -21,6 +21,7 @@ use TALLKit\Concerns\InteractsWithNaming;
 use TALLKit\Concerns\InteractsWithNumber;
 use TALLKit\Concerns\InteractsWithOptions;
 use TALLKit\Concerns\InteractsWithPagination;
+use TALLKit\Concerns\InteractsWithScope;
 use TALLKit\Concerns\InteractsWithSession;
 use TALLKit\Concerns\InteractsWithSize;
 use TALLKit\Concerns\InteractsWithStepper;
@@ -52,6 +53,7 @@ class TALLKit
     use InteractsWithNumber;
     use InteractsWithOptions;
     use InteractsWithPagination;
+    use InteractsWithScope;
     use InteractsWithSession;
     use InteractsWithSize;
     use InteractsWithStepper;

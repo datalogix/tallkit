@@ -124,3 +124,18 @@ test('a labeled input with an error renders its tk:error', function () {
     $this->assertStringContainsString('id="email-error"', Blade::render('<tk:input name="email" id="email" label="Email" />'));
     $this->assertStringContainsString('id="custom-error"', Blade::render('<tk:input name="custom" id="custom" label="Custom" error:message="Custom" />'));
 });
+
+test('a prefix and a suffix render the group row around the control, with its size and classes', function () {
+    $html = Blade::render('<tk:input name="price" prefix="$" suffix="USD" size="xl" group:class="xx-group" prefix:class="xx-prefix" />');
+
+    expect($html)->toContain('<div class="tallkit-field-group [--tallkit-group-radius:var(--radius-xl)] xx-group">')
+        ->toMatch('/<span\s+class="[^"]*xx-prefix"\s+data-tallkit-input-group-prefix/')
+        ->not->toContain('role="group"')
+        ->and(tags($html))->toMatch('/<\/label> <div> <span data-tallkit-input-group-prefix="[^"]*" ><span >\$<\/span><\/span> <input [^>]*name="price"[^>]*> <span data-tallkit-input-group-suffix="[^"]*" ><span >USD<\/span><\/span> <\/div> <\/div>/');
+
+    $slot = Blade::render('<tk:input name="phone" size="sm"><x-slot:prefix><b>+55</b></x-slot:prefix></tk:input>');
+
+    expect($slot)->toContain('[--tallkit-group-radius:var(--radius-md)]')
+        ->and(tags($slot))->toContain('data-tallkit-input-group-prefix="data-tallkit-input-group-prefix" ><span ><b>+55</b></span></span>')
+        ->and(Blade::render('<tk:input name="x" prefix="<i>a</i>" />'))->toContain('&lt;i&gt;a&lt;/i&gt;');
+});

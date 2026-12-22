@@ -2,32 +2,35 @@
 
 namespace TALLKit\Concerns;
 
-use Illuminate\View\Factory;
-
 trait InteractsWithStepper
 {
-    public function advanceStepperPosition(): int
+    /**
+     * What a hand-written step reads from its stepper: the stepper's scope (null outside one), its current and items, and
+     * the size and vertical it inherits (also from an outer stepper, as @aware gives them).
+     */
+    public function stepperData(): array
+    {
+        return $this->scopeData('tallkitStepper', ['current', 'items', 'size', 'vertical']);
+    }
+
+    /**
+     * Counts the hand-written steps of a stepper: the position of the step rendering now.
+     */
+    public function advanceStepperPosition(?int $scope): int
     {
         $counts = $this->state('component-state');
-        $key = 'stepper-step|'.$this->stepperStackIndex();
+        $key = 'stepper-step|'.$scope;
 
         return $counts[$key] = ($counts[$key] ?? 0) + 1;
     }
 
-    public function stepperData(): array
-    {
-        static $data;
-
-        $data ??= new \ReflectionProperty(Factory::class, 'componentData');
-
-        return $data->getValue(app('view'))[$this->stepperStackIndex()] ?? [];
-    }
-
-    public function resetStepperPosition(): int
+    /**
+     * How many hand-written steps a stepper had, and forgets the count. Runs in stepper.blade, after its slot.
+     */
+    public function resetStepperPosition(?int $scope): int
     {
         $counts = $this->state('component-state');
-        // Runs in stepper.blade after its own pop: count() equals the stepper's index seen by its steps.
-        $key = 'stepper-step|'.count($this->viewComponentStack());
+        $key = 'stepper-step|'.$scope;
         $count = $counts[$key] ?? 0;
         unset($counts[$key]);
 
@@ -38,10 +41,10 @@ trait InteractsWithStepper
      * Records the state of a step written by hand, for the compact line of its stepper: the first active step, the
      * first pending one, and the label of each (string labels only).
      */
-    public function recordStepperStatus(int $position, ?string $status, mixed $label): void
+    public function recordStepperStatus(?int $scope, int $position, ?string $status, mixed $label): void
     {
         $counts = $this->state('component-state');
-        $key = 'stepper-status|'.$this->stepperStackIndex();
+        $key = 'stepper-status|'.$scope;
         $record = $counts[$key] ?? ['active' => null, 'pending' => null, 'labels' => []];
         $record['labels'][$position] = $this->stringValue($label);
 
@@ -53,29 +56,15 @@ trait InteractsWithStepper
     }
 
     /**
-     * What recordStepperStatus() kept for the stepper rendering now, and forgets it. Runs in stepper.blade after its own pop.
+     * What recordStepperStatus() kept for a stepper, and forgets it. Runs in stepper.blade, after its slot.
      */
-    public function pullStepperStatus(): array
+    public function pullStepperStatus(?int $scope): array
     {
         $counts = $this->state('component-state');
-        $key = 'stepper-status|'.count($this->viewComponentStack());
+        $key = 'stepper-status|'.$scope;
         $record = $counts[$key] ?? ['active' => null, 'pending' => null, 'labels' => []];
         unset($counts[$key]);
 
         return $record;
-    }
-
-    protected function stepperStackIndex(): ?int
-    {
-        return array_key_last(array_filter($this->viewComponentStack(), fn ($view) => is_string($view) && str_ends_with($view, '::stepper.stepper')));
-    }
-
-    protected function viewComponentStack(): array
-    {
-        static $stack;
-
-        $stack ??= new \ReflectionProperty(Factory::class, 'componentStack');
-
-        return $stack->getValue(app('view'));
     }
 }

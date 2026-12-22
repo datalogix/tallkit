@@ -106,3 +106,26 @@ test('hand-written steps take the size and vertical of their stepper, also from 
 
     expect($nested)->toBe($nestedWritten);
 });
+
+test('an inner stepper without items numbers its steps from one, and the outer one keeps counting after it', function () {
+    $html = Blade::render(<<<'BLADE'
+        <tk:stepper current="3" :items="[['label' => 'A'], ['label' => 'B']]">
+            <tk:stepper.step label="C">
+                <tk:stepper current="2">
+                    <tk:stepper.step label="X" />
+                    <tk:stepper.step label="Y" />
+                    <tk:stepper.step label="Z" />
+                </tk:stepper>
+            </tk:stepper.step>
+            <tk:stepper.step label="D" />
+        </tk:stepper>
+        BLADE);
+
+    preg_match_all('/data-status="([a-z]+)"/', $html, $statuses);
+    preg_match_all('/Step \d+ of (\d+):/', $html, $totals);
+
+    // A, B (items), C (3: active), X, Y, Z (inner: 1, 2, 3 with current 2), D (4).
+    expect($statuses[1])->toBe(['completed', 'completed', 'active', 'completed', 'active', 'pending', 'pending'])
+        ->and($totals[1])->toBe(['4', '4'])
+        ->and(app('tallkit')->state('component-state')->getArrayCopy())->toBe([]);
+});

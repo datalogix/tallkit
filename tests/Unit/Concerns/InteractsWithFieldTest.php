@@ -409,3 +409,15 @@ test('field mask without masks', function () {
     $this->assertNull(TALLKit::fieldMask('cpf', null, 'text'));
     $this->assertSame('cpf', TALLKit::fieldMask(mask: 'cpf'));
 });
+
+test('field group radius follows the size of its controls', function () {
+    expect(array_map(TALLKit::fieldGroupRadius(...), ['xs', 'sm', null, 'lg', 'xl', '2xl', '3xl']))->toBe([
+        '[--tallkit-group-radius:var(--radius-md)]',
+        '[--tallkit-group-radius:var(--radius-md)]',
+        '[--tallkit-group-radius:var(--radius-lg)]',
+        '[--tallkit-group-radius:var(--radius-lg)]',
+        '[--tallkit-group-radius:var(--radius-xl)]',
+        '[--tallkit-group-radius:var(--radius-xl)]',
+        '[--tallkit-group-radius:var(--radius-2xl)]',
+    ]);
+});
