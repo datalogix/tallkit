@@ -144,6 +144,32 @@ On large screens a button with a double chevron narrows the sidebar to a 4rem co
 
 With `wire:navigate` links, the sidebar stays on screen while the page changes: the menu keeps its scroll, the nav's indicator slides to the new page's link, and on small screens the drawer closes. On the first load the current page's link is scrolled into view. `variant="ghost"` leaves the column without background or border, as in a docs site, and gives the drawer a background.
 
+### Variants
+
+```blade
+<div class="grid gap-4 sm:grid-cols-3">
+    @foreach (['subtle', 'strong', 'inverse', 'accent', 'blue', 'ghost'] as $variant)
+        <tk:sidebar
+            :name="$variant"
+            :$variant
+            class="rounded-lg"
+        >
+            <tk:brand
+                :logo="false"
+                name="Acme"
+                size="sm"
+            />
+            <tk:nav
+                list
+                :items="[['label' => 'Dashboard', 'icon' => 'mdi:home', 'href' => '#'], ['label' => 'Invoices', 'icon' => 'mdi:file-document-outline', 'href' => '#']]"
+            />
+        </tk:sidebar>
+    @endforeach
+</div>
+```
+
+`variant` sets the background, as on [`tk:header`](header.md#variants): `subtle` (white, near black in dark mode) and `strong` keep the border on the side facing the content; `inverse`, `accent` and a color name (`blue`, `green`...) fill the column and give the nav, the brand and the plain buttons inside their text color; `ghost` and `none` leave the column without background or border, and give the drawer the page's background.
+
 ## Props
 
 ### `tk:sidebar`
@@ -156,7 +182,7 @@ With `wire:navigate` links, the sidebar stays on screen while the page changes: 
 | `collapsible` | bool | `false` | From `lg`, lets a `tk:sidebar.collapse` button narrow the sidebar to its icons (4rem), remembered in the browser. |
 | `persist` | bool \| string | `false` | With Livewire, keeps the sidebar across `wire:navigate` page changes, with the scroll of the sidebar and of what scrolls inside it. A string is the persist key; by default it is `sidebar-` followed by the `name` (`sidebar-main` without one), so give each persisted sidebar of a page its own `name`. |
 | `scrollToCurrent` | bool | `true` | Scrolls the current page's link (`data-current` or `aria-current="page"`) to the middle when it is out of view, on page load and when the drawer opens. It scrolls the sidebar, or the nav inside it when that is what scrolls, never the page. |
-| `variant` | string | panel | `ghost` removes the background and the border, and keeps a background only on the drawer. |
+| `variant` | string | light gray panel | The background: `subtle`, `strong` (both with the border), `inverse`, `accent`, a color name (`blue`, `green`...), or `ghost`/`none` (no background nor border, a background only on the drawer). An unknown value gives the default panel. |
 | `ariaLabel` | string | `null` | Names the sidebar as a `region` landmark, translated. |
 
 ### `tk:sidebar.collapse`
