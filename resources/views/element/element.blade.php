@@ -65,44 +65,41 @@
     $hasInfo = TALLKit::hasContent($info);
     $tip = TALLKit::parseTooltip($tooltip, $attributes, name: $ariaLabel ? TALLKit::translate($ariaLabel) : (is_string($label) && $label !== '' ? TALLKit::translate($label) : strip_tags((string) $slot)));
 @endphp
-{{-- Put together first and printed trimmed against the tags: the line breaks of this template would show under whitespace-pre-line. --}}
+{{-- Each part is captured and printed trimmed, joined by one space: the line breaks of this template (and the ones next to Livewire's morph markers) would show under whitespace-pre-line. --}}
 @php(ob_start())
 @if ($tip['html'])
     <template {{ TALLKit::dataKey('tooltip-content') }}>{!! $tip['html'] !!}</template>
 @endif
-
-{{ $prepend ?? '' }}
-
+@php($parts = [ob_get_clean(), (string) ($prepend ?? '')])
+@php(ob_start())
 @if ($hasIcon && TALLKit::hasContent($iconDot))
-    <span {{ $attributes->prefixed('icon-wrapper:')->classes('relative') }}>
-        @if (is_string($icon) && $icon !== '')
-            <tk:icon
-                :attributes="$attributes->prefixed('icon:')"
-                :$icon
-            />
-        @else
-            <tk:element
-                :attributes="$attributes->prefixed('icon:')->except('size')"
-                :label="$icon"
-            />
-        @endif
-
-        @if (TALLKit::hasContent($iconDot))
-            <span class="absolute -top-2">
-                <tk:element
-                    :attributes="$attributes->prefixed('icon-dot:')->classes([
-                        'rounded-full bg-zinc-500 dark:bg-zinc-400 size-2',
-                        '
-                            flex items-center justify-center
-                            text-white tracking-tighter font-bold
-                            text-[11px] size-4
-                        ' => $iconDotLabel !== null,
-                    ])"
-                    :label="$iconDotLabel"
-                />
-            </span>
-        @endif
-    </span>
+    @php(ob_start())
+    @if (is_string($icon) && $icon !== '')
+        <tk:icon
+            :attributes="$attributes->prefixed('icon:')"
+            :$icon
+        />
+    @else
+        <tk:element
+            :attributes="$attributes->prefixed('icon:')->except('size')"
+            :label="$icon"
+        />
+    @endif
+    @php($iconParts = [ob_get_clean()])
+    @php(ob_start())
+    <tk:element
+        :attributes="$attributes->prefixed('icon-dot:')->classes([
+            'rounded-full bg-zinc-500 dark:bg-zinc-400 size-2',
+            '
+                flex items-center justify-center
+                text-white tracking-tighter font-bold
+                text-[11px] size-4
+            ' => $iconDotLabel !== null,
+        ])"
+        :label="$iconDotLabel"
+    />
+    @php($iconParts[] = '<span class="absolute -top-2">'.trim(ob_get_clean()).'</span>')
+    <span {{ $attributes->prefixed('icon-wrapper:')->classes('relative') }}>{!! TALLKit::joinParts(...$iconParts) !!}</span>
 @elseif ($hasIcon)
     @if (is_string($icon) && $icon !== '')
         <tk:icon
@@ -118,7 +115,8 @@
 @else
     {{ $iconEmpty ?? '' }}
 @endif
-
+@php($parts[] = ob_get_clean())
+@php(ob_start())
 @if (TALLKit::hasContent($prefix))
     <tk:element
         :attributes="$attributes->prefixed('prefix:')
@@ -134,7 +132,8 @@
         :label="$prefix"
     />
 @endif
-
+@php($parts[] = ob_get_clean())
+@php(ob_start())
 @if ($attributes->prefixed('content:')->isNotEmpty() && ($slot->hasActualContent() || TALLKit::hasContent($label)))
     <tk:element
         :attributes="$attributes->prefixed('content:')"
@@ -153,7 +152,8 @@
 @else
     {!! e(TALLKit::translate($label)) !!}
 @endif
-
+@php($parts[] = ob_get_clean())
+@php(ob_start())
 @if (TALLKit::hasContent($suffix))
     <tk:element
         :attributes="$attributes->prefixed('suffix:')
@@ -169,7 +169,8 @@
         :label="$suffix"
     />
 @endif
-
+@php($parts[] = ob_get_clean())
+@php(ob_start())
 @if ((is_string($iconTrailing) && $iconTrailing !== '') || $hasInfo)
     <tk:icon
         :attributes="TALLKit::attributesMerge($attributes->prefixed('icon-trailing:'), $attributes->prefixed('info:'))
@@ -185,23 +186,24 @@
 @else
     {{ $iconTrailingEmpty ?? '' }}
 @endif
-
+@php($parts[] = ob_get_clean())
+@php(ob_start())
 @if (TALLKit::hasContent($badge))
     <tk:badge
         :attributes="$attributes->prefixed('badge:')->classes('[:where(&)]:ms-auto')"
         :label="$badge"
     />
 @endif
-
+@php($parts[] = ob_get_clean())
+@php(ob_start())
 @if (TALLKit::hasContent($kbd))
     <tk:kbd
         :attributes="$attributes->prefixed('kbd:')->classes('[:where(&)]:ms-auto')"
         :label="$kbd"
     />
 @endif
-
-{{ $append ?? '' }}
-@php($content = trim(ob_get_clean()))
+@php($parts[] = ob_get_clean())
+@php($parts[] = (string) ($append ?? ''))
 <{{ $as }}
     {{
         $attributes
@@ -233,4 +235,4 @@
             ->merge($tip['attributes'])
             ->when($tip['describedBy'], fn ($attrs, $id) => TALLKit::withDescribedBy($attrs, $id))
     }}
-{!! '>'.$content.'</'.e($as).'>' !!}
+{!! '>'.TALLKit::joinParts(...$parts).'</'.e($as).'>' !!}
