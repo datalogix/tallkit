@@ -83,3 +83,51 @@ test('without intl numbers take the configured separators or the plain ones', fu
     $this->assertSame('1.234,57', TALLKit::formatNumber(1234.567, 2));
     $this->assertSame('15,3 MB', TALLKit::formatFileSize(16_000_000));
 });
+
+test('currency format reads the shared table, with the currency of the locale by default', function () {
+    app()->setLocale('pt_BR');
+    $this->assertSame(['code' => 'BRL', 'symbol' => 'R$', 'delimiter' => ',', 'thousands' => '.', 'position' => 'prepend', 'placeholder' => '0,00', 'precision' => 2], TALLKit::currencyFormat());
+    $this->assertSame('USD', TALLKit::currencyFormat('usd')['code']);
+    $this->assertNull(TALLKit::currencyFormat('CHF'));
+
+    app()->setLocale('pt_PT');
+    $this->assertSame('EUR', TALLKit::currencyFormat()['code']);
+
+    app()->setLocale('en_AU');
+    $this->assertSame('USD', TALLKit::currencyFormat()['code']);
+
+    app()->setLocale('de');
+    $this->assertSame('EUR', TALLKit::currencyFormat()['code']);
+});
+
+test('format money writes an amount as tk:money does', function () {
+    app()->setLocale('pt_BR');
+    $nbsp = "\u{00A0}";
+
+    $this->assertSame("R\${$nbsp}1.234,56", TALLKit::formatMoney(1234.56));
+    $this->assertSame("R\${$nbsp}1.234,56", TALLKit::formatMoney(123456, cents: true));
+    $this->assertSame("R\${$nbsp}1.234,56", TALLKit::formatMoney('1234.555'));
+    $this->assertSame("-R\${$nbsp}10,00", TALLKit::formatMoney(-10));
+    $this->assertSame("R\${$nbsp}0,00", TALLKit::formatMoney(-0.004));
+    $this->assertSame("\${$nbsp}1,234.50", TALLKit::formatMoney(1234.5, 'USD'));
+    $this->assertSame("¥{$nbsp}1,235", TALLKit::formatMoney(1234.5, 'JPY'));
+    $this->assertSame("¥{$nbsp}1,234", TALLKit::formatMoney(1234, 'JPY', cents: true));
+    $this->assertSame("CHF{$nbsp}1.234,50", TALLKit::formatMoney(1234.5, 'chf'));
+    $this->assertSame('', TALLKit::formatMoney(null));
+    $this->assertSame('', TALLKit::formatMoney('abc'));
+});
+
+test('format money takes the numbers is_numeric() takes, as the script does', function () {
+    app()->setLocale('pt_BR');
+    $nbsp = "\u{00A0}";
+
+    $this->assertSame("R\${$nbsp}1.000,00", TALLKit::formatMoney('1e3'));
+    $this->assertSame("R\${$nbsp}5,00", TALLKit::formatMoney('+5'));
+    $this->assertSame("R\${$nbsp}0,50", TALLKit::formatMoney(' .5 '));
+    $this->assertSame("R\${$nbsp}1.000.000.000.000.000.000.000,00", TALLKit::formatMoney(1e21));
+    $this->assertSame("R\${$nbsp}10,00", TALLKit::formatMoney('1e3', cents: true));
+    $this->assertSame('', TALLKit::formatMoney(true));
+    $this->assertSame('', TALLKit::formatMoney(INF));
+    $this->assertSame('', TALLKit::formatMoney('1e400'));
+    $this->assertSame('', TALLKit::formatMoney('0x10'));
+});
