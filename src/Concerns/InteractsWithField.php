@@ -70,7 +70,8 @@ trait InteractsWithField
         $placeholder = $placeholder === true ? $label : $placeholder;
 
         $bag = $this->errorBagName($scope['bag'] ?? $attributes->pull('bag') ?? $attributes->get('error:bag'));
-        $hasError = $name && $this->hasError($name, $bag);
+        // The bag is resolved: without one, hasError() would read the component stacks again.
+        $hasError = $name && $this->hasError($name, $bag ?? 'default');
         $invalid = $scope['invalid'] ?? $attributes->pull('invalid', $hasError);
 
         $autoWireModel = ($scope['wireModel'] ?? $attributes->pull('wire-model')) !== false;
