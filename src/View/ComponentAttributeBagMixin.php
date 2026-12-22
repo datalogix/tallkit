@@ -11,6 +11,9 @@ use TALLKit\Facades\TALLKit;
  */
 class ComponentAttributeBagMixin
 {
+    // Prop names in kebab-case, by name: withProps() runs on most renders over dozens of names.
+    public static array $kebab = [];
+
     public function pull()
     {
         return function (string $key, $default = null) {
@@ -83,7 +86,7 @@ class ComponentAttributeBagMixin
                         continue;
                     }
 
-                    $key = Str::kebab($name);
+                    $key = ComponentAttributeBagMixin::$kebab[$name] ??= Str::kebab($name);
                     // A bag holds HTML like Blade's attributes: view variables are escaped, PropsCompiler decodes them.
                     $value = \is_string($scope[$name] ?? null) ? e($scope[$name]) : $scope[$name] ?? $this->get($key);
 
