@@ -21,6 +21,7 @@
 *.woff2 binary
 
 /composer.lock linguist-generated=true
+/dist/** linguist-generated=true
 /package-lock.json linguist-generated=true
 
 /.claude/skills/review-component/perf-baseline.md merge=union
