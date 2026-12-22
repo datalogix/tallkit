@@ -214,7 +214,6 @@
                 'data-current' => true,
                 'aria-current' => $current === true ? 'page' : $current,
             ]))
-            // One merge, in the order three chained calls gave: the last one's classes first.
             ->classes([
                 '[:where(&)]:justify-center' => $as !== 'p',
                 '[:where(&)]:inline-flex [:where(&)]:items-center [:where(&)]:gap-2' => $as !== 'p' || $hasIcon || $hasInfo || TALLKit::hasContent($iconTrailing),

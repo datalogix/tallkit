@@ -149,7 +149,7 @@ class ComponentAttributeBagMixin
             }
 
             // The bag's own class: Blaze's BlazeAttributeBag stays one.
-            $prefixed = new ($this::class)($values);
+            $prefixed = new (static::class)($values);
 
             foreach ($with as $as => $withPrefix) {
                 $prefixed = $prefixed->merge(

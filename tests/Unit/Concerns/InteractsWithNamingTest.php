@@ -2,9 +2,9 @@
 
 namespace TALLKit\Tests\Unit\Concerns;
 
+use Illuminate\Support\Str;
 use Livewire\Component;
 use Livewire\Livewire;
-use Illuminate\Support\Str;
 use TALLKit\Facades\TALLKit;
 
 class InteractsWithNamingCapture
