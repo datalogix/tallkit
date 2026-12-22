@@ -11,11 +11,13 @@ use Illuminate\View\ComponentSlot;
 // the tag's value beating the forwarded one.
 class PropsCompiler
 {
+    // Prop names by the hash of their @props array, whose keys are literal: compile-time constants, safe across requests.
+    protected static array $names = [];
+
     public static function compile(string $value, ?string $component = null): string
     {
         $offset = 0;
-        // Defaults from tallkit.defaults go into the bag first, so whatever the tag writes wins.
-        $defaults = $component === null ? '' : '$attributes = \\TALLKit\\View\\Compilers\\PropsCompiler::defaults('.\var_export($component, true).', $attributes); ';
+        $component = $component === null ? 'null' : \var_export($component, true);
 
         while (\preg_match('/(?<![\w@])@props[ \t]*\(/', $value, $match, PREG_OFFSET_CAPTURE, $offset)) {
             [$directive, $start] = $match[0];
@@ -27,30 +29,45 @@ class PropsCompiler
             }
 
             $props = static::expandSpreads(\substr($value, $open + 1, $end - $open - 1));
-            // Marks the request as rendering a component (script injection): cheaper than a wildcard view composer.
+            $hash = \var_export(\hash('xxh128', $props), true);
             // @props gets the array as written: Blaze reads its keys at compile time.
-            $compiled = "<?php app('tallkit')->state('assets')['components'] = true; {$defaults}\$__tkProps = {$props}; "
-                .'foreach (\\TALLKit\\View\\Compilers\\PropsCompiler::unescape(get_defined_vars(), $__tkProps) as $__tkName => $__tkValue) { $$__tkName = $__tkValue; } '
+            $compiled = static::prelude($component)."\$__tkProps = {$props}; "
+                ."foreach (\\TALLKit\\View\\Compilers\\PropsCompiler::unescape(get_defined_vars(), \$__tkProps, {$hash}) as \$__tkName => \$__tkValue) { \$\$__tkName = \$__tkValue; } "
                 .'unset($__tkName, $__tkValue, $__tkProps); ?>'."\n"
                 ."@props({$props})\n"
                 // Like Blade after @props, unsets the variables named as an attribute that isn't a prop: Blaze keeps them.
                 .'<?php if (isset($__blaze)) { foreach (\\array_keys($attributes->getAttributes()) as $__tkKey) { if (! \\in_array($__tkKey, [\'attributes\', \'slot\', \'__env\', \'__blaze\'], true)) { unset($$__tkKey); } } unset($__tkKey); } ?>';
             $value = \substr_replace($value, $compiled, $start, $end + 1 - $start);
             $offset = $start + \strlen($compiled);
-            $defaults = '';
+            // Only the first @props merges the defaults.
+            $component = 'null';
         }
 
         return $value;
     }
 
-    public static function defaults(string $component, ComponentAttributeBag $attributes): ComponentAttributeBag
+    protected static function prelude(string $component): string
     {
-        $defaults = config('tallkit.defaults')[$component] ?? null;
+        return "<?php \$attributes = \\TALLKit\\View\\Compilers\\PropsCompiler::prepare({$component}, \$attributes); ";
+    }
+
+    // Marks the request as rendering a component (script injection), cheaper than a wildcard view composer, and merges
+    // the component's tallkit.defaults into the bag first, so whatever the tag writes wins. Both are read once per request.
+    public static function prepare(?string $component, ComponentAttributeBag $attributes): ComponentAttributeBag
+    {
+        $state = app('tallkit.state');
+
+        if (! isset($state['component-defaults'])) {
+            app('tallkit')->state('assets')['components'] = true;
+            $state['component-defaults'] = new \ArrayObject((array) config('tallkit.defaults', []));
+        }
+
+        $defaults = $component === null ? null : $state['component-defaults'][$component] ?? null;
 
         return $defaults ? $attributes->merge($defaults) : $attributes;
     }
 
-    public static function unescape(array $vars, array $props): array
+    public static function unescape(array $vars, array $props, ?string $hash = null): array
     {
         $attributes = $vars['attributes'] ?? null;
 
@@ -58,19 +75,20 @@ class PropsCompiler
             return [];
         }
 
-        $propNames = ComponentAttributeBag::extractPropNames($props);
-        $declared = [];
+        [$propNames, $declared] = $hash === null ? static::names($props) : static::$names[$hash] ??= static::names($props);
+        $bag = $attributes->getAttributes();
 
-        foreach ($props as $key => $value) {
-            $declared[\is_string($key) ? $key : $value] = true;
+        // No prop reached the bag: nothing to decode or rename.
+        if (! \array_intersect_key($bag, $propNames)) {
+            return [];
         }
 
         $values = [];
         $unescaped = [];
         $changed = false;
 
-        foreach ($attributes->getAttributes() as $key => $value) {
-            if (! \is_string($key) || ! \in_array($key, $propNames, true)) {
+        foreach ($bag as $key => $value) {
+            if (! \is_string($key) || ! isset($propNames[$key])) {
                 $values[$key] = $value;
 
                 continue;
@@ -78,9 +96,9 @@ class PropsCompiler
 
             // Every string in a bag is HTML: written as is on the tag, or escaped by Blade (bound) or by withProps().
             $decoded = \is_string($value) ? \htmlspecialchars_decode($value, ENT_QUOTES) : $value;
-            $camel = Str::camel($key);
+            $camel = $propNames[$key];
             $variable = $camel !== $key && isset($declared[$camel]) ? $camel : $key;
-            $name = $variable !== $key && ! $attributes->has($camel) ? $camel : $key;
+            $name = $variable !== $key && ! \array_key_exists($camel, $bag) ? $camel : $key;
 
             if ($decoded !== $value || $name !== $key) {
                 $changed = true;
@@ -102,6 +120,24 @@ class PropsCompiler
         }
 
         return $changed ? ['attributes' => new ($attributes::class)($values)] + $unescaped : [];
+    }
+
+    // Each prop name as Blade looks for it in the bag (as declared and in kebab-case) with its camelCase, and the
+    // declared names.
+    protected static function names(array $props): array
+    {
+        $names = [];
+        $declared = [];
+
+        foreach (ComponentAttributeBag::extractPropNames($props) as $name) {
+            $names[$name] = Str::camel($name);
+        }
+
+        foreach ($props as $key => $value) {
+            $declared[\is_string($key) ? $key : $value] = true;
+        }
+
+        return [$names, $declared];
     }
 
     // ...TALLKit::elementProps(), fieldProps() and fieldControlProps() become their keys, written out.

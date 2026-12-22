@@ -6,10 +6,12 @@ use Illuminate\View\ComponentAttributeBag;
 use Illuminate\View\ComponentSlot;
 use TALLKit\View\Compilers\PropsCompiler;
 
-function expected(string $props): string
+function expected(string $props, string $component = 'null'): string
 {
-    return "<?php app('tallkit')->state('assets')['components'] = true; \$__tkProps = {$props}; "
-        .'foreach (\TALLKit\View\Compilers\PropsCompiler::unescape(get_defined_vars(), $__tkProps) as $__tkName => $__tkValue) { $$__tkName = $__tkValue; } '
+    $hash = var_export(hash('xxh128', $props), true);
+
+    return "<?php \$attributes = \\TALLKit\\View\\Compilers\\PropsCompiler::prepare({$component}, \$attributes); \$__tkProps = {$props}; "
+        ."foreach (\\TALLKit\\View\\Compilers\\PropsCompiler::unescape(get_defined_vars(), \$__tkProps, {$hash}) as \$__tkName => \$__tkValue) { \$\$__tkName = \$__tkValue; } "
         .'unset($__tkName, $__tkValue, $__tkProps); ?>'."\n"
         ."@props({$props})\n"
         .'<?php if (isset($__blaze)) { foreach (\\array_keys($attributes->getAttributes()) as $__tkKey) { if (! \\in_array($__tkKey, [\'attributes\', \'slot\', \'__env\', \'__blaze\'], true)) { unset($$__tkKey); } } unset($__tkKey); } ?>';
@@ -27,6 +29,37 @@ test('compile allows space before parenthesis and multiple directives', function
         expected("['a']").' '.expected("['b']"),
         PropsCompiler::compile("@props \t(['a']) @props(['b'])"),
     );
+});
+
+test('compile merges the defaults in the first directive only', function () {
+    $this->assertSame(
+        expected("['a']", "'table.row'").' '.expected("['b']"),
+        PropsCompiler::compile("@props(['a']) @props(['b'])", 'table.row'),
+    );
+});
+
+test('prepare marks the request once and merges the defaults read then', function () {
+    config(['tallkit.defaults' => ['badge' => ['class' => 'mt-1']]]);
+    $attributes = new ComponentAttributeBag(['id' => 'a']);
+
+    $this->assertSame('mt-1', PropsCompiler::prepare('badge', $attributes)->get('class'));
+    $this->assertTrue(app('tallkit')->state('assets')['components']);
+    $this->assertSame($attributes, PropsCompiler::prepare('button', $attributes));
+    $this->assertSame($attributes, PropsCompiler::prepare(null, $attributes));
+
+    config(['tallkit.defaults' => []]);
+    $this->assertSame('mt-1', PropsCompiler::prepare('badge', $attributes)->get('class'));
+
+    // A new request reads them again.
+    $this->app->forgetScopedInstances();
+    $this->assertSame($attributes, PropsCompiler::prepare('badge', $attributes));
+});
+
+test('unescape memoizes the prop names by hash', function () {
+    $attributes = new ComponentAttributeBag(['icon-trailing' => 'arrow']);
+
+    $this->assertSame('arrow', PropsCompiler::unescape(['attributes' => $attributes], ['iconTrailing' => null], 'h1')['attributes']->get('iconTrailing'));
+    $this->assertSame('arrow', PropsCompiler::unescape(['attributes' => $attributes], ['iconTrailing' => null], 'h1')['attributes']->get('iconTrailing'));
 });
 
 test('compile handles nested parentheses strings and comments', function () {
