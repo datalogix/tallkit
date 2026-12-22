@@ -70,7 +70,7 @@
             />
         @endif
 
-        @if ($showError !== false)
+        @if ($showError !== false && TALLKit::fieldShowsError($id))
             <tk:error
                 :attributes="$attributes->prefixed('error:')"
                 :id="$id ? $id.'-error' : null"

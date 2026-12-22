@@ -67,3 +67,10 @@ test('plain text gives the first text: a string translated, HTML without tags', 
     $this->assertSame('a<b and 1 <2', TALLKit::plainText('a<b and 1 <2'));
     $this->assertSame('', TALLKit::plainText(null, true, [], ' '));
 });
+
+class InteractsWithAttributesBag extends ComponentAttributeBag {}
+
+test('attributes merge keeps the class of the first bag', function () {
+    $this->assertInstanceOf(InteractsWithAttributesBag::class, TALLKit::attributesMerge(['a' => 1], new InteractsWithAttributesBag(['b' => 2])));
+    $this->assertSame(ComponentAttributeBag::class, TALLKit::attributesMerge(['a' => 1])::class);
+});

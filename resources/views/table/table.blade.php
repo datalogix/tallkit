@@ -254,6 +254,8 @@
                     $expandedRowShell = null;
                     $treeToggle = null;
                     $treeRows = null;
+                    $boolCells = [];
+                    $rowAttributes = $attributes->prefixed('row:');
 
                     if ($treeKey && $rows !== null) {
                         // Each row followed by its children, depth first; a child's parent is the key its row gets.
@@ -277,7 +279,7 @@
                         @endphp
                         <tk:table.row
                             data-id="{{ data_get($row, $rowKey ?? 'id', $index) }}"
-                            :attributes="$attributes->prefixed('row:')->wireKey(data_get($row, $rowKey ?? 'id', $index))
+                            :attributes="$rowAttributes->wireKey(data_get($row, $rowKey ?? 'id', $index))
                                 ->merge($treeRow && $treeRow['level'] > 0 ? [TALLKit::dataKey('tree-parent') => $treeRow['parent'], 'hidden' => true] : [])"
                             :data-state="$hasRowSelection ? 'unchecked' : null"
                             :data-expanded="$hasRowExpanded ? 'close' : null"
@@ -311,10 +313,12 @@
                                     @php
                                         $selectionCell = ob_get_clean();
                                         $selectionId = preg_match('/<input[^>]*\sid="([^"]+)"/', $selectionCell, $match) ? $match[1] : null;
+                                        // Split once around the id; each later row joins the parts with its own.
+                                        $selectionParts = $selectionId ? preg_split('/(?<=["\s])'.preg_quote($selectionId, '/').'(?=["\s-])/', $selectionCell) : null;
                                     @endphp
                                     {!! $selectionCell !!}
                                 @else
-                                    {!! $selectionId ? preg_replace('/(?<=["\s])'.preg_quote($selectionId, '/').'(?=["\s-])/', TALLKit::stableId('field'), $selectionCell) : $selectionCell !!}
+                                    {!! $selectionParts ? implode(TALLKit::stableId('field'), $selectionParts) : $selectionCell !!}
                                 @endif
                             @endif
 
@@ -354,9 +358,18 @@
                                         $cellValue = TALLKit::tableCellValue(row: $row, key: $key, col: $col);
                                     @endphp
 
-                                    @if (is_bool($cellValue))
+                                    @if (is_bool($cellValue) && isset($boolCells[(int) $cellValue]))
+                                        {!! $boolCells[(int) $cellValue] !!}
+                                    @elseif (is_bool($cellValue))
+                                        @php
+                                            ob_start();
+                                        @endphp
                                         <span class="sr-only">{{ $cellValue === true ? __('Yes') : __('No') }}</span>
                                         <tk:icon :icon="$cellValue === true ? 'mdi:check' : 'mdi:close'" />
+                                        @php
+                                            $boolCells[(int) $cellValue] = ob_get_clean();
+                                        @endphp
+                                        {!! $boolCells[(int) $cellValue] !!}
                                     @else
                                         {!! $cellValue !!}
                                     @endif

@@ -204,3 +204,16 @@ test('every palette defines the same variables', function () {
         $this->assertSame(['--tallkit-fill', '--tallkit-on-fill'], $darkVariables[1], $name);
     }
 });
+
+test('is color reads the configured colors once per request', function () {
+    config(['tallkit.colors' => ['brand']]);
+    $this->assertTrue(TALLKit::isColor('brand'));
+    $this->assertFalse(TALLKit::isColor('other'));
+
+    config(['tallkit.colors' => ['other']]);
+    $this->assertFalse(TALLKit::isColor('other'));
+
+    $this->app->forgetScopedInstances();
+    $this->assertTrue(TALLKit::isColor('other'));
+    $this->assertFalse(TALLKit::isColor(null));
+});

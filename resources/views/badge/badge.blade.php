@@ -39,14 +39,17 @@
 
         $attributes = $attributes->withElementProps(get_defined_vars());
 
-        $closeName = TALLKit::plainText($label, $slot);
-        $closeAttributes = $attributes->prefixed('close:')
-            ->merge($closeName !== '' ? ['aria-label' => TALLKit::translated(__('Remove :name', ['name' => $closeName]))] : []);
+        // Only a badge that renders its own close button needs its name.
+        $closeName = $closable && ! $hasOwnClose ? TALLKit::plainText($label, $slot) : '';
+        $closeAttributes = $closable && ! $hasOwnClose
+            ? $attributes->prefixed('close:')->merge($closeName !== '' ? ['aria-label' => TALLKit::translated(__('Remove :name', ['name' => $closeName]))] : [])
+            : null;
 
         $asButton = $hasClick && ! $attributes->hasAny(['href', 'route', 'as']);
 
+        $elementKeys = $split ? array_map(Str::kebab(...), array_keys(TALLKit::elementProps())) : [];
         $linkOwn = fn ($key) => in_array($key, $linkAttributes, true)
-            || in_array($key, array_map(Str::kebab(...), array_keys(TALLKit::elementProps())), true)
+            || in_array($key, $elementKeys, true)
             || in_array($key, ['as', 'disabled', 'tooltip', 'aria-label', 'aria-current'], true)
             || $isClick($key)
             || Str::startsWith($key, ['tooltip:', 'icon:', 'icon-trailing:', 'icon-dot:', 'content:', 'prefix:', 'suffix:', 'kbd:', 'info:', 'badge:']);

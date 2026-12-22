@@ -216,13 +216,11 @@
                 'data-current' => true,
                 'aria-current' => $current === true ? 'page' : $current,
             ]))
-            ->classes('[:where(&)]:[overflow-wrap:anywhere]')
-            ->when($as !== 'p' || $hasIcon || $hasInfo || TALLKit::hasContent($iconTrailing), fn ($attrs) => $attrs->classes('
-        [:where(&)]:inline-flex
-        [:where(&)]:items-center
-        [:where(&)]:gap-2
-        '))
-            ->when($as !== 'p', fn ($attrs) => $attrs->classes('[:where(&)]:justify-center'))
+            ->classes([
+                '[:where(&)]:justify-center' => $as !== 'p',
+                '[:where(&)]:inline-flex [:where(&)]:items-center [:where(&)]:gap-2' => $as !== 'p' || $hasIcon || $hasInfo || TALLKit::hasContent($iconTrailing),
+                '[:where(&)]:[overflow-wrap:anywhere]',
+            ])
             ->when($as === 'a' && ! $isDisabledLink, fn ($attrs) => $attrs->merge([
                 'target' => $external === true ? '_blank' : $external,
                 'wire:navigate' => $navigable,

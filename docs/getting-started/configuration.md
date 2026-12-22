@@ -17,8 +17,8 @@ php artisan vendor:publish --tag=tallkit-config
 | `cache_classes` | `true` | Caches merged Tailwind class lists between requests. |
 | `blaze` | `true` | With [Blaze](#blaze) installed, compiles the package's components with it. `false` keeps them on plain Blade. |
 | `appearance` | `'system'` | The appearance a browser opens in while the user has not chosen one: `'system'` follows the operating system, `'light'` or `'dark'` force it. It is never stored as the user's choice, so their own (System included) wins ([Appearance](../components/appearance.md#initial-appearance)). |
-| `colors` | `[]` | Your own color names, each a `.tallkit-color-{name}` class you define ([Colors](../guides/colors.md)). |
-| `defaults` | `[]` | Attributes every use of a component gets, as if written on its tag, keyed by the tag without `tk:` (`'section' => ['icon:class' => 'text-blue-400']`, `'table.column' => [...]`). What the tag writes wins; for `class`, both are kept and the tag's wins a conflict. Components the package renders inside others get them too. |
+| `colors` | `[]` | Your own color names, each a `.tallkit-color-{name}` class you define ([Colors](../guides/colors.md)). Read once per request. |
+| `defaults` | `[]` | Attributes every use of a component gets, as if written on its tag, keyed by the tag without `tk:` (`'section' => ['icon:class' => 'text-blue-400']`, `'table.column' => [...]`). What the tag writes wins; for `class`, both are kept and the tag's wins a conflict. Components the package renders inside others get them too. Read once per request. |
 | `avatar.unavatar` | `false` | Looks avatars up on unavatar.io, sending the email or username to that service. `false` shows only URLs as images. |
 | `address.lookup` | `true` | Zipcode lookup from the browser through viacep.com.br and brasilapi.com.br. A URL of your own with `{zipcode}` replaces them; an array sets the lookup options ([Address](../components/address.md)); `false` turns it off. |
 | `masks` | a `pt_BR` set | Input masks applied by field name, per app locale. |

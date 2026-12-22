@@ -83,8 +83,8 @@ if ($mode === 'blaze') {
     // What TALLKitServiceProvider::bootBlaze() does; it ran before Blaze was registered here.
     app('blaze')->optimize()
         ->in($root.'/resources/views')
-        ->in($root.'/resources/views/stepper', compile: false)
-        ->in($root.'/resources/views/field/group', compile: false);
+        ->in($root.'/resources/views/stepper/stepper.blade.php', compile: false)
+        ->in($root.'/resources/views/field/group/group.blade.php', compile: false);
 }
 
 // Each mode compiles to its own folder: a view compiled by Blaze renders nothing on plain Blade.

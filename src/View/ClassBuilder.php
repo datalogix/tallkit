@@ -20,12 +20,23 @@ class ClassBuilder implements Stringable
 
     public function add(...$classes)
     {
-        array_push($this->classes, ...$this->flatten($classes));
+        array_push($this->classes, ...static::flatten($classes));
 
         return $this;
     }
 
-    protected function flatten(array $classes): array
+    // The class names joined as given, not split nor deduplicated: cheap enough for a cache key.
+    public static function join(array $classes): string
+    {
+        return implode(' ', static::flatten($classes));
+    }
+
+    public static function normalize(string $classes): string
+    {
+        return implode(' ', array_unique(preg_split('/\s+/', $classes, -1, PREG_SPLIT_NO_EMPTY)));
+    }
+
+    protected static function flatten(array $classes): array
     {
         $names = [];
 
@@ -35,7 +46,7 @@ class ClassBuilder implements Stringable
                     $names[] = $key;
                 }
             } elseif (is_array($value)) {
-                array_push($names, ...$this->flatten($value));
+                array_push($names, ...static::flatten($value));
             } elseif ($value !== null && ! is_bool($value)) {
                 $names[] = (string) $value;
             }
@@ -46,6 +57,6 @@ class ClassBuilder implements Stringable
 
     public function __toString(): string
     {
-        return implode(' ', array_unique(preg_split('/\s+/', implode(' ', $this->classes), -1, PREG_SPLIT_NO_EMPTY)));
+        return static::normalize(implode(' ', $this->classes));
     }
 }

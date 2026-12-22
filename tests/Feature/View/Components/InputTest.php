@@ -8,6 +8,7 @@ use Illuminate\Support\MessageBag;
 use Illuminate\Support\ViewErrorBag;
 use Livewire\Component;
 use Livewire\Livewire;
+use TALLKit\Facades\TALLKit;
 
 test('input describes itself with existing ids and marks the error', function () {
     View::share('errors', (new ViewErrorBag)->put('default', new MessageBag(['email' => ['Bad email']])));
@@ -108,4 +109,18 @@ test('textarea translates a caller aria-label and keeps a translated placeholder
     $this->assertStringContainsString('aria-label="B"', $html);
     $this->assertStringContainsString('placeholder="A"', $html);
     $this->assertStringNotContainsString('TWICE', $html);
+});
+
+test('a labeled input renders its tk:error only when it has a message', function () {
+    TALLKit::partialMock()->shouldReceive('errorMessage')->never();
+
+    $this->assertStringNotContainsString('email-error', Blade::render('<tk:input name="email" id="email" label="Email" />'));
+});
+
+test('a labeled input with an error renders its tk:error', function () {
+    View::share('errors', (new ViewErrorBag)->put('default', new MessageBag(['email' => ['Bad email']])));
+    TALLKit::partialMock()->shouldReceive('errorMessage')->once()->passthru();
+
+    $this->assertStringContainsString('id="email-error"', Blade::render('<tk:input name="email" id="email" label="Email" />'));
+    $this->assertStringContainsString('id="custom-error"', Blade::render('<tk:input name="custom" id="custom" label="Custom" error:message="Custom" />'));
 });

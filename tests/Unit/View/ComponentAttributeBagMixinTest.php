@@ -194,3 +194,9 @@ test('plainText reads a bag value as decoded and translated text', function () {
     $this->assertSame('Ver tudo', (new ComponentAttributeBag)->plainText('label', 'Show all'));
     $this->assertSame('', (new ComponentAttributeBag)->plainText('label'));
 });
+
+class ComponentAttributeBagMixinBag extends ComponentAttributeBag {}
+
+test('prefixed keeps the bag class', function () {
+    $this->assertInstanceOf(ComponentAttributeBagMixinBag::class, (new ComponentAttributeBagMixinBag(['icon:size' => 'sm']))->prefixed('icon:'));
+});

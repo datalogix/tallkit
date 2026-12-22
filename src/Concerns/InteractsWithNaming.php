@@ -43,24 +43,30 @@ trait InteractsWithNaming
 
     public function generateId(?string $prefix = null, ?string $name = null, ?string $suffix = null): string
     {
-        return collect([
+        $parts = [
             self::PREFIX,
-            Str::slug((string) $prefix),
+            $this->slugPart((string) $prefix),
             $name === null ? Str::lower(Str::random(8)) : $this->idPart($name),
-            Str::slug((string) $suffix),
-        ])
-            ->filter(fn ($value) => $value !== '')
-            ->implode('-');
+            $this->slugPart((string) $suffix),
+        ];
+
+        return implode('-', array_filter($parts, fn ($value) => $value !== ''));
     }
 
     public function idPart(string|int $value): string
     {
         $value = (string) $value;
-        $slug = Str::slug($value);
+        $slug = $this->slugPart($value);
 
         return $slug !== '' && $slug === $value
             ? $slug
             : ltrim($slug.'-', '-').$this->shortHash($value);
+    }
+
+    // Str::slug(), skipped for a value that is already one: ids are built on most renders.
+    protected function slugPart(string $value): string
+    {
+        return $value === '' || preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $value) ? $value : Str::slug($value);
     }
 
     public function shortHash(string $value, int $length = 8): string
@@ -70,7 +76,7 @@ trait InteractsWithNaming
 
     public function stableId(string $prefix, ?string $name = null, ?string $suffix = null): string
     {
-        $name = $name === null ? null : Str::slug(str_replace(['.', '[', ']'], '-', $name));
+        $name = $name === null ? null : $this->slugPart(str_replace(['.', '[', ']'], '-', $name));
         $name = $name === '' ? null : $name;
         $scope = $this->inLivewire() ? $this->livewireComponent()?->getId() : null;
         $counts = $this->state('ids');
@@ -81,7 +87,7 @@ trait InteractsWithNaming
             $id = $this->generateId(
                 prefix: $scope ? "{$prefix}-{$scope}" : $prefix,
                 name: $name ?? (string) $count,
-                suffix: collect([$name !== null && $count > 1 ? $count : null, $suffix])->filter()->implode('-'),
+                suffix: implode('-', array_filter([$name !== null && $count > 1 ? $count : null, $suffix])),
             );
         } while (isset($counts['#'.$id]));
 
