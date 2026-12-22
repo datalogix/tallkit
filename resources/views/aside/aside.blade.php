@@ -19,12 +19,7 @@
                     max-lg:w-auto!
                 ',
                 $frame ? TALLKit::frameClasses($variant) : null,
-                $bordered
-                    ? '
-                        border-l rtl:border-l-0 rtl:border-r border-zinc-300 dark:border-zinc-700
-                        max-lg:border-l-0 max-lg:rtl:border-r-0 max-lg:border-t
-                    '
-                    : null,
+                $bordered ? 'border-l rtl:border-l-0 rtl:border-r border-zinc-300 dark:border-zinc-700 max-lg:border-l-0 max-lg:rtl:border-r-0 max-lg:border-t' : null,
             )
             ->when($sticky, fn ($attrs) => $attrs->classes('lg:overflow-y-auto lg:overscroll-contain max-lg:static! max-lg:max-h-none!'))
             ->ariaLabel($ariaLabel)

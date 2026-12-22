@@ -17,22 +17,20 @@
     'content' => null,
     'flush' => null,
 ])
-<div
-    {{
-        $attributes
-            ->dataKey('card')
-            ->whereDoesntStartWith([
-                'image:', 'section:',
-                'icon', 'badge', 'container:', 'list:', 'title:', 'subtitle:', 'separator:', 'content:', 'actions:',
-            ])
-            ->classes(
-                TALLKit::cardClasses(color: $color, variant: $variant),
-                'overflow-hidden',
-                TALLKit::fontSize(size: $size),
-                TALLKit::roundedSize(size: $size, mode: 'large'),
-            )
-    }}
->
+<div {{
+    $attributes
+        ->dataKey('card')
+        ->whereDoesntStartWith([
+            'image:', 'section:',
+            'icon', 'badge', 'container:', 'list:', 'title:', 'subtitle:', 'separator:', 'content:', 'actions:',
+        ])
+        ->classes(
+            TALLKit::cardClasses(color: $color, variant: $variant),
+            'overflow-hidden',
+            TALLKit::fontSize(size: $size),
+            TALLKit::roundedSize(size: $size, mode: 'large'),
+        )
+}}>
     @if ($image)
         <img
             {{ $attributes->prefixed('image:')->classes('w-full object-cover') }}
