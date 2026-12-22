@@ -231,6 +231,23 @@ test('heatmap draws each month as a table of days colored by their count, with a
     $this->assertMatchesRegularExpression('/aria-hidden="true"\s*>\s*Less/', $html);
 });
 
+test('heatmap scales its levels by the peak of the days it shows, not of the values outside the range', function () {
+    $html = Blade::render('<tk:heatmap start="2026-12-01" end="2026-12-31" :values="$values" />', ['values' => ['2026-11-30' => 100, '2026-12-01' => 2, '2026-12-02' => 1, '2027-01-01' => 50]]);
+
+    $this->assertMatchesRegularExpression('/<td[^>]*class="[^"]*bg-accent text-accent-foreground[^"]*"[^>]*title="December 1, 2026: 2"/', $html);
+    $this->assertMatchesRegularExpression('/<td[^>]*class="[^"]*bg-accent\/50[^"]*"[^>]*title="December 2, 2026: 1"/', $html);
+    $this->assertStringNotContainsString('November 30', $html);
+});
+
+test('heatmap writes the date of each day in the app locale', function () {
+    app()->setLocale('pt_BR');
+
+    $html = Blade::render('<tk:heatmap start="2026-12-01" end="2026-12-02" :values="[\'2026-12-01\' => 1.5]" />');
+
+    $this->assertStringContainsString('<span class="sr-only">1 de dezembro de 2026: 1,5</span>', $html);
+    $this->assertStringContainsString('<span class="sr-only">2 de dezembro de 2026: 0</span>', $html);
+});
+
 test('heatmap with a range spans its months, uses the accent and leaves out the legend and the day numbers', function () {
     $html = Blade::render('<tk:heatmap start="2026-11-20" end="2026-12-03" :legend="false" :days="false" :values="[]" />');
 

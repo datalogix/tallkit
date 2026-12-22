@@ -39,7 +39,7 @@ public function with(): array
 }
 ```
 
-The values cover the last eight weeks, so the heatmap shows the three months they fall in, side by side, wrapping on a narrow screen. The cells are green, from a light tint to the full color. Keys can be any date Carbon reads (`'2026-12-04'`, a `DateTime`, `'2026-12-04 10:30'`), and several entries on one day add up: `->countBy(fn ($task) => $task->finished_at->toDateString())` on a collection gives the shape it takes.
+The values cover the last eight weeks, so the heatmap shows the three months they fall in, side by side, wrapping on a narrow screen. The cells are green, from a light tint to the full color. Keys are date strings Carbon reads (`'2026-12-04'`, `'2026-12-04 10:30'`; an array key can't be a `DateTime`), and several entries on one day add up: `->countBy(fn ($task) => $task->finished_at->toDateString())` on a collection gives the shape it takes.
 
 ### A range of days
 
@@ -93,11 +93,11 @@ Classes and attributes go to the outer `<div>`. The parts take prefixes:
 
 ## Accessibility
 
-Each month is a `<table>` named by its `<caption>`, with a header per weekday (its short name, with the full name in an `<abbr>`). Each cell holds its date and count as text for screen readers ("December 4, 2026: 2"), so the numbers the colors stand for are read, cell by cell, in the order of the calendar; the visible day number is hidden from them. The legend is hidden from them too, as the counts are already in the cells.
+Each month is a `<table>` named by its `<caption>`, with a header per weekday (its short name, with the full name in an `<abbr>`). Each cell holds its date and count as text for screen readers ("December 4, 2026: 2"), so the numbers the colors stand for are read, cell by cell, in the order of the calendar; the visible day number is hidden from them. The legend is hidden from them too, as the counts are already in the cells. The same text is the cell's `title`, a tooltip for the mouse only: the cells take no focus, so a keyboard user without a screen reader sees the colors and the day numbers, not the counts. Where the exact numbers matter to everyone, show them next to the heatmap too, in a [Table](table.md) for instance.
 
 ## Behavior notes
 
-- The levels split the range from 1 to the busiest day evenly: with `4`, a day reaches the strongest color at more than three quarters of the busiest day's count. A day with nothing, or with `0`, is gray.
+- The levels split the range from 1 to the busiest day shown evenly (values outside `start` and `end` don't count): with `4`, a day reaches the strongest color at more than three quarters of the busiest day's count. A day with nothing, or with `0`, is gray.
 - The months, the weekday names and the dates are in the app's locale at render time, and the week starts on its first day: Sunday in `pt_BR` and `en_US`, Monday in `en`.
 - Cells from the level of 60% of the color up have their text in the color's contrasting shade (`--tallkit-on-fill`, or `accent-foreground` with the accent).
 

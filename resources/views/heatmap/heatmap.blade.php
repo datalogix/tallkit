@@ -22,7 +22,9 @@
     // Without start and end, the whole months the values fall in (this month when there are none).
     $start = filled($start) ? \Illuminate\Support\Carbon::parse($start)->startOfDay() : \Illuminate\Support\Carbon::parse($dates[0] ?? now())->startOfMonth();
     $end = filled($end) ? \Illuminate\Support\Carbon::parse($end)->startOfDay() : \Illuminate\Support\Carbon::parse(end($dates) ?: now())->endOfMonth()->startOfDay();
-    $max = max([0, ...array_values($counts)]);
+    // The peak of the days shown: a value outside the range would leave every day shown at the lightest level.
+    [$startDay, $endDay] = [$start->toDateString(), $end->toDateString()];
+    $max = max([0, ...array_values(array_filter($counts, fn ($day) => $day >= $startDay && $day <= $endDay, ARRAY_FILTER_USE_KEY))]);
     $levels = min(max((int) $levels, 1), 5);
     $firstDay = TALLKit::localeFirstDayOfWeek($locale);
     // A palette from the color list, or the accent for any other value.
@@ -49,6 +51,11 @@
     // Built once, not per day: the attributes of a cell at each level, and of a header.
     $cellAttributes = array_map(fn ($class) => (string) $attributes->prefixed('cell:')->classes('rounded tabular-nums', $cellSize, $class), $levelClasses);
     $weekdayAttributes = (string) $attributes->prefixed('weekday:')->classes('font-normal text-zinc-500 dark:text-zinc-400');
+    // The long date of each cell ("December 4, 2026"), from one ICU formatter for the whole calendar: a Carbon and
+    // isoFormat('LL') per cell were most of the render. It reads a UTC timestamp of the day, so in UTC.
+    $dateFormatter = TALLKit::hasIntl() ? new \IntlDateFormatter($locale, \IntlDateFormatter::LONG, \IntlDateFormatter::NONE, 'UTC') : null;
+    // Most days share a count (0 above all): each one is formatted once.
+    $numbers = [];
 @endphp
 <div {{
     $attributes
@@ -62,6 +69,7 @@
                 $month->locale($locale);
                 $offset = ($month->dayOfWeek - $firstDay + 7) % 7;
                 $cells = [...array_fill(0, $offset, null), ...range(1, $month->daysInMonth)];
+                $monthKey = $month->format('Y-m');
             @endphp
             <table
                 {{ $attributes->prefixed('month:')->classes('border-separate border-spacing-1 text-center') }}
@@ -90,10 +98,12 @@
                         <tr>
                             @foreach (array_pad($week, 7, null) as $day)
                                 @php
-                                    $date = $day ? $month->copy()->day($day) : null;
-                                    $inRange = $date && $date->betweenIncluded($start, $end);
-                                    $count = $inRange ? $counts[$date->toDateString()] ?? 0 : null;
-                                    $label = $inRange ? $date->isoFormat('LL').': '.TALLKit::formatNumber($count, floor($count) == $count ? 0 : 1) : null;
+                                    $dayKey = $day ? $monthKey.'-'.str_pad((string) $day, 2, '0', STR_PAD_LEFT) : null;
+                                    $inRange = $dayKey && $dayKey >= $startDay && $dayKey <= $endDay;
+                                    $count = $inRange ? $counts[$dayKey] ?? 0 : null;
+                                    $label = $inRange
+                                        ? ($dateFormatter?->format(gmmktime(0, 0, 0, $month->month, $day, $month->year)) ?: $month->copy()->day($day)->isoFormat('LL')).': '.($numbers[(string) $count] ??= TALLKit::formatNumber($count, floor($count) == $count ? 0 : 1))
+                                        : null;
                                 @endphp
                                 @if ($inRange)
                                     <td
