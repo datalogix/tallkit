@@ -148,7 +148,8 @@ class ComponentAttributeBagMixin
                 $values[$keepPrefix === false ? $key : (\is_string($keepPrefix) ? $keepPrefix : $prefix).$key] = $value;
             }
 
-            $prefixed = new ComponentAttributeBag($values);
+            // The bag's own class: Blaze's BlazeAttributeBag stays one.
+            $prefixed = new ($this::class)($values);
 
             foreach ($with as $as => $withPrefix) {
                 $prefixed = $prefixed->merge(

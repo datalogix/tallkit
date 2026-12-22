@@ -178,3 +178,9 @@ test('ariaLabel merges the translated text or the default', function () {
     $this->assertSame($bag, $bag->ariaLabel(null));
     $this->assertSame($bag, $bag->ariaLabel(false));
 });
+
+class ComponentAttributeBagMixinBag extends ComponentAttributeBag {}
+
+test('prefixed keeps the bag class', function () {
+    $this->assertInstanceOf(ComponentAttributeBagMixinBag::class, (new ComponentAttributeBagMixinBag(['icon:size' => 'sm']))->prefixed('icon:'));
+});

@@ -16,6 +16,16 @@ trait InteractsWithAttributes
     public function attributesMerge(array|ComponentAttributeBag|null ...$sets): ComponentAttributeBag
     {
         $attributes = null;
+        // The first bag's class: Blaze's BlazeAttributeBag stays one.
+        $class = ComponentAttributeBag::class;
+
+        foreach ($sets as $set) {
+            if ($set instanceof ComponentAttributeBag) {
+                $class = $set::class;
+
+                break;
+            }
+        }
 
         foreach ($sets as $set) {
             if ($set === null) {
@@ -28,11 +38,11 @@ trait InteractsWithAttributes
             );
 
             $attributes = $attributes === null
-                ? new ComponentAttributeBag($values)
-                : (new ComponentAttributeBag($values))->merge($attributes->getAttributes(), escape: false);
+                ? new $class($values)
+                : (new $class($values))->merge($attributes->getAttributes(), escape: false);
         }
 
-        return $attributes ?? new ComponentAttributeBag;
+        return $attributes ?? new $class;
     }
 
     public function attributesFromItem(mixed $item, string $key = 'label'): array
