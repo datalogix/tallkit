@@ -113,7 +113,7 @@ content whatever is staged or committed, and compare:
 - `@aware` on a generic name (`variant`, `size`, `color`) reaches every descendant that
   declares it, not only the component's own children: a `tk:status` or `tk:comment` inside a
   `tk:timeline` item picks up the timeline's `variant`
-- Blaze: every view also compiles with Blaze. Under Blaze, `@aware`
+- Blaze: every view also compiles with Blaze (the app's overrides too). Under Blaze, `@aware`
   reads only Blaze's own stack, and slots render before the parent's body, so a child cannot
   see state the parent sets while rendering: a parent its children must find gets a scope id on
   its tag from `ComponentTagCompiler` (as `tk:stepper` and `tk:field.group` do), read with

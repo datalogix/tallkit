@@ -97,7 +97,12 @@ class TALLKitServiceProvider extends ServiceProvider
             return;
         }
 
-        $this->app->make('blaze')->optimize()->in(__DIR__.'/../resources/views');
+        $blaze = $this->app->make('blaze')->optimize()->in(__DIR__.'/../resources/views');
+
+        // The app's overrides too: a view on Blade and its children on Blaze would not see each other's @aware data.
+        if (file_exists(resource_path('views/tallkit'))) {
+            $blaze->in(resource_path('views/tallkit'));
+        }
     }
 
     protected function registerTagCompiler(BladeCompiler $bladeCompiler)

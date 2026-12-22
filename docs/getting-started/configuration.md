@@ -48,7 +48,7 @@ The editors' uploads go to the `public` disk by default: run `php artisan storag
 composer require livewire/blaze
 ```
 
-Measured with Blaze 1.0 on the usage example of each component, with warm caches: 1.6 times faster at the median, from 1.1 to 2.3 times (`tk:button` renders in 0.112 ms instead of 0.161 ms). Every component uses Blaze, `tk:stepper` and `tk:field.group` included. The views compiled before are cleared once when Blaze is installed, removed or turned off with `blaze => false`. Views you override in `resources/views/tallkit/` stay on Blade unless you add that folder to Blaze yourself.
+Measured with Blaze 1.0 on the usage example of each component, with warm caches: 1.6 times faster at the median, from 1.1 to 2.3 times (`tk:button` renders in 0.112 ms instead of 0.161 ms). Every component uses Blaze, and so do the views you override in [`resources/views/tallkit/`](#customizing-the-views), so a parent and its children always share the data `@aware` reads. The views compiled before are cleared once when Blaze is installed, removed or turned off with `blaze => false`.
 
 ## Translations
 
@@ -58,4 +58,4 @@ The labels, placeholders and other texts you pass to the components are translat
 
 ## Customizing the views
 
-A view placed in `resources/views/tallkit/`, mirroring the path it has in the package's `resources/views/`, replaces the package's version of that component. The folder is looked for when the app boots, so restart long-running processes (Octane, queue workers) after creating it. A copied view no longer gets the fixes of package updates; compare it with the package's version when you update.
+A view placed in `resources/views/tallkit/`, mirroring the path it has in the package's `resources/views/`, replaces the package's version of that component. The folder is looked for when the app boots, so restart long-running processes (Octane, queue workers) after creating it. A copied view no longer gets the fixes of package updates; compare it with the package's version when you update. With [Blaze](#blaze) installed, the folder is compiled with it too, as the package's views are.
