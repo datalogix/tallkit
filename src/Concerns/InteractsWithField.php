@@ -217,6 +217,45 @@ trait InteractsWithField
         ];
     }
 
+    /**
+     * The element around the options of tk:radio.group and tk:checkbox.group in their `cards` and `segmented`
+     * variants, styling each option's field from outside, so options written in the slot get it too. The inputs
+     * stay native radios and checkboxes: the label covers the tile (a click checks it), and in `segmented` the
+     * control is visually hidden but keeps the focus, the arrow keys and its name for screen readers.
+     */
+    public function choiceGroupClasses(?string $variant): ?string
+    {
+        return match ($variant) {
+            'cards' => '
+                grid gap-2 [&_[data-tallkit-field]]:mb-0!
+                [&_[data-tallkit-field]]:relative [&_[data-tallkit-field]]:p-4 [&_[data-tallkit-field]]:rounded-lg
+                [&_[data-tallkit-field]]:border [&_[data-tallkit-field]]:border-zinc-200 dark:[&_[data-tallkit-field]]:border-white/10
+                [&_[data-tallkit-field]]:bg-white dark:[&_[data-tallkit-field]]:bg-white/5 [&_[data-tallkit-field]]:transition-colors
+                [&_[data-tallkit-field]:hover]:border-zinc-300 dark:[&_[data-tallkit-field]:hover]:border-white/20
+                [&_[data-tallkit-field]:has(:checked)]:border-zinc-800 dark:[&_[data-tallkit-field]:has(:checked)]:border-white
+                [&_[data-tallkit-field]:has(:checked)]:bg-zinc-50 dark:[&_[data-tallkit-field]:has(:checked)]:bg-white/10
+                [&_[data-tallkit-field]:has(:disabled)]:opacity-60
+                [&_[data-tallkit-field]>[data-tallkit-label]]:after:absolute [&_[data-tallkit-field]>[data-tallkit-label]]:after:inset-0
+                [&_[data-tallkit-field]>[data-tallkit-label]]:after:rounded-[inherit]
+            ',
+            'segmented' => '
+                inline-flex flex-wrap gap-1 p-1 rounded-lg bg-zinc-800/10 dark:bg-white/10 [&_[data-tallkit-field]]:mb-0!
+                [&_[data-tallkit-field]]:relative [&_[data-tallkit-control]]:sr-only
+                [&_[data-tallkit-field]>[data-tallkit-label]]:px-3 [&_[data-tallkit-field]>[data-tallkit-label]]:py-1
+                [&_[data-tallkit-field]>[data-tallkit-label]]:rounded-md [&_[data-tallkit-field]>[data-tallkit-label]]:transition-colors
+                [&_[data-tallkit-field]:hover>[data-tallkit-label]]:bg-white/50 dark:[&_[data-tallkit-field]:hover>[data-tallkit-label]]:bg-white/10
+                [&_[data-tallkit-field]:has(:checked)>[data-tallkit-label]]:bg-white dark:[&_[data-tallkit-field]:has(:checked)>[data-tallkit-label]]:bg-white/20
+                [&_[data-tallkit-field]:has(:checked)>[data-tallkit-label]]:shadow-xs
+                [&_[data-tallkit-field]:has(:focus-visible)>[data-tallkit-label]]:outline-2
+                [&_[data-tallkit-field]:has(:focus-visible)>[data-tallkit-label]]:outline-offset-1
+                [&_[data-tallkit-field]:has(:focus-visible)>[data-tallkit-label]]:outline-zinc-800
+                dark:[&_[data-tallkit-field]:has(:focus-visible)>[data-tallkit-label]]:outline-white
+                [&_[data-tallkit-field]:has(:disabled)]:opacity-60
+            ',
+            default => null,
+        };
+    }
+
     public function fieldType(?string $name = null): string
     {
         if (blank($name)) {
