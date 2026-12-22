@@ -46,8 +46,30 @@ Follow `CLAUDE.md` and the existing components; the points that are easy to miss
   the component renders through `tk:element`, put the props back with
   `with*Props(get_defined_vars())`, test `string|slot` props with `TALLKit::hasContent()`, expose
   inner elements through prefixed attributes (`icon:`, `content:`), and send a key in a merged
-  bag only when it has a value. Text shown to the user goes through `__()` and gets its
-  `lang/pt_BR.json` entry.
+  bag only when it has a value. Every text shown to the user gets its `lang/pt_BR.json` entry,
+  and is translated once:
+  - Text the view prints itself (an sr-only span, an attribute of a plain HTML element,
+    `Js::from`) goes through `__()`.
+  - Text passed to a prop that translates (`label`, `placeholder`, `tooltip`, `description`,
+    a component's `aria-label`) goes as the key, without `__()`: `label="Cancel"`, not
+    `:label="__('Cancel')"`. Only a text with replacements keeps `__()`, wrapped in
+    `TALLKit::translated()` so the component shows it as is (a bound attribute reaches the
+    child's bag as that object, not as a string to look up again):
+    `:aria-label="TALLKit::translated(__('Download :name', ['name' => $name]))"`.
+  - Placeholders filled in the browser go through `TALLKit::jsTranslate('Remove :name',
+    ['name' => 'file.name'])` in the view and `format()` in the script, never
+    `.replace(':name', ...)`.
+  - An accessible name comes from `TALLKit::plainText($label, $slot)`, which strips the tags
+    of a slot but keeps a string as text (`List<string>` stays): pass the slot, not its HTML
+    as a string (`fieldContext()` turns a label slot into one, so read the slot before it);
+    `->ariaLabel($label)`
+    puts it in the bag, and `->translateAriaLabel()` goes where the component prints its bag
+    on an HTML element.
+- **Prop left out or written as `null`**: `@props` gives both the same default. When they must
+  differ (a `read` that takes a `read_at`, where `null` means unread), read
+  `$attributes->has('read')` in a `@php ... @endphp` block before `@props`, while the bag still
+  has the key. Never the one-line `@php(...)` there: the package's compilers skip `@php` blocks
+  and stop finding the `@props` after it, so the view fails to compile.
 - **Script**, only if the component needs one: a function exported from
   `resources/js/components/<name>.js`, which is registered as `Alpine.data` automatically.
   Events through `emit()`, names through `dataKey` / `eventName` / `storageKey` (never

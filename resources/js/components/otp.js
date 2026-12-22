@@ -1,4 +1,4 @@
-import { bind, setFieldValue, hasLivewire, focusOnLabelClick, emit, onFormReset } from '../utils'
+import { bind, setFieldValue, hasLivewire, focusOnLabelClick, emit, onFormReset, format } from '../utils'
 import { bindableField } from '../mixins/bindable-field'
 
 export function otp(submit, digitLabel = 'Digit :n of :total') {
@@ -39,7 +39,7 @@ export function otp(submit, digitLabel = 'Digit :n of :total') {
 
       this.inputs.forEach((input, index) => {
         if (!input.hasAttribute('aria-label')) {
-          input.setAttribute('aria-label', digitLabel.replace(':n', index + 1).replace(':total', this.inputs.length))
+          input.setAttribute('aria-label', format(digitLabel, { n: index + 1, total: this.inputs.length }))
         }
 
         bind(input, this.bindings(input, index, this.inputs))

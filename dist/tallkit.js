@@ -209,6 +209,10 @@
 			return null;
 		}
 	}
+	function format$1(text, values = {}) {
+		if (text == null) return text;
+		return String(text).replace(/:([\w-]+)/g, (match, key) => Object.hasOwn(values, key) && values[key] != null ? String(values[key]) : match);
+	}
 	// resources/js/utils/naming.js
 	var PREFIX = "tallkit";
 	function eventName(name) {
@@ -3014,7 +3018,7 @@
 			}
 		};
 	}
-	// node_modules/fuse.js/dist/fuse.mjs
+	// ../../../node_modules/fuse.js/dist/fuse.mjs
 	/**
 	* Fuse.js v7.5.0 - Lightweight fuzzy-search (http://fusejs.io)
 	*
@@ -4766,7 +4770,7 @@
 			},
 			announceCount() {
 				const count = this.filteredItems.length;
-				announce((count === 0 ? texts.none : count === 1 ? texts.one : texts.other)?.replace(":count", count));
+				announce(format$1(count === 0 ? texts.none : count === 1 ? texts.one : texts.other, { count }));
 			},
 			isItemDisabled(item) {
 				return !!item?.el?.hasAttribute("disabled");
@@ -9030,7 +9034,10 @@
 					this.updateModel(false);
 				});
 				this.inputs.forEach((input, index) => {
-					if (!input.hasAttribute("aria-label")) input.setAttribute("aria-label", digitLabel.replace(":n", index + 1).replace(":total", this.inputs.length));
+					if (!input.hasAttribute("aria-label")) input.setAttribute("aria-label", format$1(digitLabel, {
+						n: index + 1,
+						total: this.inputs.length
+					}));
 					bind(input, this.bindings(input, index, this.inputs));
 				});
 				if (this.inputs.length && !this.inputs.some((input) => input.autocomplete === "one-time-code")) {
@@ -12200,7 +12207,7 @@
 					if (!entry.error) {
 						this.queue.push(entry.id);
 						this.batchIds.push(entry.id);
-						announce(addedMessage.replace(":name", entry.name));
+						announce(format$1(addedMessage, { name: entry.name }));
 					}
 				});
 				rejected.forEach((raw) => this.files.push(this.createFileEntry(raw, tooManyFilesMessage)));
@@ -12230,7 +12237,7 @@
 			},
 			validate(file) {
 				const limit = maxSizes[detectFileType(file.type, file.name, fileTypes)] ?? maxSizes.default ?? maxSize;
-				if (limit && file.size > limit * 1024) return tooLargeMessage.replaceAll(":size", formatBytes(limit * 1024));
+				if (limit && file.size > limit * 1024) return format$1(tooLargeMessage, { size: formatBytes(limit * 1024) });
 				if (this.accept() && !this.matchesAccept(file, this.accept())) return invalidTypeMessage;
 				return null;
 			},
@@ -12335,7 +12342,7 @@
 				this.detachFromWire(entry);
 				this.syncInput();
 				this.syncFieldError();
-				announce(removedMessage.replace(":name", entry.name));
+				announce(format$1(removedMessage, { name: entry.name }));
 				if (hadFocus) this.$nextTick(() => {
 					const items = queryAllData(this._root, "upload-item");
 					this.focusIn(items[index] ?? items[index - 1]);
@@ -12436,7 +12443,10 @@
 				this.move(index, to);
 				this.$nextTick(() => {
 					if (focused?.isConnected && document.activeElement !== focused) focused.focus();
-					announce(movedMessage.replaceAll(":position", String(to + 1)).replaceAll(":total", String(this.files.length)));
+					announce(format$1(movedMessage, {
+						position: to + 1,
+						total: this.files.length
+					}));
 				});
 			},
 			dragEnd() {

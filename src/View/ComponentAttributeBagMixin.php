@@ -37,6 +37,40 @@ class ComponentAttributeBagMixin
         return fn (string $key): bool => TALLKit::isAttributeEnabled($this->get($key));
     }
 
+    public function translateAriaLabel()
+    {
+        return function () {
+            $label = $this->get('aria-label');
+
+            if (! \is_string($label) || $label === '') {
+                return $this;
+            }
+
+            // A bag holds HTML: the translation key is the decoded text.
+            $text = html_entity_decode($label, ENT_QUOTES | ENT_HTML5);
+            $translated = TALLKit::translate($text);
+
+            if ($translated === $text) {
+                return $this;
+            }
+
+            $attributes = clone $this;
+            $attributes->offsetSet('aria-label', e($translated));
+
+            return $attributes;
+        };
+    }
+
+    // Merges the label's translated text (or the default's) as aria-label, nothing when both are empty; an aria-label already in the bag wins.
+    public function ariaLabel()
+    {
+        return function (mixed $label, ?string $default = null) {
+            $text = TALLKit::plainText($label, $default);
+
+            return $text === '' ? $this : $this->merge(['aria-label' => $text]);
+        };
+    }
+
     public function withProps()
     {
         return function (array $scope, array ...$sets) {

@@ -30,5 +30,5 @@
     :$value
     :placeholder="false"
     :label="false"
-    :aria-label="__('Items per page')"
+    aria-label="Items per page"
 />

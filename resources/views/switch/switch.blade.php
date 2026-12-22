@@ -12,11 +12,13 @@
     'loadingMinDuration' => null,
 ])
 @php
+    // fieldContext() turns a label slot into a string of HTML, which is text to plainText(): the name reads the slot.
+    $labelSlot = TALLKit::isSlot($label) ? $label : null;
     [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
     $checked = is_array($checked) ? in_array($value, $checked) : (bool) $checked;
     $checked = TALLKit::fieldOldChecked($fieldName, $checked, $value);
     $hasStateLabel = TALLKit::hasContent($labelOn, $labelOff);
-    $labelText = $slot->hasActualContent() ? $slot : (is_string($label) ? TALLKit::translate($label) : $label);
+    $labelText = $slot->hasActualContent() ? $slot : TALLKit::translate($label);
 
     $liveModel = TALLKit::livewireLiveModel($attributes);
     $hasWireChange = $attributes->whereStartsWith('wire:change')->isNotEmpty();
@@ -114,7 +116,7 @@
                         TALLKit::dataKey(name: 'switch-group') => $group,
                         // The state text is aria-hidden, so the name stays the same when the state changes.
                         'aria-label' => match (true) {
-                            $hasStateLabel => TALLKit::hasContent($labelText) ? trim(strip_tags((string) $labelText)) : __('Switch'),
+                            $hasStateLabel => TALLKit::plainText($slot, $labelSlot ?? $label) ?: __('Switch'),
                             TALLKit::hasContent($labelText) => null,
                             default => __('Switch'),
                         },

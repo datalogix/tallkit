@@ -71,7 +71,7 @@
                                 :attributes="$attributes->whereDoesntStartWith(['wire:', 'x-model', 'hidden:'])->except($digitIndex === 1 ? ['class'] : ['class', 'autofocus'])"
                                 :$invalid
                                 :placeholder="$boxPlaceholder"
-                                :aria-label="__('Digit :n of :total', ['n' => $digitIndex, 'total' => $digitCount])"
+                                :aria-label="TALLKit::translated(__('Digit :n of :total', ['n' => $digitIndex, 'total' => $digitCount]))"
                                 :first="$digitIndex === 1"
                                 :total="$digitCount"
                                 :charset="match (strtoupper($group[$i])) {
@@ -95,7 +95,7 @@
                         :attributes="$attributes->whereDoesntStartWith(['wire:', 'x-model', 'hidden:'])->except($digitIndex === 1 ? ['class'] : ['class', 'autofocus'])"
                         :$invalid
                         :placeholder="$boxPlaceholder"
-                        :aria-label="__('Digit :n of :total', ['n' => $digitIndex, 'total' => $digitCount])"
+                        :aria-label="TALLKit::translated(__('Digit :n of :total', ['n' => $digitIndex, 'total' => $digitCount]))"
                         :first="$digitIndex === 1"
                         :total="$digitCount"
                         :charset="match (strtoupper($format[$i])) {

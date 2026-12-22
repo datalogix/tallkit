@@ -28,6 +28,8 @@ Numbers and files, as the components write them:
 | `TALLKit::fileType($filename, $type = null)` | The kind of a file, as `tk:file` reads it: `pdf`, `image`, `xls`... or `unknown`. `$type` is a kind (returned as is) or a MIME type (`application/pdf`), read before the extension. |
 | `TALLKit::fileTypeIcon($type)` | The icon of a kind of file: `ph:file-pdf`... or `ph:file`. |
 
+A text with replacements is translated with `__()` before it reaches a component, which would look the result up again as a key: wrap it in `TALLKit::translated()`, which the components show as is, `:aria-label="TALLKit::translated(__('Download :name', ['name' => $file]))"` (see [Translations](../getting-started/configuration.md#translations)).
+
 Only the methods these guides and the component docs name are stable API. The facade's other public methods exist for the package views and may change in a minor release.
 
 ## Commands

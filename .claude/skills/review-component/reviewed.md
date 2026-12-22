@@ -481,12 +481,14 @@ skip code that has not changed since.
 - src/Concerns/InteractsWithColor.php 6e62530232ad3df964426e03eec0c10707f3e063
 
 ## form
-- 2026-11-30 — bugs, a11y, perf (quick), code, api
-- resources/views/form/form.blade.php 95ed535c5e023f5d269981cac11e614603b3a829
-- resources/views/form/card.blade.php 9e6cf49875e8e13797797fe1e3ea06667b74cb45
-- resources/views/form/section.blade.php f62dc19716b874f28d78268bcd9efddfa63603ae
+- 2026-12-21 — bugs, a11y, perf (quick), code, api
+- resources/views/form/form.blade.php 29dc3fdca5a46b302c3cf293784fae8cf4c7f5b7
+- resources/views/form/card.blade.php 5bad08a8dd1876cdb547ea6e7e0e022595f068c8
+- resources/views/form/section.blade.php 59fc9de4f232786b41e480e914bc311579a080e8
+- resources/views/form/actions.blade.php 02290d3dbb6a294b7df76d7c73d83d9d24f4237a
 - resources/js/components/form.js 2350b0d9cb25d1e35f423df9b2f00a1c594280a8
-- src/Concerns/InteractsWithUrl.php bdaf8ef46ce7acd8911b4641afd4535955f3b303
+- resources/js/components/form-actions.js e3891de1ee4be5ee5e5fe96c083c29791d7e180b
+- src/Concerns/InteractsWithUrl.php c74e8476171216a68f3fca25f5c3886924c654d8
 
 ## frappe-charts
 - 2026-11-30 — bugs, a11y, perf (quick), code, api
@@ -756,9 +758,9 @@ skip code that has not changed since.
 - resources/views/status/group.blade.php 3553c5dd05349c78fa3dbbac1c4cd34e0d01c66c
 
 ## stepper
-- 2026-11-23 — bugs, a11y, perf (quick), code, api
-- resources/views/stepper/stepper.blade.php d354945f36230c08ad5aafa81395fc7363ed1ac8
-- resources/views/stepper/step.blade.php 0ab82de91e374a49ec7f738cdba353a49a6ffe77
+- 2026-12-21 — bugs, a11y, perf (quick), code, api
+- resources/views/stepper/stepper.blade.php 9f712c10a5c5852ecf0f3c94d5cb208d3687447a
+- resources/views/stepper/step.blade.php de0ea7718d90a6ddfade3245fc14be0801d4950b
 - resources/views/stepper/line.blade.php dcd9c4091d42f9eacfb4e36a7e8bbf78c68dcecd
 - src/Concerns/InteractsWithStepper.php 4bed6db51aebae2f0c1d2f5710ed091883504ea2
 
@@ -783,14 +785,14 @@ skip code that has not changed since.
 - resources/js/components/tab.js cb522efbe23a7e0217e3c96d3f8b1f449dc87ea4
 
 ## table
-- 2026-11-27 — bugs, a11y, perf (quick), code, api
-- resources/views/table/table.blade.php 9b84512ff58d64a3ca8dd3b1e238dc76afe009ee
+- 2026-12-21 — bugs, a11y, code (the stack prop; the rest as of 2026-11-27)
+- resources/views/table/table.blade.php a055ce977c9515819b8089c1d1ef419b1b790aa6
 - resources/views/table/col.blade.php 3d3cb19060c586720948b631ea878e1c9ac13b34
 - resources/views/table/colgroup.blade.php 23c51b26e1dfba8d6585786aee1f89579b18271d
 - resources/views/table/columns.blade.php d6cc35d3fbe0ca85322a0c4cf54075ac310a9ae7
 - resources/views/table/footer.blade.php fed1a6f788c1c08d9d78eacb4eba65e842dabed9
 - resources/views/table/rows.blade.php 2574d4eca6e210cce1db0d97ef71a8e4041e2604
-- resources/views/table/cell/cell.blade.php 2929d71c7eb557e5785d7ba4ca3938699d49b6d7
+- resources/views/table/cell/cell.blade.php 229eaf61c936b39ae16a8550303210bc48d30046
 - resources/views/table/cell/expanded.blade.php d73bb1fc2da4764c44c7bb4c438d48cce4873ed1
 - resources/views/table/cell/selection.blade.php 0b77ac230223fe45a6908cad0fb89e55fe229c8c
 - resources/views/table/column/column.blade.php 99afd29213599d5da4d5f48579f5c195446ec4aa
@@ -802,7 +804,7 @@ skip code that has not changed since.
 - resources/views/table/row/row.blade.php cdecce3cb9d7b0bdeadf60341e26f4ea892193aa
 - resources/js/components/table.js 03c671932324e3e02ebe70c0336ff174125a6560
 - src/Concerns/InteractsWithTable.php 559ecca9a5926642905ed17a470bb43d539304be
-- resources/css/table.css 389532ee575d09b50d4bf433ba1f34becabb059c
+- resources/css/table.css 983b01fc69d14bcc67fb68f8b79cdaa1fb9b9308
 - resources/css/forced-colors.css 8470575bde692b04024c3c024804ac9f89779059
 
 ## terms
@@ -873,18 +875,18 @@ skip code that has not changed since.
 - resources/css/animation.css 50d1b223b1e3a0e3a38b3518cdaf6a6e6f7a540d
 
 ## upload
-- 2026-11-30 — bugs, a11y, perf (quick), code, api
-- resources/views/upload/upload.blade.php 96ee2d0fbbb494899d66dfce64efe6c122c85601
-- resources/views/upload/chip.blade.php 1ddc1279d8aec54ceea46250907c265b1cb7f6b9
-- resources/views/upload/dropzone.blade.php c1e32fd030754cc35ce8f72028cfa797e5279214
-- resources/views/upload/hint.blade.php 9925808f517a2d45ea79cdef28110b09b4f28521
-- resources/views/upload/list-item.blade.php 2da20bf4bfefa7cd04d7a21ad23055a05dd68adb
-- resources/views/upload/modal.blade.php 225c0681659619b8f54880cf8b1e4e54f4fdf063
+- 2026-12-21 — bugs, a11y, perf (quick), code, api
+- resources/views/upload/upload.blade.php e74e01b750681cf04cd0de7811160a0674c0f0d1
+- resources/views/upload/chip.blade.php d0a81e1d210314ce14aed296798a1b7d0137a2e2
+- resources/views/upload/dropzone.blade.php ce246b6ae325bf0f730a84659d598703b86b1b1a
+- resources/views/upload/hint.blade.php 62031c7efce2d6d377533b57c58ac1d881674f51
+- resources/views/upload/list-item.blade.php d40da16539a18bc0ed3b96b1b606618a3594c936
+- resources/views/upload/modal.blade.php 2be6b7dd14fe2749b5abccc529d0ec69714581f2
 - resources/views/upload/preview.blade.php bf54a8fe5c25e2bc9ef46d1d8af4b7c780a28a56
-- resources/views/upload/tile.blade.php f39e52d76708f764a00c169614bf5793cc013f86
-- resources/views/upload/type-icon.blade.php 00dcd190509addea1637d62c1306a8cb15c44b03
+- resources/views/upload/tile.blade.php 45e7786955f13de982b13ddcf629098b0fdb9736
+- resources/views/upload/type-icon.blade.php 72671ef9ada319bd7f878f78863ec3f868aa79a5
 - resources/js/components/upload.js 2c18257413d1313b874ac8a5113009b34085fcc9
-- src/Concerns/InteractsWithUpload.php 136733d8472614fbcacebd4f3a5ba3f309a5fd03
+- src/Concerns/InteractsWithUpload.php 581e9e0ab87c121b3ccf4f7cfc0117df49f0bd1a
 
 ## code
 - 2026-11-19 — bugs, a11y, perf, code, api
@@ -1014,3 +1016,8 @@ skip code that has not changed since.
 - resources/views/breadcrumb/item.blade.php 20e061cce8185a160d022b5939465a01f45a1b17
 - resources/views/heading/heading.blade.php 14a74d44d5e92ae7f17d6aeef0e9030dfe73ed31
 - resources/views/text/text.blade.php 61230f6119bc7bdf2d1a1236e98ec3e6f5c5ac61
+
+## comment
+- 2026-12-21 — bugs, a11y, perf (quick), code, api
+- resources/views/comment/comment.blade.php afb85ce3850c0d48c42f4208cd255f5e4e99c3b8
+- resources/views/comment/group.blade.php f8bc733d17e6d5991cb63fc3e07f1d12a72ec14b

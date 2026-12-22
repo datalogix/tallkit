@@ -4,6 +4,7 @@
 <div {{
     $attributes
         ->dataKey('button-group')
+        ->translateAriaLabel()
         ->whereDoesntStartWith(['variant', 'size', 'circle', 'square'])
         ->classes(
             'flex group/button [&_[data-tallkit-label]:not([popover]_*)]:sr-only',

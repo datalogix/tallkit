@@ -315,7 +315,7 @@ The field prefixes work on `tk:checkbox` too (`field:`, `label:`, `description:`
 
 ## Accessibility
 
-A native `<input type="checkbox">` with a `<label for>`, so clicking the label toggles it and the partially checked state is exposed by the browser. `aria-describedby` points to the description, the help text and the validation message when they are shown, and an invalid field gets `aria-invalid`. A box with no label and no slot content is named "Checkbox" (translated) through `aria-label`. `tk:checkbox.group` is a `<fieldset>` whose legend names the group, with `aria-describedby` pointing to its description and its validation message.
+A native `<input type="checkbox">` with a `<label for>`, so clicking the label toggles it and the partially checked state is exposed by the browser. `aria-describedby` points to the description, the help text and the validation message when they are shown, and an invalid field gets `aria-invalid`. A box with no label and no slot content is named "Checkbox" (translated) through `aria-label`; an `aria-label` of your own is translated too, so pass the key, `aria-label="Select all"`, not `:aria-label="__('Select all')"`. `tk:checkbox.group` is a `<fieldset>` whose legend names the group, with `aria-describedby` pointing to its description and its validation message.
 
 | Key | Action |
 |-----|--------|

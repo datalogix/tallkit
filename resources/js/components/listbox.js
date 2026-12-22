@@ -1,6 +1,7 @@
 import Fuse from 'fuse.js'
 import {
   announce,
+  format,
   queryData,
   bind,
   debounce,
@@ -313,7 +314,7 @@ export function listbox({
       const count = this.filteredItems.length
       const text = count === 0 ? texts.none : count === 1 ? texts.one : texts.other
 
-      announce(text?.replace(':count', count))
+      announce(format(text, { count }))
     },
 
     isItemDisabled(item) {
