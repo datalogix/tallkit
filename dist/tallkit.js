@@ -32,8 +32,37 @@
 	function clamp(value, min, max) {
 		return Math.max(min, Math.min(value, max));
 	}
+	function configuredNumberSeparators() {
+		const dataset = globalThis.document?.querySelector?.("script[data-decimal-separator], script[data-thousands-separator]")?.dataset;
+		return {
+			decimal: dataset?.decimalSeparator ?? null,
+			thousands: dataset?.thousandsSeparator ?? null
+		};
+	}
+	function numberSeparators(locale = resolveLocale()) {
+		const { decimal, thousands } = configuredNumberSeparators();
+		const own = localeSeparators(locale);
+		return {
+			decimal: decimal ?? own.decimal,
+			thousands: thousands ?? own.thousands
+		};
+	}
+	var separators = /* @__PURE__ */ new Map();
+	function localeSeparators(locale) {
+		if (!separators.has(locale)) {
+			const parts = new Intl.NumberFormat(locale).formatToParts(1000.1);
+			separators.set(locale, {
+				decimal: parts.find((part) => part.type === "decimal")?.value ?? ".",
+				thousands: parts.find((part) => part.type === "group")?.value ?? ","
+			});
+		}
+		return separators.get(locale);
+	}
 	function formatNumber(value, options = {}) {
-		return new Intl.NumberFormat(resolveLocale(), options).format(value);
+		const format = new Intl.NumberFormat(resolveLocale(), options);
+		const { decimal, thousands } = configuredNumberSeparators();
+		if (decimal === null && thousands === null) return format.format(value);
+		return format.formatToParts(value).map((part) => part.type === "decimal" && decimal !== null ? decimal : part.type === "group" && thousands !== null ? thousands : part.value).join("");
 	}
 	function formatElapsed(total) {
 		const seconds = Math.max(0, Math.floor(toNumber(total, 0)));
@@ -1540,9 +1569,11 @@
 		const { currency = null, cents = false } = typeof options === "string" ? { currency: options } : options ?? {};
 		const value = moneyAmount(amount);
 		if (value === null) return "";
+		const { decimal, thousands } = numberSeparators();
 		const format = currencyFormat(currency) ?? {
 			symbol: String(currency ?? "").toUpperCase(),
-			...localeSeparators(resolveLocale()),
+			delimiter: decimal,
+			thousands,
 			position: "prepend",
 			precision: 2
 		};
@@ -1565,17 +1596,6 @@
 		if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(text)) return null;
 		const number = Number(text);
 		return Number.isFinite(number) ? number : null;
-	}
-	var separators = /* @__PURE__ */ new Map();
-	function localeSeparators(locale) {
-		if (!separators.has(locale)) {
-			const parts = new Intl.NumberFormat(locale).formatToParts(1000.1);
-			separators.set(locale, {
-				delimiter: parts.find((part) => part.type === "decimal")?.value ?? ".",
-				thousands: parts.find((part) => part.type === "group")?.value ?? ","
-			});
-		}
-		return separators.get(locale);
 	}
 	// resources/js/utils/object.js
 	var isPlainObject = (value) => value !== null && typeof value === "object" && [Object.prototype, null].includes(Object.getPrototypeOf(value));
