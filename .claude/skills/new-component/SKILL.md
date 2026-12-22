@@ -20,6 +20,9 @@ component goes through `review-component`.
   family) and read their views, scripts and `docs/components/<other>.md`. The new component follows how
   they name and shape props, slots, events and sub-components (`size`, `color`, `label`,
   `icon`, `disabled`, `<tk:x.item>`...); say which ones it mirrors.
+- A different layout or look of the same component is a `variant` (as in `tk:comment`,
+  `tk:timeline`, `tk:upload`, `tk:heatmap`), not a boolean prop per look; reuse a variant name
+  the existing components already give to the same look before inventing one.
 - Find the WAI-ARIA APG pattern it implements, if any, and the roles, states and keyboard
   interaction the pattern requires.
 - Look for what already does part of the job: `tk:element`, the `TALLKit::` helpers in
@@ -46,7 +49,8 @@ Follow `CLAUDE.md` and the existing components; the points that are easy to miss
   the component renders through `tk:element`, put the props back with
   `with*Props(get_defined_vars())`, test `string|slot` props with `TALLKit::hasContent()`, expose
   inner elements through prefixed attributes (`icon:`, `content:`), and send a key in a merged
-  bag only when it has a value. Every text shown to the user gets its `lang/pt_BR.json` entry
+  bag only when it has a value. A child that needs its parent's props reads them with `@aware`
+  before looking the parent up another way. Every text shown to the user gets its `lang/pt_BR.json` entry
   and is translated once: follow "Texts and translation" in `CLAUDE.md` (no `__()` for a prop
   that translates, `TALLKit::translated()` for a text already translated, `jsTranslate()` for
   labels built in the browser, `plainText()`/`ariaLabel()` for accessible names, data never
@@ -68,14 +72,25 @@ Follow `CLAUDE.md` and the existing components; the points that are easy to miss
 - **Livewire**: if the component needs a mixin, synthesizer or action, it goes in
   `src/Livewire`, enabled only when Livewire is installed.
 - **Tests**: Pest tests in `tests/Feature/View/Components/<Name>Test.php`, one file per
-  component with its sub-parts (render with `Blade::render('<tk:...>')` and assert on roles, ARIA, ids and the props that change the
-  markup); a new JS util or mixin gets a Vitest file in `tests/js/`.
+  component with its sub-parts (render with `Blade::render('<tk:...>')` and assert on roles,
+  ARIA, ids and the props that change the markup). A component that uses `@aware` gets one test
+  of what the child inherits, nested in a parent, which is what breaks under Blaze; run it
+  with Blaze installed as `review-component` says. A new JS util or mixin gets a Vitest file in
+  `tests/js/`.
 - **Shipped guides**: add the component to the list in `resources/boost/guidelines/core.blade.php`,
-  in its category, with a short hint in parentheses when the name alone doesn't say what it
+  on its own line under its category, with a short hint in parentheses when the name alone doesn't say what it
   does. If it uses a config key (`config/tallkit.php`, `docs/getting-started/configuration.md`), update them.
 
 Then run `composer format`, `npm run format` if any JS or CSS changed, `composer lint`,
-`composer test` and `npm test`, and fix what fails.
+`XDEBUG_MODE=off vendor/bin/pest --parallel --no-coverage` and `npm test`, and fix what fails.
+When `src/` changed, also `XDEBUG_MODE=coverage vendor/bin/pest --parallel --coverage --min=100`
+(CI requires 100% line coverage); it needs PCOV or Xdebug, and without one say in the report
+that coverage was not measured.
+
+**Merge conflicts** (when the branch is rebased or merged): in `dist/`, take the base branch's
+version, finish the merge, then `npm run build` and commit the result; in append-only files
+(`lang/pt_BR.json`, its keys kept sorted, and the `review-component` records), keep both
+sides.
 
 ## 3. Finish, in this order
 
@@ -89,7 +104,7 @@ Each step uses the result of the previous one, so do not reorder or skip them:
    wait for the user's answer and implement what was approved, as that skill says. The
    documentation must describe the code after these fixes.
 3. **Document** with the `document-component` skill: it writes `docs/components/<component>.md`
-   and creates its page on the site.
+   and lists what the site needs (a new slug in its `Showcase::CATEGORIES`).
 
 ## 4. Report
 

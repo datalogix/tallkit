@@ -103,13 +103,24 @@ content whatever is staged or committed, and compare:
 - State lost or duplicated after a Livewire morph; missing `wire:ignore` / `wire:ignore.self`
 - Listeners, observers and timers not cleaned up on destroy
 - Form integration: reset, `wire:model`, hidden fields
-- Text translated twice: a `__()` or `TALLKit::translate()` result passed to a prop or bag that
-  translates it again (`label`, `placeholder`, `tooltip`, a component's `aria-label`); a `__()`
-  with replacements passed there goes through `TALLKit::translated()`
-- A slot's HTML read as a string for an accessible name (`plainText()` keeps a string's
-  `<tags>` as text): pass the slot itself
-- A placeholder filled with `.replace(':x', value)` in JS: `$&` and the like in the value change
-  the text; use `format()` or `TALLKit::jsTranslate()`
+- Texts that break "Texts and translation" in `CLAUDE.md`: a text translated twice (a `__()`
+  passed to a prop that translates), data translated, a slot's HTML read as a string for an
+  accessible name, a placeholder filled with `.replace(':x', value)` in JS (`$&` in the value
+  changes the text)
+- A `null` forwarded in a bag (from `merge` or written on the tag) beats the child's own
+  default, and `withProps()` drops null props: a key the child should default is sent only when
+  it has a value
+- `@aware` on a generic name (`variant`, `size`, `color`) reaches every descendant that
+  declares it, not only the component's own children: a `tk:status` or `tk:comment` inside a
+  `tk:timeline` item picks up the timeline's `variant`
+- Blaze: the views also compile with Blaze, except `stepper/stepper.blade.php` and
+  `field/group/group.blade.php`. Under Blaze, `@aware` reads only Blaze's own stack, so a child
+  of one of those Blade-only parents reads the parent with
+  `app('view')->getConsumableComponentData()` (as `stepper/step.blade.php` does); slots render
+  before the parent's body, so a child cannot see state the parent sets while rendering. When
+  the component uses `@aware` or a parent's stack, run its tests with Blaze installed:
+  `composer require --dev livewire/blaze`, run the tests, then restore `composer.json` and
+  `composer.lock` (`git checkout composer.json composer.lock`) and `composer install`
 
 ### Accessibility
 Identify the matching WAI-ARIA APG pattern (accordion, dialog, combobox, listbox, tabs, menu...)
@@ -128,7 +139,10 @@ optional attributes are not findings.
 - Layout thrashing (interleaved reads and writes), animations on layout properties
 
 A performance finding needs a number, and `perf-baseline.md` (next to this file) has the
-recorded ones.
+recorded ones. `scripts/bench-blaze.php` (with Blaze installed as in Bugs) measures every
+component's first Usage example on Blade and on Blaze: a change that takes the component out of
+Blaze (added to the exclusions of `bootBlaze()`, or relying on Blade's component stack) is a
+performance finding.
 
 - **Quick check, every run**: measure the server render with `bench.php`, as described in
   `perf-baseline.md`, and compare with the component's rows. It takes seconds and changes
@@ -268,11 +282,17 @@ implementing, and also when everything was rejected.
   helper, a command or the JavaScript API they describe. The same for
   `resources/boost/guidelines/core.blade.php`, which ships with the package, when the fix
   changed something it shows.
-- The site: when a fix changed something the component's page on the TALLKit site shows (a
-  prop, slot, default or behavior), update its examples as step 4 of the `document-component`
-  skill says
+- The site (`datalogix/docs`) builds the component's page from its doc, so updating the doc is
+  enough; nothing is written there (step 4 of `document-component`)
 - When done, run `composer format` (and `npm run format` if any JS or CSS changed, `npm run
-  build` if any JS changed), then `composer lint` and `composer test` and, if any JS changed, `npm test`
+  build` if any JS changed), then `composer lint`,
+  `XDEBUG_MODE=off vendor/bin/pest --parallel --no-coverage` and, if any JS changed, `npm test`.
+  When `src/` changed, also `XDEBUG_MODE=coverage vendor/bin/pest --parallel --coverage --min=100`
+  (CI requires 100% line coverage); it needs PCOV or Xdebug, and without one say that coverage
+  was not measured
+- Merge conflicts: in `dist/`, take the base branch's version, finish the merge, then
+  `npm run build`; in append-only files (`lang/pt_BR.json`, its keys kept sorted, and this
+  skill's records), keep both sides
 - Re-run each fixed scenario in the browser and confirm it no longer fails, the rest of the
   page still works and the console is clean; report what you saw
 - Do not commit
