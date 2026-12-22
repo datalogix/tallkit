@@ -35,6 +35,8 @@
             ? TALLKit::stringValue($label, $slot->hasActualContent() ? null : $tooltip)
             : null)
         : $ariaLabel;
+    // Translated once: the content, the aria-label and the tooltip's name reuse the result.
+    [$label, $ariaLabel] = array_map(fn ($text) => is_string($text) && $text !== '' ? TALLKit::translated(TALLKit::translate($text)) : $text, [$label, $ariaLabel]);
     $current ??= TALLKit::isCurrentHref($href, $exact, $matchQuery);
 
     if ($href) {
@@ -63,7 +65,7 @@
     $hasIcon = TALLKit::hasContent($icon);
     $iconDotLabel = (is_string($iconDot) || is_int($iconDot)) && strlen((string) $iconDot) <= 2 ? (string) $iconDot : null;
     $hasInfo = TALLKit::hasContent($info);
-    $tip = TALLKit::parseTooltip($tooltip, $attributes, name: $ariaLabel ? TALLKit::plainText($ariaLabel) : TALLKit::plainText($label, $slot));
+    $tip = TALLKit::parseTooltip($tooltip, $attributes, name: TALLKit::hasContent($tooltip) ? TALLKit::plainText($ariaLabel ?: null, $label, $slot) : null);
 @endphp
 {{-- Each part is captured and printed trimmed, joined by one space: the line breaks of this template (and the ones next to Livewire's morph markers) would show under whitespace-pre-line. --}}
 @php(ob_start())
@@ -143,12 +145,12 @@
     {{ $slot }}
 @elseif (TALLKit::isSlot(slot: $label))
     {{ $label }}
-@elseif ($label instanceof \Illuminate\Contracts\Support\Htmlable)
-    {!! $label->toHtml() !!}
-@elseif (is_string($label))
-    @php($translatedLabel = e(TALLKit::translate($label)))
+@elseif ($label instanceof \TALLKit\View\TranslatedText)
+    @php($translatedLabel = $label->toHtml())
 
     {!! str_contains($translatedLabel, "\n") ? nl2br($translatedLabel) : $translatedLabel !!}
+@elseif ($label instanceof \Illuminate\Contracts\Support\Htmlable)
+    {!! $label->toHtml() !!}
 @else
     {!! e(TALLKit::translate($label)) !!}
 @endif
@@ -231,7 +233,7 @@
                 'wire:click' => $action,
             ]))
             ->when(TALLKit::isSlot($label), fn ($attrs) => $attrs->merge($label->attributes->getAttributes()))
-            ->when($ariaLabel, fn ($attrs, $value) => $attrs->merge(['aria-label' => TALLKit::translate($value)]))
+            ->when($ariaLabel, fn ($attrs, $value) => $attrs->merge(['aria-label' => $value]))
             ->merge($tip['attributes'])
             ->when($tip['describedBy'], fn ($attrs, $id) => TALLKit::withDescribedBy($attrs, $id))
     }}

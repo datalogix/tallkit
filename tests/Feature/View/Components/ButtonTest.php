@@ -91,3 +91,12 @@ test('button menu with a label has no tooltip', function () {
     $this->assertStringNotContainsString('More options', $html);
     $this->assertStringContainsString('Actions', $html);
 });
+
+test('a confirm given already translated asks with that text', function () {
+    app('translator')->addLines(['*.A' => 'B', '*.B' => 'TWICE'], 'en');
+
+    $html = html_entity_decode(Blade::render('<tk:button :confirm="TALLKit::translated(\'A\')" action="go" label="Go" />'), ENT_QUOTES);
+
+    $this->assertStringContainsString('\u0022message\u0022:\u0022A\u0022', $html);
+    $this->assertStringNotContainsString('TWICE', $html);
+});

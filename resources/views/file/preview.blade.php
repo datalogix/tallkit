@@ -45,8 +45,8 @@
         <tk:empty
             :attributes="$attributes->prefixed('empty:')"
             :icon="TALLKit::fileTypeIcon($type)"
-            :title="$name"
-            :description="is_numeric($bytes) ? __('No preview available').' · '.TALLKit::formatFileSize((int) $bytes) : 'No preview available'"
+            :title="TALLKit::untranslated($name)"
+            :description="is_numeric($bytes) ? TALLKit::translated(__('No preview available · :size', ['size' => TALLKit::formatFileSize((int) $bytes)])) : 'No preview available'"
             :$size
         >
             @if ($download !== null)

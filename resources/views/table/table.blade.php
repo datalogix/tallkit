@@ -141,7 +141,7 @@
             if ($el.scrollWidth > $el.clientWidth) {
                 $el.tabIndex = 0
                 $el.setAttribute('role', 'region')
-                $el.setAttribute('aria-label', {{ Js::from(TALLKit::translate((string) ($attributes->get('aria-label') ?? 'Table'))) }})
+                $el.setAttribute('aria-label', {{ Js::from($attributes->plainText('aria-label', 'Table')) }})
             } else {
                 $el.removeAttribute('tabindex')
                 $el.removeAttribute('role')

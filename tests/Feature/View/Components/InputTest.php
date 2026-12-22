@@ -79,3 +79,33 @@ test('input and textarea keep a static value inside livewire without wire:model'
         ->assertSeeHtml('>Static notes</textarea>')
         ->assertDontSeeHtml('value="pk_ignored"');
 });
+
+test('input translates its label and placeholder once and keeps a translated one', function () {
+    app('translator')->addLines(['*.A' => 'B', '*.B' => 'TWICE'], 'en');
+
+    $html = Blade::render(<<<'BLADE'
+        <tk:input name="x" :label="TALLKit::translated('Tom\'s & co')" :placeholder="TALLKit::translated('A')" />
+        BLADE);
+
+    $this->assertStringContainsString('>Tom&#039;s &amp; co<', $html);
+    $this->assertStringNotContainsString('&amp;#039;', $html);
+    $this->assertStringContainsString('placeholder="A"', $html);
+
+    $html = Blade::render('<tk:input name="y" label="A" placeholder="A" />');
+
+    $this->assertStringContainsString('placeholder="B"', $html);
+    $this->assertStringContainsString('>B<', $html);
+    $this->assertStringNotContainsString('TWICE', $html);
+});
+
+test('textarea translates a caller aria-label and keeps a translated placeholder', function () {
+    app('translator')->addLines(['*.A' => 'B', '*.B' => 'TWICE'], 'en');
+
+    $html = Blade::render(<<<'BLADE'
+        <tk:textarea name="t" aria-label="A" :placeholder="TALLKit::translated('A')" />
+        BLADE);
+
+    $this->assertStringContainsString('aria-label="B"', $html);
+    $this->assertStringContainsString('placeholder="A"', $html);
+    $this->assertStringNotContainsString('TWICE', $html);
+});

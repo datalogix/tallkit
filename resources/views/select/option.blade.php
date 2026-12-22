@@ -10,9 +10,9 @@
 >
     @if ($slot->hasActualContent())
         {{ $slot }}
-    @elseif (is_array($label) || is_object($label))
+    @elseif (is_array($label) || (is_object($label) && ! $label instanceof \Illuminate\Contracts\Support\Htmlable))
         @json($label)
     @else
-        {{ TALLKit::translate($label) }}
+        {{ TALLKit::toText($label) }}
     @endif
 </option>

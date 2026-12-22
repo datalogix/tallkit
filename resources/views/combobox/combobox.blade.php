@@ -18,7 +18,7 @@
 
     $hasControl = TALLKit::hasContent($prepend, $icon, $append, $loading, $iconTrailing, $kbd) || $attributes->has('class');
     $options = TALLKit::parseOptions(attributes: $attributes);
-    $placeholderText = TALLKit::translate(TALLKit::stringValue($placeholder, '---'));
+    $placeholderText = TALLKit::plainText($placeholder, '---');
     $isInputTrigger = $trigger === 'input';
     $disabled = $attributes->isEnabled('disabled');
     $readonly = $attributes->isEnabled('readonly');
@@ -137,7 +137,7 @@
                                 closable
                                 :close:disabled="$disabled"
                                 close:tooltip="Remove"
-                                close:x-bind:aria-label="{{ Js::from(__('Remove')) }} + ': ' + optionLabel(chosen)"
+                                close:x-bind:aria-label="{{ TALLKit::jsTranslate('Remove :name', ['name' => 'optionLabel(chosen)']) }}"
                                 content:class="block truncate"
                             >
                                 <span x-text="optionLabel(chosen)"></span>
@@ -325,7 +325,7 @@
                                     :close:disabled="$disabled"
                                     close:tooltip="Remove"
                                     close:tabindex="-1"
-                                    close:x-bind:aria-label="{{ Js::from(__('Remove')) }} + ': ' + optionLabel(chosen)"
+                                    close:x-bind:aria-label="{{ TALLKit::jsTranslate('Remove :name', ['name' => 'optionLabel(chosen)']) }}"
                                     content:class="block truncate"
                                 >
                                     <span x-text="optionLabel(chosen)"></span>

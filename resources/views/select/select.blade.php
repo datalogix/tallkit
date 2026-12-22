@@ -103,7 +103,7 @@
             @if (($placeholder ?? true) && ! $multiple)
                 <tk:select.option
                     :attributes="$attributes->prefixed('placeholder:')->classes('placeholder')"
-                    :label="TALLKit::stringValue($placeholder, '---')"
+                    :label="TALLKit::hasContent($placeholder) && $placeholder !== true ? $placeholder : '---'"
                     :selected="! $hasMatchingOption"
                     :value="''"
                 />

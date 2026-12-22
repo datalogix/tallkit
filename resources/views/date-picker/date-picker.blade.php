@@ -44,7 +44,7 @@
         $value = array_values(array_filter(explode(',', $value)));
     }
 
-    $placeholderText = TALLKit::translate(TALLKit::stringValue($placeholder, 'Select date'));
+    $placeholderText = TALLKit::plainText($placeholder, 'Select date');
     $disabled = $attributes->isEnabled('disabled');
     $readonly = $attributes->isEnabled('readonly');
     $describedBy = TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError);
@@ -241,7 +241,7 @@
                             <tk:button
                                 :attributes="$attributes->prefixed('preset:')->except('type')->classes('w-full justify-start')"
                                 :size="$innerSize"
-                                :label="$presetLabels[$key]"
+                                :label="TALLKit::translated($presetLabels[$key])"
                                 ::data-active="isPresetActive('{{ $key }}')"
                                 ::aria-pressed="isPresetActive('{{ $key }}') ? 'true' : 'false'"
                                 ::disabled="! presetAvailable('{{ $key }}')"

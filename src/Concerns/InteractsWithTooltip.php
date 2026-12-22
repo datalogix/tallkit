@@ -66,8 +66,8 @@ trait InteractsWithTooltip
         if ($tooltip instanceof Htmlable) {
             $html = trim($tooltip->toHtml());
         } elseif (is_string($tooltip) || is_numeric($tooltip)) {
-            $translated = __((string) $tooltip);
-            $html = is_string($translated) && $translated !== (string) $tooltip ? $translated : null;
+            $translated = (string) $this->translate((string) $tooltip);
+            $html = $translated !== (string) $tooltip ? $translated : null;
 
             if ($html === null) {
                 return [(string) $tooltip, null];

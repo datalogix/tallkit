@@ -96,7 +96,7 @@
                             'name' => $name,
                             'id' => $id,
                             'value' => TALLKit::unlessLivewire($value ?? $slot, $attributes, $wireModel),
-                            'placeholder' => TALLKit::hasContent($placeholder) ? TALLKit::translate((string) $placeholder) : null,
+                            'placeholder' => TALLKit::hasContent($placeholder) ? TALLKit::toText($placeholder) : null,
                             'wire:model' => $wireModel,
                             'x-data' => $mask ? true : null,
                             'x-mask' => $mask,

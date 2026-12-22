@@ -65,3 +65,24 @@ test('avatar menu with a profile shows it in the button only', function () {
     $this->assertSame(1, substr_count($html, 'Ada Lovelace'));
     $this->assertStringNotContainsString('role="separator"', $html);
 });
+
+test('avatar name and email are data, never translated', function () {
+    app('translator')->addLines(['*.Guest' => 'Visitante', '*.guest@example.com' => 'TWICE'], 'en');
+
+    $html = Blade::render('<tk:avatar name="Guest" tooltip />');
+
+    $this->assertStringContainsString('aria-label="Guest"', $html);
+    $this->assertStringContainsString('data-tallkit-tooltip="Guest"', $html);
+    $this->assertStringNotContainsString('Visitante', $html);
+
+    $html = Blade::render('<tk:avatar email="guest@example.com" />');
+
+    $this->assertStringContainsString('aria-label="guest@example.com"', $html);
+    $this->assertStringNotContainsString('TWICE', $html);
+
+    $html = Blade::render('<tk:avatar.profile name="Guest" email="guest@example.com" show-email />');
+
+    $this->assertStringContainsString('Guest', $html);
+    $this->assertStringNotContainsString('Visitante', $html);
+    $this->assertStringNotContainsString('TWICE', $html);
+});

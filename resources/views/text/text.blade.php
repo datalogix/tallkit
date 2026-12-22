@@ -44,8 +44,8 @@
 @else
     @php
         $textId = $attributes->get('id') ?? TALLKit::stableId('text');
-        $moreLabel = TALLKit::translate((string) ($attributes->get('more:label') ?? 'Show all'));
-        $lessLabel = TALLKit::translate((string) ($attributes->get('less:label') ?? 'Show less'));
+        $moreLabel = $attributes->plainText('more:label', 'Show all');
+        $lessLabel = $attributes->plainText('less:label', 'Show less');
     @endphp
     {{-- The button shows only when the text is longer than the lines; wire:ignore.self keeps it open across Livewire updates, and a focus inside (a link in the hidden lines) opens it. --}}
     <div x-data="textClamp">

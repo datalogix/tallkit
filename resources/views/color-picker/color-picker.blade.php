@@ -15,7 +15,7 @@
     [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
     $value = TALLKit::fieldOldValue($fieldName, $value);
     $locked = $attributes->isEnabled('disabled') || $attributes->isEnabled('readonly');
-    $placeholderText = is_string($placeholder) ? TALLKit::translate($placeholder) : match ($format) {
+    $placeholderText = TALLKit::hasContent($placeholder) ? TALLKit::toText($placeholder) : match ($format) {
         'hexa' => '#00000000',
         'rgba' => 'rgba(0, 0, 0, 0)',
         'hsla' => 'hsla(0, 0%, 0%, 0)',

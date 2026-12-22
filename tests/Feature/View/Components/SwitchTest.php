@@ -33,3 +33,19 @@ test('switch all is a switch bound to its group', function () {
     $this->assertStringContainsString('Everything', $html);
     $this->assertStringNotContainsString('Mark all', $html);
 });
+
+test('switch translates a caller aria-label once', function () {
+    app('translator')->addLines(['*.A' => 'B', '*.B' => 'TWICE'], 'en');
+
+    $html = Blade::render('<tk:switch name="s" aria-label="A" />');
+
+    $this->assertStringContainsString('aria-label="B"', $html);
+    $this->assertStringNotContainsString('TWICE', $html);
+});
+
+test('switch renders a slot label as HTML', function () {
+    $html = Blade::render('<tk:switch name="s"><x-slot:label>Hi <b>there</b></x-slot:label></tk:switch>');
+
+    $this->assertStringContainsString('Hi <b>there</b>', $html);
+    $this->assertStringNotContainsString('&lt;b&gt;', $html);
+});

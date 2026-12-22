@@ -58,3 +58,12 @@ test('class stays off the hidden input and limits are exposed to the script', fu
         $this->assertMatchesRegularExpression('/<script type="application\/json" '.TALLKit::dataKey('options').'[^>]*>\s*\{"min":/', $html, $picker);
     }
 });
+
+test('date picker preset labels are translated once', function () {
+    app('translator')->addLines(['*.Today' => 'Hoje', '*.Hoje' => 'TWICE'], 'en');
+
+    $html = Blade::render('<tk:date-picker name="d" range presets="today" />');
+
+    $this->assertStringContainsString('Hoje', $html);
+    $this->assertStringNotContainsString('TWICE', $html);
+});

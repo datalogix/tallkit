@@ -15,6 +15,7 @@
         $svg ??= TALLKit::iconSvg(name: $iconName);
     }
 
+    $attributes = $attributes->translateAriaLabel();
     $named = $attributes->has('aria-label') || $attributes->has('aria-labelledby');
     $tip = TALLKit::parseTooltip($tooltip, $attributes, name: $named ? $attributes->get('aria-label') : null, isName: ! $named);
     $tipText = $tip['attributes'][TALLKit::dataKey('tooltip')] ?? null;

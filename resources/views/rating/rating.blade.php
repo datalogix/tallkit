@@ -25,6 +25,7 @@
     <span {{
         $attributes
             ->dataKey('rating')
+            ->translateAriaLabel()
             ->merge(['role' => 'img', 'aria-label' => __(':value of :max', ['value' => $rating, 'max' => $max])])
             ->classes('inline-flex items-center')
     }}>

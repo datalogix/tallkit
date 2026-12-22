@@ -371,3 +371,16 @@ test('the exact rule of an array item wins over the wildcard rule', function () 
         ->assertSee('Max 1 MB')
         ->assertDontSee('Max 3 MB');
 });
+
+test('the hint built from the limits is translated once', function () {
+    app('translator')->addLines(['*.max :size' => 'até :size', '*.Até 5 MB' => 'TWICE'], 'en');
+
+    $this->assertStringContainsString('Até 5 MB', Blade::render('<tk:upload name="p" accept="image/*" max-size="5120" :multiple="false" />'));
+    $this->assertStringNotContainsString('TWICE', Blade::render('<tk:upload name="p" accept="image/*" max-size="5120" :multiple="false" />'));
+
+    $hint = Blade::render('<tk:upload.hint accept="image/*" max-size="5120" :multiple="false" />');
+
+    $this->assertStringContainsString('Até 5 MB', $hint);
+    $this->assertStringNotContainsString('TWICE', $hint);
+    $this->assertStringContainsString('Own hint', Blade::render('<tk:upload.hint label="Own hint" />'));
+});

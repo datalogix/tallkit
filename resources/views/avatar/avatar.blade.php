@@ -29,11 +29,12 @@
         $color = $colors[$hash % count($colors)];
     }
 
+    // The name, email and username are data: tk:element must not look them up as translation keys.
     if ($tooltip === true) {
-        $tooltip = $name ?? false;
+        $tooltip = TALLKit::untranslated($name) ?? false;
     }
 
-    $avatarName = $alt ?? $name ?? TALLKit::stringValue($tooltip) ?? $email ?? $username;
+    $avatarName = $alt ?? TALLKit::untranslated($name) ?? TALLKit::stringValue($tooltip) ?? TALLKit::untranslated($email) ?? TALLKit::untranslated($username);
 @endphp
 <tk:element
     kind="avatar"
