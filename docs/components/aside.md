@@ -70,12 +70,12 @@ When the aside is not a sibling of `tk:main` it renders in the normal flow, as a
 ### Variants
 
 ```blade
-<div class="grid gap-4 sm:grid-cols-3">
+<div class="flex flex-wrap gap-4">
     @foreach (['subtle', 'strong', 'inverse', 'accent', 'blue', 'ghost'] as $variant)
         <tk:aside
             :$variant
             :aria-label="ucfirst($variant)"
-            class="w-auto rounded-lg"
+            class="rounded-lg"
         >
             <tk:text :label="ucfirst($variant).' aside'" />
         </tk:aside>
