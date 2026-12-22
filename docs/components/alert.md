@@ -84,6 +84,13 @@ A green box with a check icon, the title and the message. Without `closable` or 
     message="Subtle uses a neutral background with a colored icon."
 />
 <tk:alert
+    type="danger"
+    variant="solid"
+    title="Payment failed"
+    message="Solid fills the box with the strong color and light text."
+    closable
+/>
+<tk:alert
     type="warning"
     border="left"
     message="A thick border on the left edge."
@@ -95,7 +102,7 @@ A green box with a check icon, the title and the message. Without `closable` or 
 />
 ```
 
-`variant` is `soft` (the default), `outline` or `subtle`. `border` draws a border all around, or a thick one on one side (`top`, `left`, `right` or `bottom`) with square corners.
+`variant` is `soft` (the default), `outline`, `subtle` or `solid`, whose strong background and light text carry to the icon, the close button and the plain buttons of `actions`. `border` draws a border all around, or a thick one on one side (`top`, `left`, `right` or `bottom`) with square corners.
 
 ### Sizes
 
@@ -218,7 +225,7 @@ public function save(): void
 |------|------|---------|-------------|
 | `type` | string | neutral | `info`, `success`, `warning` or `danger` (`error` is an alias). Sets the color, the default icon and how the alert is announced. |
 | `color` | string | `null` | A palette name (`purple`, `teal`...) that takes the place of the type's color; the icon and the announcement still follow `type`. |
-| `variant` | string | `soft` | `soft` fills the box with the type color, `outline` keeps it transparent with a colored border, `subtle` uses a neutral background with a colored icon. |
+| `variant` | string | `soft` | `soft` fills the box with the type color, `outline` keeps it transparent with a colored border, `subtle` uses a neutral background with a colored icon, `solid` fills it with the strong color and light text. |
 | `title` | string \| slot | `null` | The heading above the message. |
 | `message` | string \| array \| slot | `null` | The text. An array renders as a list. |
 | `icon` | string \| bool | by type | An icon name, or `false` for no icon. |

@@ -25,7 +25,7 @@ test('timeline item shows an icon given as a slot', function () {
 test('timeline card variant puts each item in a bordered box, with the line down to its marker', function () {
     $html = Blade::render('<tk:timeline variant="card" size="lg" :items="[\'A\']"><tk:timeline.item title="B" /></tk:timeline>');
 
-    $this->assertSame(2, preg_match_all('/<div class="min-w-0 flex-1 mb-6 border[^"]*\[:where\(&amp;\)\]:p-4"/', $html));
+    $this->assertSame(2, preg_match_all('/<div class="min-w-0 flex-1 mb-6 [^"]*border border-zinc-100 dark:border-white\/10 shadow-sm [^"]*\[:where\(&amp;\)\]:p-4"/', $html));
     $this->assertSame(2, substr_count($html, '[:where(&amp;)]:h-4 w-px shrink-0'));
     $this->assertStringNotContainsString('variant', $html);
 

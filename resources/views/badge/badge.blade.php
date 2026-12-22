@@ -1,6 +1,7 @@
 @props([
     ...TALLKit::elementProps(),
     'size' => null,
+    'variant' => null,
     'color' => null,
     'border' => null,
     'rounded' => null,
@@ -9,7 +10,22 @@
     'label' => null,
     'dot' => null,
     'pulse' => null,
+    'value' => null,
 ])
+@php
+    // An enum or an object gives its own label, color and icon. Its label is data, already translated: shown as is.
+    if ($value !== null) {
+        $display = TALLKit::valueDisplay($value);
+        $label ??= is_string($display['label']) ? TALLKit::translated($display['label']) : $display['label'];
+        $color ??= $display['color'];
+        $icon ??= $display['icon'];
+    }
+
+    // `solid` is the old name of the solid variant: a variant written on the tag wins over it.
+    $variant = in_array($variant, ['soft', 'solid', 'outline', 'subtle'], true) ? $variant : ($solid ? 'solid' : 'soft');
+    $solid = $variant === 'solid';
+    $border ??= $variant === 'outline' ? true : null;
+@endphp
 @if ($dot)
     <tk:element
         as="span"
@@ -78,19 +94,29 @@
             )
             ->when($split, fn ($attrs) => $attrs->classes('relative'))
             ->when($border, fn ($c) => $c->classes(match (true) {
-                (bool) $solid => 'border-black/10 dark:border-white/10',
+                $solid => 'border-black/10 dark:border-white/10',
                 $color === 'accent' => 'border-[var(--color-accent)]',
                 $color === 'inverse' => 'border-zinc-700 dark:border-white',
                 default => 'border-(--tallkit-border)',
             }))
-            ->when(
-                $solid,
-                fn ($c) => $c->classes(match ($color) {
+            ->classes(match ($variant) {
+                'solid' => match ($color) {
                     'accent' => 'text-[var(--color-accent-foreground)] bg-[var(--color-accent)] [&:is(a,button,:has(>[data-tallkit-badge-link]:hover))]:hover:bg-[color-mix(in_oklab,_var(--color-accent),_transparent_15%)]',
                     'inverse' => 'text-white dark:text-zinc-700 bg-zinc-700 dark:bg-white [&:is(a,button,:has(>[data-tallkit-badge-link]:hover))]:hover:bg-zinc-800 dark:[&:is(a,button,:has(>[data-tallkit-badge-link]:hover))]:hover:bg-zinc-300',
                     default => TALLKit::solidBackground(color: $color, as: 'a,button,:has(>[data-tallkit-badge-link]:hover)') ?? 'text-white bg-zinc-500 dark:bg-zinc-600 [&:is(a,button,:has(>[data-tallkit-badge-link]:hover))]:hover:bg-zinc-600 dark:[&:is(a,button,:has(>[data-tallkit-badge-link]:hover))]:hover:bg-zinc-500',
-                }),
-                fn ($c) => $c->classes(match ($color) {
+                },
+                // The text in the color; outline on no background, subtle on a faint gray one.
+                'outline', 'subtle' => TALLKit::classes(
+                    match ($color) {
+                        'accent' => 'text-[var(--color-accent-content)]',
+                        'inverse' => 'text-zinc-800 dark:text-white',
+                        default => TALLKit::text(color: $color) ?? TALLKit::text(color: 'zinc'),
+                    },
+                    $variant === 'outline'
+                        ? '[&:is(a,button,:has(>[data-tallkit-badge-link]:hover))]:hover:bg-zinc-800/5 dark:[&:is(a,button,:has(>[data-tallkit-badge-link]:hover))]:hover:bg-white/10'
+                        : 'bg-zinc-800/5 dark:bg-white/10 [&:is(a,button,:has(>[data-tallkit-badge-link]:hover))]:hover:bg-zinc-800/10 dark:[&:is(a,button,:has(>[data-tallkit-badge-link]:hover))]:hover:bg-white/15',
+                ),
+                default => match ($color) {
                     'accent' => '
                         text-[var(--color-accent-foreground)]
                         bg-[color-mix(in_oklab,_var(--color-accent),_transparent_20%)]
@@ -101,8 +127,8 @@
                     'inverse' => 'text-white dark:text-zinc-700 bg-zinc-700/90 dark:bg-white/90 [&:is(a,button,:has(>[data-tallkit-badge-link]:hover))]:hover:bg-zinc-500 dark:[&:is(a,button,:has(>[data-tallkit-badge-link]:hover))]:hover:bg-zinc-300',
                     default => (TALLKit::mutedText(color: $color) ?? TALLKit::mutedText(color: 'zinc'))
                         .' '.(TALLKit::mutedBackground(color: $color, as: 'a,button,:has(>[data-tallkit-badge-link]:hover)') ?? TALLKit::mutedBackground(color: 'zinc', as: 'a,button,:has(>[data-tallkit-badge-link]:hover)')),
-                })
-            );
+                },
+            });
     @endphp
     @if ($split)
         <tk:element

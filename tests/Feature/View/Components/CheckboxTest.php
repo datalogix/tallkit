@@ -45,3 +45,14 @@ test('checkbox all is an indeterminate checkbox bound to its group', function ()
     $this->assertMatchesRegularExpression('/<input[^>]*type="checkbox"[^>]*x-init="\$el.indeterminate = true"/', withoutClasses($html));
     $this->assertStringContainsString('Mark all', $html);
 });
+
+test('checkbox group cards variant wraps the options in bordered tiles, segmented is not a checkbox look', function () {
+    $options = ['options' => ['a' => 'Alpha', 'b' => 'Beta']];
+
+    $cards = Blade::render('<tk:checkbox.group label="L" variant="cards" :$options />', $options);
+    $this->assertStringContainsString('[&_[data-tallkit-field]:has(:checked)]:border-zinc-800', $cards);
+    $this->assertSame(2, substr_count($cards, 'type="checkbox"'));
+    $this->assertStringNotContainsString('variant=', $cards);
+
+    $this->assertStringNotContainsString('[&_[data-tallkit-field]]:mb-0!', Blade::render('<tk:checkbox.group label="L" variant="segmented" :$options />', $options));
+});

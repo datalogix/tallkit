@@ -39,12 +39,7 @@
             TALLKit::roundedSize(size: $size, mode: 'large'),
             TALLKit::padding(size: $size, mode: 'largest'),
             match ($variant) {
-                'card' => '
-                    border border-zinc-200 dark:border-zinc-700
-                    bg-white dark:bg-zinc-800
-                    shadow-sm
-                    [&:is(a)]:hover:border-zinc-300 dark:[&:is(a)]:hover:border-zinc-600
-                ',
+                'card' => TALLKit::cardClasses().' [&:is(a)]:hover:border-zinc-300 dark:[&:is(a)]:hover:border-white/20',
                 'outline' => TALLKit::isColor($color)
                     ? 'tallkit-color-'.$color.' border border-(--tallkit-border) [&:is(a)]:hover:bg-(--tallkit-soft)'
                     : 'border border-zinc-200 dark:border-white/10 [&:is(a)]:hover:bg-zinc-800/5 dark:[&:is(a)]:hover:bg-white/5',
@@ -58,6 +53,7 @@
                         bg-zinc-800 text-white [&:is(a)]:hover:bg-zinc-700
                         dark:bg-zinc-100 dark:text-zinc-900 dark:[&:is(a)]:hover:bg-zinc-200
                     ',
+                // `soft`, written out, undoes the group's variant or one set in tallkit.defaults.
                 default => TALLKit::mutedBackground(color: $color) ?? 'bg-zinc-400/20 dark:bg-zinc-400/40 [&:is(a)]:hover:bg-zinc-400/30 dark:[&:is(a)]:hover:bg-zinc-400/50',
             },
         )

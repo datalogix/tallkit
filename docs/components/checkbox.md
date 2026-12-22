@@ -233,6 +233,21 @@ public array $notifications = ['email'];
 
 With the same `group` on `tk:checkbox.all` and on a `tk:checkbox.group`, the "All channels" box controls the boxes of that group anywhere on the page. It starts partially checked, since only Email is; clicking it checks all three and sets `$notifications` to `['email', 'sms', 'push']`.
 
+### Cards
+
+```blade
+<tk:checkbox.group
+    name="features"
+    label="Features"
+    variant="cards"
+    :value="['api']"
+    :options="['api' => 'API access', 'sso' => 'Single sign-on', 'audit' => 'Audit log']"
+    options:class="sm:grid-cols-3"
+/>
+```
+
+`variant="cards"` puts each option in a bordered tile; the checked ones get a dark border and a light background, and the whole tile is the click target. They stay native checkboxes. `options:class` gives the grid of tiles its columns.
+
 ## Props
 
 ### `tk:checkbox`
@@ -264,6 +279,7 @@ Also accepts the [field props](../guides/shared-props.md#field-props) (`label`, 
 | `iconOn` | string | `mdi:check` | Passed to every checkbox. |
 | `iconOff` | string | `null` | Passed to every checkbox. |
 | `group` | string | `null` | Passed to every checkbox, so a `tk:checkbox.all` with the same `group` controls them. |
+| `variant` | string | `null` | `cards` puts each option in a bordered tile, the checked ones highlighted. Left out, a plain list. |
 
 The attributes `option-value`, `option-label`, `option-group-label`, `option-group-children`, `option-group-children-value` and `option-group-children-label` tell how to read options that are arrays or models, as on [`tk:select`](select.md#props). A keyed array of arrays without `option-value`, `option-label` or `option-group-children` is read as groups, so records indexed by id need `option-label`.
 
@@ -299,6 +315,7 @@ Classes and attributes on `tk:checkbox` go to the `<input>`; on `tk:checkbox.gro
 | `checkbox:` | `tk:checkbox.group` | Every checkbox. |
 | `heading:` | `tk:checkbox.group` | The headings of grouped options. |
 | `error:` | `tk:checkbox.group` | The validation message under the group. |
+| `options:` | `tk:checkbox.group` | With `variant="cards"`, the grid around the tiles (`options:class="sm:grid-cols-3"`). |
 | `label:` | `tk:checkbox.group` | The legend. |
 | `description:` | `tk:checkbox.group` | The description under the legend. |
 

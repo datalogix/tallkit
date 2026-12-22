@@ -32,3 +32,17 @@ test('modal with an empty title slot has no dangling reference', function () {
     $this->assertStringNotContainsString('aria-labelledby', $html);
     $this->assertStringNotContainsString('aria-describedby', $html);
 });
+
+test('modal confirm danger variant asks about a deletion with a red confirm, delete kept as its alias', function () {
+    $danger = Blade::render('<tk:modal.confirm name="d" variant="danger" />');
+    $this->assertStringContainsString('Do you really want to delete this record?', $danger);
+    $this->assertStringContainsString('This action is permanent', $danger);
+    $this->assertStringContainsString('tallkit-color-red', $danger);
+
+    $delete = Blade::render('<tk:modal.confirm name="d" variant="delete" />');
+    $this->assertSame(preg_replace('/tallkit-[a-z-]*\d+/', 'ID', $danger), preg_replace('/tallkit-[a-z-]*\d+/', 'ID', $delete));
+
+    $default = Blade::render('<tk:modal.confirm name="d" />');
+    $this->assertStringContainsString('Are you sure?', $default);
+    $this->assertStringNotContainsString('tallkit-color-red', $default);
+});

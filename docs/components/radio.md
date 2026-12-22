@@ -143,6 +143,52 @@ Radios written in a `@foreach` inside the group slot, each with its own `descrip
 
 `align` places the radio before the label, right after it or at the ends of the row; `disabled` blocks a single option.
 
+### Cards
+
+```blade
+<tk:radio.group
+    label="Plan"
+    variant="cards"
+    options:class="sm:grid-cols-3"
+>
+    <tk:radio
+        name="plan"
+        value="free"
+        label="Free"
+        description="Up to 3 projects."
+    />
+    <tk:radio
+        name="plan"
+        value="pro"
+        label="Pro"
+        description="Unlimited projects."
+        checked
+    />
+    <tk:radio
+        name="plan"
+        value="team"
+        label="Team"
+        description="Shared workspaces."
+    />
+</tk:radio.group>
+```
+
+`variant="cards"` puts each option in a bordered tile; the checked one gets a dark border and a light background. The whole tile is the click target. The tiles stack in a grid: `options:class` gives it columns.
+
+### Segmented
+
+```blade
+<tk:radio.group
+    name="period"
+    label="Period"
+    variant="segmented"
+    value="month"
+    :options="['week' => 'Week', 'month' => 'Month', 'year' => 'Year']"
+/>
+```
+
+`variant="segmented"` shows the options as one row of buttons on a gray track, as [`tk:tab.group`](tab.md) does with `segmented`: the radio circles are hidden and the checked option is the raised white one.
+
 ## Props
 
 ### `tk:radio`
@@ -164,6 +210,7 @@ Also accepts the [field props](../guides/shared-props.md#field-props) (`label`, 
 | `description` | string \| slot | `null` | Text under the legend. |
 | `size` | string | `md` | Passed to every radio, the legend and the headings. |
 | `align` | string | `left` | Passed to every radio. |
+| `variant` | string | `null` | `cards` (each option a bordered tile) or `segmented` (a row of buttons on a track, the circles hidden). Left out, a plain list. |
 
 The attributes `option-value`, `option-label`, `option-group-label`, `option-group-children`, `option-group-children-value` and `option-group-children-label` tell how to read options that are arrays or models, as on [`tk:select`](select.md#props). A keyed array of arrays without `option-value`, `option-label` or `option-group-children` is read as groups, so records indexed by id need `option-label`.
 
@@ -188,6 +235,7 @@ Classes and attributes on `tk:radio` go to the `<input>`; the parts take the pre
 | `radio:` | `tk:radio.group` | Every radio of the group. |
 | `heading:` | `tk:radio.group` | The headings of nested options. |
 | `error:` | `tk:radio.group` | The validation message under the group. |
+| `options:` | `tk:radio.group` | With a `variant`, the element around the options (`options:class="sm:grid-cols-3"`). |
 
 ```blade
 <tk:radio.group
@@ -204,6 +252,9 @@ Classes and attributes on `tk:radio` go to the `<input>`; the parts take the pre
 Native `<input type="radio">` elements with labels, grouped in a `<fieldset>` named by its legend. The validation message of the group is linked to the fieldset with `aria-describedby`, once, not under each radio. Arrow keys move the selection inside the group and Tab leaves it, as browsers do for radios with one name. Each radio gets `aria-invalid` while the group has an error. An `aria-label` given to a radio is translated.
 
 ## Behavior notes
+
+- `cards` and `segmented` only restyle the options: they stay native radios, with the same keyboard (arrow keys, Tab) and the same names for screen readers. In `segmented` the circle is visually hidden, not removed, and the focus shows as an outline around the option.
+- The variants style the options from the group, so radios written in the slot get them too, even inside a wrapper (a `<div wire:key>` of a loop).
 
 - Old input from a failed submit selects the radio that was chosen.
 - A group with no options and no slot content renders nothing.

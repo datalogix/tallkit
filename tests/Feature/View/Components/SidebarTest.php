@@ -51,3 +51,27 @@ test('ghost sidebar has no background or border until it is a drawer', function 
     $this->assertStringContainsString('data-stashed:bg-white', $html);
     $this->assertStringContainsString('bg-zinc-50', Blade::render('<tk:sidebar>Menu</tk:sidebar>'));
 });
+
+test('sidebar variants take the frame background, the neutral ones keeping the border', function () {
+    $classOf = fn (string $html) => preg_match('/class="([^"]*\[grid-area:sidebar\][^"]*)"/', $html, $m) ? $m[1] : '';
+
+    $default = $classOf(Blade::render('<tk:sidebar>A</tk:sidebar>'));
+    $this->assertStringContainsString('[:where(&)]:bg-zinc-50 dark:[:where(&)]:bg-zinc-800 [:where(&)]:border-e', $default);
+    $this->assertSame($default, $classOf(Blade::render('<tk:sidebar variant="other">A</tk:sidebar>')));
+
+    $ghost = $classOf(Blade::render('<tk:sidebar variant="ghost">A</tk:sidebar>'));
+    $this->assertStringContainsString('data-stashed:bg-white', $ghost);
+    $this->assertStringNotContainsString('border-e', $ghost);
+    $this->assertSame($ghost, $classOf(Blade::render('<tk:sidebar variant="none">A</tk:sidebar>')));
+
+    $subtle = $classOf(Blade::render('<tk:sidebar variant="subtle">A</tk:sidebar>'));
+    $this->assertStringContainsString('bg-white dark:bg-zinc-900', $subtle);
+    $this->assertStringContainsString('[:where(&)]:border-e', $subtle);
+
+    foreach (['inverse' => 'bg-zinc-800', 'accent' => 'bg-[var(--color-accent)]', 'blue' => 'tallkit-color-blue'] as $variant => $class) {
+        $html = $classOf(Blade::render('<tk:sidebar :$variant>A</tk:sidebar>', ['variant' => $variant]));
+        $this->assertStringContainsString($class, $html);
+        $this->assertStringContainsString('tallkit-frame', $html);
+        $this->assertStringNotContainsString('border-e', $html);
+    }
+});

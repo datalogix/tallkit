@@ -16,7 +16,8 @@
     $card = $variant === 'card';
     $contentClass = $card
         ? TALLKit::classes(
-            'min-w-0 flex-1 mb-6 border border-zinc-200 bg-white shadow-sm group-last/timeline-item:mb-0 group-[:has(+[hidden])]/timeline-item:mb-0 dark:border-zinc-700 dark:bg-zinc-800',
+            'min-w-0 flex-1 mb-6 group-last/timeline-item:mb-0 group-[:has(+[hidden])]/timeline-item:mb-0',
+            TALLKit::cardClasses(),
             TALLKit::roundedSize(size: $size, mode: 'large'),
             TALLKit::padding(size: $size, mode: 'large'),
         )

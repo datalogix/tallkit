@@ -122,6 +122,24 @@ trait InteractsWithColor
         };
     }
 
+    /**
+     * The box of a card, shared by tk:card and the card variant of tk:status, tk:comment and tk:timeline.item:
+     * a white panel with a faint border and a small shadow, or a known color's border and soft background.
+     * tk:card's `outline` keeps the border only, `filled` the background only (gray, or the color's soft one)
+     * and `ghost` nothing. The white background is in :where() so a class beats it.
+     */
+    public function cardClasses(?string $color = null, ?string $variant = null): string
+    {
+        return match ($variant) {
+            'outline' => $this->colorClass($color, 'border border-(--tallkit-border)')
+                ?? 'border border-zinc-200 dark:border-white/10',
+            'filled' => $this->colorClass($color, 'bg-(--tallkit-soft)') ?? 'bg-zinc-50 dark:bg-white/5',
+            'ghost' => '',
+            default => $this->colorClass($color, 'border border-(--tallkit-border) bg-(--tallkit-soft)')
+                ?? '[:where(&)]:bg-white dark:[:where(&)]:bg-zinc-800 border border-zinc-100 dark:border-white/10 shadow-sm',
+        };
+    }
+
     public function mutedBackground(?string $color, string $as = 'a'): ?string
     {
         return $this->colorClass($color, "bg-(--tallkit-soft) [&:is({$as})]:hover:bg-(--tallkit-soft-hover)");

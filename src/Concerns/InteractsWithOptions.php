@@ -152,7 +152,30 @@ trait InteractsWithOptions
     protected function enumOption(UnitEnum $enum): array
     {
         return [
-            ($enum instanceof BackedEnum ? $enum->value : $enum->name) => method_exists($enum, 'label') ? $enum->label() : $enum->name,
+            ($enum instanceof BackedEnum ? $enum->value : $enum->name) => $this->valueDisplay($enum)['label'],
+        ];
+    }
+
+    /**
+     * What a value shows of itself, for a badge of a status or a type: the label, color and icon an enum or any
+     * object gives through its label(), color() and icon() methods (an enum without label() shows its name), or
+     * a scalar as the label. A color or icon that is not a string counts as none.
+     *
+     * @return array{label: mixed, color: ?string, icon: ?string}
+     */
+    public function valueDisplay(mixed $value): array
+    {
+        $call = fn (string $method) => is_object($value) && method_exists($value, $method) ? $value->{$method}() : null;
+        $string = fn (mixed $result) => is_string($result) && $result !== '' ? $result : null;
+
+        return [
+            'label' => $call('label') ?? match (true) {
+                $value instanceof UnitEnum => $value->name,
+                is_object($value) => null,
+                default => $value,
+            },
+            'color' => $string($call('color')),
+            'icon' => $string($call('icon')),
         ];
     }
 }

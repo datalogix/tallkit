@@ -421,3 +421,10 @@ test('field group radius follows the size of its controls', function () {
         '[--tallkit-group-radius:var(--radius-2xl)]',
     ]);
 });
+
+test('choiceGroupClasses styles the options of the cards and segmented variants only', function () {
+    $this->assertStringContainsString('[&_[data-tallkit-field]:has(:checked)]:border-zinc-800', TALLKit::choiceGroupClasses('cards'));
+    $this->assertStringContainsString('[&_[data-tallkit-control]]:sr-only', TALLKit::choiceGroupClasses('segmented'));
+    $this->assertNull(TALLKit::choiceGroupClasses(null));
+    $this->assertNull(TALLKit::choiceGroupClasses('other'));
+});
