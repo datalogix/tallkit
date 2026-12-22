@@ -99,6 +99,13 @@ content whatever is staged or committed, and compare:
 - State lost or duplicated after a Livewire morph; missing `wire:ignore` / `wire:ignore.self`
 - Listeners, observers and timers not cleaned up on destroy
 - Form integration: reset, `wire:model`, hidden fields
+- Text translated twice: a `__()` or `TALLKit::translate()` result passed to a prop or bag that
+  translates it again (`label`, `placeholder`, `tooltip`, a component's `aria-label`); a `__()`
+  with replacements passed there goes through `TALLKit::translated()`
+- A slot's HTML read as a string for an accessible name (`plainText()` keeps a string's
+  `<tags>` as text): pass the slot itself
+- A placeholder filled with `.replace(':x', value)` in JS: `$&` and the like in the value change
+  the text; use `format()` or `TALLKit::jsTranslate()`
 
 ### Accessibility
 Identify the matching WAI-ARIA APG pattern (accordion, dialog, combobox, listbox, tabs, menu...)
@@ -151,7 +158,10 @@ five items in total, the unused and redundant ones first.
 Keep what earns its place: state the component really holds, handler references needed to
 remove a listener, values read many times or costly to compute, and anything other files or
 the public API rely on. A name that makes a hard expression readable also stays. Duplicated
-code is not a reason to list anything here.
+code is not a reason to list anything here, except code that redoes by hand what a shared
+helper does: the text of a label or slot (`TALLKit::plainText()`), an aria-label from a label
+(`->ariaLabel()`), placeholders filled in the browser (`TALLKit::jsTranslate()`) or the result
+count texts (`TALLKit::resultCountMessages()`). List it as an inline replacement.
 
 For each item give `file:line`, what it is, where it is used, and the code after removing or
 inlining it. If everything declared is needed, say so in "Checked" and list nothing.

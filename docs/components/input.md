@@ -262,7 +262,7 @@ Classes on the tag go to the box (the field control) when there is anything insi
 
 ## Accessibility
 
-The label is a `<label for>` pointing to the input, and `aria-describedby` lists the description, the help text and the validation error. An invalid field has `aria-invalid="true"`. The buttons inside the box have accessible names (translated "Clear", "Copy", "Toggle password visibility"), and the show-password button has `aria-pressed`.
+The label is a `<label for>` pointing to the input, and `aria-describedby` lists the description, the help text and the validation error. An invalid field has `aria-invalid="true"`. The buttons inside the box have accessible names (translated "Clear", "Copy", "Toggle password visibility"), and the show-password button has `aria-pressed`. An `aria-label` given to the input is translated: pass the key, `aria-label="Search"`, not `:aria-label="__('Search')"`.
 
 ## Behavior notes
 

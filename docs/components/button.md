@@ -413,9 +413,9 @@ The other prefixes of the element props work too (`prefix:`, `suffix:`, `kbd:`..
 
 ## Accessibility
 
-A real `<button>`, or an `<a>` with `href`, so it needs no role. A button with only an icon has no name of its own: give it a `tooltip` or an `aria-label`. A disabled link has no `href` and carries `role="link"` and `aria-disabled="true"`. The spinner is hidden from assistive technology, so the loading state is not announced.
+A real `<button>`, or an `<a>` with `href`, so it needs no role. A button with only an icon has no name of its own: give it a `tooltip` or an `aria-label`. Both are translated, so pass the key, `aria-label="Close"`, not `:aria-label="__('Close')"`. A disabled link has no `href` and carries `role="link"` and `aria-disabled="true"`. The spinner is hidden from assistive technology, so the loading state is not announced.
 
-`tk:button.menu` follows the WAI-ARIA menu button pattern: the button has `aria-haspopup`, `aria-expanded` and `aria-controls`, and opens a `role="menu"` with `role="menuitem"` items. `tk:button.group` is a plain `<div>`; give it `role="group"` and an `aria-label` when the buttons belong together for a screen reader too.
+`tk:button.menu` follows the WAI-ARIA menu button pattern: the button has `aria-haspopup`, `aria-expanded` and `aria-controls`, and opens a `role="menu"` with `role="menuitem"` items. `tk:button.group` is a plain `<div>`; give it `role="group"` and an `aria-label` (translated) when the buttons belong together for a screen reader too.
 
 | Key | Action |
 |-----|--------|

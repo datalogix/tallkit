@@ -63,7 +63,7 @@
     $hasIcon = TALLKit::hasContent($icon);
     $iconDotLabel = (is_string($iconDot) || is_int($iconDot)) && strlen((string) $iconDot) <= 2 ? (string) $iconDot : null;
     $hasInfo = TALLKit::hasContent($info);
-    $tip = TALLKit::parseTooltip($tooltip, $attributes, name: $ariaLabel ? TALLKit::translate($ariaLabel) : (is_string($label) && $label !== '' ? TALLKit::translate($label) : strip_tags((string) $slot)));
+    $tip = TALLKit::parseTooltip($tooltip, $attributes, name: $ariaLabel ? TALLKit::plainText($ariaLabel) : TALLKit::plainText($label, $slot));
 @endphp
 <{{ $as }}
     {{

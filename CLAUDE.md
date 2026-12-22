@@ -26,7 +26,7 @@ npm run watch                  # rebuilds both bundles on change
 
 Node `^20.19.0 || ^22.13.0 || >=24`; Vitest needs `^22.12.0 || ^24.0.0 || >=26.0.0` and stylelint (`npm run lint`/`format`, so `composer lint`) `^22.22.2 || ^24.15.0 || >=26`. `npm run watch` (and `composer dev`) runs both watchers with `&`, which needs a Unix shell: on Windows, run `npm run watch:script` and `npm run watch:esm` in two terminals. PHPStan reads `phpstan.neon.dist`; `testbench.yaml` boots the service provider for Larastan. Rector reads `rector.php`, which skips per file the rules that would break code there.
 
-`dist/` is committed and served to apps as-is: run `npm run build` after any change in `resources/js`. For timing measurements run PHP with `XDEBUG_MODE=off`; the tests then need `vendor/bin/pest --no-coverage`, since `phpunit.xml.dist` asks for a coverage report.
+`dist/` is committed and served to apps as-is: run `npm run build` after any change in `resources/js`. A conflict in `dist/` (the minified bundles are one line) is never merged by hand: take the base branch's `dist/`, finish the merge or rebase of `resources/js`, run `npm run build` and commit the result. For timing measurements run PHP with `XDEBUG_MODE=off`; the tests then need `vendor/bin/pest --no-coverage`, since `phpunit.xml.dist` asks for a coverage report.
 
 CI requires 100% PHP line coverage (`min-coverage` of the datalogix workflow): check it with `XDEBUG_MODE=coverage vendor/bin/pest --parallel --coverage` before pushing. The Vitest coverage (`resources/js/utils` and `mixins`) has no minimum.
 

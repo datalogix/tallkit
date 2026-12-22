@@ -35,7 +35,7 @@
             ->merge(['aria-roledescription' => __('slide'), 'data-thumbnail' => $thumbnail])
     }}
     role="group"
-    :aria-label="{{ Js::from(__('Slide :n of :total')) }}.replace(':n', slideNumber($el)).replace(':total', slideCount)"
+    :aria-label="{{ TALLKit::jsTranslate('Slide :n of :total', ['n' => 'slideNumber($el)', 'total' => 'slideCount']) }}"
     :aria-hidden="! isSlideVisible($el) ? 'true' : null"
     :inert="! isSlideVisible($el)"
 >
@@ -67,12 +67,12 @@
                     ['px-14' => $overlay && $arrowsInside],
                 )
         }}>
-            {{ is_string($content) ? TALLKit::translate($content) : $content }}
+            {{ TALLKit::translate($content) }}
 
             {{ $slot }}
         </div>
     @else
-        {{ is_string($content) ? TALLKit::translate($content) : $content }}
+        {{ TALLKit::translate($content) }}
 
         {{ $slot }}
     @endif

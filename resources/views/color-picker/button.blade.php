@@ -58,7 +58,7 @@
         :attributes="$attributes->prefixed('popover:')->classes('p-2 space-y-2')"
         :$keepOpen
         role="dialog"
-        :aria-label="__('Pick color')"
+        aria-label="Pick color"
     >
         <div {{ $attributes->prefixed('swatch:')->classes('grid grid-cols-5 gap-1') }}>
             <template

@@ -108,7 +108,7 @@
                     'h-full' => $overlay === 'fill',
                     TALLKit::generateClassBySize(size: $size, name: 'h', values: ['px', '0.5', '1', '1.5', '2', '2.5', '3']) => $overlay !== 'fill',
                 ])
-                ->merge(['aria-label' => $decorative || ($titleId && $label === null) ? null : TALLKit::translate($label ?? 'Progress')])
+                ->when(! $decorative && ! ($titleId && $label === null), fn ($attrs) => $attrs->ariaLabel($label, default: 'Progress'))
         }}
     >
         <div

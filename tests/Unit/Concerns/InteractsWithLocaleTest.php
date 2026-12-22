@@ -2,6 +2,7 @@
 
 namespace TALLKit\Tests\Unit\Concerns;
 
+use Illuminate\View\Compilers\BladeCompiler;
 use TALLKit\Facades\TALLKit;
 
 test('locale follows the app locale', function () {
@@ -46,4 +47,31 @@ test('translate keeps a text that names a translation file', function () {
     $this->assertSame('validation', TALLKit::translate('validation'));
     $this->assertNull(TALLKit::translate(null));
     $this->assertSame('', TALLKit::translate(''));
+});
+
+test('js translate translates and fills the placeholders in one pass', function () {
+    app('translator')->addLines(['*.Remove :name' => 'Remover :name'], 'en');
+
+    $this->assertSame(
+        "((values) => 'Remover :name'.replace(/:([\\w-]+)/g, (match, key) => Object.hasOwn(values, key) && values[key] != null ? String(values[key]) : match))({ 'name': file.name })",
+        TALLKit::jsTranslate('Remove :name', ['name' => 'file.name'])->toHtml(),
+    );
+});
+
+test('result count messages', function () {
+    $this->assertSame(['none', 'one', 'other'], array_keys(TALLKit::resultCountMessages()));
+    $this->assertSame(':count results available', TALLKit::resultCountMessages()['other']);
+});
+
+test('translated keeps a translated text as escaped HTML that translate leaves as is', function () {
+    app('translator')->addLines(['*.A & B' => 'TWICE'], 'en');
+
+    $text = TALLKit::translated('A & B');
+
+    $this->assertSame('A &amp; B', $text->toHtml());
+    $this->assertSame('A &amp; B', (string) $text);
+    // Blade escapes a bound attribute through this method: the object reaches the bag as is.
+    $this->assertSame($text, BladeCompiler::sanitizeComponentAttribute($text));
+    $this->assertSame($text, TALLKit::translate($text));
+    $this->assertSame('A & B', TALLKit::plainText($text));
 });

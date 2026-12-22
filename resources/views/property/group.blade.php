@@ -5,7 +5,8 @@
     $attributes
         ->dataKey('property-group')
         ->classes('flex flex-wrap items-center gap-1')
-        ->merge(TALLKit::hasContent($label) ? ['role' => 'group', 'aria-label' => TALLKit::translate($label)] : [])
+        ->ariaLabel($label)
+        ->merge(TALLKit::hasContent($label) ? ['role' => 'group'] : [])
 }}>
     {{ $slot }}
 </div>

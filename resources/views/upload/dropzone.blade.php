@@ -163,7 +163,7 @@
             <span
                 class="min-w-0 flex-1 truncate {{ TALLKit::fontSize(size: $size) }}"
                 :class="files.length ? '{{ TALLKit::neutralText() }}' : '{{ TALLKit::neutralText(variant: 'subtle') }}'"
-                x-text="files.length === 0 ? {{ Js::from(__('No file selected')) }} : files.length === 1 ? files[0].name : {{ Js::from(__(':count files')) }}.replace(':count', files.length)"
+                x-text="files.length === 0 ? {{ Js::from(__('No file selected')) }} : files.length === 1 ? files[0].name : {{ TALLKit::jsTranslate(':count files', ['count' => 'files.length']) }}"
                 :title="files.map((file) => file.name).join(', ')"
             ></span>
 
