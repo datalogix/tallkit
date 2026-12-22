@@ -9953,17 +9953,22 @@ function columnVar(side, name) {
 }
 function table({ draggable = false, resizable = false, toggleable = false, pinnable = false, persist = null, minColumnWidth = 80, maxMinColumnWidth = 400 } = {}) {
 	const tableKey = storageKey("table", persist);
+	let root = null;
 	return {
 		boundElements: /* @__PURE__ */ new WeakSet(),
 		rows: [],
 		selected: [],
 		selectedIds: [],
 		selectAllChecked: false,
+		selectionAll: false,
+		selectionEmitted: null,
 		observer: null,
 		columnNames: [],
 		columnOrder: [],
 		columnVisibility: {},
 		columnVisibilityDefault: {},
+		columnToggleable: [],
+		columnLabels: {},
 		columnShown: {},
 		columnLocked: [],
 		columnResizableNames: [],
@@ -9990,11 +9995,12 @@ function table({ draggable = false, resizable = false, toggleable = false, pinna
 			return this.columnNames.filter((name) => this.columnLocked.includes(name) || this.columnPinned[name]);
 		},
 		init() {
+			root = this.$root;
 			this.resetSelection();
-			bind(this.$root, { [`@${eventName("table-reset")}.window`](event) {
-				if (!event.detail?.id || event.detail.id === this.$root.querySelector("table")?.id) this.resetSelection();
+			bind(root, { [`@${eventName("table-reset")}.window`](event) {
+				if (!event.detail?.id || event.detail.id === this.tableElement()?.id) this.resetSelection();
 			} });
-			const tbody = this.$root.querySelector("table > tbody");
+			const tbody = root.querySelector("table > tbody");
 			if (tbody) {
 				const controls = "[data-role=row-selection], [data-role=row-expanded], [data-role=row-tree]";
 				const touchesRows = (record) => record.target === tbody || [...record.addedNodes, ...record.removedNodes].some((node) => node.nodeType === 1 && (node.matches(controls) || node.querySelector(controls)));
@@ -10029,10 +10035,10 @@ function table({ draggable = false, resizable = false, toggleable = false, pinna
 			cancelAnimationFrame(this.columnMeasureFrame);
 		},
 		tableElement() {
-			return this.$root.querySelector("table");
+			return root?.querySelector("table") ?? null;
 		},
 		update() {
-			const tbody = this.$root.querySelector("table > tbody");
+			const tbody = root?.querySelector("table > tbody");
 			const trs = tbody ? Array.from(tbody.querySelectorAll(":scope > tr[role=\"row\"]")) : [];
 			this.rows = trs.map((tr) => {
 				const selection = tr.querySelector("[data-role=row-selection]");
@@ -10109,7 +10115,22 @@ function table({ draggable = false, resizable = false, toggleable = false, pinna
 			this.selected = [];
 			this.selectedIds = [];
 			this.selectAllChecked = false;
+			this.selectionAll = false;
 			this.update();
+		},
+		selectAllResults(all = true) {
+			this.selectionAll = all && this.selectAllChecked;
+			this._emitSelection();
+		},
+		_emitSelection() {
+			const detail = {
+				ids: [...this.selectedIds],
+				all: this.selectionAll
+			};
+			const key = JSON.stringify(detail);
+			if (key === this.selectionEmitted) return;
+			if (this.selectionEmitted !== null) emit(this.tableElement(), "selection-changed", detail);
+			this.selectionEmitted = key;
 		},
 		_updateRowState(row) {
 			if (row.selection) row.el.dataset.state = row.selection.checked ? "checked" : "unchecked";
@@ -10137,9 +10158,11 @@ function table({ draggable = false, resizable = false, toggleable = false, pinna
 			this.selected = this.rows.filter((row) => row.selection?.checked);
 			this.selectedIds = [...this.selectedIds.filter((id) => !shownIds.includes(id)), ...this.selected.map((row) => row.id).filter((id) => id !== void 0)];
 			this.selectAllChecked = allChecked(this._pickableRows(), (row) => row.selection.checked);
+			if (!this.selectAllChecked) this.selectionAll = false;
+			this._emitSelection();
 		},
 		columnHeaderRow() {
-			return this.$root.querySelector(`table thead th${dataSelector("column-key")}`)?.parentElement ?? null;
+			return root?.querySelector(`table thead th${dataSelector("column-key")}`)?.parentElement ?? null;
 		},
 		columnsInit() {
 			const header = this.columnHeaderRow();
@@ -10158,6 +10181,11 @@ function table({ draggable = false, resizable = false, toggleable = false, pinna
 			this.columnOrder = [...this.columnNames];
 			this.columnVisibilityDefault = Object.fromEntries(cells.map((th) => [th.getAttribute(dataKey("column-key")), !th.hasAttribute(dataKey("column-hidden"))]));
 			this.columnVisibility = { ...this.columnVisibilityDefault };
+			this.columnToggleable = names(dataKey("column-toggleable"));
+			this.columnLabels = Object.fromEntries(cells.map((th) => {
+				const name = th.getAttribute(dataKey("column-key"));
+				return [name, th.getAttribute(dataKey("column-label")) || th.textContent.trim() || name];
+			}));
 			this.columnLocked = this.columnNames.filter((name) => !draggableNames.includes(name));
 			this.columnResizableNames = names(dataKey("column-resizable"));
 			this.columnPinnable = names(dataKey("column-pinnable"));
@@ -10169,6 +10197,12 @@ function table({ draggable = false, resizable = false, toggleable = false, pinna
 		},
 		isColumnHidden(name) {
 			return this.columnVisibility[name] === false;
+		},
+		columnsMenu() {
+			return this.columnOrder.filter((name) => this.columnToggleable.includes(name)).map((name) => ({
+				name,
+				label: this.columnLabels[name] ?? name
+			}));
 		},
 		columnHide(name) {
 			this.columnVisibility[name] = false;

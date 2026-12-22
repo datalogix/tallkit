@@ -62,7 +62,7 @@ Before writing markup, Alpine or JavaScript for any interface (a form, a field, 
   - preview
   - pretty-print-json
 - Data display:
-  - table
+  - table (with `table.toolbar` for search, filters and actions, `table.columns-menu` in a `button.menu`, and a `bulk-actions` slot for selected rows)
   - list
   - data-list (label/value pairs)
   - card
@@ -143,6 +143,7 @@ Before writing markup, Alpine or JavaScript for any interface (a form, a field, 
 - Fields build their label, error and Livewire binding from the name or `wire:model`.
 - Text props (`label`, `placeholder`, `tooltip`, `aria-label`, options) are passed through `__()`: write `label="Save"`, not `:label="__('Save')"`, which translates twice; use `__()` only for a text with replacements, wrapped in `TALLKit::translated()` so the component doesn't look the result up again (`:label="TALLKit::translated(__('Page :page', ['page' => $page]))"`). Slot content is printed as is, so translate it yourself or use the prop.
 - Feedback from PHP: `toast()`, `alert()` and `TALLKit::modal($name)->show()`; in a Livewire component `$this->toast()` and `$this->modal($name)->show()`.
+- `tk:table` doesn't query: a `tk:table.toolbar searchable` binds `$search` (or `?search=`) and the app filters its rows; bulk buttons read `selectedIds` and `selectionAll` (`x-on:click="$wire.archive(selectedIds, selectionAll)"`).
 - `tk:pagination` uses `WithPagination` in Livewire; for a page kept in the component's own state, `action="goToPage(:page)"` replaces its calls, `per-page-name` binds the page size and `jump` adds a field to type the page.
 - To ask before a button, link or menu item acts, give it `confirm="The message."` (a `danger` variant asks with a red Confirm); from JavaScript, use `$tallkit.confirm({ message, danger }).then((confirmed) => ...)`. Not a modal of your own: `tk:html` renders the shared dialog.
 - Numbers and file sizes written by hand go through `TALLKit::formatNumber($n, $decimals)` and `TALLKit::formatFileSize($bytes)`, so they follow the locale and `tallkit.number`; amounts of money through `TALLKit::formatMoney($amount, $currency)` (`$tallkit.formatMoney(amount, 'USD')` in Alpine), written as `tk:money` writes them, with the separators of the currency.

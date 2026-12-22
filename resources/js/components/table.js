@@ -31,6 +31,9 @@ export function table({
   maxMinColumnWidth = 400
 } = {}) {
   const tableKey = storageKey('table', persist)
+  // The table's own root: a method called from a nested x-data (the columns menu in a dropdown) would read
+  // that scope's $root through this.
+  let root = null
 
   return {
     boundElements: new WeakSet(),
@@ -38,12 +41,16 @@ export function table({
     selected: [],
     selectedIds: [],
     selectAllChecked: false,
+    selectionAll: false,
+    selectionEmitted: null,
     observer: null,
 
     columnNames: [],
     columnOrder: [],
     columnVisibility: {},
     columnVisibilityDefault: {},
+    columnToggleable: [],
+    columnLabels: {},
     columnShown: {},
     columnLocked: [],
     columnResizableNames: [],
@@ -74,15 +81,16 @@ export function table({
     },
 
     init() {
+      root = this.$root
       this.resetSelection()
 
-      bind(this.$root, {
+      bind(root, {
         [`@${eventName('table-reset')}.window`](event) {
-          if (!event.detail?.id || event.detail.id === this.$root.querySelector('table')?.id) this.resetSelection()
+          if (!event.detail?.id || event.detail.id === this.tableElement()?.id) this.resetSelection()
         }
       })
 
-      const tbody = this.$root.querySelector('table > tbody')
+      const tbody = root.querySelector('table > tbody')
 
       if (tbody) {
         const controls = '[data-role=row-selection], [data-role=row-expanded], [data-role=row-tree]'
@@ -127,11 +135,11 @@ export function table({
     },
 
     tableElement() {
-      return this.$root.querySelector('table')
+      return root?.querySelector('table') ?? null
     },
 
     update() {
-      const tbody = this.$root.querySelector('table > tbody')
+      const tbody = root?.querySelector('table > tbody')
       const trs = tbody ? Array.from(tbody.querySelectorAll(':scope > tr[role="row"]')) : []
 
       this.rows = trs.map((tr) => {
@@ -240,7 +248,25 @@ export function table({
       this.selected = []
       this.selectedIds = []
       this.selectAllChecked = false
+      this.selectionAll = false
       this.update()
+    },
+
+    selectAllResults(all = true) {
+      this.selectionAll = all && this.selectAllChecked
+      this._emitSelection()
+    },
+
+    _emitSelection() {
+      const detail = { ids: [...this.selectedIds], all: this.selectionAll }
+      const key = JSON.stringify(detail)
+
+      if (key === this.selectionEmitted) return
+
+      // The first state is the one the page starts with, not a change.
+      if (this.selectionEmitted !== null) emit(this.tableElement(), 'selection-changed', detail)
+
+      this.selectionEmitted = key
     },
 
     _updateRowState(row) {
@@ -283,10 +309,14 @@ export function table({
         ...this.selected.map((row) => row.id).filter((id) => id !== undefined)
       ]
       this.selectAllChecked = allChecked(this._pickableRows(), (row) => row.selection.checked)
+
+      if (!this.selectAllChecked) this.selectionAll = false
+
+      this._emitSelection()
     },
 
     columnHeaderRow() {
-      return this.$root.querySelector(`table thead th${dataSelector('column-key')}`)?.parentElement ?? null
+      return root?.querySelector(`table thead th${dataSelector('column-key')}`)?.parentElement ?? null
     },
 
     columnsInit() {
@@ -316,6 +346,14 @@ export function table({
         cells.map((th) => [th.getAttribute(dataKey('column-key')), !th.hasAttribute(dataKey('column-hidden'))])
       )
       this.columnVisibility = { ...this.columnVisibilityDefault }
+      this.columnToggleable = names(dataKey('column-toggleable'))
+      this.columnLabels = Object.fromEntries(
+        cells.map((th) => {
+          const name = th.getAttribute(dataKey('column-key'))
+
+          return [name, th.getAttribute(dataKey('column-label')) || th.textContent.trim() || name]
+        })
+      )
       this.columnLocked = this.columnNames.filter((name) => !draggableNames.includes(name))
       this.columnResizableNames = names(dataKey('column-resizable'))
       this.columnPinnable = names(dataKey('column-pinnable'))
@@ -333,6 +371,12 @@ export function table({
 
     isColumnHidden(name) {
       return this.columnVisibility[name] === false
+    },
+
+    columnsMenu() {
+      return this.columnOrder
+        .filter((name) => this.columnToggleable.includes(name))
+        .map((name) => ({ name, label: this.columnLabels[name] ?? name }))
     },
 
     columnHide(name) {

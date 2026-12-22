@@ -223,7 +223,7 @@ The body spaces its children by the size (`space-y-6` at `md`). A `space-y-*` cl
 </tk:card>
 ```
 
-`flush` takes the padding off the body on the sides and at the bottom, in every size, while the title, subtitle and actions keep theirs; without a header the body also touches the top edge. A [`tk:item.group`](item.md) placed straight in a flush body drops its own border and rounded corners, its rows line up with the title, and the hover of a linked row reaches the edges of the card. The first and last rows follow the card's corners, so their focus ring is not clipped. Any other body content brings its own padding.
+`flush` takes the padding off the body on the sides and at the bottom, in every size, while the title, subtitle and actions keep theirs; without a header the body also touches the top edge. A [`tk:item.group`](item.md) placed straight in a flush body drops its own border and rounded corners, its rows line up with the title, and the hover of a linked row reaches the edges of the card. The first and last rows follow the card's corners, so their focus ring is not clipped. A [`tk:table`](table.md#in-a-flush-card) drops its border the same way and lines its first and last cells up with the title, and a [`tk:data-list`](data-list.md) lines its items up with it. Any other body content brings its own padding.
 
 ### Sizes
 
@@ -302,7 +302,7 @@ One card per plan. `features` is an array, so the subtitle becomes a bulleted li
 | `content` | string \| slot | `null` | Body content placed before the default slot. A string is translated. |
 | `separator` | bool | automatic | `true` always draws the line between header and body; `false` never does. Left out, it is drawn when the header has a title with a subtitle, description or append, or has actions, and the card has a body. |
 | `divided` | bool | `false` | A line between the children of the body in place of the gap, for a list of rows. |
-| `flush` | bool | `false` | Renders the body edge to edge: no padding on the sides and at the bottom (nor at the top without a header), while the header keeps its padding. An item group in the body drops its border and lines its rows up with the title. |
+| `flush` | bool | `false` | Renders the body edge to edge: no padding on the sides and at the bottom (nor at the top without a header), while the header keeps its padding. An item group or a table in the body drops its border and lines its rows up with the title; a data list lines its items up with it. |
 | `image` | string | `null` | The URL of an image shown at the top, full width. |
 | `alt` | string | `''` | The image's alternative text, translated. Empty marks the image as decorative. |
 | `header` | slot | `null` | Content above the padded area, under the image, edge to edge. |

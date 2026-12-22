@@ -84,6 +84,47 @@ trait InteractsWithTable
         return url($this->currentPath()).'?'.Arr::query($query);
     }
 
+    /**
+     * The search box of tk:table.toolbar for the query parameter (or Livewire property) $name: its current value,
+     * the Livewire property it binds (inside a component that has a public $name it can write), and otherwise the
+     * other query parameters its GET form carries along as hidden fields, the page left out so a search starts on
+     * the first one, and the URL it is sent to.
+     *
+     * @return array{value: string, model: ?string, fields: array<string, string>, action: ?string}
+     */
+    public function tableSearch(string $name = 'search'): array
+    {
+        if ($this->inLivewire() && $this->isLivewirePropertyBindable($name)) {
+            $value = data_get($this->livewireComponent(), $name);
+
+            return ['value' => is_scalar($value) ? (string) $value : '', 'model' => $name, 'fields' => [], 'action' => null];
+        }
+
+        $query = $this->currentQuery();
+        $value = data_get($query, $name);
+        $fields = [];
+
+        foreach (explode('&', Arr::query(Arr::except($query, [$name, 'page']))) as $pair) {
+            if ($pair !== '') {
+                [$key, $field] = array_pad(explode('=', $pair, 2), 2, '');
+                $fields[urldecode($key)] = urldecode($field);
+            }
+        }
+
+        return ['value' => is_scalar($value) ? (string) $value : '', 'model' => null, 'fields' => $fields, 'action' => url($this->currentPath())];
+    }
+
+    /**
+     * The current page without its search and filters: only the sort and the page size are kept from the query
+     * string. The link of tk:table.toolbar's clear button, which a reload makes work in a Livewire page too.
+     */
+    public function tableClearHref(): string
+    {
+        $query = Arr::only($this->currentQuery(), ['sortBy', 'sortDirection', 'perPage']);
+
+        return url($this->currentPath()).($query === [] ? '' : '?'.Arr::query($query));
+    }
+
     public function applyTableSort($query, $cols, bool $sortable = true): mixed
     {
         [$by, $direction] = $this->tableSortState();
