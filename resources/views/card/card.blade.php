@@ -1,5 +1,7 @@
 @props([
     'size' => null,
+    'variant' => null,
+    'color' => null,
     'image' => null,
     'alt' => null,
     'header' => null,
@@ -24,7 +26,7 @@
                 'icon', 'badge', 'container:', 'list:', 'title:', 'subtitle:', 'separator:', 'content:', 'actions:',
             ])
             ->classes(
-                TALLKit::cardClasses(),
+                TALLKit::cardClasses(color: $color, variant: $variant),
                 'overflow-hidden',
                 TALLKit::fontSize(size: $size),
                 TALLKit::roundedSize(size: $size, mode: 'large'),

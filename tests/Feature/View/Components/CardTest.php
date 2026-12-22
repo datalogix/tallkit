@@ -42,3 +42,31 @@ test('flush card pads only its header and marks its body for an edge to edge ite
     $this->assertStringNotContainsString('tallkit-card-padding', $plain);
     $this->assertStringNotContainsString('data-tallkit-card-flush', $plain);
 });
+
+test('card variants change the box: outline, filled, ghost and a color', function () {
+    $box = fn (string $html) => preg_match('/<div[^>]*data-tallkit-card[^>]*>/', $html, $m) ? $m[0] : '';
+
+    $default = $box(Blade::render('<tk:card>B</tk:card>'));
+    $this->assertStringContainsString('[:where(&)]:bg-white dark:[:where(&)]:bg-zinc-800 border border-zinc-100 dark:border-white/10 shadow-sm overflow-hidden', $default);
+
+    $outline = $box(Blade::render('<tk:card variant="outline">B</tk:card>'));
+    $this->assertStringContainsString('border border-zinc-200 dark:border-white/10', $outline);
+    $this->assertStringNotContainsString('shadow', $outline);
+    $this->assertStringNotContainsString('bg-', $outline);
+
+    $filled = $box(Blade::render('<tk:card variant="filled">B</tk:card>'));
+    $this->assertStringContainsString('bg-zinc-50 dark:bg-white/5', $filled);
+    $this->assertStringNotContainsString('border', $filled);
+    $this->assertStringNotContainsString('shadow', $filled);
+
+    $ghost = Blade::render('<tk:card variant="ghost" title="T">B</tk:card>');
+    $this->assertStringNotContainsString('border', $box($ghost));
+    $this->assertStringNotContainsString('bg-', $box($ghost));
+    $this->assertStringContainsString('[:where(&)]:p-', $ghost);
+
+    $this->assertStringContainsString('tallkit-color-blue border border-(--tallkit-border) bg-(--tallkit-soft)', $box(Blade::render('<tk:card color="blue">B</tk:card>')));
+    $this->assertStringContainsString('tallkit-color-blue border border-(--tallkit-border)', $box(Blade::render('<tk:card variant="outline" color="blue">B</tk:card>')));
+    $this->assertStringContainsString('tallkit-color-blue bg-(--tallkit-soft)', $box(Blade::render('<tk:card variant="filled" color="blue">B</tk:card>')));
+    $this->assertStringContainsString('shadow-sm', $box(Blade::render('<tk:card color="unknown">B</tk:card>')));
+    $this->assertStringNotContainsString('variant=', $box(Blade::render('<tk:card variant="outline">B</tk:card>')));
+});
