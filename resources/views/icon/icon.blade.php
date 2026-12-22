@@ -9,7 +9,8 @@
 @php
     $iconName = $name ?? $icon;
 
-    if (Str::isUrl($iconName)) {
+    // Str::isUrl() runs a long regex: an icon name never holds "://".
+    if (\is_string($iconName) && str_contains($iconName, '://') && Str::isUrl($iconName)) {
         $image ??= $iconName;
     } else {
         $svg ??= TALLKit::iconSvg(name: $iconName);
