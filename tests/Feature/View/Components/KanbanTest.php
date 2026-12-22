@@ -15,3 +15,29 @@ test('kanban columns sort their cards in one group and name them', function () {
     $this->assertMatchesRegularExpression('/<button[^>]*type="button"[^>]*data-tallkit-kanban-card|<button[^>]*data-tallkit-kanban-card[^>]*type="button"/', $html);
     $this->assertMatchesRegularExpression('/<h3[^>]*>\s*To do\s*<\/h3>/', $html);
 });
+
+test('kanban column shows its empty state under the list of cards, hidden by css when a card is in it', function () {
+    app()->setLocale('pt_BR');
+
+    $html = Blade::render('<tk:kanban.column key="todo" empty empty:class="p-8"><tk:kanban.card key="1">A</tk:kanban.card></tk:kanban.column>');
+
+    $this->assertStringContainsString('[&:has([data-tallkit-kanban-card]:not(.sortable-fallback))>[data-tallkit-kanban-empty]]:hidden', $html);
+    $this->assertMatchesRegularExpression('/data-tallkit-kanban-cards[^>]*>.*?<\/div>\s*<p[^>]*pointer-events-none[^>]*data-tallkit-kanban-empty[^>]*>Nenhum cartão<\/p>/s', $html);
+    $this->assertMatchesRegularExpression('/<p[^>]*class="[^"]* p-8"[^>]*data-tallkit-kanban-empty/', $html);
+    $this->assertStringNotContainsString('empty:class', $html);
+    $this->assertStringNotContainsString('tabindex', $html);
+});
+
+test('kanban column empty state takes a text, a slot or nothing', function () {
+    $text = Blade::render('<tk:kanban.column empty="Drag a task here &amp; drop it" />');
+    $this->assertMatchesRegularExpression('/data-tallkit-kanban-empty[^>]*>Drag a task here &amp; drop it<\/p>/', $text);
+
+    $slot = Blade::render('<tk:kanban.column><x-slot:empty><strong>Nothing yet</strong></x-slot:empty></tk:kanban.column>');
+    $this->assertMatchesRegularExpression('/data-tallkit-kanban-empty[^>]*><strong>Nothing yet<\/strong><\/p>/', $slot);
+
+    foreach (['<tk:kanban.column />', '<tk:kanban.column :empty="false" />', '<tk:kanban.column empty="" />'] as $view) {
+        $html = Blade::render($view);
+        $this->assertStringNotContainsString('data-tallkit-kanban-empty', $html);
+        $this->assertStringNotContainsString('grid-area', $html);
+    }
+});
