@@ -19,6 +19,7 @@ class ClassCache
 
     protected const MAX_ENTRIES = 20000;
 
+    // Keyed on the classes as given: they are split and deduplicated only when the result isn't cached yet.
     public static function merge(string $added, string $current): string
     {
         $key = static::key($added, $current);
@@ -29,7 +30,7 @@ class ClassCache
 
         static::$merger ??= TailwindMerge::factory()->withConfiguration(config('tailwind-merge', []))->make();
 
-        static::put($key, $merged = static::$merger->merge($added, $current));
+        static::put($key, $merged = static::$merger->merge(ClassBuilder::normalize($added), $current));
 
         return $merged;
     }

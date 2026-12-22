@@ -26,7 +26,7 @@ class ComponentAttributeBagMixin
     {
         return function (...$classes) {
             $attributes = clone $this;
-            $attributes->offsetSet('class', ClassCache::merge((string) new ClassBuilder($classes), (string) $this->get('class', '')));
+            $attributes->offsetSet('class', ClassCache::merge(ClassBuilder::join($classes), (string) $this->get('class', '')));
 
             return $attributes;
         };
