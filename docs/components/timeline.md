@@ -125,6 +125,33 @@ public function with(): array
 
 Each event shows the person's photo in place of the marker, then "**Ana Souza** · team moved it to Review", with the name in bold and the rest muted, and the time under it. `max="2"` shows the two newest events and a "Show 2 more" button under the list. A click reveals the other two, moves the focus to the first of them and removes the button.
 
+### Cards
+
+```blade
+<tk:timeline variant="card">
+    <tk:timeline.item
+        title="Deploy finished"
+        time="2026-01-12 14:30"
+        icon="mdi:rocket-launch"
+        color="green"
+        description="Version 2.4.0 is live on production."
+    />
+    <tk:timeline.item
+        title="Tests passed"
+        time="2026-01-12 14:10"
+        icon="mdi:check"
+    >
+        <tk:status
+            variant="outline"
+            value="1284"
+            title="Tests"
+        />
+    </tk:timeline.item>
+</tk:timeline>
+```
+
+`variant="card"` puts the texts and the content of each event in a bordered box, with the marker level with its first line. The [status](status.md) tile inside the second event takes its own `variant`, since it would otherwise inherit the card from the timeline.
+
 ### Sizes
 
 ```blade
@@ -155,6 +182,7 @@ Each event shows the person's photo in place of the marker, then "**Ana Souza** 
 | `items` | array \| Collection | `null` | The events, each an array of `tk:timeline.item` props, or a string used as its title. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets the text, the markers and the spacing; inherited by the items. |
 | `max` | int | `null` | Shows the first items only, with a "Show :count more" button under the list that reveals the rest. |
+| `variant` | string | plain | `card` puts each item's texts and content in a bordered box; inherited by the items. |
 
 ### `tk:timeline.item`
 
@@ -212,6 +240,7 @@ With `max`, the hidden items carry the `hidden` attribute, so screen readers ski
 - The items past `max` are hidden from the first paint, those written by hand too: until Alpine starts, CSS hides the list's items past `max` (for a `max` up to 10; above it, items written by hand are hidden when Alpine starts).
 - With `max`, the `<div>` and the button are there whatever the count (the button hidden while nothing is left to show), so a Livewire update that adds or removes items keeps the list open or closed.
 - The items from `items` have a `wire:key` from their position.
+- The items read `variant` from the timeline through `@aware`, and so do components inside them that have a `variant` of their own: a [status](status.md) or a [comment](comment.md) in an item of a card timeline turns into a card too. Pass `variant` to them to keep theirs.
 
 ## Related
 

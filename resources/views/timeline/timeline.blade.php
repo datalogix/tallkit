@@ -2,6 +2,8 @@
     'items' => null,
     'size' => null,
     'max' => null,
+    // Read by the items through @aware: card puts each one's content in a bordered box.
+    'variant' => null,
 ])
 @if (collect($items)->isNotEmpty() || $slot->hasActualContent())
     @php

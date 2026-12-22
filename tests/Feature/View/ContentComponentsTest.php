@@ -312,6 +312,19 @@ test('timeline item shows an icon given as a slot', function () {
     $this->assertMatchesRegularExpression('/rounded-full[^>]*>\s*<span>X<\/span>/', $html);
 });
 
+test('timeline card variant puts each item in a bordered box, with the line down to its marker', function () {
+    $html = Blade::render('<tk:timeline variant="card" size="lg" :items="[\'A\']"><tk:timeline.item title="B" /></tk:timeline>');
+
+    $this->assertSame(2, preg_match_all('/<div class="min-w-0 flex-1 mb-6 border[^"]*\[:where\(&amp;\)\]:p-4"/', $html));
+    $this->assertSame(2, substr_count($html, '[:where(&amp;)]:h-4 w-px shrink-0'));
+    $this->assertStringNotContainsString('variant', $html);
+
+    $plain = Blade::render('<tk:timeline variant="other" :items="[\'A\']" />');
+
+    $this->assertStringContainsString('min-w-0 flex-1 pb-6', $plain);
+    $this->assertStringNotContainsString('w-px shrink-0', $plain);
+});
+
 test('timeline with max hides the items past it and adds a button for the rest', function () {
     $html = Blade::render('<tk:timeline max="2" :items="[\'B\', \'C\', \'D\']" class="list-x" more:class="more-x"><tk:timeline.item title="A" /></tk:timeline>');
 
