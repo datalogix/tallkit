@@ -3,6 +3,7 @@
 namespace TALLKit\Tests\Feature\View\Components;
 
 use Illuminate\Support\Facades\Blade;
+use TALLKit\Facades\TALLKit;
 
 test('alert role follows the type and the tag wins', function () {
     $danger = Blade::render('<tk:alert type="danger" message="Oops" />');
@@ -56,4 +57,20 @@ test('alert color replaces the type color but not its icon or role', function ()
     $this->assertStringNotContainsString('tallkit-color-green', $html);
     $this->assertStringContainsString('role="status"', $html);
     $this->assertStringContainsString('tallkit-color-green', Blade::render('<tk:alert type="success" color="nope" message="Saved" />'));
+});
+
+test('session alert translates a text once and shows a translated one as is', function () {
+    $this->startSession();
+    app('translator')->addLines(['*.A' => 'B', '*.B' => 'TWICE'], 'en');
+
+    TALLKit::alert('A');
+    TALLKit::alert(TALLKit::translated("Tom's & co"), title: 'A');
+
+    $html = Blade::render('<tk:alert.session />');
+
+    $this->assertStringContainsString('>B<', $html);
+    $this->assertStringContainsString('Tom&#039;s &amp; co', $html);
+    $this->assertStringNotContainsString('&amp;#039;', $html);
+    $this->assertStringNotContainsString('TWICE', $html);
+    $this->assertStringNotContainsString(' html=', $html);
 });
