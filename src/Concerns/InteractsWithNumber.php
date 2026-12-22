@@ -83,11 +83,11 @@ trait InteractsWithNumber
     /**
      * An amount of money as text, as tk:money writes it: "R$ 1.234,56" for BRL. The currency of the app's locale when
      * none is given; with $cents, the amount is in the currency's smallest unit (123456 is R$ 1.234,56). Written as
-     * the script's formatMoney() writes it. Empty for a value that is not a number.
+     * the script's formatMoney() writes it. Empty for a value that is not a number (a boolean included) or not finite.
      */
-    public function formatMoney(int|float|string|null $amount, ?string $currency = null, bool $cents = false): string
+    public function formatMoney(mixed $amount, ?string $currency = null, bool $cents = false): string
     {
-        if (! is_numeric($amount)) {
+        if (! is_numeric($amount) || ! is_finite((float) $amount)) {
             return '';
         }
 

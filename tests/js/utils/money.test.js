@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { currencyFormat, formatMoney, moneyFormat } from '../../../resources/js/utils/money'
 
 describe('moneyFormat decimal', () => {
@@ -80,5 +80,46 @@ describe('formatMoney', () => {
     document.documentElement.lang = 'de'
     expect(currencyFormat().code).toBe('EUR')
     expect(currencyFormat('CHF')).toBeNull()
+  })
+})
+
+describe('formatMoney input', () => {
+  const nbsp = '\u00a0'
+
+  it('takes the currency as the second argument', () => {
+    document.documentElement.lang = 'pt-BR'
+
+    expect(formatMoney(1234.5, 'USD')).toBe(`$${nbsp}1,234.50`)
+    expect(formatMoney(1234.5, 'usd')).toBe(`$${nbsp}1,234.50`)
+    expect(formatMoney(1234.5, null)).toBe(`R$${nbsp}1.234,50`)
+  })
+
+  it('takes the numbers TALLKit::formatMoney() takes, and is empty for the others', () => {
+    document.documentElement.lang = 'pt-BR'
+
+    expect(formatMoney('1e3')).toBe(`R$${nbsp}1.000,00`)
+    expect(formatMoney('+5')).toBe(`R$${nbsp}5,00`)
+    expect(formatMoney(' .5 ')).toBe(`R$${nbsp}0,50`)
+    expect(formatMoney(1e21)).toBe(`R$${nbsp}1.000.000.000.000.000.000.000,00`)
+    expect(formatMoney('1e3', { cents: true })).toBe(`R$${nbsp}10,00`)
+    expect(formatMoney(12n)).toBe(`R$${nbsp}12,00`)
+    expect(formatMoney(true)).toBe('')
+    expect(formatMoney(Infinity)).toBe('')
+    expect(formatMoney('1e400')).toBe('')
+    expect(formatMoney('0x10')).toBe('')
+    expect(formatMoney('.')).toBe('')
+  })
+
+  it('writes a currency outside the table with the separators of the locale, made once per locale', () => {
+    const spy = vi.spyOn(Intl, 'NumberFormat')
+
+    document.documentElement.lang = 'en-US'
+    expect(formatMoney(1234.5, 'CHF')).toBe(`CHF${nbsp}1,234.50`)
+    expect(formatMoney(10, 'CHF')).toBe(`CHF${nbsp}10.00`)
+    document.documentElement.lang = 'de-DE'
+    expect(formatMoney(1234.5, 'CHF')).toBe(`CHF${nbsp}1.234,50`)
+    expect(spy).toHaveBeenCalledTimes(2)
+
+    spy.mockRestore()
   })
 })

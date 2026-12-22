@@ -116,3 +116,18 @@ test('format money writes an amount as tk:money does', function () {
     $this->assertSame('', TALLKit::formatMoney(null));
     $this->assertSame('', TALLKit::formatMoney('abc'));
 });
+
+test('format money takes the numbers is_numeric() takes, as the script does', function () {
+    app()->setLocale('pt_BR');
+    $nbsp = "\u{00A0}";
+
+    $this->assertSame("R\${$nbsp}1.000,00", TALLKit::formatMoney('1e3'));
+    $this->assertSame("R\${$nbsp}5,00", TALLKit::formatMoney('+5'));
+    $this->assertSame("R\${$nbsp}0,50", TALLKit::formatMoney(' .5 '));
+    $this->assertSame("R\${$nbsp}1.000.000.000.000.000.000.000,00", TALLKit::formatMoney(1e21));
+    $this->assertSame("R\${$nbsp}10,00", TALLKit::formatMoney('1e3', cents: true));
+    $this->assertSame('', TALLKit::formatMoney(true));
+    $this->assertSame('', TALLKit::formatMoney(INF));
+    $this->assertSame('', TALLKit::formatMoney('1e400'));
+    $this->assertSame('', TALLKit::formatMoney('0x10'));
+});
