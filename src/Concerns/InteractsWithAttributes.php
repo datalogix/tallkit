@@ -62,9 +62,13 @@ trait InteractsWithAttributes
         return false;
     }
 
+    /**
+     * The value when it is a string with some text, as written; $default otherwise (null, true, an array, "" or
+     * only spaces): a prop that takes a text or a boolean, such as clearable="Clear all".
+     */
     public function stringValue(mixed $value, mixed $default = null): mixed
     {
-        return is_string($value) && $value !== '' ? $value : $default;
+        return is_string($value) && trim($value) !== '' ? $value : $default;
     }
 
     /**

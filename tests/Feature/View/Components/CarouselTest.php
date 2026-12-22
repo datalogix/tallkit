@@ -3,6 +3,7 @@
 namespace TALLKit\Tests\Feature\View\Components;
 
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Str;
 use TALLKit\Facades\TALLKit;
 
 test('carousel without slides renders nothing', function () {
@@ -52,4 +53,17 @@ test('carousel thumbnails are a group of buttons per slide', function () {
     $this->assertMatchesRegularExpression('/<div aria-label="Slides" '.TALLKit::dataKey('carousel-thumbnails').'="[^"]*" role="group"/', tags($html));
     $this->assertMatchesRegularExpression('/<template\s+x-for="\(slide, index\) in slides\(\)"\s+:key="index"\s*>\s*<button[^>]*xx-thumb/', $html);
     $this->assertStringContainsString(':aria-current="index === current ? \'true\' : null"', $html);
+});
+
+test('carousel interval reads a duration, five seconds by default', function () {
+    $interval = fn (string $attribute) => (int) Str::match(
+        '/\\\\u0022interval\\\\u0022:(\d+)/',
+        Blade::render('<tk:carousel autoplay '.$attribute.' :slides="[[\'src\' => \'/a.jpg\']]" />'),
+    );
+
+    $this->assertSame(5000, $interval(''));
+    $this->assertSame(5000, $interval('interval="5s"'));
+    $this->assertSame(800, $interval('interval="800ms"'));
+    $this->assertSame(3000, $interval(':interval="3000"'));
+    $this->assertSame(5000, $interval(':interval="0"'));
 });

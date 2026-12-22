@@ -37,7 +37,7 @@
         {{
             $attributes->prefixed('container:')
                 ->merge([
-                    'id' => $for ? $for.'-label' : null,
+                    'id' => TALLKit::fieldLabelId($for),
                     'for' => $for && $tag === 'label' ? $for : null,
                 ])
                 ->dataKey($hasPrependOrAppend ? null : 'label')

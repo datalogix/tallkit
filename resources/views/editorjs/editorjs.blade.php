@@ -66,7 +66,7 @@
             <div
                 x-ref="root"
                 role="group"
-                @if (TALLKit::hasContent($label)) aria-labelledby="{{ $id }}-label" @endif
+                @if (TALLKit::hasContent($label)) aria-labelledby="{{ TALLKit::fieldLabelId($id) }}" @endif
             ></div>
         </div>
     </tk:field.control>

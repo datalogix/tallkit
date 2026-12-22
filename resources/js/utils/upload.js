@@ -1,6 +1,7 @@
-import { formatBytes } from './file'
+import { formatFileSize } from './file'
 import { toast } from '../toast'
 import { emit } from './event'
+import { TOAST_CONTAINER_KEY } from './naming'
 
 function readAsDataURL(file) {
   return new Promise((resolve, reject) => {
@@ -52,7 +53,7 @@ export async function uploadEditorFile(file, type, upload, messages = {}, signal
   const limit = upload.maxSize?.[type]
 
   if (limit && file.size > limit * 1024) {
-    throw new Error(text(messages, 'tooLarge', { size: formatBytes(limit * 1024) }))
+    throw new Error(text(messages, 'tooLarge', { size: formatFileSize(limit * 1024) }))
   }
 
   const body = new FormData()
@@ -86,7 +87,7 @@ export function reportUploadFailed(el, error, file, type, messages = {}, notify 
 
   if (event?.defaultPrevented || !notify) return message
 
-  if (window.__tallkitToastContainer?.isConnected) {
+  if (window[TOAST_CONTAINER_KEY]?.isConnected) {
     toast().error({ message })
   } else {
     window.alert(message)

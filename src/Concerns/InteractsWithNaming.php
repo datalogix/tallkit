@@ -11,6 +11,15 @@ trait InteractsWithNaming
         return 'data-'.self::PREFIX.'-'.$name;
     }
 
+    /**
+     * The name of a property the script keeps on window, "__tallkitToastQueue", as globalKey() in
+     * resources/js/utils/naming.js, for an inline script that reaches it before the script loads.
+     */
+    public function globalKey(string $name): string
+    {
+        return '__'.self::PREFIX.$name;
+    }
+
     public function eventName(string $name): string
     {
         return self::PREFIX.':'.$name;
@@ -23,6 +32,10 @@ trait InteractsWithNaming
             : '['.$this->dataKey($name).'="'.addcslashes((string) $value, '"\\').'"]';
     }
 
+    /**
+     * "tallkit.part.part", the key of a value kept in the browser's storage, as storageKey() in
+     * resources/js/utils/naming.js (which gives null when a part is missing).
+     */
     public function storageKey(string ...$parts): string
     {
         return implode('.', [self::PREFIX, ...$parts]);

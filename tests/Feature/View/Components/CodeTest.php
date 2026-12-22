@@ -38,3 +38,9 @@ test('code collapses past max lines with an expand button', function () {
     $this->assertMatchesRegularExpression('/aria-controls="(tallkit-code-[^"]+)"/', $long);
     $this->assertStringContainsString('x-bind:aria-expanded="expanded"', $long);
 });
+
+test('code leaves out the header for an empty actions slot', function () {
+    $html = Blade::render('<tk:code :code="$code"><x-slot:actions></x-slot:actions></tk:code>', ['code' => 'echo 1;']);
+
+    $this->assertStringNotContainsString('<figcaption', $html);
+});

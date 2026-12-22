@@ -5,7 +5,7 @@ export function toMilliseconds(value, fallback = 0) {
 
   if (parsed === null) return fallback
 
-  return Math.max(/\d\s*s$/.test(String(value).trim()) ? parsed * 1000 : parsed, 0)
+  return Math.max(/\d\s*s$/i.test(String(value).trim()) ? parsed * 1000 : parsed, 0)
 }
 
 export function startTimeout(callback, milliseconds, defaultMilliseconds = 500) {

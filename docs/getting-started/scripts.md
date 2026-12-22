@@ -54,7 +54,7 @@ Alpine.plugin(plugin)
 Alpine.start()
 ```
 
-Set `inject_assets` to `false` in this case, so the script tag is not added as well (if it is, the plugin hands over to it, so nothing runs twice). The script tag also carries the tooltip defaults from the config and the app timezone, which the plugin does not get: call `tallkit.tooltip.configure()` yourself with the values you set in `config('tallkit.tooltip')`, as in `tallkit.tooltip.configure({ delay: 500, position: 'bottom' })`, and put the timezone on any script tag of the layout, as in `<script data-timezone="{{ config('app.timezone') }}"></script>`, so dates with an offset are shown in it.
+Set `inject_assets` to `false` in this case, so the script tag is not added as well (if it is, the plugin hands over to it, so nothing runs twice). The script tag also carries the tooltip defaults from the config, the app timezone and the `tallkit.number` separators, which the plugin does not get: call `tallkit.tooltip.configure()` yourself with the values you set in `config('tallkit.tooltip')`, as in `tallkit.tooltip.configure({ delay: 500, position: 'bottom' })`, and put the timezone and the separators you set on any script tag of the layout, as in `<script data-timezone="{{ config('app.timezone') }}" data-decimal-separator="," data-thousands-separator="."></script>`, so dates with an offset are shown in that timezone and the numbers the script writes (file sizes, amounts of money in a currency without its own format) use those separators, as the server's do.
 
 ## Content Security Policy
 

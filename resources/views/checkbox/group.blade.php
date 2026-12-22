@@ -18,7 +18,7 @@
     $optionName = $name && ! str_ends_with($name, '[]') ? $name.'[]' : $name;
     $checkedValues = $value === null ? null : array_map('strval', Arr::wrap(TALLKit::optionValue($value)));
     $isChecked = fn ($optionValue) => $checkedValues === null ? null : in_array((string) $optionValue, $checkedValues, true);
-    $errorId = $fieldName && filled(TALLKit::errorMessage(name: $fieldName, bag: TALLKit::fieldErrorBag($groupId))) ? $groupId.'-error' : null;
+    $errorId = $fieldName && TALLKit::hasError($fieldName, TALLKit::fieldErrorBag($groupId)) ? $groupId.'-error' : null;
 @endphp
 @if ($slot->hasActualContent() || filled($options))
     <tk:fieldset

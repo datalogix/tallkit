@@ -1,4 +1,5 @@
 import {
+  dateTimeFormatter,
   isRtl,
   formatIsoDate,
   parseIsoDate,
@@ -39,9 +40,6 @@ export function calendar({
   locale = null
 } = {}) {
   const mode = range ? 'range' : null
-  const formatters = {}
-  const formatter = (locale, key, options) =>
-    (formatters[`${locale}|${key}`] ??= new Intl.DateTimeFormat(locale, options))
   months = Math.max(1, toNumber(months, 1))
   min = normalizeIsoDate(min)
   max = normalizeIsoDate(max)
@@ -200,7 +198,7 @@ export function calendar({
     },
 
     weekdayLabels() {
-      const fmt = formatter(this.locale, 'weekday', { weekday: 'short' })
+      const fmt = dateTimeFormatter(this.locale, { weekday: 'short' })
       const base = new Date(1970, 0, 4) // a Sunday
 
       return Array.from({ length: 7 }, (_, i) => {
@@ -212,15 +210,15 @@ export function calendar({
     },
 
     monthLabel(monthIndex) {
-      return formatter(this.locale, 'monthYear', { month: 'long', year: 'numeric' }).format(this.monthAt(monthIndex))
+      return dateTimeFormatter(this.locale, { month: 'long', year: 'numeric' }).format(this.monthAt(monthIndex))
     },
 
     dayAriaLabel(iso) {
-      return formatter(this.locale, 'full', { dateStyle: 'full' }).format(parseIsoDate(iso))
+      return dateTimeFormatter(this.locale, { dateStyle: 'full' }).format(parseIsoDate(iso))
     },
 
     monthOptions() {
-      const fmt = formatter(this.locale, 'month', { month: 'long' })
+      const fmt = dateTimeFormatter(this.locale, { month: 'long' })
 
       return Array.from({ length: 12 }, (_, i) => ({ value: i, label: fmt.format(new Date(2000, i, 1)) }))
     },

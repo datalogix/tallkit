@@ -90,7 +90,7 @@
                 }
             ])
         "
-        :label="$label ?? (filled($name) ? Str::headline($name) : null)"
+        :label="$label ?? TALLKit::labelFromName($name)"
         :href="$sortable ? $sortableHref : null"
         :action="$sortable ? $sortableAction : null"
         :iconTrailing="match ($sortable) {

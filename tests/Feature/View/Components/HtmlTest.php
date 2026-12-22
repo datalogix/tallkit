@@ -59,3 +59,9 @@ test('html renders the confirm dialog unless turned off', function () {
     $this->assertStringNotContainsString('confirm:size', $html);
     $this->assertStringNotContainsString('data-tallkit-confirm', Blade::render('<tk:html :confirm="false">x</tk:html>'));
 });
+
+test('html meta takes 0 as a title', function () {
+    $html = tags(Blade::render('<tk:html.meta :title="0" />'));
+
+    $this->assertStringContainsString('<meta name="title" content="0" />', $html);
+});

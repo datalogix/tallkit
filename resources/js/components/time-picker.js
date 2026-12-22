@@ -1,4 +1,5 @@
 import {
+  dateTimeFormatter,
   queryData,
   parseCommaList,
   padDatePart,
@@ -36,9 +37,6 @@ export function timePicker({
   interval = Math.max(1, toNumber(interval) || 30)
   openTo = openTo ? parseTypedTime(openTo) : null
   multiple = Boolean(multiple)
-
-  let formatter = null
-  let formatterLocale = null
 
   const parseRanges = (list) =>
     parseCommaList(list)
@@ -213,27 +211,16 @@ export function timePicker({
       if (format === '24-hour') return false
 
       try {
-        return !!new Intl.DateTimeFormat(this.locale, { hour: 'numeric' }).resolvedOptions().hour12
+        return !!dateTimeFormatter(this.locale, { hour: 'numeric' }).resolvedOptions().hour12
       } catch {
         return false
       }
     },
 
     formatter() {
-      if (formatter && formatterLocale === this.locale) return formatter
-
       const hour12 = format === '12-hour' ? true : format === '24-hour' ? false : undefined
-      const options = { hour: 'numeric', minute: '2-digit', hour12 }
 
-      try {
-        formatter = new Intl.DateTimeFormat(this.locale, options)
-      } catch {
-        formatter = new Intl.DateTimeFormat(undefined, options)
-      }
-
-      formatterLocale = this.locale
-
-      return formatter
+      return dateTimeFormatter(this.locale, { hour: 'numeric', minute: '2-digit', hour12 })
     },
 
     formatSlot(hhmm) {

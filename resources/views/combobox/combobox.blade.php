@@ -212,7 +212,7 @@
                 <div
                     tabindex="{{ $disabled ? '-1' : '0' }}"
                     role="combobox"
-                    @if (TALLKit::hasContent($label)) aria-labelledby="{{ $id }}-label" @endif
+                    @if (TALLKit::hasContent($label)) aria-labelledby="{{ TALLKit::fieldLabelId($id) }}" @endif
                     aria-haspopup="listbox"
                     :aria-expanded="opened ? 'true' : 'false'"
                     aria-controls="{{ $id.'-listbox' }}"
@@ -375,7 +375,7 @@
                     :search:color="$color"
                     items:class="focus-visible:ring-0!"
                     items:id="{{ $id.'-listbox' }}"
-                    :items:aria-labelledby="TALLKit::hasContent($label) ? $id.'-label' : null"
+                    :items:aria-labelledby="TALLKit::fieldLabelId($id, $label)"
                 >
                     {{ $slot }}
 

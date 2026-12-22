@@ -5,6 +5,7 @@ import {
   dataSelector,
   eventName,
   generateId,
+  globalKey,
   queryAllData,
   queryData,
   storageKey
@@ -15,6 +16,10 @@ describe('naming', () => {
   it('builds prefixed event names and data attributes', () => {
     expect(eventName('toast')).toBe('tallkit:toast')
     expect(dataKey('field')).toBe('data-tallkit-field')
+  })
+
+  it('builds the names of the properties kept on window', () => {
+    expect(globalKey('ToastQueue')).toBe('__tallkitToastQueue')
   })
 
   it('builds storage keys only when every part has a value', () => {

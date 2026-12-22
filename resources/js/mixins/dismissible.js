@@ -1,4 +1,5 @@
 import {
+  globalKey,
   dataSelector,
   bind,
   fadeOut,
@@ -11,9 +12,11 @@ import {
   eventName
 } from '../utils'
 
+const DISMISSIBLE_KEY = globalKey('Dismissible')
+
 function closestDismissible(el) {
   for (let node = el; node; node = node.parentElement) {
-    if (node.__tallkitDismissible) return node
+    if (node[DISMISSIBLE_KEY]) return node
   }
 
   return null
@@ -26,7 +29,7 @@ export function dismissible(animation) {
     _dismissTimeout: null,
 
     init() {
-      this.$root.__tallkitDismissible = true
+      this.$root[DISMISSIBLE_KEY] = true
 
       bind(this.$root, {
         ['@click']: (event) => {

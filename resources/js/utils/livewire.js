@@ -1,4 +1,4 @@
-import { dataKey, dataSelector } from './naming'
+import { PREFIX, dataKey, dataSelector } from './naming'
 import { emit } from './event'
 
 export function hasLivewire() {
@@ -17,8 +17,15 @@ export function onLivewireMorphed(handler) {
   return typeof off === 'function' ? off : () => {}
 }
 
+// Livewire's morph.updating hook; a no-op stop when Livewire is absent.
+export function onLivewireMorphUpdating(handler) {
+  const off = window.Livewire?.hook('morph.updating', handler)
+
+  return typeof off === 'function' ? off : () => {}
+}
+
 export function keepAttributesOnMorph(match, names) {
-  const off = window.Livewire?.hook('morph.updating', ({ el, toEl }) => {
+  return onLivewireMorphUpdating(({ el, toEl }) => {
     if (!toEl?.setAttribute || !el?.getAttribute || !match(el)) return
 
     for (const name of names) {
@@ -26,16 +33,18 @@ export function keepAttributesOnMorph(match, names) {
       if (value !== null) toEl.setAttribute(name, value)
     }
   })
-
-  return typeof off === 'function' ? off : () => {}
 }
+
+// What keepDismissed() keeps on a dismissed element, under keys no other script uses.
+const DISMISSED_TEXT = Symbol(`${PREFIX}DismissedText`)
+const DISMISSED_HTML = Symbol(`${PREFIX}DismissedHtml`)
 
 let skippingDismissed = false
 
 export function keepDismissed(el) {
   el.hidden = true
   el.setAttribute(dataKey('dismissed'), '')
-  el.__tallkitDismissedText = el.textContent
+  el[DISMISSED_TEXT] = el.textContent
 
   if (skippingDismissed || !window.Livewire) return
 
@@ -46,15 +55,15 @@ export function keepDismissed(el) {
 
     const html = toEl?.outerHTML ?? null
 
-    if (target.__tallkitDismissedHtml === undefined && toEl?.textContent === target.__tallkitDismissedText) {
-      target.__tallkitDismissedHtml = html
+    if (target[DISMISSED_HTML] === undefined && toEl?.textContent === target[DISMISSED_TEXT]) {
+      target[DISMISSED_HTML] = html
     }
 
-    if (html !== null && html !== target.__tallkitDismissedHtml) {
+    if (html !== null && html !== target[DISMISSED_HTML]) {
       target.removeAttribute(dataKey('dismissed'))
       target.hidden = false
-      delete target.__tallkitDismissedHtml
-      delete target.__tallkitDismissedText
+      delete target[DISMISSED_HTML]
+      delete target[DISMISSED_TEXT]
 
       emit(target, 'restored')
 

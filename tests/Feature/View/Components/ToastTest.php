@@ -13,6 +13,8 @@ test('flashed toasts render a safe script with nonce', function () {
     $html = Blade::render('<tk:toast.flashed nonce="abc" />');
 
     $this->assertStringContainsString('nonce="abc"', $html);
+    // Queued where the script's TOAST_QUEUE_KEY reads them when it loads after.
+    $this->assertStringContainsString("'__tallkitToastQueue'", str_replace('\u0022', "'", $html));
     $this->assertSame(1, substr_count($html, '</script>'));
     $this->assertSame('', trim(Blade::render('<tk:toast.flashed />')));
 });

@@ -35,7 +35,7 @@
             Js::from([
                 'name' => $name ?? TALLKit::stableId('carousel'),
                 'autoplay' => (bool) $autoplay,
-                'interval' => (int) ($interval ?: 5000),
+                'interval' => TALLKit::toMilliseconds($interval, 5000) ?: 5000,
                 'advance' => $advance === 'page' ? 'page' : 'slide',
                 'wrap' => $wrap !== false,
                 'fade' => (bool) $fade,

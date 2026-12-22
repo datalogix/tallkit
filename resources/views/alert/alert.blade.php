@@ -19,12 +19,7 @@
     $type = $type === 'error' ? 'danger' : $type;
 
     $duration ??= $progress ? true : null;
-    $duration = match (true) {
-        $duration === true, $duration === 'true' => true,
-        is_numeric($duration) => max((int) $duration, 0),
-        is_string($duration) && preg_match('/^\s*(\d+(?:\.\d+)?)\s*(ms|s)\s*$/i', $duration, $matches) => (int) round($matches[1] * (strtolower($matches[2]) === 's' ? 1000 : 1)),
-        default => 0,
-    };
+    $duration = $duration === true || $duration === 'true' ? true : TALLKit::toMilliseconds($duration);
 
     $progress = $duration === true || $duration > 0 ? $progress : null;
 

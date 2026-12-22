@@ -1,7 +1,20 @@
-import { queryData, queryAllData, bind, isRtl, isTypingIn, startInterval, emit, prefersReducedMotion } from '../utils'
+import {
+  queryData,
+  queryAllData,
+  bind,
+  clamp,
+  globalKey,
+  isRtl,
+  isTypingIn,
+  startInterval,
+  emit,
+  prefersReducedMotion
+} from '../utils'
+
+const CAROUSELS_KEY = globalKey('Carousels')
 
 function registry() {
-  return (window.__tallkitCarousels ??= window.Alpine.reactive({}))
+  return (window[CAROUSELS_KEY] ??= window.Alpine.reactive({}))
 }
 
 const SWIPE_THRESHOLD = 50
@@ -314,7 +327,7 @@ export function carousel({
       const max = this.maxIndex()
       const previous = this.current
 
-      let target = Math.min(Math.max(index, 0), max)
+      let target = clamp(index, 0, max)
       let wrapped = false
 
       if (wrap && max > 0) {

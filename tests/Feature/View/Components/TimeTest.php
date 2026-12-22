@@ -54,3 +54,7 @@ test('time elapsed with a value in the future sends the signed seconds and shows
     $this->assertMatchesRegularExpression('/<time[^>]*>00:00:00<\/time>/', $html);
     $this->assertStringNotContainsString('tabular-nums', Blade::render('<tk:time :value="now()" />'));
 });
+
+test('time shows the fallback for a value that is not a date', function () {
+    $this->assertSame('Never', trim(strip_tags(Blade::render('<tk:time value="soon" fallback="Never" />'))));
+});

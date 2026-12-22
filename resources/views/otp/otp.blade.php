@@ -32,7 +32,7 @@
                 ->whereDoesntStartWith('wire:model')
                 ->merge([
                     'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
-                    ...(TALLKit::hasContent($label) ? ['aria-labelledby' => $id.'-label'] : ['aria-label' => __('One-time passcode')]),
+                    ...(TALLKit::hasContent($label) ? ['aria-labelledby' => TALLKit::fieldLabelId($id)] : ['aria-label' => __('One-time passcode')]),
                 ])
         }}
     >

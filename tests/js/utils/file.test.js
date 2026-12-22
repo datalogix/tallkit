@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { detectFileType, formatBytes } from '../../../resources/js/utils/file'
+import { detectFileType, formatFileSize } from '../../../resources/js/utils/file'
 
-describe('formatBytes', () => {
+describe('formatFileSize', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
   })
@@ -9,20 +9,20 @@ describe('formatBytes', () => {
   it('formats in the unit that fits, in the page language', () => {
     vi.stubGlobal('document', { documentElement: { lang: 'en-US' } })
 
-    expect(formatBytes(0)).toBe('0 B')
-    expect(formatBytes(512)).toBe('512 B')
-    expect(formatBytes(1536)).toBe('1.5 KB')
-    expect(formatBytes(5 * 1024 ** 2, 2)).toBe('5 MB')
+    expect(formatFileSize(0)).toBe('0 B')
+    expect(formatFileSize(512)).toBe('512 B')
+    expect(formatFileSize(1536)).toBe('1.5 KB')
+    expect(formatFileSize(5 * 1024 ** 2, 2)).toBe('5 MB')
 
     vi.stubGlobal('document', { documentElement: { lang: 'pt-BR' } })
 
-    expect(formatBytes(1536)).toBe('1,5 KB')
+    expect(formatFileSize(1536)).toBe('1,5 KB')
   })
 
   it('moves up a unit when rounding reaches 1024', () => {
     vi.stubGlobal('document', { documentElement: { lang: 'en-US' } })
 
-    expect(formatBytes(1023.96 * 1024)).toBe('1 MB')
+    expect(formatFileSize(1023.96 * 1024)).toBe('1 MB')
   })
 })
 

@@ -1,4 +1,4 @@
-import { emit, eventName, generateId } from './utils'
+import { TOAST_CONTAINER_KEY, TOAST_QUEUE_KEY, TOAST_READY_KEY, emit, eventName, generateId } from './utils'
 
 export function toast(...args) {
   if (args.length === 0) {
@@ -14,7 +14,7 @@ export function toast(...args) {
 
         if (target) return target.promise(promise, messages)
 
-        ;(window.__tallkitToastQueue ??= []).push({ promise, messages })
+        ;(window[TOAST_QUEUE_KEY] ??= []).push({ promise, messages })
 
         return promise
       },
@@ -31,16 +31,16 @@ export function toast(...args) {
 }
 
 const findContainer = () => {
-  const el = window.__tallkitToastReady ? window.__tallkitToastContainer : null
+  const el = window[TOAST_READY_KEY] ? window[TOAST_CONTAINER_KEY] : null
 
   return el?.isConnected && window.Alpine ? window.Alpine.$data(el) : null
 }
 
 export function sendToastEvent(event, detail) {
-  if (window.__tallkitToastReady) {
+  if (window[TOAST_READY_KEY]) {
     emit(document, event, detail)
   } else {
-    ;(window.__tallkitToastQueue ??= []).push({ event, detail })
+    ;(window[TOAST_QUEUE_KEY] ??= []).push({ event, detail })
   }
 }
 

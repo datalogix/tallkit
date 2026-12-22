@@ -59,12 +59,7 @@ trait InteractsWithField
         $name = $attributes->pull('name', $wireModelAttribute ?? $xModel);
         $fieldName = $name ? $this->errorKey($name) : $name;
 
-        $labelName = $fieldName
-            ? collect(explode('.', $fieldName))->reject(fn ($part) => $part === '*' || is_numeric($part))->last()
-            : null;
-        $label = $label === true || $label === null
-            ? ($labelName ? Str::headline(preg_replace('/(_id|(?<=[a-z])Id)$/', '', $labelName)) : $fieldName)
-            : $label;
+        $label = $label === true || $label === null ? $this->labelFromName($fieldName) : $label;
 
         $placeholder = $scope['placeholder'] ?? $attributes->pull('placeholder');
         $placeholder = $placeholder === true ? $label : $placeholder;
@@ -101,6 +96,22 @@ trait InteractsWithField
             $wireModel,
             $id,
         ];
+    }
+
+    /**
+     * A label from a field or column name, as a field without a label shows it: the last part that isn't an index
+     * or *, without an _id (or Id) ending, in words: user_id => "User", items.0.unit_price => "Unit Price",
+     * user.name => "Name". The name as given when it has no such part, null when it is blank.
+     */
+    public function labelFromName(?string $name): ?string
+    {
+        if ($name === null || $name === '') {
+            return null;
+        }
+
+        $part = collect(explode('.', $name))->reject(fn ($part) => $part === '*' || is_numeric($part))->last();
+
+        return $part ? Str::headline(preg_replace('/(_id|(?<=[a-z])Id)$/', '', $part)) : $name;
     }
 
     public function fieldErrorBag(?string $id): ?string
@@ -161,7 +172,7 @@ trait InteractsWithField
                 'end' => $value->end()?->format($format),
             ],
             is_iterable($value) => collect($value)->map(fn ($item) => $this->fieldDateValue($item, $format))->all(),
-            is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}[ T]\d/', $value) => rescue(fn () => Carbon::parse($value)->setTimezone(config('app.timezone'))->format($format), $value, false),
+            is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}[ T]\d/', $value) => $this->parseDate($value)?->setTimezone(config('app.timezone'))->format($format) ?? $value,
             default => $value,
         };
     }
@@ -207,6 +218,15 @@ trait InteractsWithField
         ])->filter();
 
         return $ids->isNotEmpty() ? $ids->implode(' ') : null;
+    }
+
+    /**
+     * The id tk:label gives itself for the control $id (its `for`), for an aria-labelledby; null without an id or
+     * when $label, the control's label, is empty.
+     */
+    public function fieldLabelId(?string $id, mixed $label = true): ?string
+    {
+        return $id && ($label === true || $this->hasContent($label)) ? "{$id}-label" : null;
     }
 
     public function fieldInvalidAttributes(mixed $invalid): array

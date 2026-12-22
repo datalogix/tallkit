@@ -4,6 +4,7 @@ namespace TALLKit\Tests\Feature\View\Components;
 
 use Illuminate\Support\Facades\Blade;
 use TALLKit\Facades\TALLKit;
+use Illuminate\Support\Str;
 
 test('alert role follows the type and the tag wins', function () {
     $danger = Blade::render('<tk:alert type="danger" message="Oops" />');
@@ -73,4 +74,19 @@ test('session alert translates a text once and shows a translated one as is', fu
     $this->assertStringNotContainsString('&amp;#039;', $html);
     $this->assertStringNotContainsString('TWICE', $html);
     $this->assertStringNotContainsString(' html=', $html);
+});
+
+test('alert duration reads milliseconds or seconds', function () {
+    $duration = fn (string $attribute) => json_decode(Str::match(
+        '/\\\\u0022duration\\\\u0022:(\d+|true)/',
+        Blade::render('<tk:alert message="Saved" '.$attribute.' />'),
+    ));
+
+    $this->assertSame(5000, $duration('duration="5s"'));
+    $this->assertSame(1500, $duration('duration="1.5 s"'));
+    $this->assertSame(500, $duration('duration="500ms"'));
+    $this->assertSame(300, $duration(':duration="300"'));
+    $this->assertTrue($duration('duration'));
+    $this->assertSame(0, $duration('duration="soon"'));
+    $this->assertSame(0, $duration(''));
 });
