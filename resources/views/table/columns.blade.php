@@ -1,4 +1,4 @@
-@aware(['verticalLines', 'sticky', 'dense'])
+@aware(['verticalLines', 'sticky', 'dense', 'stack' => null])
 @php($slotHas = fn (string $tag) => Str::contains($slot, '<'.$tag, true))
 <thead {{
     $attributes->prefixed('head:')->classes([
@@ -6,7 +6,7 @@
         'sticky z-20 top-0 [:where(&)]:bg-white/95 dark:[:where(&)]:bg-zinc-800/95 shadow' => $sticky,
         '[&>tr]:divide-x [&>tr]:divide-zinc-800/10 [&>tr]:dark:divide-white/20' => $verticalLines,
         '[&>tr]:border-b [&>tr]:border-zinc-800/10 [&>tr]:dark:border-white/20',
-    ])
+    ])->merge(TALLKit::tableStacked($stack) ? ['role' => 'rowgroup'] : [])
 }}>
     @if (! $slotHas('tr'))
         <tk:table.columns.row :attributes="$attributes->whereDoesntStartWith(['head:'])">
