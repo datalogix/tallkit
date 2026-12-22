@@ -108,6 +108,20 @@ trait InteractsWithField
         return $id !== null ? ($this->state('field-bags')[$id] ?? null) : null;
     }
 
+    /**
+     * The outer corners of the controls in a field group (roundedSize large), for a button, prefix or suffix at either
+     * end: the radius the group's row gives its children through --tallkit-group-radius.
+     */
+    public function fieldGroupRadius(?string $size): string
+    {
+        return match ($size) {
+            'xs', 'sm' => '[--tallkit-group-radius:var(--radius-md)]',
+            'xl', '2xl' => '[--tallkit-group-radius:var(--radius-xl)]',
+            '3xl' => '[--tallkit-group-radius:var(--radius-2xl)]',
+            default => '[--tallkit-group-radius:var(--radius-lg)]',
+        };
+    }
+
     public function deferFieldGroupError(?string $id, ?string $name, mixed $size, ComponentAttributeBag $attributes): bool
     {
         $stack = $this->viewComponentStack();

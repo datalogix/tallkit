@@ -24,13 +24,7 @@
     <div {{
         $attributes->only('class')->classes(
             'tallkit-field-group',
-            // The outer corners of the controls (roundedSize large), for a button, prefix or suffix at either end.
-            match ($size) {
-                'xs', 'sm' => '[--tallkit-group-radius:var(--radius-md)]',
-                'xl', '2xl' => '[--tallkit-group-radius:var(--radius-xl)]',
-                '3xl' => '[--tallkit-group-radius:var(--radius-2xl)]',
-                default => '[--tallkit-group-radius:var(--radius-lg)]',
-            },
+            TALLKit::fieldGroupRadius($size),
         )->merge($groupId ? [
             'role' => 'group',
             'aria-labelledby' => TALLKit::hasContent($label) ? $groupId.'-label' : null,
