@@ -12,7 +12,18 @@ trait InteractsWithColor
 
     public function isColor(?string $color): bool
     {
-        return $color !== null && in_array($color, $this->colors(), true);
+        if ($color === null) {
+            return false;
+        }
+
+        // Runs several times per component: the colors are read once per request.
+        $colors = $this->state('colors');
+
+        if (! count($colors)) {
+            $colors->exchangeArray(array_fill_keys($this->colors(), true));
+        }
+
+        return isset($colors[$color]);
     }
 
     public function colors(): array
