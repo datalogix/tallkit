@@ -180,7 +180,7 @@ Four buttons open the same filters panel from each edge: `left` and `right` slid
 
 ```blade
 <tk:modal.confirm
-    variant="delete"
+    variant="danger"
     confirm="deleteProject"
 >
     <tk:button
@@ -212,7 +212,7 @@ The button opens a small dialog asking "Do you really want to delete this record
         <span>{{ $project }}</span>
 
         <tk:modal.confirm
-            variant="delete"
+            variant="danger"
             confirm="removeProject({{ $index }})"
             :title="'Delete '.$project.'?'"
         >
@@ -438,7 +438,7 @@ With `:dismissible="false"`, Escape and clicks on the backdrop do nothing: the f
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `variant` | string | `null` | `delete` changes the default texts and makes Confirm red. |
+| `variant` | string | `null` | `danger` changes the default texts to a deletion's and makes Confirm red. `delete` is an older name for it. |
 | `confirm` | string | `null` | The Livewire method called by Confirm. |
 | `cancel` | string | `null` | The Livewire method called by Cancel. |
 | `autoClose` | bool | `true` | Closes the dialog when Confirm is clicked. `false` leaves it open, for the action to close it. |
