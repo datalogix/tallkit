@@ -100,3 +100,23 @@ test('a confirm given already translated asks with that text', function () {
     $this->assertStringContainsString('\u0022message\u0022:\u0022A\u0022', $html);
     $this->assertStringNotContainsString('TWICE', $html);
 });
+
+test('color accent or inverse alone is the variant of the same name', function () {
+    foreach (['accent', 'inverse'] as $value) {
+        $this->assertSame(
+            Blade::render('<tk:button variant="'.$value.'">Go</tk:button>'),
+            Blade::render('<tk:button color="'.$value.'">Go</tk:button>'),
+        );
+    }
+
+    $this->assertStringContainsString('[:where(&)]:bg-[var(--color-accent)]', Blade::render('<tk:button color="accent">Go</tk:button>'));
+});
+
+test('color accent or inverse with a variant is that variant in the palette', function () {
+    $html = Blade::render('<tk:button variant="ghost" color="accent">Go</tk:button>');
+
+    $this->assertStringContainsString('tallkit-color-accent', $html);
+    $this->assertStringContainsString('[:where(&)]:text-(--tallkit-text)', $html);
+    $this->assertStringContainsString('tallkit-color-inverse', Blade::render('<tk:button variant="outline" color="inverse">Go</tk:button>'));
+    $this->assertStringNotContainsString('tallkit-color-', Blade::render('<tk:button variant="accent" color="accent">Go</tk:button>'));
+});

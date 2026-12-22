@@ -23,3 +23,9 @@ test('text clamp cuts the text to its lines and adds a button that shows the res
     $this->assertStringContainsString('x-data="textClamp"', $label);
     $this->assertStringContainsString('One<br />', $label);
 });
+
+test('text takes the accent and inverse palettes as color', function () {
+    $this->assertStringContainsString('tallkit-color-accent text-(--tallkit-text)', Blade::render('<tk:text color="accent">Hi</tk:text>'));
+    $this->assertStringContainsString('tallkit-color-inverse text-(--tallkit-text)', Blade::render('<tk:text color="inverse">Hi</tk:text>'));
+    $this->assertStringContainsString('text-[var(--color-accent-content)]', Blade::render('<tk:text variant="accent">Hi</tk:text>'));
+});

@@ -12,7 +12,12 @@
     'color' => null,
 ])
 @php
-    $variant = $variant ?: 'outline';
+    // color="accent" or "inverse" alone is the accent or inverse variant (variant="accent" stays as its alias).
+    [$variant, $color] = match (true) {
+        (bool) $variant => [$variant, $color],
+        in_array($color, ['accent', 'inverse'], true) => [$color, null],
+        default => ['outline', $color],
+    };
     $attributes = $variant === 'danger' ? TALLKit::withDangerConfirm($attributes) : $attributes;
     $isColored = $color
         && TALLKit::isColor($color)

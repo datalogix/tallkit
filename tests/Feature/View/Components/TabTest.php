@@ -47,3 +47,9 @@ test('tab group color reaches the selected tab in every variant', function () {
     $this->assertStringContainsString('[&[data-selected]]:bg-[var(--color-accent)]', $tab('default', 'accent'));
     $this->assertStringContainsString('[&[data-selected]]:bg-zinc-800', $tab('default', 'nope'));
 });
+
+test('tabs take the inverse palette as color', function () {
+    $html = Blade::render('<tk:tab.group color="inverse"><tk:tab.tabs><tk:tab name="a" label="A" /></tk:tab.tabs></tk:tab.group>');
+
+    $this->assertStringContainsString('tallkit-color-inverse [&[data-selected]]:bg-(--tallkit-solid)', $html);
+});

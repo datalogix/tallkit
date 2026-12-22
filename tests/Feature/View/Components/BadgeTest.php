@@ -145,3 +145,10 @@ test('badge value takes the label, color and icon of an enum, the tag winning', 
     $this->assertStringContainsString('Small', Blade::render('<tk:badge :value="$value" />', ['value' => BadgeTestSize::Small]));
     $this->assertStringContainsString('aria-label="Paid"', Blade::render('<tk:badge dot :value="$value" />', ['value' => BadgeTestStatus::Paid]));
 });
+
+test('an inverse dot takes the inverse palette', function () {
+    $html = Blade::render('<tk:badge dot color="inverse" />');
+
+    $this->assertStringContainsString('tallkit-color-inverse bg-(--tallkit-fill)', $html);
+    $this->assertStringContainsString('bg-[var(--color-accent)]', Blade::render('<tk:badge dot color="accent" />'));
+});

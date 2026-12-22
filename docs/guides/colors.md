@@ -10,7 +10,7 @@ The components take their colors from CSS variables, so a `color` prop needs no 
 <tk:badge color="teal">Active</tk:badge>
 ```
 
-Most components with a `color` prop also take `accent`, and some take `inverse` (dark in light mode, light in dark mode); each component's doc lists what it accepts.
+Two more palettes are not hues: `accent`, the app's [accent color](#the-accent-color) (`tallkit-color-accent`, which reads `--color-accent`, `--color-accent-content` and `--color-accent-foreground`), and `inverse`, dark in light mode and light in dark mode (`tallkit-color-inverse`, zinc). Every component with a `color` prop takes them, as `color="accent"` and `color="inverse"`. Where an older `variant="accent"` or `variant="inverse"` gives the same look (button, nav, header, footer, sidebar, aside), it stays as an alias. `TALLKit::colors()` lists the hues only (the ones `tk:avatar`'s `color="auto"` picks from); `TALLKit::isColor()` is true for `accent` and `inverse` too.
 
 ## A palette of your own
 
@@ -163,4 +163,4 @@ Leave the rules outside any `@layer`: the package gives some controls a minimum 
 - The palettes and the focus style are in Tailwind's `base` layer; the styles of layouts, tables, editors and animations, and parts of the fields, are in the `components` layer. A utility you put on a component is in the `utilities` layer, so it wins over both: `focus-visible:outline-red-600` replaces the package's focus outline, and a class passed through a prefixed attribute (`tooltip:class`, `cell:class`) applies as written.
 - The surface, border, focus ring and disabled and read-only states of the form controls are utilities of the package (`tallkit-control-*`), in the `utilities` layer with yours; Tailwind places them before single-property utilities, so yours still wins with no `!`. Put it on the control through its prefix (`input:class="bg-yellow-50"`): `class` on the tag goes to the wrapper around it.
 - A few rules stay outside the layers because they must win over utilities, such as `x-cloak`, the page scroll lock of an open modal, forced colors mode, and the colors inside a frame.
-- A header or footer with a frame `variant` (a color, `accent` or `inverse`) gets the `tallkit-frame` class. Inside it, the nav, nav items, brand, headings, texts, avatars and plain buttons take the frame's text color, and the focus outline uses the current color. That rule is outside the layers, so a text color of your own on those elements needs `!`, as in `text-yellow-300!`.
+- A header, footer, sidebar or aside with a frame `color` or `variant` (a color, `accent` or `inverse`) gets the `tallkit-frame` class. Inside it, the nav, nav items, brand, headings, texts, avatars and plain buttons take the frame's text color, the focus outline uses the current color, and the nav's current item and indicator are drawn in the current color too. That rule is outside the layers, so a text color of your own on those elements needs `!`, as in `text-yellow-300!`.

@@ -90,7 +90,8 @@ When the aside is not a sibling of `tk:main` it renders in the normal flow, as a
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `sticky` | bool | `false` | Keeps the aside in view while the page scrolls, from the `lg` breakpoint up, with its own scroll when the content is taller than the viewport. |
-| `variant` | string | no background, a border | The background: `subtle` (white), `strong`, `inverse`, `accent` or a color name (`blue`, `green`...), and `ghost` (transparent) or `none` (no classes) without the border. `subtle` and `strong` keep the border. |
+| `variant` | string | no background, a border | The background: `subtle` (white), `strong`, `inverse`, `accent` or a color name (`blue`, `green`...), and `ghost` (transparent) or `none` (no classes) without the border. `subtle` and `strong` keep the border. `inverse`, `accent` and the color names are aliases of `color`. |
+| `color` | string | `null` | A frame in a palette: `accent`, `inverse` or a color name (`blue`, `green`...). Takes precedence over `variant`. |
 | `ariaLabel` | string | none | The accessible name of the landmark, translated. |
 
 ## Slots

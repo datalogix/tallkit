@@ -284,7 +284,7 @@ Tabs take the element props (`icon`, `suffix`...). `selected` picks Starred as t
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `variant` | string | boxed | `line`, `pills`, `segmented`, or the default tabs with a border joining the selected one to the panel. Inherited by the tabs. |
-| `color` | string | `null` | Colors the selected tab: a palette name (`blue`, `red`...) or `accent`. In `line` it colors the line and the text, in `segmented` the text, in `pills` and the default the background. Inherited by the tabs. |
+| `color` | string | `null` | Colors the selected tab: a palette name (`blue`, `red`...), `accent` or `inverse`. In `line` it colors the line and the text, in `segmented` the text, in `pills` and the default the background. Inherited by the tabs. |
 | `orientation` | string | `horizontal` | `vertical` stacks the tabs in a column. |
 | `selectFirst` | bool | `true` | Selects the first tab when nothing else is selected. `false` starts with no panel shown. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Inherited by the tabs. |

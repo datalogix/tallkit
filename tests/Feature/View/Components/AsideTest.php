@@ -30,3 +30,15 @@ test('aside variants take the frame background, the neutral ones keeping the bor
     $this->assertStringNotContainsString('bg-', $none);
     $this->assertStringNotContainsString('border-l', $none);
 });
+
+test('aside takes its frame palette as color, with the same frame as variant', function () {
+    foreach (['accent', 'inverse', 'blue'] as $value) {
+        $this->assertSame(
+            Blade::render('<tk:aside variant="'.$value.'">A</tk:aside>'),
+            Blade::render('<tk:aside color="'.$value.'">A</tk:aside>'),
+        );
+    }
+
+    $this->assertSame(Blade::render('<tk:aside variant="blue">A</tk:aside>'), Blade::render('<tk:aside variant="subtle" color="blue">A</tk:aside>'));
+    $this->assertSame(Blade::render('<tk:aside variant="subtle">A</tk:aside>'), Blade::render('<tk:aside variant="subtle" color="unknown">A</tk:aside>'));
+});

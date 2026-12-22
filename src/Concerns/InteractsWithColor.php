@@ -11,8 +11,14 @@ trait InteractsWithColor
     ];
 
     /**
-     * Internal: whether a value names a palette, a built-in one or one added in tallkit.colors; false for null. The
-     * list is read once per request, so a color added to the config mid-request isn't seen.
+     * Palettes that are not a hue: `accent` follows the app's accent theme colors and `inverse` is dark in
+     * light mode and light in dark mode. They are colors for isColor(), not for colors() (tk:avatar's `auto`).
+     */
+    protected array $themeColors = ['accent', 'inverse'];
+
+    /**
+     * Internal: whether a value names a palette (a built-in hue, `accent`, `inverse` or one added in tallkit.colors);
+     * false for null. The list is read once per request, so a color added to the config mid-request isn't seen.
      */
     public function isColor(?string $color): bool
     {
@@ -24,7 +30,7 @@ trait InteractsWithColor
         $colors = $this->state('colors');
 
         if (! count($colors)) {
-            $colors->exchangeArray(array_fill_keys($this->colors(), true));
+            $colors->exchangeArray(array_fill_keys([...$this->colors(), ...$this->themeColors], true));
         }
 
         return isset($colors[$color]);

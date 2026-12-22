@@ -6,9 +6,12 @@
     'persist' => null,
     'scrollToCurrent' => true,
     'variant' => null,
+    'color' => null,
     'ariaLabel' => null,
 ])
 @php
+    // A palette (accent, inverse or a color) as color is the frame of that color, as the same value as variant.
+    $variant = TALLKit::isColor($color) ? $color : $variant;
     $persistKey = $persist && TALLKit::isLivewireInstalled()
         ? (is_string($persist) ? $persist : 'sidebar-'.($name ?? 'main'))
         : null;
@@ -63,7 +66,7 @@
                     // Without a background of its own, the drawer gets the page's.
                     in_array($variant, ['ghost', 'none'], true) => 'data-stashed:bg-white dark:data-stashed:bg-zinc-900',
                     in_array($variant, ['subtle', 'strong'], true) => TALLKit::frameClasses($variant).' [:where(&)]:border-e [:where(&)]:border-zinc-300 dark:[:where(&)]:border-zinc-700',
-                    in_array($variant, ['inverse', 'accent'], true) || TALLKit::isColor($variant) => TALLKit::frameClasses($variant),
+                    TALLKit::isColor($variant) => TALLKit::frameClasses($variant),
                     default => '
                         [:where(&)]:bg-zinc-50 dark:[:where(&)]:bg-zinc-800
                         [:where(&)]:border-e [:where(&)]:border-zinc-300 dark:[:where(&)]:border-zinc-700

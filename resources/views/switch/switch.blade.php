@@ -92,6 +92,8 @@
                             has-[input:checked]:[&_span]:bg-[var(--color-accent-foreground)]
                             has-[input:checked]:[&_span]:text-[var(--color-accent-content)]
                         ',
+                        // Light in dark mode: the white thumb turns dark, as on the neutral switch.
+                        'inverse' => TALLKit::checkedBackground(color: $color, wrapped: true).' dark:has-[input:checked]:[&_span]:bg-zinc-800',
                         default => TALLKit::checkedBackground(color: $color, wrapped: true)
                         ?? 'has-[input:checked]:bg-zinc-800 dark:has-[input:checked]:bg-white dark:has-[input:checked]:[&_span]:bg-zinc-800',
                     },
