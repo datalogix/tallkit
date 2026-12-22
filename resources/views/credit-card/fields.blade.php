@@ -10,7 +10,7 @@
 <div @class(['grid gap-6', $expiration === 'input' ? 'grid-cols-2' : 'grid-cols-3'])>
     <tk:input
         :name="$field('number')"
-        :label="__('Card number')"
+        label="Card number"
         autocomplete="cc-number"
         :field:class="TALLKit::classes('col-span-full', $attributes->get('number:field:class'))"
         :attributes="$attributes->prefixed('number:')->except('field:class')"
@@ -19,7 +19,7 @@
     />
     <tk:input
         :name="$field('holder_name')"
-        :label="__('Cardholder name')"
+        label="Cardholder name"
         autocomplete="cc-name"
         :field:class="TALLKit::classes('col-span-full', $attributes->get('holder:field:class'))"
         :attributes="$attributes->prefixed('holder:')->except('field:class')"
@@ -29,8 +29,8 @@
     @if ($expiration === 'input')
         <tk:input
             :name="$field('expiration')"
-            :label="__('Expiration')"
-            :placeholder="__('MM/YY')"
+            label="Expiration"
+            placeholder="MM/YY"
             autocomplete="cc-exp"
             :attributes="$attributes->prefixed('expiration:')"
             :$required
@@ -39,7 +39,7 @@
     @else
         <tk:select
             :name="$field('expiration_month')"
-            :label="__('Month')"
+            label="Month"
             autocomplete="cc-exp-month"
             :options="array_map(fn ($month) => sprintf('%02d', $month), range(1, 12))"
             :attributes="$attributes->prefixed('expiration-month:')"
@@ -48,7 +48,7 @@
         />
         <tk:select
             :name="$field('expiration_year')"
-            :label="__('Year')"
+            label="Year"
             autocomplete="cc-exp-year"
             :options="array_map('strval', range(now()->year, now()->year + 10))"
             :attributes="$attributes->prefixed('expiration-year:')"
@@ -58,7 +58,7 @@
     @endif
     <tk:input
         :name="$field('cvv')"
-        :label="__('Security code')"
+        label="Security code"
         autocomplete="cc-csc"
         :attributes="$attributes->prefixed('cvv:')"
         :$required

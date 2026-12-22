@@ -22,6 +22,7 @@
         :attributes="
             $attributes
                 ->whereDoesntStartWith(['container:'])
+                ->translateAriaLabel()
                 ->classes(
                     '
                         [:where(&)]:bg-white dark:[:where(&)]:bg-zinc-700

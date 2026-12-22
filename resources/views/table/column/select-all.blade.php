@@ -8,7 +8,7 @@
     @else
         <tk:checkbox
             :attributes="$attributes->prefixed('checkbox:')"
-            :aria-label="__('Select all rows')"
+            aria-label="Select all rows"
             x-model="selectAllChecked"
             x-on:change="toggleAll"
             indeterminate

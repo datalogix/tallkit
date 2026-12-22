@@ -12,68 +12,8 @@
     'value' => null,
 ])
 @php
-    $currencies = [
-        'BRL' => [
-            'symbol' => 'R$',
-            'delimiter' => ',',
-            'thousands' => '.',
-            'position' => 'prepend',
-            'placeholder' => '0,00',
-            'precision' => 2,
-        ],
-
-        'USD' => [
-            'symbol' => '$',
-            'delimiter' => '.',
-            'thousands' => ',',
-            'position' => 'prepend',
-            'placeholder' => '0.00',
-            'precision' => 2,
-        ],
-
-        'GBP' => [
-            'symbol' => '£',
-            'delimiter' => '.',
-            'thousands' => ',',
-            'position' => 'prepend',
-            'placeholder' => '0.00',
-            'precision' => 2,
-        ],
-
-        'JPY' => [
-            'symbol' => '¥',
-            'delimiter' => '',
-            'thousands' => ',',
-            'position' => 'prepend',
-            'placeholder' => '0',
-            'precision' => 0,
-        ],
-
-        'EUR' => [
-            'symbol' => '€',
-            'delimiter' => ',',
-            'thousands' => '.',
-            'position' => 'prepend',
-            'placeholder' => '0,00',
-            'precision' => 2,
-        ],
-    ];
-
-    $currency ??= match (TALLKit::resolveLocale()) {
-        'pt-BR' => 'BRL',
-        'pt-PT' => 'EUR',
-        'en-US', 'en' => 'USD',
-        'en-GB' => 'GBP',
-        'ja-JP' => 'JPY',
-        default => match (Str::before(TALLKit::resolveLocale(), '-')) {
-            'pt' => 'BRL',
-            'en' => 'USD',
-            'ja' => 'JPY',
-            default => 'EUR',
-        },
-    };
-
-    if ($config = data_get($currencies, Str::upper($currency))) {
+    // The currency's format from the table formatMoney() reads too, the locale's currency without one.
+    if ($config = TALLKit::currencyFormat($currency)) {
         $symbol ??= $config['symbol'];
         $delimiter ??= $config['delimiter'];
         $thousands ??= $config['thousands'];

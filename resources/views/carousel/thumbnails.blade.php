@@ -35,7 +35,7 @@
             type="button"
             x-on:click="goTo(index)"
             :aria-current="index === current ? 'true' : null"
-            :aria-label="{{ Js::from(__('Go to slide :number')) }}.replace(':number', index + 1)"
+            :aria-label="{{ TALLKit::jsTranslate('Go to slide :number', ['number' => 'index + 1']) }}"
             :data-active="isIndexVisible(index) ? '' : null"
         >
             <template x-if="thumbnailOf(slide)">

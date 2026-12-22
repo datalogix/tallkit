@@ -171,7 +171,7 @@ The panel scrolls when its content is taller than the maximum height for its `si
 
 ## Accessibility
 
-A native `popover` element: the trigger gets `aria-controls` and `aria-expanded` from the dropdown, plus `aria-haspopup` when the panel holds a menu, listbox or dialog. Opened by a click or the keyboard, the focus moves into the panel, to the first option, item or tab it finds, or to the panel itself; a menu opened by a mouse click, or a text field used as the trigger, keeps the focus on the trigger. Escape closes it and returns the focus to the trigger, and Tab out of it closes it too.
+A native `popover` element: the trigger gets `aria-controls` and `aria-expanded` from the dropdown, plus `aria-haspopup` when the panel holds a menu, listbox or dialog. Opened by a click or the keyboard, the focus moves into the panel, to the first option, item or tab it finds, or to the panel itself; a menu opened by a mouse click, or a text field used as the trigger, keeps the focus on the trigger. Escape closes it and returns the focus to the trigger, and Tab out of it closes it too. An `aria-label` given to the panel is translated: pass the key, `aria-label="Colors"`, not `:aria-label="__('Colors')"`.
 
 ## Behavior notes
 

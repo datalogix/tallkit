@@ -48,13 +48,13 @@ The editors' uploads go to the `public` disk by default: run `php artisan storag
 composer require livewire/blaze
 ```
 
-Measured with Blaze 1.0 on the usage example of each component, with warm caches: 1.6 times faster at the median, from 1.1 to 2.3 times (`tk:button` renders in 0.112 ms instead of 0.161 ms). `tk:stepper` and `tk:field.group` stay on plain Blade, since their children find them in Blade's component stack; their children still use Blaze. The views compiled before are cleared once when Blaze is installed, removed or turned off with `blaze => false`. Views you override in `resources/views/tallkit/` stay on Blade unless you add that folder to Blaze yourself.
+Measured with Blaze 1.0 on the usage example of each component, with warm caches: 1.6 times faster at the median, from 1.1 to 2.3 times (`tk:button` renders in 0.112 ms instead of 0.161 ms). `tk:stepper` and `tk:field.group` themselves stay on plain Blade, since their children find them in Blade's component stack; their steps, prefixes, suffixes and fields use Blaze. The views compiled before are cleared once when Blaze is installed, removed or turned off with `blaze => false`. Views you override in `resources/views/tallkit/` stay on Blade unless you add that folder to Blaze yourself.
 
 ## Translations
 
 The texts are English JSON translation keys, and the package ships a `pt_BR` translation. Add a locale, or change any text, in your app's `lang/{locale}.json`: its keys take precedence over the package's.
 
-The labels, placeholders and other texts you pass to the components are translated the same way, through `TALLKit::translate()`. A text that is also the name of one of your translation files (`Pagination`, `Validation`) is shown as written, instead of that file's array.
+The labels, placeholders and other texts you pass to the components are translated the same way, through `TALLKit::translate()`, so pass the key and not its translation: `label="Save"`, not `:label="__('Save')"`, which translates the text twice. The `aria-label` of the components that print it is translated too. Keep `__()` only for a text with replacements, which the component can't fill in, and wrap its result in `TALLKit::translated()` so the component shows it as is instead of looking it up again: `:label="TALLKit::translated(__('Page :page', ['page' => $page]))"`. A text that is also the name of one of your translation files (`Pagination`, `Validation`) is shown as written, instead of that file's array.
 
 ## Customizing the views
 

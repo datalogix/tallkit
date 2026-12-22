@@ -35,6 +35,7 @@
             {{
                 $attributes
                     ->dataKey('select')
+                    ->translateAriaLabel()
                     ->dataKey('control')
                     ->dataKey('group-target')
                     ->merge([

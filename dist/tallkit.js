@@ -35,6 +35,11 @@
 	function formatNumber(value, options = {}) {
 		return new Intl.NumberFormat(resolveLocale(), options).format(value);
 	}
+	function formatElapsed(total) {
+		const seconds = Math.max(0, Math.floor(toNumber(total, 0)));
+		const pad = (value) => String(value).padStart(2, "0");
+		return `${pad(Math.floor(seconds / 3600))}:${pad(Math.floor(seconds % 3600 / 60))}:${pad(seconds % 60)}`;
+	}
 	// resources/js/utils/timer.js
 	function toMilliseconds(value, fallback = 0) {
 		const parsed = toNumber(value);
@@ -208,6 +213,10 @@
 		} catch {
 			return null;
 		}
+	}
+	function format$1(text, values = {}) {
+		if (text == null) return text;
+		return String(text).replace(/:([\w-]+)/g, (match, key) => Object.hasOwn(values, key) && values[key] != null ? String(values[key]) : match);
 	}
 	// resources/js/utils/naming.js
 	var PREFIX = "tallkit";
@@ -1341,6 +1350,64 @@
 			onBlur();
 		});
 	}
+	var currencies_default = {
+		currencies: {
+			"BRL": {
+				"symbol": "R$",
+				"delimiter": ",",
+				"thousands": ".",
+				"position": "prepend",
+				"placeholder": "0,00",
+				"precision": 2
+			},
+			"USD": {
+				"symbol": "$",
+				"delimiter": ".",
+				"thousands": ",",
+				"position": "prepend",
+				"placeholder": "0.00",
+				"precision": 2
+			},
+			"GBP": {
+				"symbol": "£",
+				"delimiter": ".",
+				"thousands": ",",
+				"position": "prepend",
+				"placeholder": "0.00",
+				"precision": 2
+			},
+			"JPY": {
+				"symbol": "¥",
+				"delimiter": "",
+				"thousands": ",",
+				"position": "prepend",
+				"placeholder": "0",
+				"precision": 0
+			},
+			"EUR": {
+				"symbol": "€",
+				"delimiter": ",",
+				"thousands": ".",
+				"position": "prepend",
+				"placeholder": "0,00",
+				"precision": 2
+			}
+		},
+		locales: {
+			"pt-BR": "BRL",
+			"pt-PT": "EUR",
+			"en-US": "USD",
+			"en": "USD",
+			"en-GB": "GBP",
+			"ja-JP": "JPY"
+		},
+		languages: {
+			"pt": "BRL",
+			"en": "USD",
+			"ja": "JPY"
+		},
+		"default": "EUR"
+	};
 	// resources/js/utils/money.js
 	function moneyFormat({ delimiter = ",", thousands = ".", precision = 2, as = "decimal" } = {}) {
 		const toDecimal = (text) => {
@@ -1366,7 +1433,7 @@
 		};
 		const toDisplay = (amount) => {
 			if (amount === null || amount === void 0 || amount === "") return "";
-			const text = typeof amount === "number" ? Number.isFinite(amount) ? amount.toFixed(Math.min(precision + 2, 20)) : "" : String(amount).trim();
+			const text = typeof amount === "number" ? Number.isFinite(amount) ? Math.abs(amount) >= 1e21 ? BigInt(amount).toString() : amount.toFixed(Math.min(precision + 2, 20)) : "" : String(amount).trim();
 			const match = /^(-?)(\d*)(?:\.(\d*))?$/.exec(text);
 			if (!match || match[2] === "" && !match[3]) return "";
 			const [, minus, integer, fraction = ""] = match;
@@ -1389,6 +1456,56 @@
 			toValue,
 			fromValue
 		};
+	}
+	function currencyFormat(currency = null) {
+		const locale = resolveLocale();
+		const code = String(currency ?? currencies_default.locales[locale] ?? currencies_default.languages[locale.split("-")[0]] ?? currencies_default.default).toUpperCase();
+		const format = currencies_default.currencies[code];
+		return format ? {
+			code,
+			...format
+		} : null;
+	}
+	function formatMoney(amount, options = {}) {
+		const { currency = null, cents = false } = typeof options === "string" ? { currency: options } : options ?? {};
+		const value = moneyAmount(amount);
+		if (value === null) return "";
+		const format = currencyFormat(currency) ?? {
+			symbol: String(currency ?? "").toUpperCase(),
+			...localeSeparators(resolveLocale()),
+			position: "prepend",
+			precision: 2
+		};
+		const text = moneyFormat({
+			delimiter: format.delimiter || ".",
+			thousands: format.thousands,
+			precision: format.precision,
+			as: cents ? "cents" : "decimal"
+		}).fromValue(value);
+		const number = text.replace(/^-/, "");
+		const money = format.position === "append" ? `${number}\u00a0${format.symbol}` : `${format.symbol}\u00a0${number}`;
+		return text.startsWith("-") ? `-${money}` : money;
+	}
+	function moneyAmount(amount) {
+		if (typeof amount === "bigint") return String(amount);
+		if (typeof amount === "number") return Number.isFinite(amount) ? amount : null;
+		if (typeof amount !== "string") return null;
+		const text = amount.trim();
+		if (/^-?(?:\d+\.?\d*|\.\d+)$/.test(text)) return text;
+		if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(text)) return null;
+		const number = Number(text);
+		return Number.isFinite(number) ? number : null;
+	}
+	var separators = /* @__PURE__ */ new Map();
+	function localeSeparators(locale) {
+		if (!separators.has(locale)) {
+			const parts = new Intl.NumberFormat(locale).formatToParts(1000.1);
+			separators.set(locale, {
+				delimiter: parts.find((part) => part.type === "decimal")?.value ?? ".",
+				thousands: parts.find((part) => part.type === "group")?.value ?? ","
+			});
+		}
+		return separators.get(locale);
 	}
 	// resources/js/utils/object.js
 	var isPlainObject = (value) => value !== null && typeof value === "object" && [Object.prototype, null].includes(Object.getPrototypeOf(value));
@@ -4658,7 +4775,7 @@
 			},
 			announceCount() {
 				const count = this.filteredItems.length;
-				announce((count === 0 ? texts.none : count === 1 ? texts.one : texts.other)?.replace(":count", count));
+				announce(format$1(count === 0 ? texts.none : count === 1 ? texts.one : texts.other, { count }));
 			},
 			isItemDisabled(item) {
 				return !!item?.el?.hasAttribute("disabled");
@@ -8922,7 +9039,10 @@
 					this.updateModel(false);
 				});
 				this.inputs.forEach((input, index) => {
-					if (!input.hasAttribute("aria-label")) input.setAttribute("aria-label", digitLabel.replace(":n", index + 1).replace(":total", this.inputs.length));
+					if (!input.hasAttribute("aria-label")) input.setAttribute("aria-label", format$1(digitLabel, {
+						n: index + 1,
+						total: this.inputs.length
+					}));
 					bind(input, this.bindings(input, index, this.inputs));
 				});
 				if (this.inputs.length && !this.inputs.some((input) => input.autocomplete === "one-time-code")) {
@@ -10459,6 +10579,40 @@
 			}
 		};
 	}
+	// resources/js/components/text-clamp.js
+	var text_clamp_exports = /* @__PURE__ */ __exportAll({ textClamp: () => textClamp });
+	function textClamp() {
+		return {
+			expanded: false,
+			long: false,
+			init() {
+				const text = this.$refs.text;
+				this._measure = () => {
+					if (text.isConnected) this.long = this.expanded || text.scrollHeight > text.clientHeight + 1;
+				};
+				this._resize = new ResizeObserver(() => this._measure());
+				this._resize.observe(text);
+				this._mutation = new MutationObserver(() => this.$nextTick(() => this._measure()));
+				this._mutation.observe(text, {
+					childList: true,
+					characterData: true,
+					subtree: true
+				});
+				document.fonts?.ready.then(() => this._measure());
+			},
+			toggle() {
+				this.expanded = !this.expanded;
+				this.$nextTick(() => this._measure());
+			},
+			expand() {
+				if (!this.expanded) this.toggle();
+			},
+			destroy() {
+				this._resize?.disconnect();
+				this._mutation?.disconnect();
+			}
+		};
+	}
 	// resources/js/components/textarea.js
 	var textarea_exports = /* @__PURE__ */ __exportAll({ textarea: () => textarea });
 	function textarea({ maxRows = null, counter = null, length = 0 } = {}) {
@@ -10507,6 +10661,32 @@
 				const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
 				const lineHeight = toNumber(style.lineHeight) || toNumber(style.fontSize, 0) * 1.2 || 16;
 				el.rows = clamp(Math.round((el.scrollHeight - padding) / lineHeight), minRows, maxRows);
+			}
+		};
+	}
+	// resources/js/components/time-elapsed.js
+	var time_elapsed_exports = /* @__PURE__ */ __exportAll({ timeElapsed: () => timeElapsed });
+	function timeElapsed() {
+		return {
+			_value: null,
+			_start: 0,
+			_interval: null,
+			init() {
+				this.tick();
+				this._interval = setInterval(() => this.tick(), 1e3);
+			},
+			tick() {
+				const seconds = this.$el.getAttribute(dataKey("time-elapsed"));
+				if (seconds === null) return this.destroy();
+				const value = this.$el.getAttribute("datetime");
+				if (value !== this._value) {
+					this._value = value;
+					this._start = Date.now() - (Number(seconds) || 0) * 1e3;
+				}
+				this.$el.textContent = formatElapsed(Math.floor((Date.now() - this._start) / 1e3));
+			},
+			destroy() {
+				clearInterval(this._interval);
 			}
 		};
 	}
@@ -10757,6 +10937,44 @@
 			},
 			scrollToSelected() {
 				this.slotTarget()?.scrollIntoView({ block: "nearest" });
+			}
+		};
+	}
+	// resources/js/components/timeline.js
+	var timeline_exports = /* @__PURE__ */ __exportAll({ timeline: () => timeline });
+	function timeline({ max }) {
+		return {
+			expanded: false,
+			hidden: 0,
+			_observer: null,
+			init() {
+				this.update();
+				this.$el.setAttribute(dataKey("timeline-ready"), "");
+				this._observer = new MutationObserver((mutations) => {
+					if (mutations.some(({ target }) => target === this.$refs.list || target.parentNode === this.$refs.list)) this.update();
+				});
+				this._observer.observe(this.$refs.list, {
+					childList: true,
+					attributeFilter: ["hidden"],
+					subtree: true
+				});
+			},
+			update() {
+				const items = [...this.$refs.list.children];
+				this.hidden = this.expanded ? 0 : Math.max(items.length - max, 0);
+				items.forEach((item, index) => item.toggleAttribute("hidden", !this.expanded && index >= max));
+			},
+			expand() {
+				const first = this.$refs.list.children[max];
+				this.expanded = true;
+				this.update();
+				if (first) {
+					first.tabIndex = -1;
+					first.focus();
+				}
+			},
+			destroy() {
+				this._observer?.disconnect();
 			}
 		};
 	}
@@ -12092,7 +12310,7 @@
 					if (!entry.error) {
 						this.queue.push(entry.id);
 						this.batchIds.push(entry.id);
-						announce(addedMessage.replace(":name", entry.name));
+						announce(format$1(addedMessage, { name: entry.name }));
 					}
 				});
 				rejected.forEach((raw) => this.files.push(this.createFileEntry(raw, tooManyFilesMessage)));
@@ -12122,7 +12340,7 @@
 			},
 			validate(file) {
 				const limit = maxSizes[detectFileType(file.type, file.name, fileTypes)] ?? maxSizes.default ?? maxSize;
-				if (limit && file.size > limit * 1024) return tooLargeMessage.replaceAll(":size", formatBytes(limit * 1024));
+				if (limit && file.size > limit * 1024) return format$1(tooLargeMessage, { size: formatBytes(limit * 1024) });
 				if (this.accept() && !this.matchesAccept(file, this.accept())) return invalidTypeMessage;
 				return null;
 			},
@@ -12227,7 +12445,7 @@
 				this.detachFromWire(entry);
 				this.syncInput();
 				this.syncFieldError();
-				announce(removedMessage.replace(":name", entry.name));
+				announce(format$1(removedMessage, { name: entry.name }));
 				if (hadFocus) this.$nextTick(() => {
 					const items = queryAllData(this._root, "upload-item");
 					this.focusIn(items[index] ?? items[index - 1]);
@@ -12328,7 +12546,10 @@
 				this.move(index, to);
 				this.$nextTick(() => {
 					if (focused?.isConnected && document.activeElement !== focused) focused.focus();
-					announce(movedMessage.replaceAll(":position", String(to + 1)).replaceAll(":total", String(this.files.length)));
+					announce(format$1(movedMessage, {
+						position: to + 1,
+						total: this.files.length
+					}));
 				});
 			},
 			dragEnd() {
@@ -12456,8 +12677,11 @@
 			switch_all_exports,
 			tab_exports,
 			table_exports,
+			text_clamp_exports,
 			textarea_exports,
+			time_elapsed_exports,
 			time_picker_exports,
+			timeline_exports,
 			tinymce_exports,
 			tiptap_exports,
 			toast_exports,
@@ -12614,6 +12838,7 @@
 	var tallkit = {
 		announce,
 		copy: (text) => copyText(text),
+		formatMoney,
 		plugin,
 		appearance,
 		confirm,

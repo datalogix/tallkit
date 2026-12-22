@@ -13,3 +13,11 @@ export function clamp(value, min, max) {
 export function formatNumber(value, options = {}) {
   return new Intl.NumberFormat(resolveLocale(), options).format(value)
 }
+
+// The same format as TALLKit::formatElapsed(): hours, minutes and seconds, 01:23:45.
+export function formatElapsed(total) {
+  const seconds = Math.max(0, Math.floor(toNumber(total, 0)))
+  const pad = (value) => String(value).padStart(2, '0')
+
+  return `${pad(Math.floor(seconds / 3600))}:${pad(Math.floor((seconds % 3600) / 60))}:${pad(seconds % 60)}`
+}
