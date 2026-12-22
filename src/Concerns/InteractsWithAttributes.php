@@ -2,7 +2,6 @@
 
 namespace TALLKit\Concerns;
 
-use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\View\ComponentAttributeBag;
 use Illuminate\View\ComponentSlot;
 
@@ -75,13 +74,9 @@ trait InteractsWithAttributes
     public function plainText(mixed ...$values): string
     {
         foreach ($values as $value) {
-            $text = match (true) {
-                $value instanceof Htmlable => html_entity_decode(strip_tags($value->toHtml()), ENT_QUOTES | ENT_HTML5),
-                is_string($value), is_int($value), is_float($value) => (string) $this->translate((string) $value),
-                default => '',
-            };
+            $text = $this->toText($value);
 
-            if (($text = trim($text)) !== '') {
+            if (is_string($text) && ($text = trim($text)) !== '') {
                 return $text;
             }
         }

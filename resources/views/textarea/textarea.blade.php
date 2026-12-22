@@ -50,12 +50,13 @@
             {{
                 $attributes
                     ->dataKey('textarea')
+                    ->translateAriaLabel()
                     ->dataKey('control')
                     ->dataKey('group-target')
                     ->merge([
                         'name' => $name,
                         'id' => $id,
-                        'placeholder' => TALLKit::hasContent($placeholder) ? TALLKit::translate((string) $placeholder) : null,
+                        'placeholder' => TALLKit::hasContent($placeholder) ? TALLKit::toText($placeholder) : null,
                         'rows' => is_numeric($rows) || $rows === null ? ($rows ?? 3) : null,
                         // Taken as a prop for the counter: put back, or nothing stops typing past it.
                         'maxlength' => $maxlength ?: null,

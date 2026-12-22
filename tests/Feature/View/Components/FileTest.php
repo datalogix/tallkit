@@ -122,3 +122,13 @@ test('file preview download names the saved file or hides the button', function 
     $this->assertStringContainsString(TALLKit::dataKey('empty'), $hidden);
     $this->assertStringNotContainsString('<a', $hidden);
 });
+
+test('file preview shows the file name as written and the size in one translation', function () {
+    app('translator')->addLines(['*.Report' => 'TWICE', '*.No preview available · :size' => 'Sem prévia · :size', '*.Sem prévia · 2 KB' => 'TWICE'], 'en');
+
+    $html = Blade::render('<tk:file.preview name="Report" url="https://example.com/a.zip" :bytes="2048" />');
+
+    $this->assertStringContainsString('Report', $html);
+    $this->assertStringContainsString('Sem prévia · 2 KB', $html);
+    $this->assertStringNotContainsString('TWICE', $html);
+});

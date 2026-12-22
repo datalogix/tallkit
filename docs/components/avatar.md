@@ -394,7 +394,7 @@ Classes and attributes on `tk:avatar` and `tk:avatar.group` go to the root eleme
 
 ## Accessibility
 
-An avatar with a name is exposed as an image: `role="img"` with the name in `aria-label`, taken from `alt`, then `name`, the tooltip text, `email` or `username`. The `<img>` inside is decorative. `alt=""` hides the whole avatar from screen readers, which is what `tk:avatar.profile` does, since the name is written beside it. As a link or a button the avatar keeps its own role and takes the name as its label.
+An avatar with a name is exposed as an image: `role="img"` with the name in `aria-label`, taken from `alt`, then `name`, the tooltip text, `email` or `username`. The name, email and username are shown as written, never looked up as translation keys; `alt` and `tooltip` are translated. The `<img>` inside is decorative. `alt=""` hides the whole avatar from screen readers, which is what `tk:avatar.profile` does, since the name is written beside it. As a link or a button the avatar keeps its own role and takes the name as its label.
 
 `tk:avatar.group` has `role="group"`; give it an `aria-label` saying what the people are. The button of `tk:avatar.menu` is labelled "Account menu", translated, unless it shows the profile, and it carries `aria-haspopup` and `aria-expanded`.
 

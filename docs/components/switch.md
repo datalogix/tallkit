@@ -244,7 +244,7 @@ Classes and attributes on the tag go to the `<input>`. The parts around the fiel
 
 ## Accessibility
 
-A native checkbox with `role="switch"`, so screen readers announce "on" and "off". Without a label it is named "Switch" (translated); give it a `label` or an `aria-label`. The state labels are hidden from screen readers, so the name does not change with the state. While blocked by a request it has `aria-busy` and `aria-disabled`.
+A native checkbox with `role="switch"`, so screen readers announce "on" and "off". Without a label it is named "Switch" (translated); give it a `label` or an `aria-label` (translated: pass the key). The state labels are hidden from screen readers, so the name does not change with the state. While blocked by a request it has `aria-busy` and `aria-disabled`.
 
 | Key | Action |
 |-----|--------|

@@ -61,7 +61,12 @@
 
     $files = TALLKit::uploadedFiles(value: $value ?? $boundValue, disk: $disk, stored: $stored);
     $previewName = TALLKit::stableId('upload-preview');
-    $hintText = $hint === false ? null : (TALLKit::hasContent($hint) ? $hint : TALLKit::uploadHintText($accept, $maxSize, $maxFiles, (bool) $multiple));
+    // The hint built from the limits is translated already: tk:text shows it as is.
+    $hintText = match (true) {
+        $hint === false => null,
+        TALLKit::hasContent($hint) => $hint,
+        default => ($autoHint = TALLKit::uploadHintText($accept, $maxSize, $maxFiles, (bool) $multiple)) !== null ? TALLKit::translated($autoHint) : null,
+    };
 @endphp
 {{-- In the document variant the label is the card's title: the field's own stays for screen readers. --}}
 <tk:field.wrapper

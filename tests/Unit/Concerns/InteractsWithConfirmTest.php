@@ -25,3 +25,15 @@ test('danger confirm keeps a danger set by the confirm itself', function () {
     $this->assertNull($danger([]));
     $this->assertFalse($danger(['confirm' => false]));
 });
+
+test('confirm texts are translated once and a translated one is kept', function () {
+    app('translator')->addLines(['*.A' => 'B', '*.B' => 'TWICE'], 'en');
+
+    $this->assertSame(['danger' => false, 'message' => 'B'], TALLKit::confirmOptions('A'));
+    $this->assertSame(['danger' => false, 'message' => 'A'], TALLKit::confirmOptions(TALLKit::translated('A')));
+    $this->assertSame(['danger' => false, 'message' => "Tom's & co"], TALLKit::confirmOptions(TALLKit::translated("Tom's & co")));
+    $this->assertSame(
+        ['danger' => false, 'title' => 'A', 'message' => "Tom's & co", 'confirm' => 'B'],
+        TALLKit::confirmOptions(['title' => TALLKit::translated('A'), 'message' => TALLKit::translated("Tom's & co"), 'confirm' => 'A']),
+    );
+});

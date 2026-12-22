@@ -46,7 +46,7 @@
     <tk:listbox.items
         :attributes="$attributes->prefixed('items:', with: ['item:'])
             ->when($hasSearchable, fn ($attrs) => $attrs->classes(TALLKit::generateClassBySize(size: $size, name: 'max-h', values: ['48', '56', '64', '72', '80', '88', '96'])))"
-        :aria-label="TALLKit::hasContent($label) ? TALLKit::translate($label) : null"
+        :aria-label="TALLKit::plainText($label) ?: null"
         :id="$listId"
         :$items
         :$size

@@ -348,7 +348,7 @@ The other prefixes of the element props work too (`icon-trailing:`, `suffix:`, `
 
 A plain badge is a `<span>` with no role: it is read as part of the text around it. As a link or a button it is a real `<a>` or `<button>`, in the tab order.
 
-The close button is a `<button>` named after the badge, "Remove: Paid" (translated), with a "Close" tooltip. In a badge that is both a link and closable, the two controls are siblings, never one inside the other, and each is a separate tab stop. When the badge closes with the focus on it, the focus moves to the next focusable element on the page. With `prefers-reduced-motion` the badge closes without the fade.
+The close button is a `<button>` named after the badge, "Remove Paid" (the "Remove :name" text, translated), with a "Close" tooltip. In a badge that is both a link and closable, the two controls are siblings, never one inside the other, and each is a separate tab stop. When the badge closes with the focus on it, the focus moves to the next focusable element on the page. With `prefers-reduced-motion` the badge closes without the fade.
 
 | Key | Action |
 |-----|--------|

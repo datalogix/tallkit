@@ -49,7 +49,7 @@ trait InteractsWithField
 
     public function fieldContext(
         ComponentAttributeBag $attributes,
-        null|bool|string $label = null,
+        mixed $label = null,
         ?string $id = null,
         array $scope = [],
     ): array {

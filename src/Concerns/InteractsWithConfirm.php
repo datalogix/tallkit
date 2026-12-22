@@ -2,6 +2,7 @@
 
 namespace TALLKit\Concerns;
 
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Js;
 use Illuminate\Support\Str;
 use Illuminate\View\ComponentAttributeBag;
@@ -13,7 +14,8 @@ trait InteractsWithConfirm
 {
     /**
      * The options tallkit.confirm() gets from a `confirm`: true for the default question, a string for the message, or
-     * an array of title, message, confirm, cancel and danger. The texts are translated; null asks nothing.
+     * an array of title, message, confirm, cancel and danger. The texts are translated, except a TALLKit::translated()
+     * one; null asks nothing.
      *
      * @return array{danger: bool, title?: string, message?: string, confirm?: string, cancel?: string}|null
      */
@@ -26,7 +28,7 @@ trait InteractsWithConfirm
         }
 
         foreach (array_intersect_key($options, array_flip(['title', 'message', 'confirm', 'cancel'])) as $key => $text) {
-            $options[$key] = $this->translate((string) $text);
+            $options[$key] = (string) $this->toText($text);
         }
 
         return ['danger' => (bool) ($options['danger'] ?? $danger)] + $options;
@@ -91,7 +93,7 @@ trait InteractsWithConfirm
     }
 
     /**
-     * A `confirm` as an array: true is no option of its own, a string the message. Null asks nothing.
+     * A `confirm` as an array: true is no option of its own, a string or an Htmlable the message. Null asks nothing.
      *
      * @return array<string, mixed>|null
      */
@@ -100,7 +102,7 @@ trait InteractsWithConfirm
         return match (true) {
             $confirm === null, $confirm === false, $confirm === '' => null,
             is_array($confirm) => $confirm,
-            is_string($confirm) => ['message' => $confirm],
+            is_string($confirm), $confirm instanceof Htmlable => ['message' => $confirm],
             default => [],
         };
     }

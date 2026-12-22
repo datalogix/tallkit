@@ -2,6 +2,7 @@
 
 namespace TALLKit\Tests\Unit\Concerns;
 
+use Illuminate\Support\HtmlString;
 use Illuminate\View\Compilers\BladeCompiler;
 use TALLKit\Facades\TALLKit;
 
@@ -86,4 +87,24 @@ test('translated keeps a translated text as escaped HTML that translate leaves a
     $this->assertSame($text, BladeCompiler::sanitizeComponentAttribute($text));
     $this->assertSame($text, TALLKit::translate($text));
     $this->assertSame('A & B', TALLKit::plainText($text));
+});
+
+test('to text translates a string once and gives the text of an htmlable', function () {
+    app('translator')->addLines(['*.A' => 'B', '*.B' => 'TWICE', '*.1' => 'One'], 'en');
+
+    $this->assertSame('B', TALLKit::toText('A'));
+    $this->assertSame('One', TALLKit::toText(1));
+    $this->assertSame("Tom's & co", TALLKit::toText(TALLKit::translated("Tom's & co")));
+    $this->assertSame('A b', TALLKit::toText(new HtmlString('A <b>b</b>')));
+    $this->assertNull(TALLKit::toText(null));
+    $this->assertFalse(TALLKit::toText(false));
+});
+
+test('untranslated keeps data from being looked up as a key', function () {
+    app('translator')->addLines(['*.Guest' => 'Visitante'], 'en');
+
+    $this->assertSame('Guest', TALLKit::plainText(TALLKit::untranslated('Guest')));
+    $this->assertSame('5', TALLKit::untranslated(5)->toHtml());
+    $this->assertSame('', TALLKit::untranslated(''));
+    $this->assertNull(TALLKit::untranslated(null));
 });

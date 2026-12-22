@@ -31,6 +31,7 @@
             {{
                 $attributes
                     ->dataKey('radio')
+                    ->translateAriaLabel()
                     ->merge([
                         'name' => $name,
                         'id' => $id,

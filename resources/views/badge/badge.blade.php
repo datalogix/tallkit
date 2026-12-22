@@ -41,7 +41,7 @@
 
         $closeName = TALLKit::plainText($label, $slot);
         $closeAttributes = $attributes->prefixed('close:')
-            ->merge($closeName !== '' ? ['aria-label' => __('Remove').': '.$closeName] : []);
+            ->merge($closeName !== '' ? ['aria-label' => TALLKit::translated(__('Remove :name', ['name' => $closeName]))] : []);
 
         $asButton = $hasClick && ! $attributes->hasAny(['href', 'route', 'as']);
 

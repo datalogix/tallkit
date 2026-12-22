@@ -25,7 +25,7 @@
 
     $disabled = $attributes->isEnabled('disabled');
     $readonly = $attributes->isEnabled('readonly');
-    $placeholderText = TALLKit::translate(TALLKit::stringValue($placeholder, 'Select time'));
+    $placeholderText = TALLKit::plainText($placeholder, 'Select time');
     $describedBy = TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError);
 @endphp
 <tk:field.wrapper

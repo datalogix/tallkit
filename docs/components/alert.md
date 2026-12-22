@@ -208,7 +208,7 @@ public function save(): void
 }
 ```
 
-`alert()` stores the alert in the session under `status`, and `tk:alert.session` renders it: in the same Livewire update, as here, or on the next page when the action redirects (`$this->redirect('/profile')`). It is available as `$this->alert()` in a Livewire component, as the `alert()` helper and as `TALLKit::alert()`. Called with no arguments it returns a proxy with one method per type (`alert()->danger('...')`); called with arguments it takes `message`, `type`, `variant`, `icon`, `border`, `title`, `closable`, `duration`, `size`, `name`, `progress` and `pauseOnHover`. Several calls in the same request stack, and each one renders as its own alert. `tk:form` already includes a `tk:alert.session`.
+`alert()` stores the alert in the session under `status`, and `tk:alert.session` renders it: in the same Livewire update, as here, or on the next page when the action redirects (`$this->redirect('/profile')`). It is available as `$this->alert()` in a Livewire component, as the `alert()` helper and as `TALLKit::alert()`. Called with no arguments it returns a proxy with one method per type (`alert()->danger('...')`); called with arguments it takes `message`, `type`, `variant`, `icon`, `border`, `title`, `closable`, `duration`, `size`, `name`, `progress` and `pauseOnHover`. Several calls in the same request stack, and each one renders as its own alert. The `message` and `title` are translation keys, translated once when the alert renders; a text already translated with its replacements goes in `TALLKit::translated()`, shown as is, and an `HtmlString` is rendered as HTML. `tk:form` already includes a `tk:alert.session`.
 
 ## Props
 

@@ -201,7 +201,7 @@ Classes and attributes on `tk:radio` go to the `<input>`; the parts take the pre
 
 ## Accessibility
 
-Native `<input type="radio">` elements with labels, grouped in a `<fieldset>` named by its legend. The validation message of the group is linked to the fieldset with `aria-describedby`, once, not under each radio. Arrow keys move the selection inside the group and Tab leaves it, as browsers do for radios with one name. Each radio gets `aria-invalid` while the group has an error.
+Native `<input type="radio">` elements with labels, grouped in a `<fieldset>` named by its legend. The validation message of the group is linked to the fieldset with `aria-describedby`, once, not under each radio. Arrow keys move the selection inside the group and Tab leaves it, as browsers do for radios with one name. Each radio gets `aria-invalid` while the group has an error. An `aria-label` given to a radio is translated.
 
 ## Behavior notes
 

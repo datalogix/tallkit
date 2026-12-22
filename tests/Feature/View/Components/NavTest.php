@@ -91,3 +91,12 @@ test('expandable nav group is an open disclosure with a trigger', function () {
     $this->assertStringContainsString('href="/a"', $html);
     $this->assertStringNotContainsString('data-open', Blade::render('<tk:nav><tk:nav.group label="Team" expandable :expanded="false" /></tk:nav>'));
 });
+
+test('nav translates a caller aria-label once', function () {
+    app('translator')->addLines(['*.A' => 'B', '*.B' => 'TWICE'], 'en');
+
+    $html = Blade::render('<tk:nav aria-label="A"><tk:nav.item label="Home" href="/" /></tk:nav>');
+
+    $this->assertStringContainsString('aria-label="B"', $html);
+    $this->assertStringNotContainsString('TWICE', $html);
+});

@@ -128,6 +128,7 @@
             {{
                 $attributes
                     ->dataKey('toggle')
+                    ->translateAriaLabel()
                     ->merge([
                         'name' => $name,
                         'id' => $id,

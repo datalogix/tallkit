@@ -53,3 +53,18 @@ test('badge group without max shows every badge and escapes them', function () {
     $this->assertStringNotContainsString('aria-hidden="true">+', $html);
     $this->assertStringContainsString('<span aria-hidden="true">+1</span>', Blade::render('<tk:badge.group :items="[\'a\']" :max="0" />'));
 });
+
+test('badge close names the badge with one translation', function () {
+    app('translator')->addLines(['*.A' => 'B', '*.B' => 'TWICE', '*.Remove :name' => 'Remover :name'], 'en');
+
+    $html = Blade::render('<tk:badge label="A" closable />');
+
+    $this->assertStringContainsString('aria-label="Remover B"', $html);
+    $this->assertStringNotContainsString('TWICE', $html);
+
+    $html = Blade::render(<<<'BLADE'
+        <tk:badge :label="TALLKit::translated('Tom\'s & co')" closable />
+        BLADE);
+
+    $this->assertStringContainsString('aria-label="Remover Tom&#039;s &amp; co"', $html);
+});

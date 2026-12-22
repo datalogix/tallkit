@@ -3,6 +3,7 @@
 namespace TALLKit\Concerns;
 
 use Carbon\Carbon;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Js;
 use Illuminate\Support\Str;
@@ -89,6 +90,20 @@ trait InteractsWithLocale
     }
 
     /**
+     * A text the app wrote, as the plain text to print, put in an attribute or hand to JavaScript: a string or
+     * number is translated, an Htmlable (TALLKit::translated(), a slot) gives its text without tags or entities,
+     * as is. Anything else (null, a bool, an array) comes back unchanged.
+     */
+    public function toText(mixed $value): mixed
+    {
+        return match (true) {
+            $value instanceof Htmlable => html_entity_decode(strip_tags($value->toHtml()), ENT_QUOTES | ENT_HTML5),
+            is_string($value), is_int($value), is_float($value) => (string) $this->translate((string) $value),
+            default => $value,
+        };
+    }
+
+    /**
      * A text already translated with its replacements (__('Download :name', [...]), trans_choice()) for a prop or
      * attribute that the component receiving it translates (label, tooltip, aria-label): that component shows it
      * as is instead of looking the result up again.
@@ -96,6 +111,15 @@ trait InteractsWithLocale
     public function translated(string $text): TranslatedText
     {
         return new TranslatedText($text);
+    }
+
+    /**
+     * Data (a user's name, a file name) for a prop the receiving component translates: a non-empty string or a
+     * number goes as TALLKit::translated(), so it is shown as written. Anything else comes back unchanged.
+     */
+    public function untranslated(mixed $value): mixed
+    {
+        return (is_string($value) && $value !== '') || is_int($value) || is_float($value) ? $this->translated((string) $value) : $value;
     }
 
     // The texts announced as a list filters: autocomplete, combobox and listbox.

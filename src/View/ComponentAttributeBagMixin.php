@@ -61,13 +61,25 @@ class ComponentAttributeBagMixin
         };
     }
 
-    // Merges the label's translated text (or the default's) as aria-label, nothing when both are empty; an aria-label already in the bag wins.
+    // The value at $key as plain text: a bag holds HTML, so a string is decoded before it is translated; a
+    // TALLKit::translated() one is kept. $default, translated, when the value has no text.
+    public function plainText()
+    {
+        return function (string $key, ?string $default = null) {
+            $value = $this->get($key);
+
+            return TALLKit::plainText(\is_string($value) ? html_entity_decode($value, ENT_QUOTES | ENT_HTML5) : $value, $default);
+        };
+    }
+
+    // Merges the label's translated text (or the default's) as aria-label, nothing when both are empty; an aria-label already in the bag wins, translated.
     public function ariaLabel()
     {
         return function (mixed $label, ?string $default = null) {
+            $attributes = $this->translateAriaLabel();
             $text = TALLKit::plainText($label, $default);
 
-            return $text === '' ? $this : $this->merge(['aria-label' => $text]);
+            return $text === '' ? $attributes : $attributes->merge(['aria-label' => $text]);
         };
     }
 
@@ -127,7 +139,7 @@ class ComponentAttributeBagMixin
 
     public function fieldContext()
     {
-        return fn (null|bool|string $label = null, ?string $id = null, array $scope = []) => TALLKit::fieldContext($this, $label, $id, $scope);
+        return fn (mixed $label = null, ?string $id = null, array $scope = []) => TALLKit::fieldContext($this, $label, $id, $scope);
     }
 
     public function wireKey()
