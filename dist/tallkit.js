@@ -10769,7 +10769,10 @@
 			_observer: null,
 			init() {
 				this.update();
-				this._observer = new MutationObserver(() => this.update());
+				this.$el.setAttribute(dataKey("timeline-ready"), "");
+				this._observer = new MutationObserver((mutations) => {
+					if (mutations.some(({ target }) => target === this.$refs.list || target.parentNode === this.$refs.list)) this.update();
+				});
 				this._observer.observe(this.$refs.list, {
 					childList: true,
 					attributeFilter: ["hidden"],

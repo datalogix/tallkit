@@ -11,14 +11,33 @@
         $total = collect($items)->count() + $written;
         $remaining = $max !== null ? max(0, $total - $max) : 0;
         $list = $attributes->dataKey('timeline')->whereDoesntStartWith(['item:', 'more:']);
+        // Until Alpine starts, CSS hides the items past max, those written by hand included; written out for Tailwind.
+        // Past 10, Alpine hides them when it starts.
+        $hideUntilReady = match ($max) {
+            1 => '[&:not([data-tallkit-timeline-ready])>ol>li:nth-child(n+2)]:hidden',
+            2 => '[&:not([data-tallkit-timeline-ready])>ol>li:nth-child(n+3)]:hidden',
+            3 => '[&:not([data-tallkit-timeline-ready])>ol>li:nth-child(n+4)]:hidden',
+            4 => '[&:not([data-tallkit-timeline-ready])>ol>li:nth-child(n+5)]:hidden',
+            5 => '[&:not([data-tallkit-timeline-ready])>ol>li:nth-child(n+6)]:hidden',
+            6 => '[&:not([data-tallkit-timeline-ready])>ol>li:nth-child(n+7)]:hidden',
+            7 => '[&:not([data-tallkit-timeline-ready])>ol>li:nth-child(n+8)]:hidden',
+            8 => '[&:not([data-tallkit-timeline-ready])>ol>li:nth-child(n+9)]:hidden',
+            9 => '[&:not([data-tallkit-timeline-ready])>ol>li:nth-child(n+10)]:hidden',
+            10 => '[&:not([data-tallkit-timeline-ready])>ol>li:nth-child(n+11)]:hidden',
+            default => null,
+        };
     @endphp
-    @if ($remaining > 0)
+    {{-- With max, the wrapper stays whatever the count, so a Livewire update that changes it keeps the state. --}}
+    @if ($max !== null)
         <div
             x-data="timeline({{ Js::from(['max' => $max]) }})"
+            @if ($hideUntilReady)
+                class="{{ $hideUntilReady }}"
+            @endif
             wire:ignore.self
         >
     @endif
-    <ol {{ $remaining > 0 ? $list->merge(['x-ref' => 'list']) : $list }}>
+    <ol {{ $max !== null ? $list->merge(['x-ref' => 'list']) : $list }}>
         {{ $slot }}
 
         @foreach (collect($items) as $index => $item)
@@ -31,9 +50,9 @@
             />
         @endforeach
     </ol>
-    @if ($remaining > 0)
+    @if ($max !== null)
         <tk:button
-            :attributes="$attributes->prefixed('more:')"
+            :attributes="$attributes->prefixed('more:')->merge($remaining > 0 ? [] : ['style' => 'display: none'])"
             x-show="hidden > 0"
             x-on:click="expand"
             variant="ghost"

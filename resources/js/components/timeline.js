@@ -1,3 +1,5 @@
+import { dataKey } from '../utils'
+
 // A timeline with `max` shows its first items and a button for the rest. The list may change on a Livewire
 // update, so the hidden items are worked out again whenever its children change.
 export function timeline({ max }) {
@@ -8,7 +10,15 @@ export function timeline({ max }) {
 
     init() {
       this.update()
-      this._observer = new MutationObserver(() => this.update())
+      // From here the items' own `hidden` does the job of the CSS that hid them until Alpine started.
+      this.$el.setAttribute(dataKey('timeline-ready'), '')
+      // A morph may add or remove items, or put back the server's `hidden` on them; a nested timeline's own items
+      // are its business.
+      this._observer = new MutationObserver((mutations) => {
+        if (mutations.some(({ target }) => target === this.$refs.list || target.parentNode === this.$refs.list)) {
+          this.update()
+        }
+      })
       this._observer.observe(this.$refs.list, { childList: true, attributeFilter: ['hidden'], subtree: true })
     },
 

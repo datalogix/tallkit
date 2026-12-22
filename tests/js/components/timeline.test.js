@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { timeline } from '../../../resources/js/components/timeline'
 import { html } from '../alpine'
 
@@ -42,6 +42,43 @@ describe('timeline', () => {
 
     expect(hidden()).toEqual([false, false, true, true])
     expect(data.hidden).toBe(2)
+
+    data.destroy()
+  })
+  it('marks its root ready, so the CSS that hid the items until then stops', () => {
+    const { data } = setup(3, 2)
+
+    expect(data.$el.hasAttribute('data-tallkit-timeline-ready')).toBe(true)
+
+    data.destroy()
+  })
+
+  it('keeps the items shown when an update puts the server hidden back', async () => {
+    const { list, data, hidden } = setup(3, 2)
+
+    data.expand()
+    list.children[2].setAttribute('hidden', '')
+    await flush()
+
+    expect(hidden()).toEqual([false, false, false])
+
+    data.destroy()
+  })
+
+  it('leaves a nested list to its own timeline', async () => {
+    const { list, data } = setup(3, 2)
+    const nested = document.createElement('ol')
+
+    list.children[0].append(nested)
+    await flush()
+
+    const update = vi.spyOn(data, 'update')
+
+    nested.append(document.createElement('li'))
+    nested.setAttribute('hidden', '')
+    await flush()
+
+    expect(update).not.toHaveBeenCalled()
 
     data.destroy()
   })

@@ -98,7 +98,7 @@ An `icon` slot takes any content in place of the icon in the marker, here an emo
 <tk:timeline max="2">
     @foreach ($events as $event)
         <tk:timeline.item
-            wire:key="event-{{ $loop->index }}"
+            wire:key="event-{{ $event['id'] }}"
             :author="$event['author']"
             :meta="$event['role']"
             :title="$event['action']"
@@ -114,10 +114,10 @@ public function with(): array
 {
     return [
         'events' => [
-            ['author' => 'Ana Souza', 'role' => 'team', 'action' => 'moved it to Review', 'time' => now()->subHour(), 'avatar' => 'https://i.pravatar.cc/80?img=5'],
-            ['author' => 'Bruno Reis', 'role' => 'client', 'action' => 'commented', 'time' => now()->subHours(5), 'avatar' => 'https://i.pravatar.cc/80?img=12'],
-            ['author' => 'Ana Souza', 'role' => 'team', 'action' => 'took the task', 'time' => now()->subDay(), 'avatar' => 'https://i.pravatar.cc/80?img=5'],
-            ['author' => 'Bruno Reis', 'role' => 'client', 'action' => 'opened the request', 'time' => now()->subDays(2), 'avatar' => 'https://i.pravatar.cc/80?img=12'],
+            ['id' => 4, 'author' => 'Ana Souza', 'role' => 'team', 'action' => 'moved it to Review', 'time' => now()->subHour(), 'avatar' => 'https://i.pravatar.cc/80?img=5'],
+            ['id' => 3, 'author' => 'Bruno Reis', 'role' => 'client', 'action' => 'commented', 'time' => now()->subHours(5), 'avatar' => 'https://i.pravatar.cc/80?img=12'],
+            ['id' => 2, 'author' => 'Ana Souza', 'role' => 'team', 'action' => 'took the task', 'time' => now()->subDay(), 'avatar' => 'https://i.pravatar.cc/80?img=5'],
+            ['id' => 1, 'author' => 'Bruno Reis', 'role' => 'client', 'action' => 'opened the request', 'time' => now()->subDays(2), 'avatar' => 'https://i.pravatar.cc/80?img=12'],
         ],
     ];
 }
@@ -209,7 +209,8 @@ With `max`, the hidden items carry the `hidden` attribute, so screen readers ski
 
 - The line under the last item is left out, and so is the space after it; with `max`, also under the last visible one.
 - With `max`, the items written by hand count before those from `items`. The hidden ones are worked out again when a Livewire update changes the list; once revealed, the list stays open, new items included.
-- Items from `items` past `max` are hidden from the first paint; items written by hand are hidden when Alpine starts.
+- The items past `max` are hidden from the first paint, those written by hand too: until Alpine starts, CSS hides the list's items past `max` (for a `max` up to 10; above it, items written by hand are hidden when Alpine starts).
+- With `max`, the `<div>` and the button are there whatever the count (the button hidden while nothing is left to show), so a Livewire update that adds or removes items keeps the list open or closed.
 - The items from `items` have a `wire:key` from their position.
 
 ## Related
