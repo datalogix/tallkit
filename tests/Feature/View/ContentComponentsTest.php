@@ -27,6 +27,37 @@ test('time says just now for the current moment', function () {
     $this->assertSame('há 5 segundos', $text(now()->subSeconds(5)));
 });
 
+test('time elapsed counts from the value as a timer, and stops at end', function () {
+    $this->freezeTime();
+    $start = now()->subSeconds(5025);
+
+    $live = Blade::render('<tk:time :value="$start" elapsed class="x" />', compact('start'));
+
+    $this->assertMatchesRegularExpression('/<time[^>]*>01:23:45<\/time>/', $live);
+    foreach (['role="timer"', 'x-data="timeElapsed"', 'data-tallkit-time-elapsed="5025"', 'class="tabular-nums x"'] as $attribute) {
+        $this->assertStringContainsString($attribute, $live);
+    }
+    $this->assertStringNotContainsString('time-rendered', $live);
+    $this->assertStringContainsString('datetime="'.$start->toIso8601String().'"', $live);
+
+    $ended = Blade::render('<tk:time :value="$start" :end="$end" elapsed />', ['start' => $start, 'end' => $start->copy()->addSeconds(90)]);
+
+    $this->assertMatchesRegularExpression('/<time[^>]*role="timer"[^>]*>00:01:30<\/time>/', $ended);
+    $this->assertStringNotContainsString('x-data', $ended);
+    $this->assertStringContainsString('>00:00:00<', Blade::render('<tk:time :value="now()->addHour()" :end="now()" elapsed />'));
+    $this->assertStringNotContainsString('x-data', Blade::render('<tk:time :value="$start" elapsed>Running</tk:time>', compact('start')));
+});
+
+test('time elapsed with a value in the future sends the signed seconds and shows zero until then', function () {
+    $this->freezeTime();
+
+    $html = Blade::render('<tk:time :value="now()->addSeconds(90)" elapsed />');
+
+    $this->assertStringContainsString('data-tallkit-time-elapsed="-90"', $html);
+    $this->assertMatchesRegularExpression('/<time[^>]*>00:00:00<\/time>/', $html);
+    $this->assertStringNotContainsString('tabular-nums', Blade::render('<tk:time :value="now()" />'));
+});
+
 test('copyable keeps its name with a markers only slot', function () {
     $html = Blade::render('<tk:copyable value="x">'.MARKERS.'</tk:copyable>');
 
@@ -269,7 +300,7 @@ test('timeline renders items from data and by hand', function () {
     $this->assertMatchesRegularExpression('/^\s*<ol[^>]*data-tallkit-timeline/', $html);
     $this->assertSame(3, substr_count($html, '<li '));
     $this->assertStringContainsString('Created &lt;b&gt;', $html);
-    $this->assertMatchesRegularExpression('/<time datetime="2020-01-01/', $html);
+    $this->assertMatchesRegularExpression('/<time\s+datetime="2020-01-01/', $html);
     $this->assertStringContainsString('tallkit-color-green', $html);
     $this->assertStringContainsString('Body', $html);
     $this->assertSame('', trim(Blade::render('<tk:timeline :items="[]" />')));
@@ -279,6 +310,42 @@ test('timeline item shows an icon given as a slot', function () {
     $html = Blade::render("<tk:timeline.item title=\"T\">\n<x-slot:icon><span>X</span></x-slot:icon>\n</tk:timeline.item>");
 
     $this->assertMatchesRegularExpression('/rounded-full[^>]*>\s*<span>X<\/span>/', $html);
+});
+
+test('timeline with max hides the items past it and adds a button for the rest', function () {
+    $html = Blade::render('<tk:timeline max="2" :items="[\'B\', \'C\', \'D\']" class="list-x" more:class="more-x"><tk:timeline.item title="A" /></tk:timeline>');
+
+    $this->assertMatchesRegularExpression('/^\s*<div\s+x-data="timeline\(JSON.parse\(\'\{\\\\u0022max\\\\u0022:2\}\'\)\)"\s+class="[^"]*nth-child\(n\+3\)[^"]*"\s+wire:ignore.self/', $html);
+    $this->assertMatchesRegularExpression('/<ol[^>]*x-ref="list"/', $html);
+    $this->assertMatchesRegularExpression('/<ol[^>]*class="list-x"/', $html);
+    $this->assertSame(2, preg_match_all('/<li[^>]*\shidden(="hidden")?[\s>]/', $html));
+    $this->assertMatchesRegularExpression('/<button[^>]*class="[^"]*more-x"[^>]*>.*Show 2 more/s', $html);
+
+    // Under max, the wrapper and the button are still there, so an update that adds items keeps the state.
+    $fits = Blade::render('<tk:timeline max="3" :items="[\'A\', \'B\']" />');
+    $this->assertMatchesRegularExpression('/^\s*<div\s+x-data="timeline/', $fits);
+    $this->assertMatchesRegularExpression('/<button[^>]*style="display: none;"[^>]*x-show="hidden > 0"/', $fits);
+    $this->assertSame(0, preg_match_all('/<li[^>]*\shidden[\s>=]/', $fits));
+    $this->assertStringNotContainsString('x-data', Blade::render('<tk:timeline :items="[\'A\']" />'));
+});
+
+test('timeline with max hides the hand-written items past it with CSS until Alpine starts', function () {
+    $html = Blade::render('<tk:timeline max="2"><tk:timeline.item title="A" /><tk:timeline.item title="B" /><tk:timeline.item title="C" /></tk:timeline>');
+
+    $this->assertMatchesRegularExpression('/<div\s+x-data="timeline[^"]*"\s+class="\[&amp;:not\(\[data-tallkit-timeline-ready\]\)&gt;ol&gt;li:nth-child\(n\+3\)\]:hidden"/', $html);
+    $this->assertStringContainsString('Show 1 more', $html);
+
+    // Past 10 there is no class: Alpine hides them when it starts.
+    $this->assertStringNotContainsString('timeline-ready', Blade::render('<tk:timeline max="11" :items="[\'A\']" />'));
+});
+
+test('timeline item puts the author, the meta and the title on one line and an avatar as the marker', function () {
+    $html = Blade::render('<tk:timeline.item author="Ana & Bia" meta="team" title="commented" avatar="https://example.com/a.png" author:class="who" />');
+
+    $this->assertMatchesRegularExpression('/<span class="font-semibold[^"]*who">Ana &amp; Bia<\/span>\s*· team\s*commented/', $html);
+    $this->assertMatchesRegularExpression('/<img[^>]*src="https:\/\/example.com\/a.png"/', $html);
+    $this->assertStringNotContainsString('Ana &amp;amp;', $html);
+    $this->assertStringNotContainsString('author:class', $html);
 });
 
 test('flag shows a country flag icon, or an image', function () {

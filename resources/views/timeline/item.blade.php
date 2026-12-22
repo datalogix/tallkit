@@ -6,18 +6,30 @@
     'time' => null,
     'icon' => null,
     'color' => null,
+    'author' => null,
+    'meta' => null,
+    'avatar' => null,
 ])
 <li {{
     $attributes
         ->dataKey('timeline-item')
-        ->whereDoesntStartWith(['marker:', 'title:', 'description:', 'time:'])
+        ->whereDoesntStartWith(['marker:', 'title:', 'description:', 'time:', 'avatar:', 'author:'])
         ->classes('group/timeline-item flex', TALLKit::gap(size: $size, mode: 'large'))
 }}>
     <div
         class="flex shrink-0 flex-col items-center {{ TALLKit::generateClassBySize(size: $size, name: 'w', values: ['5', '6', '7', '8', '9', '10', '12']) }}"
         aria-hidden="true"
     >
-        @if (TALLKit::hasContent($icon))
+        @if (TALLKit::hasContent($avatar))
+            {{-- A person's event: their avatar in place of the marker. A string is the image, anything else the user. --}}
+            <tk:avatar
+                :attributes="$attributes->prefixed('avatar:')
+                    ->merge(is_string($avatar) ? ['src' => e($avatar)] : ['user' => $avatar], escape: false)
+                    ->merge(is_string($author) && filled($author) && ! $attributes->has('avatar:name') ? ['name' => e($author)] : [], escape: false)"
+                :size="TALLKit::adjustSize(size: $size, move: -1)"
+                class="shrink-0"
+            />
+        @elseif (TALLKit::hasContent($icon))
             <span {{
                 $attributes->prefixed('marker:')
                     ->classes(
@@ -47,17 +59,34 @@
             ></span>
         @endif
 
-        <span class="mt-1 w-px flex-1 bg-zinc-200 group-last/timeline-item:hidden dark:bg-white/10"></span>
+        <span class="mt-1 w-px flex-1 bg-zinc-200 group-last/timeline-item:hidden group-[:has(+[hidden])]/timeline-item:hidden dark:bg-white/10"></span>
     </div>
 
-    <div class="min-w-0 flex-1 pb-6 group-last/timeline-item:pb-0">
-        <tk:text
-            :attributes="$attributes->prefixed('title:')"
-            :label="$title"
-            :$size
-            variant="strong"
-            weight
-        />
+    <div class="min-w-0 flex-1 pb-6 group-last/timeline-item:pb-0 group-[:has(+[hidden])]/timeline-item:pb-0">
+        @if (TALLKit::hasContent($author))
+            {{-- Who did it, in bold, then a note such as their role, and what they did, muted: "Ana · team commented". --}}
+            <tk:text
+                :attributes="$attributes->prefixed('title:')"
+                :$size
+                variant="subtle"
+            >
+                <span {{ $attributes->prefixed('author:')->classes('font-semibold text-zinc-800 dark:text-white') }}>{{ $author }}</span>
+                @if (TALLKit::hasContent($meta))
+                    · {{ $meta }}
+                @endif
+                @if (TALLKit::hasContent($title))
+                    {{ TALLKit::translate($title) }}
+                @endif
+            </tk:text>
+        @else
+            <tk:text
+                :attributes="$attributes->prefixed('title:')"
+                :label="$title"
+                :$size
+                variant="strong"
+                weight
+            />
+        @endif
 
         @if (TALLKit::hasContent($time))
             <tk:text

@@ -137,6 +137,21 @@ public string $bio = 'Product designer in São Paulo.'.PHP_EOL.'Loves typography
 
 The text follows the Livewire property as the user types in the textarea, and keeps the line breaks of the label.
 
+### Long text cut to a few lines
+
+```blade
+<tk:text
+    clamp="3"
+    :label="$description"
+/>
+```
+
+```php live
+public string $description = 'The new landing page needs a hero with the product photo, three columns with the benefits and a form for the newsletter.'.PHP_EOL.'The client sent the texts by e-mail.'.PHP_EOL.'The photos are in the shared folder, but the logo must be the new one, in the version for dark backgrounds.'.PHP_EOL.'Deliver by Friday.';
+```
+
+The description shows its first three lines and a "Show all" button under them; the button opens the rest and becomes "Show less". A text that fits in three lines has no button. The line breaks are kept, as `label` turns each into a `<br>`.
+
 ### Rendering from data
 
 ```blade
@@ -180,6 +195,7 @@ One line per payment, with a color and an icon picked from its status; the amoun
 | `weight` | bool | `false` | Uses the heavier weight of the size. |
 | `variant` | string | default | `strong` (darker), `subtle` (muted), `accent` (the accent color), `none` (no color class), or the default body color. |
 | `color` | string | `null` | A color name (`red`, `green`...). Takes precedence over `variant`. |
+| `clamp` | int | `null` | Cuts the text at this many lines, from 1 to 10, with a button under it that shows the rest. The button appears only when the text is longer. |
 | `info` | string | `null` | A help icon at the end, with this text as its tooltip (`info:` reaches the icon). |
 
 Also accepts the [element props](../guides/shared-props.md#element-props) (`icon`, `badge`, `suffix`...) and `as` for the element to render (`p` by default; `href` makes it a link).
@@ -203,14 +219,29 @@ Classes and attributes go to the element; the parts take the prefixes of the ele
 />
 ```
 
+With `clamp`, `more:` reaches the button (a ghost [`tk:button`](button.md)), and `more:label` and `less:label` replace its two texts ("Show all" and "Show less"):
+
+```blade
+<tk:text
+    clamp="2"
+    more:label="Read the whole description"
+    less:label="Read less"
+    more:class="text-accent"
+>
+    A text long enough to go past two lines on a phone, so the button shows and its own texts can be seen in place of the default ones.
+</tk:text>
+```
+
 ## Accessibility
 
-Plain text in a `<p>`; read in order. A paragraph that names something (a field, a section) should be linked to it with `aria-describedby`, as the field props do for their description and help.
+Plain text in a `<p>`; read in order. With `clamp`, the whole text is still in the page, so screen readers read all of it; the button has `aria-expanded` and `aria-controls` pointing to the text, and is reached with Tab and pressed with Enter or Space. A link or button in the hidden lines is still reached with Tab, and the text opens when it takes the focus, so the focused element is never hidden. A paragraph that names something (a field, a section) should be linked to it with `aria-describedby`, as the field props do for their description and help.
 
 ## Behavior notes
 
 - With no label, no slot content and no other part (icon, badge...), nothing is rendered.
 - A `tk:text` right after a `tk:heading` gets a small gap above it.
+- With `clamp`, the button is shown or hidden again when the width or the text changes and once the web fonts have loaded, and an open text stays open across Livewire updates. Classes changed by a Livewire update do not reach a clamped text, which keeps the ones it was rendered with.
+- To keep the line breaks of a clamped text, pass it as `label`, which turns them into `<br>`; a `whitespace-pre-line` class would also show the line breaks around the text in the component's markup.
 
 ## Related
 

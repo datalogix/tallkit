@@ -84,7 +84,7 @@ skip code that has not changed since.
 - resources/views/field/control.blade.php c48417ee0daa690614f5a5b0eeded179fb7ecc18
 - resources/views/section/section.blade.php 3c8c860e7e0712ac3213d040ed92ee33bf1caee8
 - resources/views/card/card.blade.php f117c2583a28bec7d40b755b55b574700e1f222e
-- resources/views/text/text.blade.php f0202bc544e105f3999c150f6720e022da2062ba
+- resources/views/text/text.blade.php 77d48c39727fbbd36b018a0f96139ae91abea505
 - src/Concerns/InteractsWithField.php 0753e0ce98140e0633bb13ce09559d7b392ab12a
 - src/Concerns/InteractsWithNaming.php 149e3fd9432413f45648316895c712d61936b72f
 - src/View/ComponentAttributeBagMixin.php 6e967bdbb5dac82473e4fa9ed6bfd686999841cc
@@ -631,10 +631,12 @@ skip code that has not changed since.
 - resources/js/utils/focus.js a8efbe2be5fe22c6443e4f3c2d42f6c1fca902dc
 
 ## money
-- 2026-11-30 — bugs, a11y, perf (quick), code, api
-- resources/views/money/money.blade.php 3f59f312ae63d09dc197d478de96cc29c4c25b62
+- 2026-12-21 — bugs, code (the currency table moved to currencies.json; the rest as of 2026-11-30)
+- resources/views/money/money.blade.php b109e88b91d591c7a981b45108f5c32c385f090d
 - resources/js/components/money.js 3eebaaa837c5646af71cf32e9a6f60c871a27b8d
-- resources/js/utils/money.js f6ed36baa44bb37afebd73c04d2f82b35f8db4ac
+- resources/js/utils/money.js 54a0f0d285a334ee390c1b69565abfc158206f2c
+- resources/js/utils/currencies.json a3b80ef1d3966c8e8f4dee1d03cae7cfe1779c44
+- src/Concerns/InteractsWithNumber.php b1ded76b0c47e5da29a278361c8cddefb25f14b8
 
 ## nav
 - 2026-10-14 — bugs, a11y, perf (quick), code, api
@@ -810,10 +812,11 @@ skip code that has not changed since.
 - resources/views/terms/acceptance.blade.php 1c85be6122c92b256744250a4e47f4c92eb21da2
 
 ## text
-- 2026-11-17 — bugs, a11y, perf (quick), code, api
+- 2026-12-21 — bugs, a11y, code (the clamp prop; the rest as of 2026-11-17)
 - resources/views/text/text.blade.php f0202bc544e105f3999c150f6720e022da2062ba
 - resources/views/element/wrapper.blade.php 08b59123fccefe509c8602d41934cc853cd23f08
 - resources/views/element/element.blade.php 44ba53dd5242085b7b66eacbb8c274612e897846
+- resources/js/components/text-clamp.js 5e8dfc0525c09503e8da9f07b69b2383aa7129f2
 
 ## textarea
 - 2026-10-14 — bugs, a11y, perf, code, api
@@ -822,8 +825,11 @@ skip code that has not changed since.
 - resources/js/utils/event.js f295b31976a4328d200c481a9e99a05a0057911f
 
 ## time
-- 2026-10-14 — bugs, a11y, perf, code, api
-- resources/views/time/time.blade.php 4f843a10cf4cef191e1989d162cb00c4690721bb
+- 2026-12-21 — bugs, a11y, perf (quick), code, api
+- resources/views/time/time.blade.php 467c62fd0f37fa91f67a9f6e7a3355bd14d2aff7
+- resources/js/components/time-elapsed.js 430c76775bfa09e383f27d4c06907a6c06405ee5
+- src/Concerns/InteractsWithNumber.php 1e23be3861ec504aa5b2be750c6e21b0e3559680
+- resources/js/utils/number.js f60874230faf80c24d990d87d3b59c2312e2aaf5
 
 ## time-picker
 - 2026-11-23 — bugs, a11y, perf (quick), code, api
@@ -940,9 +946,10 @@ skip code that has not changed since.
 - resources/views/empty/empty.blade.php 8e0c9ae7262d4784db976c2e14de9825796cfa62
 
 ## timeline
-- 2026-11-27 — bugs, a11y, perf, code, api
-- resources/views/timeline/timeline.blade.php 6e5c07fd2d8b9c3b547bd8a16425f1f5dceedfb3
-- resources/views/timeline/item.blade.php 816ab700ceac12b8793218c325c0a4cc0022a876
+- 2026-12-21 — bugs, a11y, perf (quick), code, api
+- resources/views/timeline/timeline.blade.php 61324f709fb8b28a161ce66dcfd08d7e6c9cebdd
+- resources/views/timeline/item.blade.php a4b94d9dcaec01d3300c9d3da8d7512bd44a06aa
+- resources/js/components/timeline.js e236fce8fbe578a5d9268ce24b427d748c977a6c
 
 ## rating
 - 2026-11-30 — bugs, a11y, perf (quick), code, api
