@@ -143,7 +143,7 @@ The icon name can come from component state: the button toggles `$favorite`, and
 | `name` | string | `null` | The icon: `name`, `collection:name`, or an image URL. |
 | `icon` | string | `null` | Same as `name`, for when `name` is taken by another attribute. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets the width and height. |
-| `tooltip` | string \| slot | `null` | A tooltip, translated. On an icon with no `aria-label`, it is also the accessible name. |
+| `tooltip` | string \| slot | `null` | A tooltip, translated. On an icon with no `aria-label`, it is also the accessible name. An `aria-label` given to the icon is translated too. |
 | `image` | string | from `name` | An image URL, in place of a name. |
 | `svg` | string | from `name` | SVG markup to render as is, in place of a looked-up icon. |
 

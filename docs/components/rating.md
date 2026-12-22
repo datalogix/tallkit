@@ -106,7 +106,7 @@ Classes go to the `<fieldset>` (to the `<span>` with `readonly`). The parts take
 
 ## Accessibility
 
-It follows the [WAI-ARIA radio group pattern](https://www.w3.org/WAI/ARIA/apg/patterns/radio/) with native radios: a `<fieldset>` named by its label, and one radio per star, named "1 of 5", "2 of 5"... The focus ring shows around the star that has the focus. With `readonly`, the stars are a single `role="img"` named "4.5 of 5".
+It follows the [WAI-ARIA radio group pattern](https://www.w3.org/WAI/ARIA/apg/patterns/radio/) with native radios: a `<fieldset>` named by its label, and one radio per star, named "1 of 5", "2 of 5"... The focus ring shows around the star that has the focus. With `readonly`, the stars are a single `role="img"` named "4.5 of 5", or by the `aria-label` given, translated.
 
 | Key | Action |
 |-----|--------|
