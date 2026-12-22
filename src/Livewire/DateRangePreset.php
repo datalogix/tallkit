@@ -37,7 +37,11 @@ enum DateRangePreset: string
     case AllTime = 'allTime';
     case Custom = 'custom';
 
-    // Mirrors presetRange() in date-picker.js, which drops a preset whose dates differ.
+    /**
+     * The preset's [start, end] around now, as Carbon (weeks start on the locale's first day). Mirrors presetRange() in
+     * date-picker.js, which drops a preset whose dates differ. $start is AllTime's only; Custom throws, having no dates
+     * of its own.
+     */
     public function dates(?CarbonInterface $start = null)
     {
         $now = Carbon::now();
@@ -89,6 +93,9 @@ enum DateRangePreset: string
         return [$date->copy()->startOfWeek($weekStart), $date->copy()->endOfWeek(($weekStart + 6) % 7)];
     }
 
+    /**
+     * The preset's name, translated: 'Last 7 days'.
+     */
     public function label()
     {
         return match ($this) {
@@ -123,6 +130,9 @@ enum DateRangePreset: string
         };
     }
 
+    /**
+     * Internal: the presets the date picker offers, value => translated label (all but AllTime and Custom).
+     */
     public static function pickerLabels(): array
     {
         return collect(self::cases())

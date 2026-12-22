@@ -6,6 +6,10 @@ use TALLKit\Livewire\NotificationActions;
 
 class NotificationMixin
 {
+    /**
+     * $this->notificationMarkAsRead($id, $guard): marks the user's unread notification $id as read. Callable from the
+     * browser (NotificationActions checks the arguments); does nothing without a user that has notifications.
+     */
     public function notificationMarkAsRead()
     {
         return function (string $id, ?string $guard = null) {
@@ -13,6 +17,10 @@ class NotificationMixin
         };
     }
 
+    /**
+     * $this->notificationMarkAllAsRead($ids, $guard): marks the user's unread notifications as read, only those in $ids
+     * when given.
+     */
     public function notificationMarkAllAsRead()
     {
         return function (?array $ids = null, ?string $guard = null) {
@@ -22,6 +30,9 @@ class NotificationMixin
         };
     }
 
+    /**
+     * $this->notificationDelete($id, $guard): deletes the user's notification $id, only once it is read.
+     */
     public function notificationDelete()
     {
         return function (string $id, ?string $guard = null) {

@@ -11,6 +11,11 @@ use TALLKit\Facades\TALLKit;
 
 class UploadController extends Controller
 {
+    /**
+     * Stores a file sent by the editors to POST /tallkit/upload and answers its url, path and disk. Only for a signed
+     * link, of the user it was signed for (or a guest link); the size and kinds are the signed ones, which the body can
+     * only narrow, and the guest limits apply again.
+     */
     public function store(Request $request)
     {
         if (! $request->hasValidRelativeSignature()) {

@@ -19,7 +19,11 @@ class ClassCache
 
     protected const MAX_ENTRIES = 20000;
 
-    // Keyed on the classes as given: they are split and deduplicated only when the result isn't cached yet.
+    /**
+     * Internal: $added merged before $current by tailwind-merge (the current classes win a conflict), cached by the
+     * classes as given: they are split and deduplicated only when the result isn't cached yet. Kept for the next
+     * requests through persist().
+     */
     public static function merge(string $added, string $current): string
     {
         $key = static::key($added, $current);
@@ -63,6 +67,10 @@ class ClassCache
         return hash('xxh128', $added."\n".$current);
     }
 
+    /**
+     * Internal: the file the merged classes are kept in, tallkit-classes.php in view.compiled; null when
+     * tallkit.cache_classes is off or there is no compiled path.
+     */
     public static function path(): ?string
     {
         if (! config('tallkit.cache_classes', true)) {
@@ -107,6 +115,11 @@ class ClassCache
         return static::$fingerprint = hash('xxh128', json_encode([config('tailwind-merge', []), $version]) ?: '');
     }
 
+    /**
+     * Internal: writes the classes merged since the last write to path(), atomically, on app terminate. Under Octane at
+     * most once per 10 seconds unless $force (a stopping worker), since each write makes every worker recompile the
+     * file. Skipped past 20000 entries.
+     */
     public static function persist(bool $force = false): void
     {
         $path = static::path();
@@ -153,6 +166,9 @@ class ClassCache
         static::$merged = $merged + static::$merged;
     }
 
+    /**
+     * Internal: forgets every cached class and the merger, without touching the file (tests).
+     */
     public static function flush(): void
     {
         static::$merged = [];

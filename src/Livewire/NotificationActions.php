@@ -10,6 +10,11 @@ class NotificationActions
 
     protected const ACTIONS = ['notificationMarkAsRead' => 'id', 'notificationMarkAllAsRead' => 'ids', 'notificationDelete' => 'id'];
 
+    /**
+     * Internal: lets the browser call the notification macros, which Livewire would refuse (they aren't real methods),
+     * after checking their arguments: an id, or a list of at most 1000, and an optional guard name. A component's own
+     * method of the same name wins.
+     */
     public static function register()
     {
         on('call', function ($component, $method, $params, $componentContext, $returnEarly) {
@@ -42,6 +47,11 @@ class NotificationActions
         });
     }
 
+    /**
+     * Internal: the user whose notifications the macros change: from the component's $notificationGuard when it has
+     * one, else $guard. Null for a guard the app doesn't define (it may come from the browser) or a user without
+     * notifications().
+     */
     public static function user($component, ?string $guard = null)
     {
         // By reflection: Livewire's __get throws for a protected property, and a private one may be on a parent class.

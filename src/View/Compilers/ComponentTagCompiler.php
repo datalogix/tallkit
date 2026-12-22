@@ -23,6 +23,11 @@ class ComponentTagCompiler
         )*
     ';
 
+    /**
+     * Internal: rewrites the tk:, tallkit: and x-tk:: tags of a template as x-tallkit:: ones (a self-closing tag with
+     * slot="name" goes inside <x-slot:name>), and gives a stepper and a field group their scope id. What sits in Blade
+     * comments and in @verbatim or @php blocks is left as it is.
+     */
     public static function compile(string $value): string
     {
         if (! \preg_match('/<\/?\s*'.static::TAG_PREFIX.'/', $value)) {

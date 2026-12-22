@@ -11,6 +11,10 @@ use function Livewire\store;
 
 class ToastRedirects
 {
+    /**
+     * Internal: when a Livewire request redirects, or a first render does, flashes the toasts and modal openings its
+     * components sent, so they show on the next page instead of leaving with this one.
+     */
     public static function register()
     {
         // On a redirect, the toasts and modals of every component (the redirecting one too) would leave with the page.

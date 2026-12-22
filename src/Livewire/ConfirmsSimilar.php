@@ -18,6 +18,11 @@ trait ConfirmsSimilar
 
     abstract protected function storeSimilar();
 
+    /**
+     * The form's submit action: squishes the #[Similar] field, validates, and stores at once (storeSimilar()) when
+     * findSimilar() finds nothing, or when an edited record kept its value; else fills $similar for tk:similar and
+     * returns null.
+     */
     public function saveSimilar()
     {
         $attribute = $this->similarAttribute();
@@ -39,6 +44,10 @@ trait ConfirmsSimilar
         return $this->similar ? null : $this->tryStoreSimilar();
     }
 
+    /**
+     * Create anyway: validates again and stores. Checks again when $similar is empty (the value changed in this
+     * request), and never stores when a match has the same slug ('same' => true).
+     */
     public function confirmSimilar()
     {
         if (! $this->similar) {
@@ -58,6 +67,9 @@ trait ConfirmsSimilar
         return $this->tryStoreSimilar();
     }
 
+    /**
+     * Closes the similar box.
+     */
     public function cancelSimilar(): void
     {
         $this->reset('similar');
