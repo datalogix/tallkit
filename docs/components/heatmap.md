@@ -53,7 +53,7 @@ The values cover the last eight weeks, so the heatmap shows the three months the
 />
 ```
 
-Only the last two weeks have cells, in the one or two months they cross; the other days of those months are left blank. With `levels="2"` there are two strengths of color besides the gray, and without `days` the cells are plain squares.
+Only the last two weeks have cells, in the one or two months they cross; the other days of their weeks are left blank, and the weeks outside the range take no row. With `levels="2"` there are two strengths of color besides the gray, and without `days` the cells are plain squares.
 
 ### Days that open something
 

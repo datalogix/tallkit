@@ -135,6 +135,8 @@
                 </thead>
                 <tbody>
                     @foreach (array_chunk($cells, 7) as $week)
+                        {{-- A week with no day in the range (before start or after end) takes no row. --}}
+                        @continue($monthKey.'-'.str_pad((string) max($week), 2, '0', STR_PAD_LEFT) < $startDay || $monthKey.'-'.str_pad((string) min(array_filter($week)), 2, '0', STR_PAD_LEFT) > $endDay)
                         <tr>
                             @foreach (array_pad($week, 7, null) as $day)
                                 @php

@@ -306,6 +306,14 @@ test('heatmap leaves out keys that are not dates, and a start or end that is not
     $this->assertSame(3, substr_count($dated, 'title="December'));
 });
 
+test('heatmap leaves out the weeks of a month that hold no day of the range', function () {
+    // December 2026 has six weeks from Monday (en): the 16th and the 22nd sit in the third and the fourth.
+    $html = Blade::render('<tk:heatmap start="2026-12-16" end="2026-12-22" :values="[]" />');
+
+    $this->assertSame(2, substr_count($html, '<tr>') - 1);
+    $this->assertSame(7, substr_count($html, 'class="sr-only"'));
+});
+
 test('heatmap runs a range given the other way round from the earlier day', function () {
     $html = Blade::render('<tk:heatmap start="2026-12-05" end="2026-12-01" :values="[]" />');
 
