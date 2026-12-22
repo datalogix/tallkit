@@ -3,6 +3,7 @@
 namespace TALLKit\Tests\Feature\View\Components;
 
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Blade;
 use Livewire\Component;
 use Livewire\Livewire;
@@ -176,4 +177,47 @@ test('pagination jump labels use the neutral text color', function () {
     $html = Blade::render('<tk:pagination :$paginator jump />', ['paginator' => new LengthAwarePaginator([1], 97, 10, 2)]);
 
     $this->assertMatchesRegularExpression('/class="[^"]* text-zinc-700 dark:text-white\/80"[^>]*>\s*Page\s*</', $html);
+});
+
+test('simple pagination shows the page and the page size beside its buttons', function () {
+    $paginator = new Paginator(range(1, 15), 15, 2);
+    $paginator->hasMorePagesWhen(true);
+
+    $html = Blade::render('<tk:pagination :paginator="$paginator" :per-page="[15, 30]" />', ['paginator' => $paginator]);
+
+    $this->assertStringContainsString('Page 2', $html);
+    $this->assertStringContainsString('aria-label="Items per page"', $html);
+    $this->assertStringContainsString('Previous page', $html);
+    $this->assertStringContainsString('Next page', $html);
+    $this->assertStringContainsString('data-tallkit-pagination-container', $html);
+
+    $bare = Blade::render('<tk:pagination :paginator="$paginator" :total="false" />', ['paginator' => $paginator]);
+
+    $this->assertStringNotContainsString('Page 2', $bare);
+    $this->assertStringNotContainsString('Items per page', $bare);
+    $this->assertStringContainsString('Next page', $bare);
+
+    $single = new Paginator(range(1, 3), 15, 1);
+
+    $sized = Blade::render('<tk:pagination :paginator="$paginator" :per-page="[15, 30]" />', ['paginator' => $single]);
+
+    $this->assertStringContainsString('Page 1', $sized);
+    $this->assertStringContainsString('aria-label="Items per page"', $sized);
+    $this->assertStringNotContainsString('Items per page', Blade::render('<tk:pagination :paginator="$paginator" />', ['paginator' => $single]));
+});
+
+test('simple pagination binds the page size in livewire', function () {
+    Livewire::test(new class extends Component
+    {
+        public $perPage = 15;
+
+        public function render()
+        {
+            return <<<'BLADE'
+                <div><tk:pagination :paginator="(new \Illuminate\Pagination\Paginator(range(1, 15), 15, 1))->hasMorePagesWhen(true)" :per-page="[15, 30]" /></div>
+            BLADE;
+        }
+    })
+        ->assertSee('Page 1')
+        ->assertSeeHtml('wire:model.live="perPage"');
 });
