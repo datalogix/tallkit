@@ -157,7 +157,7 @@ test('compiled views are cleared when the version changes', function () {
     $this->assertFileExists($compiled.'/c.php');
 });
 
-test('blaze optimizes the package views except steppers and field groups', function () {
+test('blaze optimizes the package views except the stepper and the field group themselves', function () {
     $blaze = new class
     {
         public array $paths = [];
@@ -182,8 +182,8 @@ test('blaze optimizes the package views except steppers and field groups', funct
 
     expect($blaze->paths)->toBe([
         $views => true,
-        $views.'/stepper' => false,
-        $views.'/field/group' => false,
+        $views.'/stepper/stepper.blade.php' => false,
+        $views.'/field/group/group.blade.php' => false,
     ]);
 });
 

@@ -216,3 +216,15 @@ test('address renders nothing when every part is empty', function () {
     $this->assertSame('', trim(Blade::render('<tk:address />')));
     $this->assertStringContainsString('Extra', Blade::render('<tk:address>Extra</tk:address>'));
 });
+
+test('hand-written steps take the size and vertical of their stepper, also from an outer one', function () {
+    $inherited = Blade::render('<tk:stepper size="lg" vertical><tk:stepper.step label="A" /><tk:stepper.step label="B" /></tk:stepper>');
+    $written = Blade::render('<tk:stepper size="lg" vertical><tk:stepper.step label="A" size="lg" vertical /><tk:stepper.step label="B" size="lg" vertical /></tk:stepper>');
+
+    expect($inherited)->toBe($written);
+
+    $nested = Blade::render('<tk:stepper size="lg" vertical><tk:stepper.step label="A"><tk:stepper><tk:stepper.step label="X" /></tk:stepper></tk:stepper.step></tk:stepper>');
+    $nestedWritten = Blade::render('<tk:stepper size="lg" vertical><tk:stepper.step label="A"><tk:stepper><tk:stepper.step label="X" size="lg" vertical /></tk:stepper></tk:stepper.step></tk:stepper>');
+
+    expect($nested)->toBe($nestedWritten);
+});
