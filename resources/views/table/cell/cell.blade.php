@@ -17,6 +17,8 @@
         sticky: $sticky,
         pinnable: (bool) $pinnable && $column !== null && $column !== '',
     );
+    // Stacked, the column heading goes in an attribute the CSS shows beside the value, silent for screen readers.
+    $stacked = TALLKit::tableStacked($stack);
 @endphp
 <td
     {{
@@ -32,17 +34,10 @@
                 TALLKit::neutralText(prefix: '[:where(&)]:'),
             ])
             ->merge($columnAttributes->getAttributes(), escape: false)
-            ->merge($stack ? ['role' => 'cell'] : [])
+            ->merge($stacked ? ['role' => 'cell'] : [])
+            ->merge($stacked && TALLKit::hasContent($heading) ? [TALLKit::dataKey('cell-heading') => (string) TALLKit::translate($heading)] : [])
     }}
 >
-    {{-- The column heading, shown only while the table is stacked as cards; screen readers already have the header. --}}
-    @if ($stack && TALLKit::hasContent($heading))
-        <span
-            {{ TALLKit::dataKey('cell-heading') }}
-            aria-hidden="true"
-            class="hidden"
-        >{{ TALLKit::translate($heading) }}</span>
-    @endif
     <div {{
         $attributes->prefixed('container:')->classes(
             'flex items-center gap-2',

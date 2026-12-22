@@ -209,14 +209,15 @@ test('stack shows each row as a card below the breakpoint, titled by the first c
     $this->assertMatchesRegularExpression('/<table[^>]*\srole="table"/', $html);
     $this->assertSame(9, substr_count($html, 'role="cell"'));
     $this->assertSame(3, substr_count($html, 'data-tallkit-cell-title="'));
-    $this->assertSame(3, substr_count($html, 'data-tallkit-cell-heading'));
-    $this->assertMatchesRegularExpression('/<span\s+data-tallkit-cell-heading\s+aria-hidden="true"\s+class="hidden"\s*>Points &amp; more<\/span>/', $html);
-    $this->assertDoesNotMatchRegularExpression('/data-tallkit-cell-heading[^<]*>(Person|Actions)?</', $html);
+    $this->assertSame(3, substr_count($html, 'data-tallkit-cell-heading="'));
+    $this->assertMatchesRegularExpression('/<td[^>]*\sdata-tallkit-cell-heading="Points &amp; more"/', $html);
+    $this->assertDoesNotMatchRegularExpression('/data-tallkit-cell-heading="(Person|Actions)?"/', $html);
+    $this->assertStringNotContainsString('<span data-tallkit-cell-heading', $html);
 
     $hand = Blade::render('<tk:table stack><tk:table.rows><tk:table.row><tk:table.cell heading="Due">Today</tk:table.cell><tk:table.cell>Plain</tk:table.cell></tk:table.row></tk:table.rows></tk:table>');
 
     $this->assertMatchesRegularExpression('/<table[^>]*\bclass="[^"]*(?<![:\w-])tallkit-table-stack/', $hand);
-    $this->assertSame(1, substr_count($hand, 'data-tallkit-cell-heading'));
+    $this->assertSame(1, substr_count($hand, 'data-tallkit-cell-heading="Due"'));
 
     $plain = Blade::render('<tk:table :rows="$rows"><tk:table.rows><tk:table.row><tk:table.cell heading="Due">Today</tk:table.cell></tk:table.row></tk:table.rows></tk:table>', ['rows' => $this->rows]);
 
@@ -224,4 +225,42 @@ test('stack shows each row as a card below the breakpoint, titled by the first c
     $this->assertStringNotContainsString('role="table"', $plain);
     $this->assertStringNotContainsString('role="cell"', $plain);
     $this->assertStringNotContainsString('data-tallkit-cell-heading', $plain);
+});
+
+test('stack gives the header, the body and the footer their table roles', function () {
+    $html = Blade::render('<tk:table stack="md" :rows="$rows" :cols="[\'name\' => [\'label\' => \'Person\', \'sortable\' => true], \'score\' => \'Points\']" :footer="[\'name\' => \'Total\']" row-selection />', ['rows' => $this->rows]);
+
+    $this->assertMatchesRegularExpression('/<thead[^>]*\srole="rowgroup"/', $html);
+    $this->assertMatchesRegularExpression('/<tbody[^>]*\srole="rowgroup"/', $html);
+    $this->assertMatchesRegularExpression('/<tfoot[^>]*\srole="rowgroup"/', $html);
+    $this->assertMatchesRegularExpression('/<thead[^\n]*>\s*<tr[^>]*\srole="row"/', $html);
+    $this->assertSame(3, preg_match_all('/<th\b[^>]*\srole="columnheader"/', $html));
+
+    $plain = Blade::render('<tk:table :rows="$rows" :cols="[\'name\' => \'Person\']" :footer="[\'name\' => \'Total\']" />', ['rows' => $this->rows]);
+
+    $this->assertStringNotContainsString('role="rowgroup"', $plain);
+    $this->assertStringNotContainsString('role="columnheader"', $plain);
+    $this->assertDoesNotMatchRegularExpression('/<thead[^\n]*>\s*<tr[^>]*\srole="row"/', $plain);
+});
+
+test('stack takes every breakpoint, and a value it does not take stacks none of the parts', function () {
+    foreach (['sm', 'md', 'lg', 'xl', '2xl'] as $breakpoint) {
+        $html = Blade::render('<tk:table stack="'.$breakpoint.'" :rows="$rows" :cols="[\'name\' => \'Person\']" />', ['rows' => $this->rows]);
+
+        $this->assertStringContainsString('max-'.$breakpoint.':tallkit-table-stack', $html);
+    }
+
+    $html = Blade::render('<tk:table stack="3xl" :rows="$rows" :cols="[\'name\' => \'Person\', \'score\' => \'Points\']" />', ['rows' => $this->rows]);
+
+    $this->assertStringNotContainsString('tallkit-table-stack', $html);
+    $this->assertStringNotContainsString('role="table"', $html);
+    $this->assertStringNotContainsString('role="cell"', $html);
+    $this->assertStringNotContainsString('role="rowgroup"', $html);
+    $this->assertStringNotContainsString('data-tallkit-cell-heading', $html);
+
+    expect(TALLKit::tableStacked(true))->toBeTrue()
+        ->and(TALLKit::tableStacked('2xl'))->toBeTrue()
+        ->and(TALLKit::tableStacked('xs'))->toBeFalse()
+        ->and(TALLKit::tableStacked(false))->toBeFalse()
+        ->and(TALLKit::tableStacked(null))->toBeFalse();
 });

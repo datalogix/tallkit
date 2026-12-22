@@ -84,11 +84,13 @@
         : [];
 
     // Below the breakpoint each row is a card: the first column is its title, the others are labelled with their heading.
-    $stackClass = match ($stack) {
+    $stackClass = match (TALLKit::tableStacked($stack) ? $stack : null) {
         true => 'tallkit-table-stack',
         'sm' => 'max-sm:tallkit-table-stack',
         'md' => 'max-md:tallkit-table-stack',
         'lg' => 'max-lg:tallkit-table-stack',
+        'xl' => 'max-xl:tallkit-table-stack',
+        '2xl' => 'max-2xl:tallkit-table-stack',
         default => null,
     };
     $stackCell = fn ($key, $col, bool $first) => match (true) {

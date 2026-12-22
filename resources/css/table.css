@@ -46,8 +46,37 @@
   width: 100% !important;
   white-space: normal;
 
+  /* The header becomes a toolbar above the cards with the headings that hold a control (sort, select all, hide),
+     kept usable with the mouse, touch and keyboard; the others, and the whole header without any, stay for screen
+     readers only. Resizing and moving columns don't apply to cards. */
   & > thead {
+    display: block;
+  }
+
+  & > thead:not(:has(a[href], button, input)),
+  & > thead > tr > th:not(:has(a[href], button, input)) {
     @apply sr-only;
+  }
+
+  & > thead > tr {
+    @apply flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2;
+  }
+
+  & > thead > tr > th:has(a[href], button, input) {
+    display: block;
+    width: auto !important;
+    padding: 0 !important;
+    position: static !important;
+  }
+
+  /* The select-all checkbox lines up with the checkboxes of the cards. */
+  & > thead > tr > th:has(input[type='checkbox']) {
+    padding-inline: calc(var(--spacing) * 2) !important;
+  }
+
+  & > thead > tr > th::after,
+  & > thead :is([role='separator'], [x-sort\:handle]) {
+    display: none;
   }
 
   & > colgroup {
@@ -69,11 +98,16 @@
     position: static !important;
   }
 
-  & > :is(tbody, tfoot) > tr > td > [data-tallkit-cell-heading] {
-    @apply block shrink-0 text-sm text-zinc-500 dark:text-zinc-400;
+  /* The column heading of the cell, with an empty alternative text so screen readers, which have the header, skip it;
+     the first declaration is for browsers without that syntax. */
+  & > :is(tbody, tfoot) > tr > td[data-tallkit-cell-heading]::before {
+    @apply block shrink-0 text-sm font-normal text-zinc-500 dark:text-zinc-400;
+
+    content: attr(data-tallkit-cell-heading);
+    content: attr(data-tallkit-cell-heading) / '';
   }
 
-  & > :is(tbody, tfoot) > tr > td:has(> [data-tallkit-cell-heading]) > div,
+  & > :is(tbody, tfoot) > tr > td[data-tallkit-cell-heading] > div,
   & > :is(tbody, tfoot) > tr > td[data-tallkit-column-key='actions'] > div {
     @apply min-w-0 justify-end text-end;
   }

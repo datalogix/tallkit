@@ -325,7 +325,7 @@ The rows scroll inside a box 16rem high while the header stays at its top, and t
 />
 ```
 
-On a wide screen it is a table. Below the `sm` breakpoint each row becomes a card: the charge as its title, then "Amount" and "Due" each beside their value, and the totals as one more card. Written by hand, give each `tk:table.cell` its `heading`.
+On a wide screen it is a table. Below the `sm` breakpoint each row becomes a card: the charge as its title, then "Amount" and "Due" each beside their value, and the totals as one more card. The header turns into a bar above the cards with the headers that hold a control (the sort links, the select-all checkbox, the hide button), so sorting and selecting all still work there; the other headers, or the whole header when none has a control, are left to screen readers. Written by hand, give each `tk:table.cell` its `heading`.
 
 ### Empty state and footer
 
@@ -435,7 +435,7 @@ Each customer with an avatar and the order number under the name, the totals ali
 | `noRecords` | string \| slot | `No records found` | The title of the [empty state](empty.md) shown when there are no rows. |
 | `footer` | array \| slot | `null` | An array puts each value under the column of the same key, aligned like it. A slot is a `<tfoot>` row spanning every column, or the cells written in it. |
 | `tree` | bool \| string | `false` | Nests rows: each row's `children` (or the key given, `tree="items"`) are rendered under it, hidden until its chevron is clicked. The key is left out of the default columns. Pagination and sorting apply to the top rows only. |
-| `stack` | bool \| string | `false` | Shows each row as a card below a breakpoint: `sm`, `md` or `lg`, or `true` at every width. The first column is the card's title and each other column is labelled with its header; an `actions` column, with an empty label, goes unlabelled at the end. |
+| `stack` | bool \| string | `false` | Shows each row as a card below a breakpoint: `sm`, `md`, `lg`, `xl` or `2xl`, or `true` at every width; another value leaves the table as it is. The first column is the card's title and each other column is labelled with its header; an `actions` column, with an empty label, goes unlabelled at the end. |
 | `toggleable`, `draggable`, `resizable`, `pinnable` | bool | `false` | Lets the user hide, reorder, resize or pin columns. |
 | `persist` | string | `null` | A key to keep the column choices in the browser. |
 | `columnMinWidth`, `columnMaxMinWidth` | int | `80`, `400` | Width limits for resizing, in pixels. |
@@ -495,7 +495,7 @@ Classes and attributes on the tag go to the `<table>`. To reach the parts, prefi
 
 ## Accessibility
 
-A native `<table>` with `<th scope="col">` headers. Sortable headers are links and the sorted one has `aria-sort`. The selection checkboxes are named "Select row" and "Select all rows", and each row's checkbox and details button are described by the row's first data cell; "Select all rows" shows a mixed state when only some are checked. The details buttons are named "Row details" and the tree chevrons "Child rows"; both have `aria-expanded` and `aria-controls` and are described by the row's first data cell. When the table is wider than its area, the area takes the focus, named by the table's `aria-label` ("Table" without one), so it scrolls with the keyboard. With `stack`, the table keeps `role="table"`, its rows `role="row"` and its cells `role="cell"`, since browsers drop the table semantics of elements no longer displayed as a table; the header row is only hidden visually, so screen readers still announce each cell's header, and the labels shown in the cards are hidden from them. Boolean cells have a visually hidden "Yes" or "No" next to the icon. The pin button is named "Pin column" or "Unpin column" and has `aria-pressed`; the hide button is named "Hide column". The resize edge is a focusable `role="separator"` named "Resize column", with the width as `aria-valuenow`.
+A native `<table>` with `<th scope="col">` headers. Sortable headers are links and the sorted one has `aria-sort`. The selection checkboxes are named "Select row" and "Select all rows", and each row's checkbox and details button are described by the row's first data cell; "Select all rows" shows a mixed state when only some are checked. The details buttons are named "Row details" and the tree chevrons "Child rows"; both have `aria-expanded` and `aria-controls` and are described by the row's first data cell. When the table is wider than its area, the area takes the focus, named by the table's `aria-label` ("Table" without one), so it scrolls with the keyboard. With `stack`, the table keeps `role="table"`, its `<thead>`, `<tbody>` and `<tfoot>` `role="rowgroup"`, its rows `role="row"`, its headers `role="columnheader"` and its cells `role="cell"`, since browsers drop the table semantics of elements no longer displayed as a table. The headers without a control are only hidden visually, so screen readers still announce each cell's header; the labels shown in the cards are drawn by the CSS with an empty alternative text, so screen readers skip them. The header controls stay visible and focusable in the bar above the cards. Boolean cells have a visually hidden "Yes" or "No" next to the icon. The pin button is named "Pin column" or "Unpin column" and has `aria-pressed`; the hide button is named "Hide column". The resize edge is a focusable `role="separator"` named "Resize column", with the width as `aria-valuenow`.
 
 | Key | Action |
 |-----|--------|
@@ -513,7 +513,7 @@ A native `<table>` with `<th scope="col">` headers. Sortable headers are links a
 - With `hover`, the empty-state row (`data-role="no-records"`) is not highlighted: it is no record to click.
 - A cell whose value is a model shows its `name`, `title` or `text`; a collection is shown as a list.
 - A tree keeps the rows the user opened across Livewire updates. Closing a row hides all the rows under it, and their details rows; opening it again shows them as they were left. With `toggleable`, the first column, which holds the chevrons, cannot be hidden.
-- With `stack`, below the breakpoint the table no longer scrolls sideways, and sticky, pinned and resized columns lose their position and width; the selection checkbox and the details chevron sit before the card's title, and the details row opens under the card. In a `footer` array, only the columns it fills get a label.
+- With `stack`, below the breakpoint the table no longer scrolls sideways, and sticky, pinned and resized columns lose their position and width (the resize edge and the move handle are hidden, since they don't apply to cards); the selection checkbox and the details chevron sit before the card's title, and the details row opens under the card. In a `footer` array, only the columns it fills get a label.
 - A template for a column named `key`, `selection` or `expanded` is written as `row_key` (not `rowKey`), since those camelCase names are the table's own props.
 
 ## Related
