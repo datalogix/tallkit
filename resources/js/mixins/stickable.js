@@ -1,3 +1,4 @@
+// Internal: sticks the element at the top it has in the flow, measured again when the page resizes.
 export function stickable() {
   return {
     _resizeObserver: null,

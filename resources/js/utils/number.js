@@ -1,11 +1,14 @@
 import { resolveLocale } from './locale'
 
+// Internal: the number at the start of value, as parseFloat() reads it ("10px" is 10), or fallback when there is none
+// or it is not finite.
 export function toNumber(value, fallback = null) {
   const parsed = Number.parseFloat(value)
 
   return Number.isFinite(parsed) ? parsed : fallback
 }
 
+// Internal: value kept between min and max.
 export function clamp(value, min, max) {
   return Math.max(min, Math.min(value, max))
 }

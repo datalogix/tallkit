@@ -1,5 +1,6 @@
 import { bind, bindShortcut, eventName } from '../utils'
 
+// tk:modal.trigger: opens the modals named `name` on click or on the `shortcut` keys, unless its button is disabled.
 export function modalTrigger({ name = null, shortcut = null } = {}) {
   return {
     init() {

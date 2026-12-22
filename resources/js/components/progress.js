@@ -1,5 +1,7 @@
 import { clamp, toNumber } from '../utils'
 
+// A tk:progress bar bound to a variable: paint(value) sets its width in percent (0 to 100), without the transition
+// when it goes back.
 export function progress() {
   return {
     paint(value) {

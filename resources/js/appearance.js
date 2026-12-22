@@ -7,11 +7,14 @@ const toMode = (value) => (MODES.includes(value) ? value : null)
 const storedMode = () => toMode(getStoredText(STORAGE_KEY))
 const systemDark = () => window.matchMedia('(prefers-color-scheme: dark)')
 
+// tallkit.appearance: the light/dark mode, stored as the user's choice and kept in step across tabs, Livewire
+// navigation and the system setting. Read and change it through window.tallkit.appearance, the reactive copy.
 export const appearance = {
   // The appearance used while nothing is stored (config tallkit.appearance); never stored itself.
   initial: 'system',
   mode: storedMode() ?? 'system',
 
+  // Called once by the layout with the configured appearance: shows the stored mode, or that one.
   init(initial) {
     this.initial = toMode(initial) ?? 'system'
     this.show(storedMode() ?? this.initial)
@@ -33,6 +36,7 @@ export const appearance = {
     })
   },
 
+  // Whether dark mode is on screen now (System resolved).
   isDark() {
     return isDarkMode()
   },
@@ -47,11 +51,13 @@ export const appearance = {
     this.mode = mode
   },
 
+  // Shows dark mode and, unless persist is false, stores it.
   applyDark(persist = true) {
     this.show('dark')
     if (persist) setStoredText(STORAGE_KEY, 'dark')
   },
 
+  // Shows light mode and, unless persist is false, stores it.
   applyLight(persist = true) {
     this.show('light')
     if (persist) setStoredText(STORAGE_KEY, 'light')
@@ -65,6 +71,8 @@ export const appearance = {
     setStoredText(STORAGE_KEY, mode)
   },
 
+  // Switches between light and dark and stores it. With the click event, a circle grows from the pointer (or the
+  // button's center from the keyboard) through a view transition; options are the animation's (duration...).
   toggle(event, options = {}) {
     const canAnimate = typeof document.startViewTransition === 'function' && !prefersReducedMotion()
 

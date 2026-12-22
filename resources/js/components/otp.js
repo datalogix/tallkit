@@ -1,6 +1,8 @@
 import { bind, setFieldValue, hasLivewire, focusOnLabelClick, emit, onFormReset, format } from '../utils'
 import { bindableField } from '../mixins/bindable-field'
 
+// tk:otp: one input per character joined in the field's value; emits `changed` and `completed`, then with `submit`
+// sends the form ('auto') or dispatches that Livewire event with the code, once per code. digitLabel is translated.
 export function otp(submit, digitLabel = 'Digit :n of :total') {
   const _bindableField = bindableField({
     key: 'otp-field',

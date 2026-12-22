@@ -15,6 +15,8 @@ import {
 } from '../utils'
 import { sendToastEvent } from '../toast'
 
+// The toast area tk:html renders: shows the `flashed` toasts and those sent through tallkit.toast(); only one area
+// is live on a page. `texts` are the translated defaults of promise() and the loading type.
 export function toast({ flashed = [], texts = {} } = {}) {
   texts = { loading: 'Loading...', success: 'Success!', error: 'Error!', ...texts }
 

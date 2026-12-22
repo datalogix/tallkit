@@ -1,5 +1,6 @@
 const handled = new WeakSet()
 
+// Internal: whether an Escape keydown already closed a layer, so another handler leaves it alone.
 export function isEscapeHandled(event) {
   return handled.has(event)
 }
@@ -26,6 +27,8 @@ function onEscape(event) {
   if (focusWasInside) top.ariaTrigger?.focus?.()
 }
 
+// Internal: puts layer on top of the stack Escape closes one at a time, topmost first; layer has close() and may
+// have popoverElement (dropped once disconnected) and ariaTrigger, focused again when focus was inside it.
 export function pushEscapeLayer(layer) {
   removeEscapeLayer(layer)
   layers.push(layer)
@@ -33,6 +36,7 @@ export function pushEscapeLayer(layer) {
   if (layers.length === 1) window.addEventListener('keydown', onEscape, true)
 }
 
+// Internal: takes layer off the Escape stack, wherever it is.
 export function removeEscapeLayer(layer) {
   const index = layers.indexOf(layer)
 

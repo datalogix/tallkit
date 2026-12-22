@@ -1,5 +1,7 @@
 import { debounce, listenWhileConnected, moneyFormat } from '../utils'
 
+// tk:money: masks the input as the currency writes it and sends the plain number (or cents, as 'cents') in the
+// form data and to the `model` Livewire property.
 export function money({
   delimiter = ',',
   thousands = '.',

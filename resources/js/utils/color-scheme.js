@@ -1,5 +1,7 @@
+// Internal: whether the page is in dark mode now (the dark class on <html>).
 export const isDarkMode = () => document.documentElement.classList.contains('dark')
 
+// Internal: calls callback(dark) when the dark class on <html> changes; returns a function that stops watching.
 export function onColorSchemeChange(callback) {
   let dark = isDarkMode()
 

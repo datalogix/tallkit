@@ -1,5 +1,7 @@
 const MOMENT = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/
 
+// tk:datetime-picker: joins a date picker and time pickers in "YYYY-MM-DD HH:MM" (start/end with `range`);
+// `defaultTime` fills the time once a date is picked.
 export function datetimePicker({ value = null, defaultTime = null, range = false } = {}) {
   return {
     // With range, date holds the date picker's "start/end".

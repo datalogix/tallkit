@@ -8,6 +8,7 @@ import {
   onFormReset
 } from '../utils'
 
+// Internal: the toolbar groups of the editors, in the order they show.
 export const EDITOR_GROUP_ORDER = [
   'text',
   'heading',
@@ -23,6 +24,8 @@ export const EDITOR_GROUP_ORDER = [
   'code'
 ]
 
+// Internal: the groups named in a toolbar string, in groupOrder; null when blank (the editor's default), [] for
+// "none", all for "full". Unknown names are warned about.
 export function parseToolbar(toolbar, groupOrder) {
   const tokens = (toolbar ?? '').trim().split(/\s+/).filter(Boolean)
 
@@ -45,6 +48,7 @@ export function parseToolbar(toolbar, groupOrder) {
   return groupOrder.filter((group) => tokens.includes(group))
 }
 
+// Internal: keeps an editor and its field's input in step, with wire:model, x-model and form reset.
 export function editorField() {
   return {
     input: null,

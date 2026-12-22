@@ -1,29 +1,34 @@
 import { PREFIX, dataKey, dataSelector } from './naming'
 import { emit } from './event'
 
+// Internal: whether Livewire is on the page.
 export function hasLivewire() {
   return !!window.Livewire
 }
 
+// Internal: Livewire's commit hook; returns its stop function, a no-op when Livewire is absent.
 export function onLivewireCommit(handler) {
   const off = window.Livewire?.hook('commit', handler)
 
   return typeof off === 'function' ? off : () => {}
 }
 
+// Internal: Livewire's morphed hook; returns its stop function, a no-op when Livewire is absent.
 export function onLivewireMorphed(handler) {
   const off = window.Livewire?.hook('morphed', handler)
 
   return typeof off === 'function' ? off : () => {}
 }
 
-// Livewire's morph.updating hook; a no-op stop when Livewire is absent.
+// Internal: Livewire's morph.updating hook; returns its stop function, a no-op when Livewire is absent.
 export function onLivewireMorphUpdating(handler) {
   const off = window.Livewire?.hook('morph.updating', handler)
 
   return typeof off === 'function' ? off : () => {}
 }
 
+// Internal: keeps the browser's value of the attributes in names on the elements match() accepts when Livewire morphs
+// them (state the script set, such as aria-expanded); an attribute the element doesn't have is left to the server's.
 export function keepAttributesOnMorph(match, names) {
   return onLivewireMorphUpdating(({ el, toEl }) => {
     if (!toEl?.setAttribute || !el?.getAttribute || !match(el)) return
@@ -41,6 +46,8 @@ const DISMISSED_HTML = Symbol(`${PREFIX}DismissedHtml`)
 
 let skippingDismissed = false
 
+// Internal: hides a dismissed element and keeps it hidden through Livewire morphs while the server renders it the
+// same; once its HTML changes it shows again and gets a `restored` event.
 export function keepDismissed(el) {
   el.hidden = true
   el.setAttribute(dataKey('dismissed'), '')
@@ -76,6 +83,8 @@ export function keepDismissed(el) {
 
 let syncingIgnoredFields = false
 
+// Internal: copies the validation and state attributes (aria-invalid, aria-describedby, disabled...) from the server's
+// HTML onto wire:ignore'd controls, which Livewire would leave stale; tooltip ids in aria-describedby are kept. Once.
 export function syncIgnoredFieldState() {
   if (syncingIgnoredFields || !window.Livewire) return
 

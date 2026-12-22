@@ -1,5 +1,7 @@
 import { emit, startTimeout } from '../utils'
 
+// tk:loadable, and the base of the charts and editors: load(callback, silent) shows the spinner, then the content or
+// the error; only the last load counts. Emits `started`, `completed` and `failed`.
 export function loadable() {
   return {
     empty: null,

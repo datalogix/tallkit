@@ -2,6 +2,7 @@ import { dataKey } from './naming'
 
 const SYSTEM_MODIFIERS = ['mod', 'ctrl', 'cmd', 'super', 'meta', 'alt']
 
+// Internal: whether the browser runs on macOS or iOS, where `mod` is ⌘.
 export function isApplePlatform(navigator = window.navigator) {
   const platform = navigator?.userAgentData?.platform || navigator?.platform || navigator?.userAgent || ''
 
@@ -16,6 +17,7 @@ export function resolveShortcut(shortcut, apple = isApplePlatform()) {
     .join('.')
 }
 
+// Internal: whether a shortcut uses mod, ctrl, cmd, super, meta or alt (shift alone doesn't count).
 export function hasSystemModifier(shortcut) {
   return String(shortcut ?? '')
     .split('.')

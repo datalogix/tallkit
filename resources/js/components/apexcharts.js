@@ -3,6 +3,8 @@ import { dataOptions } from '../mixins/data-options'
 import { serverOptions } from '../mixins/server-options'
 import { loadable } from './loadable'
 
+// tk:apexcharts (tk:chart with that library): loads ApexCharts from the CDN and renders the options merged with
+// data-options; follows the color scheme unless the options set theme.mode, and the server's options after an update.
 export function apexcharts() {
   const _loadable = loadable()
 

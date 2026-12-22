@@ -1,5 +1,7 @@
 import { bind, setFieldChecked, findInField } from '../utils'
 
+// tk:label: a click focuses the field's control when the label isn't tied to it by `for` (a custom control,
+// a contenteditable).
 export function label() {
   return {
     init() {

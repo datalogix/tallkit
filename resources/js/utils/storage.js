@@ -8,6 +8,9 @@ function getBrowserStorage(type = 'local') {
   }
 }
 
+// Internal: a safe wrapper of localStorage ('local') or sessionStorage ('session'): text and JSON values, parts of a
+// stored object (getPart/setPart/removePart) and keys by prefix. Never throws: a blocked or full storage, a null key
+// or bad JSON give the fallback, false or nothing.
 export function browserStorage(type = 'local') {
   const store = () => getBrowserStorage(type)
 
@@ -111,6 +114,7 @@ function isPlainObject(value) {
 
 const local = browserStorage('local')
 
+// Internal: browserStorage('local')'s methods, for the scripts that only use localStorage.
 export const getStoredText = local.getText
 export const setStoredText = local.setText
 export const removeStored = local.remove

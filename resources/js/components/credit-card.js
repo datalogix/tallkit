@@ -39,6 +39,8 @@ function autocompleteField(container, token) {
   return container?.querySelector(`[autocomplete~="${token}"]`) ?? null
 }
 
+// tk:credit-card: the card picture follows the fields found by autocomplete (cc-number, cc-name, cc-exp, cc-csc),
+// detects the brand from the number, and flips to the back while the CVV has focus (emits `flipped`).
 export function creditCard({ brands = {}, ...options } = {}) {
   return {
     brands,

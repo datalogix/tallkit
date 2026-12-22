@@ -103,6 +103,8 @@ async function loadLanguage(locale) {
   return null
 }
 
+// tk:tinymce: loads TinyMCE 8 and its `locale` translation from the CDN (plus `scripts`/`styles`) with the `toolbar`
+// groups, and keeps the field's input as its HTML; images go to `upload`, failures in `messages`.
 export function tinymce({
   options = {},
   scripts = [],

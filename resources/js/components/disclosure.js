@@ -1,8 +1,11 @@
 import { bind, dataSelector, generateId, keepAttributesOnMorph, onLivewireMorphUpdating } from '../utils'
 import { toggleable } from '../mixins/toggleable'
 
+// Internal: the button of a disclosure item, direct or inside its heading; disclosureGroup reads it too.
 export const TRIGGER_SELECTOR = ':scope > button, :scope > [role="heading"] > button'
 
+// tk:accordion.item and tk:nav.group: opens and closes the panel under its button, linking the two with ids and
+// aria that survive a Livewire morph; the open state follows the data-open attribute.
 export function disclosure() {
   const _toggleable = toggleable()
 

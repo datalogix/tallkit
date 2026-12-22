@@ -3,6 +3,8 @@ import { listenWhileConnected } from '../utils'
 // Countries whose numbers keep the leading 0 after the calling code (Italy, San Marino, Vatican City).
 const KEEPS_ZERO = ['it', 'sm', 'va']
 
+// tk:phone: a country select and a local number joined as "+<dial><number>" in `value`; `dials` maps a country to
+// its dial code. A value that comes back starting with + is split again.
 export function phone({ dials = {}, country = 'us', value = null } = {}) {
   return {
     dials,

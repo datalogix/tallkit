@@ -114,6 +114,8 @@ function toHex({ r, g, b, a }, includeAlpha) {
   return `#${hex}${alphaHex}`
 }
 
+// Internal: { r, g, b, a } from a hex, rgb(a) or hsl(a) string, or any color the browser's CSS knows (named, oklch...);
+// null for a non-string, a blank text, an unknown color or one that depends on context (currentColor, var()).
 export function parseColor(input) {
   if (typeof input !== 'string') return null
 
@@ -175,6 +177,7 @@ function parseCssColor(value) {
   }
 }
 
+// Internal: a parsed color as text in format: hex (the default, alpha dropped), hexa, rgb, rgba, hsl or hsla.
 export function formatColor({ r, g, b, a = 1 }, format = 'hex') {
   const alpha = clampAlpha(a)
 
@@ -199,6 +202,8 @@ export function formatColor({ r, g, b, a = 1 }, format = 'hex') {
   }
 }
 
+// Internal: a color text rewritten in format, or null when it can't be read. An hsl input to an hsl format keeps its
+// own hue, saturation and lightness rather than going through RGB, so no rounding drift.
 export function normalizeColor(input, format = 'hex') {
   const hsl = format.startsWith('hsl') && typeof input === 'string' ? input.trim().match(HSL_RE) : null
 

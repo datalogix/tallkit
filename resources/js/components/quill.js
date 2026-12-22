@@ -68,6 +68,8 @@ function translateStylesheet(texts = {}) {
   document.head.appendChild(style)
 }
 
+// tk:quill: loads Quill and DOMPurify from the CDN (plus `scripts`/`styles`) with the `toolbar` groups and keeps the
+// field's input as sanitized HTML; images go to `upload` (the upload route), failures in `messages`.
 export function quill({
   options = {},
   scripts = [],

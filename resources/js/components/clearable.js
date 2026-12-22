@@ -8,6 +8,8 @@ import {
   listenWhileConnected
 } from '../utils'
 
+// tk:clearable: empties the field's input (or runs `action`, an Alpine expression) and emits `cleared`; hidden while
+// the input is empty, kept in step with x-model and Livewire updates.
 export function clearable(action = null) {
   return {
     destroy() {

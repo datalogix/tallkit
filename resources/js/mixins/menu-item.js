@@ -1,5 +1,6 @@
 import { bind } from '../utils'
 
+// Internal: menuCheckbox and menuRadio; inside a choice group, `menuGroup` and `value` come from the group.
 export function menuItem(checked, type) {
   return {
     checked,

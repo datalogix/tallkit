@@ -3,6 +3,8 @@ import { dataOptions } from '../mixins/data-options'
 import { serverOptions } from '../mixins/server-options'
 import { loadable } from './loadable'
 
+// tk:full-calendar: loads FullCalendar and the `locale` translation from the CDN and renders `options` merged with
+// data-options, following the color scheme and the server's options after an update.
 export function fullCalendar({ locale = null, theme = null, palette = null, options = {} } = {}) {
   const _loadable = loadable()
 

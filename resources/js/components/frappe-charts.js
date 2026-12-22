@@ -3,6 +3,8 @@ import { dataOptions } from '../mixins/data-options'
 import { serverOptions } from '../mixins/server-options'
 import { loadable } from './loadable'
 
+// tk:chart with library="frappe-charts": loads Frappe Charts from the CDN and renders the options merged with
+// data-options, drawn again when the server's options change after an update.
 export function frappeCharts() {
   const _loadable = loadable()
 

@@ -1,3 +1,4 @@
+// tk:rating: with `clearable`, a click on the checked star unchecks it.
 export function rating({ clearable = false } = {}) {
   return {
     init() {
