@@ -33,7 +33,7 @@ Documents starts open, showing its two children. Pictures has no children, so it
 </tk:tree>
 ```
 
-```php
+```php live
 public ?string $folder = null;
 ```
 
@@ -43,22 +43,35 @@ Clicking Invoices sets `$folder` to `'invoices'`. With `selectable="multiple"` t
 
 ```blade
 <tk:tree selectable wire:model="folder">
-    @foreach ($folders as $folder)
+    @foreach ($folders as $item)
         <tk:tree.item
-            :name="$folder->slug"
-            :label="$folder->name"
-            :expanded="$folder->is_pinned"
-            wire:key="folder-{{ $folder->id }}"
+            :name="$item['slug']"
+            :label="$item['name']"
+            :expanded="$item['pinned']"
+            wire:key="folder-{{ $item['slug'] }}"
         >
-            @foreach ($folder->children as $child)
-                <tk:tree.item :name="$child->slug" :label="$child->name" wire:key="folder-{{ $child->id }}" />
+            @foreach ($item['children'] as $child)
+                <tk:tree.item
+                    :name="$child['slug']"
+                    :label="$child['name']"
+                    wire:key="folder-{{ $child['slug'] }}"
+                />
             @endforeach
         </tk:tree.item>
     @endforeach
 </tk:tree>
 ```
 
-Give each item a `wire:key`, so a Livewire update that adds or removes folders keeps the open branches as they are.
+```php live
+public ?string $folder = null;
+
+public array $folders = [
+    ['slug' => 'docs', 'name' => 'Documents', 'pinned' => true, 'children' => [['slug' => 'invoices', 'name' => 'Invoices']]],
+    ['slug' => 'pictures', 'name' => 'Pictures', 'pinned' => false, 'children' => []],
+];
+```
+
+Give each item a `wire:key`, so a Livewire update that adds or removes folders keeps the open branches as they are. The `php live` block is the state the docs site runs the example with: arrays, not models, so it works as written.
 
 ### Custom label
 

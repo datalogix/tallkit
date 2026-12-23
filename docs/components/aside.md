@@ -67,11 +67,31 @@ The aside stays in view while the page scrolls. It is never taller than the spac
 
 When the aside is not a sibling of `tk:main` it renders in the normal flow, as a bordered box.
 
+### Variants
+
+```blade
+<div class="flex flex-wrap gap-4">
+    @foreach (['subtle', 'strong', 'inverse', 'accent', 'blue', 'ghost'] as $variant)
+        <tk:aside
+            :$variant
+            :aria-label="ucfirst($variant)"
+            class="rounded-lg"
+        >
+            <tk:text :label="ucfirst($variant).' aside'" />
+        </tk:aside>
+    @endforeach
+</div>
+```
+
+`variant` gives the aside a background, as on [`tk:header`](header.md#variants): `subtle` and `strong` keep the border on the side facing the content; `inverse`, `accent` and a color name (`blue`, `green`...) fill it without a border and give the texts, nav and plain buttons inside their text color; `ghost` and `none` drop the border too. Left out, the aside has no background and keeps its border.
+
 ## Props
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `sticky` | bool | `false` | Keeps the aside in view while the page scrolls, from the `lg` breakpoint up, with its own scroll when the content is taller than the viewport. |
+| `variant` | string | no background, a border | The background: `subtle` (white), `strong`, `inverse`, `accent` or a color name (`blue`, `green`...), and `ghost` (transparent) or `none` (no classes) without the border. `subtle` and `strong` keep the border. `inverse`, `accent` and the color names are aliases of `color`. |
+| `color` | string | `null` | A frame in a palette: `accent`, `inverse` or a color name (`blue`, `green`...). Takes precedence over `variant`. |
 | `ariaLabel` | string | none | The accessible name of the landmark, translated. |
 
 ## Slots

@@ -1,0 +1,55 @@
+<?php
+
+namespace TALLKit\Tests\Feature\View\Components;
+
+use Illuminate\Support\Facades\Blade;
+
+test('tab and panel ids pair up across groups with the same names', function () {
+    $group = '<tk:tab.group><tk:tab.tabs><tk:tab name="a" label="A" /></tk:tab.tabs><tk:tab.panels><tk:tab.panel name="a">Panel</tk:tab.panel></tk:tab.panels></tk:tab.group>';
+
+    $html = Blade::render($group.$group);
+
+    preg_match_all('/role="tab"[^>]*|<[^>]*role="tab"/', preg_replace('/\sclass="[^"]*"/', '', $html), $tabs);
+    preg_match_all('/aria-controls="([^"]+)"/', $html, $controls);
+    preg_match_all('/aria-labelledby="([^"]+)"/', $html, $labelledBy);
+
+    $this->assertCount(2, array_unique($controls[1]));
+    $this->assertCount(2, array_unique($labelledBy[1]));
+
+    foreach ($controls[1] as $id) {
+        $this->assertStringContainsString('id="'.$id.'"', $html);
+    }
+
+    foreach ($labelledBy[1] as $id) {
+        $this->assertStringContainsString('id="'.$id.'"', $html);
+    }
+});
+
+test('tab without a selection keeps the first tab reachable', function () {
+    $html = Blade::render('<tk:tab label="A" />');
+
+    $this->assertStringContainsString('! tabs().some((tab) => isSelected(tab.dataset.name))', $html);
+});
+
+test('tab group color reaches the selected tab in every variant', function () {
+    $tab = fn (string $variant, string $color) => Blade::render('<tk:tab.group variant="'.$variant.'" color="'.$color.'"><tk:tab.tabs><tk:tab name="a" label="A" /></tk:tab.tabs></tk:tab.group>');
+
+    $line = $tab('line', 'blue');
+    $this->assertStringContainsString('tallkit-color-blue', $line);
+    $this->assertStringContainsString('[&[data-selected]]:border-(--tallkit-solid)', $line);
+    $this->assertStringNotContainsString('[&[data-selected]]:border-zinc-800', $line);
+
+    $pills = $tab('pills', 'blue');
+    $this->assertStringContainsString('[&[data-selected]]:bg-(--tallkit-solid)', $pills);
+    $this->assertStringNotContainsString('[&[data-selected]]:bg-zinc-800', $pills);
+
+    $this->assertStringContainsString('[&[data-selected]]:text-(--tallkit-text)', $tab('segmented', 'blue'));
+    $this->assertStringContainsString('[&[data-selected]]:bg-[var(--color-accent)]', $tab('default', 'accent'));
+    $this->assertStringContainsString('[&[data-selected]]:bg-zinc-800', $tab('default', 'nope'));
+});
+
+test('tabs take the inverse palette as color', function () {
+    $html = Blade::render('<tk:tab.group color="inverse"><tk:tab.tabs><tk:tab name="a" label="A" /></tk:tab.tabs></tk:tab.group>');
+
+    $this->assertStringContainsString('tallkit-color-inverse [&[data-selected]]:bg-(--tallkit-solid)', $html);
+});

@@ -51,12 +51,6 @@ trait InteractsWithUrl
         return $url === '' || ($scheme !== null && ! in_array($scheme, ['http', 'https'], true)) ? null : $url;
     }
 
-    /**
-     * $href when a link can point to it: a relative URL, or one with a scheme in tallkit.url.allowed_schemes (http,
-     * https, mailto, tel, sms and whatsapp by default). Any other scheme is dropped: others (file:, ms-msdt:...) open
-     * the system's handlers, and javascript:, vbscript: and data:, which run a script, are dropped even when listed.
-     * Anything but a string (null, an array...) is no link either.
-     */
     public function safeHref(mixed $href): ?string
     {
         if (! is_string($href) && ! $href instanceof \Stringable) {

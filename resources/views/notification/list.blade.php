@@ -10,8 +10,7 @@
     $notifications = collect($items);
 
     $dateLabel = function ($notification) {
-        $data = data_get($notification, 'data', []);
-        $date = Carbon\Carbon::parse(data_get($notification, 'created_at') ?? data_get($data, 'created_at'));
+        $date = TALLKit::notificationDate($notification);
 
         return match (true) {
             $date->isToday() => 'Today',
@@ -33,7 +32,7 @@
         ->classes('m-1')
 }}>
     @forelse ($groups as $label => $group)
-        @if ($label)
+        @if (TALLKit::hasContent($label))
             <tk:text
                 :attributes="$attributes->prefixed('group-label:')
                     ->classes('block px-2 pt-3 pb-1 first:pt-1 font-medium uppercase tracking-wide')

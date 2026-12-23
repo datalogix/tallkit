@@ -1,5 +1,6 @@
 import currencies from './currencies.json'
 import { resolveLocale } from './locale'
+import { numberSeparators } from './number'
 
 export function moneyFormat({ delimiter = ',', thousands = '.', precision = 2, as = 'decimal' } = {}) {
   const toDecimal = (text) => {
@@ -78,7 +79,6 @@ export function moneyFormat({ delimiter = ',', thousands = '.', precision = 2, a
   return { toValue, fromValue }
 }
 
-// How a currency is written, from the table TALLKit::currencyFormat() reads too.
 export function currencyFormat(currency = null) {
   const locale = resolveLocale()
   const code = String(
@@ -89,17 +89,17 @@ export function currencyFormat(currency = null) {
   return format ? { code, ...format } : null
 }
 
-// An amount of money as text, as TALLKit::formatMoney() writes it: "R$ 1.234,56" for BRL. The second argument is
-// the options or just the currency: formatMoney(total, 'USD').
 export function formatMoney(amount, options = {}) {
   const { currency = null, cents = false } = typeof options === 'string' ? { currency: options } : (options ?? {})
   const value = moneyAmount(amount)
 
   if (value === null) return ''
 
+  const { decimal, thousands } = numberSeparators()
   const format = currencyFormat(currency) ?? {
     symbol: String(currency ?? '').toUpperCase(),
-    ...localeSeparators(resolveLocale()),
+    delimiter: decimal,
+    thousands,
     position: 'prepend',
     precision: 2
   }
@@ -131,20 +131,4 @@ function moneyAmount(amount) {
   const number = Number(text)
 
   return Number.isFinite(number) ? number : null
-}
-
-// The separators of a locale, for the currencies outside the table: made once per locale.
-const separators = new Map()
-
-function localeSeparators(locale) {
-  if (!separators.has(locale)) {
-    const parts = new Intl.NumberFormat(locale).formatToParts(1000.1)
-
-    separators.set(locale, {
-      delimiter: parts.find((part) => part.type === 'decimal')?.value ?? '.',
-      thousands: parts.find((part) => part.type === 'group')?.value ?? ','
-    })
-  }
-
-  return separators.get(locale)
 }

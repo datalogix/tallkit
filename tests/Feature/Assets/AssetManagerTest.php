@@ -122,3 +122,14 @@ test('marks rendered components on every request', function () {
 
     $this->assertTrue(app('tallkit')->state('assets')['components']);
 });
+
+test('scripts pass the number separators that are set', function () {
+    $this->assertStringNotContainsString('separator', AssetManager::scripts());
+
+    config(['tallkit.number' => ['decimal_separator' => ',', 'thousands_separator' => null]]);
+    $this->assertStringContainsString(' data-decimal-separator=","', AssetManager::scripts());
+    $this->assertStringNotContainsString('data-thousands-separator', AssetManager::scripts());
+
+    config(['tallkit.number' => ['decimal_separator' => null, 'thousands_separator' => '']]);
+    $this->assertStringContainsString(' data-thousands-separator=""', AssetManager::scripts());
+});

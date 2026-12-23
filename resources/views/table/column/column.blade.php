@@ -41,6 +41,8 @@
         TALLKit::dataKey('column-draggable') => $canDrag ? true : null,
         TALLKit::dataKey('column-resizable') => $canResize ? true : null,
         TALLKit::dataKey('column-pinnable') => $canPin ? true : null,
+        TALLKit::dataKey('column-toggleable') => $canHide ? true : null,
+        TALLKit::dataKey('column-label') => $canHide ? e(TALLKit::plainText($label, $slot, Str::headline((string) $key))) : null,
         'x-sort:item' => $canDrag ? Js::from($key) : null,
         'class' => $canResize ? 'relative' : null,
     ], escape: false);
@@ -90,7 +92,7 @@
                 }
             ])
         "
-        :label="$label ?? (filled($name) ? Str::headline($name) : null)"
+        :label="$label ?? TALLKit::labelFromName($name)"
         :href="$sortable ? $sortableHref : null"
         :action="$sortable ? $sortableAction : null"
         :iconTrailing="match ($sortable) {

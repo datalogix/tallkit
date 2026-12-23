@@ -6,7 +6,6 @@
 ])
 @php
     $lastPage = $paginator->lastPage();
-    // The typed number, kept between the first and the last page.
     $page = 'Math.min(Math.max(parseInt($el.value, 10) || 1, 1), '.$lastPage.')';
     $goTo = TALLKit::inLivewire()
         ? '$wire.'.TALLKit::paginationAction($paginator, 'page', $action)

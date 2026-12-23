@@ -76,7 +76,6 @@ trait InteractsWithUpload
         })->filter()->values();
     }
 
-    // The browser can send any path: only the ones the server put there are looked up on the disk.
     public function uploadServerValue(object $component, string $field, mixed $value): mixed
     {
         $strings = fn ($items) => collect($items)->flatten()->filter(fn ($item) => is_string($item) && $item !== '');
@@ -273,6 +272,7 @@ trait InteractsWithUpload
         return array_values($types);
     }
 
+    /** @return array<string, list<string>> */
     public function uploadFileTypes(): array
     {
         $types = [
@@ -296,20 +296,11 @@ trait InteractsWithUpload
         return $types;
     }
 
-    /**
-     * The icon of a file by its name's extension: ph:file-pdf, ph:file-image..., ph:file for a kind it doesn't know.
-     * The kinds are the upload's (tallkit.upload.file_types included), plus some only shown, never let in by the
-     * upload: an .svg can carry a script.
-     */
     public function fileIcon(?string $filename): string
     {
         return $this->fileTypeIcon($this->fileType($filename));
     }
 
-    /**
-     * The kind of a file, as fileIcon() reads it: image, pdf, doc... or "unknown". $type is a kind already (returned as
-     * is) or a MIME type (image/png, application/pdf), read before the name's extension.
-     */
     public function fileType(?string $filename, ?string $type = null): string
     {
         $type = Str::lower(trim((string) $type));
@@ -333,20 +324,12 @@ trait InteractsWithUpload
         return $byMime ?? $this->uploadExtensionTypes()[$extension] ?? $shownOnly[$extension] ?? 'unknown';
     }
 
-    /**
-     * The icon of a kind of file (fileType()): a kind of the app's own (tallkit.upload.file_types) has no icon of its
-     * own, so it gets the plain file's.
-     */
     public function fileTypeIcon(?string $type): string
     {
         return in_array($type, $this->fileIconTypes(), true) ? "ph:file-{$type}" : 'ph:file';
     }
 
-    /**
-     * The kinds of file with an icon of their own, ph:file-<kind>: the others get ph:file.
-     *
-     * @return list<string>
-     */
+    /** @return list<string> */
     public function fileIconTypes(): array
     {
         return ['image', 'video', 'audio', 'pdf', 'doc', 'xls', 'ppt', 'archive', 'text', 'csv', 'code'];
@@ -392,6 +375,7 @@ trait InteractsWithUpload
         return $category ?? $this->uploadTypeOfExtension($file->guessExtension());
     }
 
+    /** @return list<string> */
     public function uploadAllowedExtensions(?string $type = null): array
     {
         // Empty means the default: "none" would refuse everything and "any" would let an .html in.
@@ -415,13 +399,7 @@ trait InteractsWithUpload
         return $requested > 0 ? min($requested, $ceiling) : $ceiling;
     }
 
-    /**
-     * The limits the rules of the current Livewire component or of its Form object (#[Validate] included)
-     * give the field: the max of its own rule (of field.* with multiple) is the size in KB, and with
-     * multiple the max of the field's array rule is the number of files.
-     *
-     * @return array{maxSize: ?int, maxFiles: ?int}
-     */
+    /** @return array{maxSize: ?int, maxFiles: ?int} */
     public function uploadRuleLimits(?string $field, bool $multiple = false): array
     {
         $component = $field && $this->inLivewire() ? $this->livewireComponent() : null;
@@ -442,12 +420,7 @@ trait InteractsWithUpload
         ];
     }
 
-    /**
-     * The rule of a field, or of its wildcard key when the field is an item of an array
-     * (documents.0 reads documents.*, items.0.photo reads items.*.photo), as Livewire matches them.
-     *
-     * @param  array<string, mixed>  $rules
-     */
+    /** @param  array<string, mixed>  $rules */
     protected function uploadFieldRule(array $rules, string $field): mixed
     {
         return $rules[$field] ?? $rules[preg_replace('/\.\d+(?=\.|$)/', '.*', $field)] ?? null;
@@ -494,10 +467,6 @@ trait InteractsWithUpload
         return $hint !== '' ? Str::ucfirst($hint) : null;
     }
 
-    /**
-     * "images up to 5 MB, videos up to 50 MB, other files up to 20 MB": the types of each size, in the order
-     * accepted. Without accept, the kinds at the default size are the "other files", told last.
-     */
     protected function uploadHintSizes(Collection $sizes, int $default, ?array $accepted): string
     {
         $names = ['image' => __('images'), 'video' => __('videos'), 'audio' => __('audio')];
@@ -575,6 +544,7 @@ trait InteractsWithUpload
         return in_array($disk, $allowed, true) && array_key_exists($disk, config('filesystems.disks', []));
     }
 
+    /** @return array<string, array<int, mixed>> */
     public function uploadRules(
         string $field,
         ?string $type = null,

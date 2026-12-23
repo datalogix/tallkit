@@ -11,6 +11,9 @@
     'prepend' => null,
     'append' => null,
 ])
+@php
+    $variant = $variant === 'delete' ? 'danger' : $variant;
+@endphp
 <tk:modal
     :attributes="$attributes->withProps(get_defined_vars(), ['description' => null, 'prepend' => null, 'append' => null])->whereDoesntStartWith(['actions:', 'cancel:', 'confirm:'])
         ->classes('[:where(&)]:max-w-sm')"
@@ -18,11 +21,11 @@
     :$size
     :title="$title ?? match ($variant) {
         default => 'Are you sure?',
-        'delete' => 'Do you really want to delete this record?',
+        'danger' => 'Do you really want to delete this record?',
     }"
     :subtitle="$subtitle ?? match ($variant) {
         default => 'Do you really want to proceed with this action?',
-        'delete' => 'This action is permanent and cannot be undone. All related data will be lost.',
+        'danger' => 'This action is permanent and cannot be undone. All related data will be lost.',
     }"
 >
     @if ($slot->hasActualContent())
@@ -52,7 +55,7 @@
                 x-on:click="$dispatch('confirmed')"
                 :variant="match ($variant) {
                     default => 'inverse',
-                    'delete' => 'danger',
+                    'danger' => 'danger',
                 }"
             />
         @endisset

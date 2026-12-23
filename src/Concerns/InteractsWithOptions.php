@@ -152,7 +152,24 @@ trait InteractsWithOptions
     protected function enumOption(UnitEnum $enum): array
     {
         return [
-            ($enum instanceof BackedEnum ? $enum->value : $enum->name) => method_exists($enum, 'label') ? $enum->label() : $enum->name,
+            ($enum instanceof BackedEnum ? $enum->value : $enum->name) => $this->valueDisplay($enum)['label'],
+        ];
+    }
+
+    /** @return array{label: mixed, color: ?string, icon: ?string} */
+    public function valueDisplay(mixed $value): array
+    {
+        $call = fn (string $method) => is_object($value) && method_exists($value, $method) ? $value->{$method}() : null;
+        $string = fn (mixed $result) => is_string($result) && $result !== '' ? $result : null;
+
+        return [
+            'label' => $call('label') ?? match (true) {
+                $value instanceof UnitEnum => $value->name,
+                is_object($value) => null,
+                default => $value,
+            },
+            'color' => $string($call('color')),
+            'icon' => $string($call('icon')),
         ];
     }
 }

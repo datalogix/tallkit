@@ -11,7 +11,6 @@
     $path = $href ? rawurldecode(basename((string) parse_url($href, PHP_URL_PATH))) : '';
     $name = filled($name) ? (string) $name : $path;
     $type = TALLKit::fileType(pathinfo($name, PATHINFO_EXTENSION) !== '' ? $name : $path, $type);
-    // As on tk:file: true downloads under the file's own name, a string suggests the name to save it as, false hides the button.
     $download = $href && $download !== null && $download !== false ? ($download === true ? '' : (string) $download) : null;
 @endphp
 <div
@@ -45,8 +44,8 @@
         <tk:empty
             :attributes="$attributes->prefixed('empty:')"
             :icon="TALLKit::fileTypeIcon($type)"
-            :title="$name"
-            :description="is_numeric($bytes) ? __('No preview available').' · '.TALLKit::formatFileSize((int) $bytes) : 'No preview available'"
+            :title="TALLKit::untranslated($name)"
+            :description="is_numeric($bytes) ? TALLKit::translated(__('No preview available · :size', ['size' => TALLKit::formatFileSize((int) $bytes)])) : 'No preview available'"
             :$size
         >
             @if ($download !== null)

@@ -50,20 +50,21 @@
             {{
                 $attributes
                     ->dataKey('textarea')
+                    ->translateAriaLabel()
                     ->dataKey('control')
                     ->dataKey('group-target')
                     ->merge([
                         'name' => $name,
                         'id' => $id,
-                        'placeholder' => TALLKit::hasContent($placeholder) ? TALLKit::translate((string) $placeholder) : null,
+                        'placeholder' => TALLKit::hasContent($placeholder) ? TALLKit::toText($placeholder) : null,
                         'rows' => is_numeric($rows) || $rows === null ? ($rows ?? 3) : null,
                         // Taken as a prop for the counter: put back, or nothing stops typing past it.
                         'maxlength' => $maxlength ?: null,
                         'wire:model' => $wireModel,
-                        'aria-describedby' => collect([
+                        'aria-describedby' => TALLKit::describedBy(
                             TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
                             $hasCounter && $id ? $id.'-counter' : null,
-                        ])->filter()->implode(' ') ?: null,
+                        ),
                         ...TALLKit::fieldInvalidAttributes($invalid),
                     ])
                     ->withoutFieldPrefixes(['area:', 'counter:', 'textarea:', 'copyable:'])

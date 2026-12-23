@@ -2,37 +2,19 @@
 
 namespace TALLKit\Concerns;
 
-/**
- * Numbers as the app's locale writes them, with the tallkit.number separators. The intl extension is optional: without
- * it, number_format() with those separators, else "." and ",".
- */
 trait InteractsWithNumber
 {
-    /**
-     * The formatters numberFormatter() made, by locale, options and separators: the same for every request.
-     *
-     * @var array<string, \NumberFormatter>
-     */
+    /** @var array<string, \NumberFormatter> */
     protected static array $numberFormatters = [];
 
-    /**
-     * resources/js/utils/currencies.json, which the money script reads too: the currencies and the default by locale.
-     *
-     * @var array{currencies: array<string, array<string, mixed>>, locales: array<string, string>, languages: array<string, string>, default: string}|null
-     */
+    /** @var array{currencies: array<string, array<string, mixed>>, locales: array<string, string>, languages: array<string, string>, default: string}|null */
     protected static ?array $currencies = null;
 
-    /**
-     * Whether the intl extension is loaded: the locale's own number formats and country names.
-     */
     public function hasIntl(): bool
     {
         return extension_loaded('intl');
     }
 
-    /**
-     * A number with up to $decimals decimals, as the app's locale writes it: 1.234,5 in pt_BR.
-     */
     public function formatNumber(int|float $number, int $decimals = 0): string
     {
         // round() keeps the sign of a tiny negative number: -0.001 would show as "-0".
@@ -48,10 +30,6 @@ trait InteractsWithNumber
         return number_format($number, strlen($fraction), ...$this->numberSeparators());
     }
 
-    /**
-     * A size in bytes, readable in units of 1024: "512 B", "15,3 MB" in pt_BR. Written as the upload's script writes
-     * it (formatBytes()): $decimals above bytes, and the next unit once the rounding reaches 1024.
-     */
     public function formatFileSize(int $bytes, int $decimals = 1): string
     {
         $units = ['B', 'KB', 'MB', 'GB', 'TB'];
@@ -65,7 +43,26 @@ trait InteractsWithNumber
         return $this->formatNumber($bytes / 1024 ** $exponent, $exponent === 0 ? 0 : $decimals).' '.$units[$exponent];
     }
 
-    // The same format as formatElapsed() in resources/js/utils/number.js: hours, minutes and seconds, 01:23:45.
+    public function toMilliseconds(mixed $value, int|float|null $fallback = 0): int|float|null
+    {
+        // parseFloat(): the number at the start of the text, after any spaces.
+        if (is_int($value) || is_float($value)) {
+            $number = $value;
+        } elseif (is_string($value) && preg_match('/^\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)/i', $value, $matches)) {
+            $number = (float) $matches[1];
+        } else {
+            return $fallback;
+        }
+
+        if (! is_finite($number)) {
+            return $fallback;
+        }
+
+        $number = max(is_string($value) && preg_match('/\d\s*s$/i', trim($value)) ? $number * 1000 : $number, 0);
+
+        return $number == (int) $number ? (int) $number : $number;
+    }
+
     public function formatElapsed(int|float $seconds): string
     {
         $seconds = max(0, (int) floor($seconds));
@@ -73,12 +70,7 @@ trait InteractsWithNumber
         return sprintf('%02d:%02d:%02d', intdiv($seconds, 3600), intdiv($seconds % 3600, 60), $seconds % 60);
     }
 
-    /**
-     * How a currency is written (symbol, delimiter, thousands, position, placeholder, precision), the one of the app's
-     * locale when none is given, or null for a currency the table doesn't have. tk:money and formatMoney() read it.
-     *
-     * @return array{code: string, symbol: string, delimiter: string, thousands: string, position: string, placeholder: string, precision: int}|null
-     */
+    /** @return array{code: string, symbol: string, delimiter: string, thousands: string, position: string, placeholder: string, precision: int}|null */
     public function currencyFormat(?string $currency = null): ?array
     {
         $data = static::$currencies ??= json_decode((string) file_get_contents(__DIR__.'/../../resources/js/utils/currencies.json'), true);
@@ -88,11 +80,6 @@ trait InteractsWithNumber
         return isset($data['currencies'][$code]) ? ['code' => $code] + $data['currencies'][$code] : null;
     }
 
-    /**
-     * An amount of money as text, as tk:money writes it: "R$ 1.234,56" for BRL. The currency of the app's locale when
-     * none is given; with $cents, the amount is in the currency's smallest unit (123456 is R$ 1.234,56). Written as
-     * the script's formatMoney() writes it. Empty for a value that is not a number (a boolean included) or not finite.
-     */
     public function formatMoney(mixed $amount, ?string $currency = null, bool $cents = false): string
     {
         if (! is_numeric($amount) || ! is_finite((float) $amount)) {
@@ -115,11 +102,6 @@ trait InteractsWithNumber
         return ($value < 0 ? '-' : '').$text;
     }
 
-    /**
-     * A NumberFormatter for the app's locale with the tallkit.number separators, or null without intl. Shared by the
-     * calls that ask for the same one (making one costs many times what formatting does): ask for the digits and the
-     * currency through the arguments rather than changing it.
-     */
     public function numberFormatter(int $style = \NumberFormatter::DECIMAL, ?int $fractionDigits = null, ?int $maxFractionDigits = null, ?string $currency = null): ?\NumberFormatter
     {
         if (! $this->hasIntl()) {

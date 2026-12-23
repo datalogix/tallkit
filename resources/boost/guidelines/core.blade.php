@@ -6,24 +6,144 @@ TALLKit (`datalogix/tallkit`) provides anonymous Blade components for the TALL s
 
 Before writing markup, Alpine or JavaScript for any interface (a form, a field, a menu, a dialog, a table, a chart, a layout), check the list below for a component that does it, read its doc and use it, with its props and slots, instead of hand-written HTML. Compose several when one alone is not enough, and fall back to `tk:element` or plain markup only when nothing fits.
 
-- Actions: button, fab (floating action button), link, copyable, submit, dropdown, menu, context (right-click menu), command (searchable command menu/palette), danger-zone (confirmed destructive action)
-- Forms: form (form.actions: the submit and cancel row that sticks to the bottom of long forms), field, fieldset, label, legend, error, input, textarea, password, money, credit-card (card preview and its form fields), otp, select, combobox, autocomplete, listbox, checkbox, radio, switch, toggle, slider, rating (stars), range (from/to numbers), date-picker, time-picker, datetime-picker, phone (international number), color-picker, upload, address (Brazilian address and its form), clearable, terms (accept-terms checkbox), composer (chat message box), similar (warns about similar records before creating one, with the `ConfirmsSimilar` Livewire trait)
-- Editors and code: tiptap, quill, tinymce, editorjs, highlightjs, code, preview, pretty-print-json
-- Data display: table, list, data-list (label/value pairs), card, accordion, avatar, badge, status (stat tile), kbd, icon, display (read-only field), property (compact property shown and changed in place, in a `property.group` row), time, progress, skeleton, timeline (event history), heatmap (counts per day as a calendar of colored cells, or a grid of weeks), comment (a thread of comments with avatar, author and time, in a `comment.group` with a reply slot), kanban (draggable cards in columns), item (settings rows, linked record rows, rows that run an action), file (a stored file as a link, a group of them, or its inline preview), flag (country flag), carousel, calendar, full-calendar
-- Charts: chart, apexcharts, chartjs, echarts, frappe-charts
-- Feedback: alert, toast, notification, modal, popover, loading, empty (empty state with an action), loadable (loading/empty/error states), fetchable (fetch a URL and show it)
-- Navigation: nav, breadcrumb, pagination, tab, stepper, sidebar, toc, switcher (page title that jumps between records)
-- Layout and text: html (page shell), google (Fonts, Analytics, Tag Manager and Consent Mode tags in the `<head>`), cookie-banner (asks for the Consent Mode choice, with a preferences dialog per category), layout, page (and `page.header`: breadcrumbs, a `prepend` logo, `h1` title or a `tk:switcher` in its `title` slot, subtitle, `facts` and actions), header, main, aside, footer, container, section, content, heading, text, separator, spacer, element, brand, appearance (light/dark switch), transition
+- Actions:
+  - button
+  - fab (floating action button)
+  - link
+  - copyable
+  - submit
+  - dropdown
+  - menu
+  - context (right-click menu)
+  - command (searchable command menu/palette)
+  - danger-zone (confirmed destructive action)
+- Forms:
+  - form (form.actions: the submit and cancel row that sticks to the bottom of long forms)
+  - field
+  - fieldset
+  - label
+  - legend
+  - error
+  - input
+  - textarea
+  - password
+  - money
+  - credit-card (card preview and its form fields)
+  - otp
+  - select
+  - combobox
+  - autocomplete
+  - listbox
+  - checkbox
+  - radio
+  - switch
+  - toggle
+  - slider
+  - rating (stars)
+  - range (from/to numbers)
+  - date-picker
+  - time-picker
+  - datetime-picker
+  - phone (international number)
+  - color-picker
+  - upload
+  - address (Brazilian address and its form)
+  - clearable
+  - terms (accept-terms checkbox)
+  - composer (chat message box)
+  - similar (warns about similar records before creating one, with the `ConfirmsSimilar` Livewire trait)
+- Editors and code:
+  - tiptap
+  - quill
+  - tinymce
+  - editorjs
+  - highlightjs
+  - code
+  - preview
+  - pretty-print-json
+- Data display:
+  - table (with `table.toolbar` for search, filters and actions, `table.columns-menu` in a `button.menu`, and a `bulk-actions` slot for selected rows)
+  - list
+  - data-list (label/value pairs)
+  - card
+  - accordion
+  - avatar
+  - badge
+  - status (stat tile)
+  - kbd
+  - icon
+  - display (read-only field)
+  - property (compact property shown and changed in place, in a `property.group` row)
+  - time
+  - progress
+  - skeleton
+  - timeline (event history)
+  - heatmap (counts per day as a calendar of colored cells, or a grid of weeks)
+  - comment (a thread of comments with avatar, author and time, in a `comment.group` with a reply slot)
+  - kanban (draggable cards in columns)
+  - item (settings rows, linked record rows, rows that run an action)
+  - file (a stored file as a link, a group of them, or its inline preview)
+  - flag (country flag)
+  - carousel
+  - calendar
+  - full-calendar
+- Charts:
+  - chart
+  - apexcharts
+  - chartjs
+  - echarts
+  - frappe-charts
+- Feedback:
+  - alert
+  - toast
+  - notification
+  - modal
+  - popover
+  - loading
+  - empty (empty state with an action)
+  - loadable (loading/empty/error states)
+  - fetchable (fetch a URL and show it)
+- Navigation:
+  - nav
+  - breadcrumb
+  - pagination
+  - tab
+  - stepper
+  - sidebar
+  - toc
+  - switcher (page title that jumps between records)
+- Layout and text:
+  - html (page shell)
+  - google (Fonts, Analytics, Tag Manager and Consent Mode tags in the `<head>`)
+  - cookie-banner (asks for the Consent Mode choice, with a preferences dialog per category)
+  - layout
+  - page (and `page.header`: breadcrumbs, a `prepend` logo, `h1` title or a `tk:switcher` in its `title` slot, subtitle, `facts` and actions)
+  - header
+  - main
+  - aside
+  - footer
+  - container
+  - section
+  - content
+  - heading
+  - text
+  - separator
+  - spacer
+  - element
+  - brand
+  - appearance (light/dark switch)
+  - transition
 
 ### Setup and behavior
 
 - The script tag is injected on pages that render a component or a Livewire component. Add `@tallkitScripts` (before `@livewireScripts`) when `tallkit.inject_assets` is `false`, or in a layout whose pages without components `wire:navigate` to pages with them.
 - The stylesheet is imported in the Tailwind entry, after `tailwindcss`: `@import "../../vendor/datalogix/tallkit/resources/css/tallkit.css";`
 - Icon names include the Iconify collection (`mdi:check`).
-- `color="teal"` uses a built-in palette; a custom color name goes in `tallkit.colors` with a `.tallkit-color-{name}` class.
+- `color="teal"` uses a built-in palette, and every `color` prop also takes `accent` (the app's accent) and `inverse`; a custom color name goes in `tallkit.colors` with a `.tallkit-color-{name}` class.
 - Fields build their label, error and Livewire binding from the name or `wire:model`.
-- Text props (`label`, `placeholder`, `tooltip`, `aria-label`, options) are passed through `__()`: write `label="Save"`, not `:label="__('Save')"`, which translates twice; use `__()` only for a text with replacements, wrapped in `TALLKit::translated()` so the component doesn't look the result up again (`:label="TALLKit::translated(__('Page :page', ['page' => $page]))"`). Slot content is printed as is, so translate it yourself or use the prop.
-- Feedback from PHP: `toast()`, `alert()` and `TALLKit::modal($name)->show()`; in a Livewire component `$this->toast()` and `$this->modal($name)->show()`.
+- Text props (`label`, `placeholder`, `tooltip`, `aria-label`, options) are passed through `__()`: write `label="Save"`, not `:label="__('Save')"`, which translates twice; use `__()` only for a text with replacements, wrapped in `TALLKit::translated()` so the component doesn't look the result up again (`:label="TALLKit::translated(__('Page :page', ['page' => $page]))"`). Data (a user's or a file's name) goes in `TALLKit::translated()` too, so it is never looked up as a key. Slot content is printed as is, so translate it yourself or use the prop.
+- Feedback from PHP: `toast()`, `alert()` and `TALLKit::modal($name)->show()`; in a Livewire component `$this->toast()` and `$this->modal($name)->show()`. Their `message` and `title` are translation keys too: `toast('Saved')`, and `TALLKit::translated()` for a text with replacements.
+- `tk:table` doesn't query: a `tk:table.toolbar searchable` binds `$search` (or `?search=`) and the app filters its rows; bulk buttons read `selectedIds` and `selectionAll` (`x-on:click="$wire.archive(selectedIds, selectionAll)"`).
 - `tk:pagination` uses `WithPagination` in Livewire; for a page kept in the component's own state, `action="goToPage(:page)"` replaces its calls, `per-page-name` binds the page size and `jump` adds a field to type the page.
 - To ask before a button, link or menu item acts, give it `confirm="The message."` (a `danger` variant asks with a red Confirm); from JavaScript, use `$tallkit.confirm({ message, danger }).then((confirmed) => ...)`. Not a modal of your own: `tk:html` renders the shared dialog.
 - Numbers and file sizes written by hand go through `TALLKit::formatNumber($n, $decimals)` and `TALLKit::formatFileSize($bytes)`, so they follow the locale and `tallkit.number`; amounts of money through `TALLKit::formatMoney($amount, $currency)` (`$tallkit.formatMoney(amount, 'USD')` in Alpine), written as `tk:money` writes them, with the separators of the currency.

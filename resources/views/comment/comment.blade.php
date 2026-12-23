@@ -16,7 +16,6 @@
 @php
     // A variant from the group (or from an unrelated parent through @aware) counts only when it is one of these.
     $variant = in_array($variant, ['bubble', 'card', 'ghost'], true) ? $variant : null;
-    // The current user's comment in a conversation: on the other side, in the accent color (or the solid one of color).
     $own = $variant === 'bubble' && filter_var($own, FILTER_VALIDATE_BOOLEAN);
     $colored = in_array($variant, ['bubble', 'card'], true) && TALLKit::isColor($color);
     $author = TALLKit::hasContent($author) ? $author : data_get($user, 'name');
@@ -40,9 +39,7 @@
             ? [
                 TALLKit::roundedSize(size: $size, mode: 'large'),
                 TALLKit::padding(size: $size, mode: 'large'),
-                $colored
-                ? 'tallkit-color-'.$color.' border border-(--tallkit-border) bg-(--tallkit-soft)'
-                : 'border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-800',
+                TALLKit::cardClasses($color),
             ]
             : null,
         )
@@ -52,11 +49,11 @@
         <tk:avatar
             :attributes="$attributes->prefixed('avatar:')
                 ->merge(match (true) {
-                    is_string($avatar) && filled($avatar) => ['src' => e($avatar)],
+                    TALLKit::stringValue($avatar) !== null => ['src' => e($avatar)],
                     filled($user) => ['user' => $user],
                     default => [],
                 }, escape: false)
-                ->merge(is_string($author) && filled($author) && ! $attributes->has('avatar:name') ? ['name' => e($author)] : [], escape: false)
+                ->merge(TALLKit::stringValue($author) !== null && ! $attributes->has('avatar:name') ? ['name' => e($author)] : [], escape: false)
                 ->merge($hasAuthor && ! $attributes->has('avatar:alt') ? ['alt' => ''] : [])"
             :size="TALLKit::adjustSize(size: $size, move: -1)"
             class="shrink-0"

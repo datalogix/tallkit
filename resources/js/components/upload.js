@@ -6,7 +6,7 @@ import {
   queryAllData,
   eventName,
   bind,
-  formatBytes,
+  formatFileSize,
   detectFileType,
   generateId,
   findInField,
@@ -365,7 +365,7 @@ export function upload({
       const limit = maxSizes[kind] ?? maxSizes.default ?? maxSize
 
       if (limit && file.size > limit * 1024) {
-        return format(tooLargeMessage, { size: formatBytes(limit * 1024) })
+        return format(tooLargeMessage, { size: formatFileSize(limit * 1024) })
       }
 
       if (this.accept() && !this.matchesAccept(file, this.accept())) {
@@ -693,7 +693,7 @@ export function upload({
     },
 
     formatSize(bytes) {
-      return formatBytes(bytes)
+      return formatFileSize(bytes)
     }
   }
 }

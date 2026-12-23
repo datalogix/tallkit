@@ -19,9 +19,6 @@ class BladeDirectives
         return static::compileScope(static::splitArguments($expression), fn (string $name, string $closure) => "\$__env->slot({$name}, {$closure}");
     }
 
-    /**
-     * The @scope of a component compiled by Blaze (ScopeCompiler writes it), whose slots are in a variable, the first argument.
-     */
     public static function scopeInto($expression)
     {
         $arguments = static::splitArguments($expression);

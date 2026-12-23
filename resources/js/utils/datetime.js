@@ -1,3 +1,26 @@
+import { resolveLocale } from './locale'
+
+// Intl.DateTimeFormat by locale and options, made once each (making one costs many times what formatting does). A
+const dateTimeFormatters = new Map()
+
+export function dateTimeFormatter(locale, options = {}, fallbackOptions = options) {
+  const key = `${locale ?? ''}|${JSON.stringify(options)}`
+
+  if (!dateTimeFormatters.has(key)) {
+    let formatter
+
+    try {
+      formatter = new Intl.DateTimeFormat(locale ?? undefined, options)
+    } catch {
+      formatter = new Intl.DateTimeFormat(undefined, fallbackOptions)
+    }
+
+    dateTimeFormatters.set(key, formatter)
+  }
+
+  return dateTimeFormatters.get(key)
+}
+
 export function padDatePart(n) {
   return String(n).padStart(2, '0')
 }
@@ -108,17 +131,33 @@ export function isoWeekNumber(date) {
   return Math.ceil(((d - yearStart) / 86400000 + 1) / 7)
 }
 
-export function localeFirstDayOfWeek(locale) {
+// Where the browser has no week data (Firefox has no weekInfo): the regions CLDR starts on Sunday or Saturday, the
+// languages TALLKit::localeFirstDayOfWeek() starts on Sunday, else Monday.
+const SUNDAY_REGIONS = new Set(
+  'AG AS BD BR BS BT BW BZ CA CN CO DM DO ET GT GU HK HN ID IL IN JM JP KE KH KR LA MH MM MO MT MX MZ NI NP PA PE PH PK PR PT PY SA SG SV TH TT TW UM US VE VI WS YE ZA ZW'.split(
+    ' '
+  )
+)
+const SATURDAY_REGIONS = new Set('AE AF BH DJ DZ EG IQ IR JO KW LY OM QA SD SY'.split(' '))
+const SUNDAY_LANGUAGES = new Set(['he', 'ja', 'ko', 'lo', 'ml', 'or', 'th'])
+
+export function localeFirstDayOfWeek(locale = null) {
+  let intlLocale
+
   try {
-    const intlLocale = new Intl.Locale(locale)
+    intlLocale = new Intl.Locale(resolveLocale(locale))
     const info = intlLocale.weekInfo ?? intlLocale.getWeekInfo?.()
 
     if (info?.firstDay) {
       return info.firstDay % 7
     }
-  } catch {}
+  } catch {
+    return 1
+  }
 
-  return 0
+  if (SATURDAY_REGIONS.has(intlLocale.region)) return 6
+
+  return SUNDAY_REGIONS.has(intlLocale.region) || SUNDAY_LANGUAGES.has(intlLocale.language) ? 0 : 1
 }
 
 const EDITABLE_DATE = {

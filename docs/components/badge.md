@@ -29,7 +29,7 @@ A neutral gray pill with the text, as a `<span>`.
 </tk:badge>
 <tk:badge
     color="red"
-    solid
+    variant="solid"
 >
     Overdue
 </tk:badge>
@@ -43,7 +43,77 @@ A neutral gray pill with the text, as a `<span>`.
 </tk:badge>
 ```
 
-By default a color gives a soft background with darker text. `solid` fills the badge with the full color, `border` outlines it and `rounded` makes it a full pill.
+By default a color gives a soft background with darker text. `variant="solid"` fills the badge with the full color, `border` outlines it and `rounded` makes it a full pill.
+
+### Variants
+
+```blade
+<tk:badge
+    color="blue"
+    variant="soft"
+>
+    Soft
+</tk:badge>
+<tk:badge
+    color="blue"
+    variant="solid"
+>
+    Solid
+</tk:badge>
+<tk:badge
+    color="blue"
+    variant="outline"
+>
+    Outline
+</tk:badge>
+<tk:badge
+    color="blue"
+    variant="subtle"
+>
+    Subtle
+</tk:badge>
+```
+
+- `soft` (the default): a soft background in the color, with darker text.
+- `solid`: the full color, with light text.
+- `outline`: no background, a border and text in the color. `border="dashed"` or `border="dotted"` changes its line.
+- `subtle`: a faint gray background, with text in the color, for many badges side by side.
+
+`variant="soft"` on a tag undoes a variant set for every badge in `tallkit.defaults`.
+
+### From an enum
+
+```php
+namespace App\Enums;
+
+enum InvoiceStatus: string
+{
+    case Paid = 'paid';
+    case Overdue = 'overdue';
+
+    public function label(): string
+    {
+        return $this === self::Paid ? __('Paid') : __('Overdue');
+    }
+
+    public function color(): string
+    {
+        return $this === self::Paid ? 'green' : 'red';
+    }
+
+    public function icon(): string
+    {
+        return $this === self::Paid ? 'mdi:check' : 'mdi:alert';
+    }
+}
+```
+
+```blade
+<tk:badge :value="App\Enums\InvoiceStatus::Paid" />
+<tk:badge :value="$invoice->status" />
+```
+
+`value` takes an enum, or any object, and shows what it says of itself: its `label()`, `color()` and `icon()` methods. An enum without `label()` shows its case name, and a plain value shows as the text. The label is shown as given, not translated again (translate it in `label()`). `label`, `color` and `icon` written on the tag win.
 
 ### Sizes
 
@@ -247,7 +317,9 @@ One badge per item, up to `max`, then a "+N" badge for the rest. Screen readers 
 |------|------|---------|-------------|
 | `label` | string \| slot | `null` | The text, translated. The default slot does the same without translating. |
 | `color` | string | neutral gray | A palette color (`red`, `orange`, `amber`, `yellow`, `lime`, `green`, `emerald`, `teal`, `cyan`, `sky`, `blue`, `indigo`, `violet`, `purple`, `fuchsia`, `pink`, `rose`, `slate`, `gray`, `zinc`, `stone`, plus the ones in `tallkit.colors`), `accent` or `inverse`. |
-| `solid` | bool | `false` | Fills the badge with the full color and light text, instead of the soft background. |
+| `variant` | string | `soft` | The look: `soft` (a soft background in the color), `solid` (the full color, light text), `outline` (a border and text in the color, no background) or `subtle` (a faint gray background, text in the color). |
+| `value` | enum \| object \| string | `null` | Gives the label, color and icon from the value's `label()`, `color()` and `icon()` methods; an enum without `label()` shows its name, a string shows as is. The props written on the tag win. |
+| `solid` | bool | `false` | Deprecated: the same as `variant="solid"`, which wins when both are given. |
 | `border` | bool \| string | `false` | Draws a border: `true`, `solid`, `dashed` or `dotted`. |
 | `rounded` | bool | `false` | Makes the corners fully round. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets font size, padding and icon size. |
@@ -348,7 +420,7 @@ The other prefixes of the element props work too (`icon-trailing:`, `suffix:`, `
 
 A plain badge is a `<span>` with no role: it is read as part of the text around it. As a link or a button it is a real `<a>` or `<button>`, in the tab order.
 
-The close button is a `<button>` named after the badge, "Remove: Paid" (translated), with a "Close" tooltip. In a badge that is both a link and closable, the two controls are siblings, never one inside the other, and each is a separate tab stop. When the badge closes with the focus on it, the focus moves to the next focusable element on the page. With `prefers-reduced-motion` the badge closes without the fade.
+The close button is a `<button>` named after the badge, "Remove Paid" (the "Remove :name" text, translated), with a "Close" tooltip. In a badge that is both a link and closable, the two controls are siblings, never one inside the other, and each is a separate tab stop. When the badge closes with the focus on it, the focus moves to the next focusable element on the page. With `prefers-reduced-motion` the badge closes without the fade.
 
 | Key | Action |
 |-----|--------|
@@ -364,6 +436,7 @@ The close button is a `<button>` named after the badge, "Remove: Paid" (translat
 - To remove on the server what the badge stands for, call the action from the close button (`close:wire:click`), as in the tags example; the badge leaves with the next render.
 - The close button's name comes from `label`, or from the text of the slot. When the slot has no static text (an `x-text`, for example), the name is just "Close"; give it a better one with `close:aria-label`.
 - In a badge with `href`, use `closable` rather than a `tk:badge.close` of your own: a close button written in the slot ends up inside the link, and with `wire:navigate` (the default for links) clicking it closes the badge and still navigates.
+- `solid` and a `variant` together: the variant wins, so `variant="soft"` undoes a `solid` set in `tallkit.defaults`.
 - A long text is cut with an ellipsis when the badge has no room, and the close button stays visible.
 
 ## Related

@@ -44,7 +44,7 @@
         $value = array_values(array_filter(explode(',', $value)));
     }
 
-    $placeholderText = TALLKit::translate(TALLKit::stringValue($placeholder, 'Select date'));
+    $placeholderText = TALLKit::plainText($placeholder, 'Select date');
     $disabled = $attributes->isEnabled('disabled');
     $readonly = $attributes->isEnabled('readonly');
     $describedBy = TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError);
@@ -195,7 +195,7 @@
                     "
                     variant="none"
                     :$id
-                    :aria-labelledby="TALLKit::hasContent($label) ? $id.'-label '.$id.'-value' : null"
+                    :aria-labelledby="TALLKit::hasContent($label) ? TALLKit::fieldLabelId($id).' '.$id.'-value' : null"
                     :aria-describedby="$describedBy"
                     :aria-readonly="$readonly ? 'true' : null"
                     :$disabled
@@ -228,7 +228,7 @@
             animation="none"
             keep-open
             role="dialog"
-            :aria-labelledby="TALLKit::hasContent($label) ? $id.'-label' : null"
+            :aria-labelledby="TALLKit::fieldLabelId($id, $label)"
             :aria-label="TALLKit::hasContent($label) ? null : 'Calendar'"
         >
             <div {{
@@ -241,7 +241,7 @@
                             <tk:button
                                 :attributes="$attributes->prefixed('preset:')->except('type')->classes('w-full justify-start')"
                                 :size="$innerSize"
-                                :label="$presetLabels[$key]"
+                                :label="TALLKit::translated($presetLabels[$key])"
                                 ::data-active="isPresetActive('{{ $key }}')"
                                 ::aria-pressed="isPresetActive('{{ $key }}') ? 'true' : 'false'"
                                 ::disabled="! presetAvailable('{{ $key }}')"

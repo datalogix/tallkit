@@ -329,7 +329,7 @@ The [field props](../guides/shared-props.md#field-props) prefixes (`label:`, `he
 
 ## Accessibility
 
-Follows the WAI-ARIA combobox pattern with a listbox popup. The field has `role="combobox"`, `aria-haspopup="listbox"`, `aria-expanded` and `aria-controls` pointing to the list, and is labelled by the field label. The list is a `role="listbox"`, with `aria-multiselectable` when `multiple`, of `role="option"` items carrying `aria-selected`. While the list is open, focus is in the search box (or stays in the input with `trigger="input"`), and the active option is exposed through `aria-activedescendant`. After typing, the number of results is announced ("2 results available", "No records found"); with `searchable="false"` the active option is exposed on the field itself. Each badge's remove button is named "Remove: " followed by the option label.
+Follows the WAI-ARIA combobox pattern with a listbox popup. The field has `role="combobox"`, `aria-haspopup="listbox"`, `aria-expanded` and `aria-controls` pointing to the list, and is labelled by the field label. The list is a `role="listbox"`, with `aria-multiselectable` when `multiple`, of `role="option"` items carrying `aria-selected`. While the list is open, focus is in the search box (or stays in the input with `trigger="input"`), and the active option is exposed through `aria-activedescendant`. After typing, the number of results is announced ("2 results available", "No records found"); with `searchable="false"` the active option is exposed on the field itself. Each badge's remove button is named "Remove" followed by the option label (the "Remove :name" text, translated).
 
 | Key | Action |
 |-----|--------|

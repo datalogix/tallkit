@@ -131,3 +131,5 @@ Components that take commands or report what happened through events document th
 - `tallkit:table-reset` for the [Table](../components/table.md).
 - `tallkit:consent` after [`consent()`](../components/google.md#recording-the-users-consent), and `tallkit:consent-open` after [`consent.open()`](../components/google.md#changing-the-choice-later).
 - The events without a prefix (`picked`, `changed`, `loaded`...) in the Events section of each component.
+
+Some components' Alpine data is public API too, read and called from the elements inside them: the [Table](../components/table.md#alpine-api)'s selection and column members (`selectedIds`, `selectionAll`, `columnVisibility`, `isColumnHidden()`, `columnColspan()`, `columnReset()`...).

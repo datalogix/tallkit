@@ -18,7 +18,7 @@
 
     $hasControl = TALLKit::hasContent($prepend, $icon, $append, $loading, $iconTrailing, $kbd) || $attributes->has('class');
     $options = TALLKit::parseOptions(attributes: $attributes);
-    $placeholderText = TALLKit::translate(TALLKit::stringValue($placeholder, '---'));
+    $placeholderText = TALLKit::plainText($placeholder, '---');
     $isInputTrigger = $trigger === 'input';
     $disabled = $attributes->isEnabled('disabled');
     $readonly = $attributes->isEnabled('readonly');
@@ -137,7 +137,7 @@
                                 closable
                                 :close:disabled="$disabled"
                                 close:tooltip="Remove"
-                                close:x-bind:aria-label="{{ Js::from(__('Remove')) }} + ': ' + optionLabel(chosen)"
+                                close:x-bind:aria-label="{{ TALLKit::jsTranslate('Remove :name', ['name' => 'optionLabel(chosen)']) }}"
                                 content:class="block truncate"
                             >
                                 <span x-text="optionLabel(chosen)"></span>
@@ -212,7 +212,7 @@
                 <div
                     tabindex="{{ $disabled ? '-1' : '0' }}"
                     role="combobox"
-                    @if (TALLKit::hasContent($label)) aria-labelledby="{{ $id }}-label" @endif
+                    @if (TALLKit::hasContent($label)) aria-labelledby="{{ TALLKit::fieldLabelId($id) }}" @endif
                     aria-haspopup="listbox"
                     :aria-expanded="opened ? 'true' : 'false'"
                     aria-controls="{{ $id.'-listbox' }}"
@@ -325,7 +325,7 @@
                                     :close:disabled="$disabled"
                                     close:tooltip="Remove"
                                     close:tabindex="-1"
-                                    close:x-bind:aria-label="{{ Js::from(__('Remove')) }} + ': ' + optionLabel(chosen)"
+                                    close:x-bind:aria-label="{{ TALLKit::jsTranslate('Remove :name', ['name' => 'optionLabel(chosen)']) }}"
                                     content:class="block truncate"
                                 >
                                     <span x-text="optionLabel(chosen)"></span>
@@ -375,7 +375,7 @@
                     :search:color="$color"
                     items:class="focus-visible:ring-0!"
                     items:id="{{ $id.'-listbox' }}"
-                    :items:aria-labelledby="TALLKit::hasContent($label) ? $id.'-label' : null"
+                    :items:aria-labelledby="TALLKit::fieldLabelId($id, $label)"
                 >
                     {{ $slot }}
 

@@ -16,10 +16,14 @@ If no component was given, ask which one and stop.
 
 Review one component per run. If asked for several, do the first and list the rest as pending.
 
-`reviewed.md`, `declined.md` and `perf-baseline.md` (next to this file) grow with every run:
-read only the component's part of each (`grep -n -A40 '^## <component>$'` for the first two,
-`grep -n '^| <component> |'` for the rows of the third, plus its "How to measure" section),
-never the whole file.
+The records next to this file hold one file per component, named in tag form (`button.md`,
+`button.group.md`, `page.header.md`; `shared-base.md` covers the shared base views):
+`reviewed/<component>.md` (the last completed review) and `declined/<component>.md` (what the
+user rejected). Read only the component's own files (a missing file means no record).
+`perf-baseline.md` is one table sorted by component then case: read only the component's rows
+(`grep -n '^| <component> |'`) and its "How to measure" section, never the whole file.
+Running several reviews in parallel branches then touches different files, and
+`perf-baseline.md` merges as a union (`.gitattributes`).
 
 ## What counts as a finding
 
@@ -45,7 +49,7 @@ A finding is reported only if all of these hold:
   - anything below that (style, naming, duplicated code, micro-optimizations, optional ARIA,
     defensive checks) is not reported
 - It is not already a deliberate choice. Check the memory notes and nearby code comments for
-  intentional exceptions, and read the component's section in `declined.md` (next to this file):
+  intentional exceptions, and read `declined/<component>.md` (next to this file), if it exists:
   what is listed there was already proposed and rejected, so it is not raised again. The only
   exception is when the code changed since and there is a new failure scenario; then say it was
   declined before and what is different now.
@@ -77,7 +81,7 @@ the report must then list every other file it would change, so it is approved kn
 
 ### Skip what was already reviewed
 
-`reviewed.md` (next to this file) records, per component, the dimensions the last review
+`reviewed/<component>.md` (next to this file) records the dimensions the last review
 covered and the content hash of each mapped file at that point. Re-auditing code that has not
 changed only produces a different opinion about the same code, so after mapping, hash every
 mapped file (own and shared) with `git hash-object <file>`, which hashes the working tree
@@ -99,13 +103,24 @@ content whatever is staged or committed, and compare:
 - State lost or duplicated after a Livewire morph; missing `wire:ignore` / `wire:ignore.self`
 - Listeners, observers and timers not cleaned up on destroy
 - Form integration: reset, `wire:model`, hidden fields
-- Text translated twice: a `__()` or `TALLKit::translate()` result passed to a prop or bag that
-  translates it again (`label`, `placeholder`, `tooltip`, a component's `aria-label`); a `__()`
-  with replacements passed there goes through `TALLKit::translated()`
-- A slot's HTML read as a string for an accessible name (`plainText()` keeps a string's
-  `<tags>` as text): pass the slot itself
-- A placeholder filled with `.replace(':x', value)` in JS: `$&` and the like in the value change
-  the text; use `format()` or `TALLKit::jsTranslate()`
+- Texts that break "Texts and translation" in `CLAUDE.md`: a text translated twice (a `__()`
+  passed to a prop that translates), data translated, a slot's HTML read as a string for an
+  accessible name, a placeholder filled with `.replace(':x', value)` in JS (`$&` in the value
+  changes the text)
+- A `null` forwarded in a bag (from `merge` or written on the tag) beats the child's own
+  default, and `withProps()` drops null props: a key the child should default is sent only when
+  it has a value
+- `@aware` on a generic name (`variant`, `size`, `color`) reaches every descendant that
+  declares it, not only the component's own children: a `tk:status` or `tk:comment` inside a
+  `tk:timeline` item picks up the timeline's `variant`
+- Blaze: every view also compiles with Blaze (the app's overrides too). Under Blaze, `@aware`
+  reads only Blaze's own stack, and slots render before the parent's body, so a child cannot
+  see state the parent sets while rendering: a parent its children must find gets a scope id on
+  its tag from `ComponentTagCompiler` (as `tk:stepper` and `tk:field.group` do), read with
+  `TALLKit::scopeData()`, never Blade's component stack. When
+  the component uses `@aware` or a parent's stack, run its tests with Blaze installed:
+  `composer require --dev livewire/blaze`, run the tests, then restore `composer.json` and
+  `composer.lock` (`git checkout composer.json composer.lock`) and `composer install`
 
 ### Accessibility
 Identify the matching WAI-ARIA APG pattern (accordion, dialog, combobox, listbox, tabs, menu...)
@@ -124,7 +139,10 @@ optional attributes are not findings.
 - Layout thrashing (interleaved reads and writes), animations on layout properties
 
 A performance finding needs a number, and `perf-baseline.md` (next to this file) has the
-recorded ones.
+recorded ones. `scripts/bench-blaze.php` (with Blaze installed as in Bugs) measures every
+component's first Usage example on Blade and on Blaze: a change that takes the component out of
+Blaze (an exclusion in `bootBlaze()`, or relying on Blade's component stack) is a performance
+finding.
 
 - **Quick check, every run**: measure the server render with `bench.php`, as described in
   `perf-baseline.md`, and compare with the component's rows. It takes seconds and changes
@@ -132,7 +150,7 @@ recorded ones.
 - **Full check, only with `perf`**: also measure the Alpine init in the browser with
   `measureInit` from the `browser-test` skill, on a few hundred instances.
 
-If the component has no row yet, add the row: a first measurement is a baseline, not a
+If the component has no row yet, add the row, in its place in the component-then-case order: a first measurement is a baseline, not a
 finding, unless it is far out of line with comparable components. If it is in line with the
 baseline, or the gain would be too small for a user to notice, there is no finding. When the
 code reading suggests an init problem the quick check cannot confirm, say so in "Checked" and
@@ -234,7 +252,7 @@ are none, stop after "Checked".
 ## 5. Record what was declined
 
 When the user answers, add every finding, cleanup or suggestion they explicitly rejected to
-`declined.md`, under a `## <component>` heading (create it if missing), one line each:
+`declined/<component>.md` (create it with a `# <component>` title if missing), one line each:
 
 `- YYYY-MM-DD — <what was proposed, described by behavior> — <the user's reason, if given>`
 
@@ -264,11 +282,17 @@ implementing, and also when everything was rejected.
   helper, a command or the JavaScript API they describe. The same for
   `resources/boost/guidelines/core.blade.php`, which ships with the package, when the fix
   changed something it shows.
-- The site: when a fix changed something the component's page on the TALLKit site shows (a
-  prop, slot, default or behavior), update its examples as step 4 of the `document-component`
-  skill says
+- The site (`datalogix/docs`) builds the component's page from its doc, so updating the doc is
+  enough; nothing is written there (step 4 of `document-component`)
 - When done, run `composer format` (and `npm run format` if any JS or CSS changed, `npm run
-  build` if any JS changed), then `composer lint` and `composer test` and, if any JS changed, `npm test`
+  build` if any JS changed), then `composer lint`,
+  `XDEBUG_MODE=off vendor/bin/pest --parallel --no-coverage` and, if any JS changed, `npm test`.
+  When `src/` changed, also `XDEBUG_MODE=coverage vendor/bin/pest --parallel --coverage --min=100`
+  (CI requires 100% line coverage); it needs PCOV or Xdebug, and without one say that coverage
+  was not measured
+- Merge conflicts: in `dist/`, take the base branch's version, finish the merge, then
+  `npm run build`; in append-only files (`lang/pt_BR.json`, its keys kept sorted, and this
+  skill's records), keep both sides
 - Re-run each fixed scenario in the browser and confirm it no longer fails, the rest of the
   page still works and the console is clean; report what you saw
 - Do not commit
@@ -276,16 +300,18 @@ implementing, and also when everything was rejected.
   changed lines as clickable `file:line` or `file:start-end` (several ranges comma separated)
   and a few words on what changed. Take the lines from your own edits, not from `git diff`,
   since the tree may hold other uncommitted work. Leave out build output (`dist/`) and this
-  skill's records (`declined.md`, `reviewed.md`, `perf-baseline.md`)
+  skill's records (`declined/`, `reviewed/`, `perf-baseline.md`)
 
 ## 7. Record the review
 
 Once every reported item was either implemented or declined (or right after the report, if it
-had none), update the component's entry in `reviewed.md`. Hash the files as they are now, after
+had none), write `reviewed/<component>.md`. Hash the files as they are now, after
 the fixes:
 
 ```markdown
-## <component>
+# <component>
+
+
 - YYYY-MM-DD — <dimensions covered, comma separated>
 - <file path> <hash>
 ```

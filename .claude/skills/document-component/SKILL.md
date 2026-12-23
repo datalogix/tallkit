@@ -72,8 +72,17 @@ entirely: no "None", no empty table.
    props table, not here. For each example:
    - follow it with a sentence or two saying what renders and what happens when the user
      interacts, since the reader has no picture
-   - when it uses `wire:model`, show the Livewire property in a `php` block and the value it
-     receives (`'invoices'`, `['docs', 'invoices']`)
+   - when it needs Livewire state (`wire:model`, a `wire:click` action, `$wire`), give that
+     state in a ` ```php live ` block right under the Blade: the properties and methods of the
+     Livewire component, `use` lines first, runnable as written (arrays rather than models),
+     and say in the text the value the property receives (`'invoices'`,
+     `['docs', 'invoices']`). The site runs the example with it and lists its public properties
+   - an example that can never run on the site (it needs a route, a feed, a whole document) is
+     a ` ```blade static ` block, always shown as code
+   - every ` ```blade ` block of Usage runs live on its own, so: no `...` as content, no
+     invented files or images (use a reachable `https://` URL), no Alpine variable without the
+     `x-data` that defines it, and no property or method name reused with another meaning
+     across the examples of one doc (each `php live` block is its own component)
    - when the component repeats items, include one example driven by a `@foreach`, which is
      how it is used in a real app
 3. `## Props`: one table per tag (`Prop | Type | Default | Description`), then the one-line
@@ -129,34 +138,30 @@ behavior notes that are still true as they are; do not rewrite text that is corr
 
 ## 4. Update the site
 
-The TALLKit site (`datalogix/tallkit-site`, cloned next to the package as `../tallkit-site`)
-builds each component page from `docs/components/<component>.md`: the Usage examples (rendered live when they
-need nothing from the page, as code otherwise), their text and the reference. It reads them from
-the TALLKit release it requires from Packagist (`vendor/datalogix/tallkit/docs/`), so a doc change
-reaches the site only after the package is released and the site runs
-`composer update datalogix/tallkit`. To check an unreleased doc or component there, add
-`../tallkit` as a `path` repository in the site for the session and restore its
-`composer.json`/`composer.lock` afterwards. The site's page only adds what the doc cannot show
-(see the site's `CLAUDE.md`), and this step keeps it in step with the doc:
+The TALLKit site is `datalogix/docs`, cloned next to the package as `../docs`; its rules for
+TALLKit are in `../docs/app/Packages/Tallkit/CLAUDE.md` (read it). It builds each component page
+from `docs/components/<component>.md` (the Usage examples, live when they need nothing from the
+page or give a ` ```php live ` block, as code otherwise, and the reference), from the installed
+release and from `main` through `docs:pull`. No component has a page of its own there: every
+example belongs in the package's doc, so there is nothing to write on the site for a doc change.
 
-- A component with no page: create `resources/views/pages/<component>.blade.php` in the site,
-  a Livewire single-file component holding `<x-showcase.page slug="<component>">`, and
-  add the slug to a category in `app/Support/Showcase.php` (`CATEGORIES`).
-- Each Usage example of the doc that shows as code only (it uses `wire:`, `$wire` or data from
-  outside) and should be seen working: write an `<x-showcase.example>` with the same title in the
-  page, showing that same case with the Livewire state it needs (`php="..."` shows that state).
-  It keeps the doc's text, so it must match it.
-- Extras (`<x-showcase.example>` with a title of their own) only for what the doc does not show,
-  such as every color or size; remove an extra that the doc now covers.
-- Then build the site's CSS (`npm run build`), open the page in the browser (clean console,
-  Livewire examples work) and run the site's `visual-test` skill on it
-  (`VISUAL_ONLY=<component>`).
+- A new component only needs its slug in a category of `Showcase::CATEGORIES`
+  (`app/Packages/Tallkit/Showcase.php` in the site). That is a change in another repository:
+  list it in the report, do not make or commit it from here.
+- To preview the doc locally, set `TALLKIT_DOCS_PATH=../tallkit/docs` in the site's `.env`, as
+  its `CLAUDE.md` says.
 
-If the site is not cloned there, skip this step and say so in the report.
+If the site is not cloned there, say so in the report.
+
+Merge conflicts in a doc are resolved by reading the code again, not by picking a side; in
+`dist/`, take the base branch's version, finish the merge and run `npm run build`; in
+append-only files (`lang/pt_BR.json`, its keys kept sorted, the `review-component` records),
+keep both sides.
 
 ## 5. Report
 
-Say which file was written or what changed in it, and what changed on the site's page. Then
+Say which file was written or what changed in it, and any change the site needs (a new slug in
+`Showcase::CATEGORIES`). Then
 list the statements left unverified, and why. Do not list problems found in the component: components are reviewed with the
 `review-component` skill, not here.
 

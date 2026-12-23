@@ -15,6 +15,45 @@ export function getTransitionTimeout(element) {
   }, 0)
 }
 
+export function afterTransition(el, callback) {
+  let frameId = null
+  let fallbackId = null
+  let done = false
+
+  const onTransitionEnd = (event) => {
+    if (event.target === el) finish()
+  }
+
+  const cleanup = () => {
+    if (frameId !== null) cancelAnimationFrame(frameId)
+    clearTimeout(fallbackId)
+    el.removeEventListener('transitionend', onTransitionEnd)
+  }
+
+  const finish = () => {
+    if (done) return
+    done = true
+    cleanup()
+    callback()
+  }
+
+  frameId = requestAnimationFrame(() => {
+    frameId = null
+
+    const timeout = getTransitionTimeout(el)
+
+    if (timeout === 0) return finish()
+
+    el.addEventListener('transitionend', onTransitionEnd)
+    fallbackId = setTimeout(finish, timeout + 50)
+  })
+
+  return () => {
+    done = true
+    cleanup()
+  }
+}
+
 function runTransition(el, options = {}) {
   let frameId = null
   let fallbackId = null

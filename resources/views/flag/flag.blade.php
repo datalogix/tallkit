@@ -8,7 +8,7 @@
 @php
     $country = is_string($country) ? strtolower(trim($country)) : null;
     $country = $country !== null && preg_match('/^[a-z]{2}$/', $country) ? $country : null;
-    $label = TALLKit::hasContent($alt) ? TALLKit::translate($alt) : null;
+    $label = TALLKit::hasContent($alt) ? TALLKit::toText($alt) : null;
     // Plain classes, not [:where(&)]: they beat the square size tk:icon gives every icon.
     $height = match ($size) {
         'xs' => 'h-3',
@@ -29,7 +29,7 @@
 @elseif ($country)
     <tk:icon
         :attributes="$attributes->dataKey('flag')
-            ->merge($label ? ['aria-label' => $label] : [])
+            ->merge($label ? ['aria-label' => TALLKit::translated($label)] : [])
             ->classes($height, $circle ? 'aspect-square w-auto rounded-full' : 'aspect-4/3 w-auto rounded-xs')"
         :icon="$circle ? 'circle-flags:'.$country : 'flag:'.$country.'-4x3'"
     />

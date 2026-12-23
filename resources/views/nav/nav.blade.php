@@ -1,6 +1,7 @@
 @props([
     'list' => null,
     'variant' => null,
+    'color' => null,
     'size' => null,
     'scrollable' => null,
     'items' => null,

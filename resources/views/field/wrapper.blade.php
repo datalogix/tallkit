@@ -45,18 +45,30 @@
         @endif
 
         @if ($hasPrefix || $hasSuffix)
-            <tk:field.group
-                :attributes="TALLKit::attributesMerge(
-                    $attributes->prefixed('group:'),
-                    $attributes->prefixed('prefix:', keepPrefix: true),
-                    $attributes->prefixed('suffix:', keepPrefix: true),
-                )"
-                :$prefix
-                :$suffix
-                :$size
-            >
+            {{-- The row of tk:field.group, written out: a control with a prefix or suffix doesn't need the group. --}}
+            <div {{ $attributes->prefixed('group:')->only('class')->classes('tallkit-field-group', TALLKit::fieldGroupRadius($size)) }}>
+                @if ($hasPrefix)
+                    <tk:field.group.side
+                        side="prefix"
+                        :attributes="$attributes->prefixed('prefix:')->except('side')"
+                        :$size
+                    >
+                        {{ $prefix }}
+                    </tk:field.group.side>
+                @endif
+
                 {{ $slot }}
-            </tk:field.group>
+
+                @if ($hasSuffix)
+                    <tk:field.group.side
+                        side="suffix"
+                        :attributes="$attributes->prefixed('suffix:')->except('side')"
+                        :$size
+                    >
+                        {{ $suffix }}
+                    </tk:field.group.side>
+                @endif
+            </div>
         @else
             {{ $slot }}
         @endif
@@ -70,7 +82,7 @@
             />
         @endif
 
-        @if ($showError !== false)
+        @if ($showError !== false && TALLKit::fieldShowsError($id))
             <tk:error
                 :attributes="$attributes->prefixed('error:')"
                 :id="$id ? $id.'-error' : null"

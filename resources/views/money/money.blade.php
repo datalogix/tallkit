@@ -12,7 +12,6 @@
     'value' => null,
 ])
 @php
-    // The currency's format from the table formatMoney() reads too, the locale's currency without one.
     if ($config = TALLKit::currencyFormat($currency)) {
         $symbol ??= $config['symbol'];
         $delimiter ??= $config['delimiter'];

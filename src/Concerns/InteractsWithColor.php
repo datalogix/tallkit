@@ -10,9 +10,22 @@ trait InteractsWithColor
         'slate', 'gray', 'zinc', 'stone',
     ];
 
+    protected array $themeColors = ['accent', 'inverse'];
+
     public function isColor(?string $color): bool
     {
-        return $color !== null && in_array($color, $this->colors(), true);
+        if ($color === null) {
+            return false;
+        }
+
+        // Runs several times per component: the colors are read once per request.
+        $colors = $this->state('colors');
+
+        if (! count($colors)) {
+            $colors->exchangeArray(array_fill_keys([...$this->colors(), ...$this->themeColors], true));
+        }
+
+        return isset($colors[$color]);
     }
 
     public function colors(): array
@@ -108,6 +121,18 @@ trait InteractsWithColor
             'subtle' => 'bg-white dark:bg-zinc-900 [:where(&)]:text-zinc-700/70 dark:[:where(&)]:text-white/70',
             'ghost' => 'bg-transparent [:where(&)]:text-zinc-800/85 dark:[:where(&)]:text-white/85',
             default => $this->frameBackground($variant) ?? 'bg-zinc-50 dark:bg-zinc-800 [:where(&)]:text-zinc-800/85 dark:[:where(&)]:text-white/85',
+        };
+    }
+
+    public function cardClasses(?string $color = null, ?string $variant = null): string
+    {
+        return match ($variant) {
+            'outline' => $this->colorClass($color, 'border border-(--tallkit-border)')
+                ?? 'border border-zinc-200 dark:border-white/10',
+            'filled' => $this->colorClass($color, 'bg-(--tallkit-soft)') ?? 'bg-zinc-50 dark:bg-white/5',
+            'ghost' => '',
+            default => $this->colorClass($color, 'border border-(--tallkit-border) bg-(--tallkit-soft)')
+                ?? '[:where(&)]:bg-white dark:[:where(&)]:bg-zinc-800 border border-zinc-100 dark:border-white/10 shadow-sm',
         };
     }
 

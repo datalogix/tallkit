@@ -10,6 +10,8 @@ The global helpers, the `TALLKit` facade and the Artisan commands.
 | `alert()` | Flashes an alert that `tk:alert.session` shows on the next page. See [Alert](../components/alert.md). |
 | `route_detect($routes, $parameters = null, $default = '/')` | The URL of the first route in `$routes` that exists. Without one it returns `$default`; the default `'/'` returns `url('/')`, so it keeps the app's subdirectory. |
 
+The `message` and `title` of `toast()` and `alert()` are translation keys, translated once, like the texts of the components: `toast('Saved')`, not `toast(__('Saved'))`. A text already translated with its replacements goes in `TALLKit::translated()`, which they show as is: `toast(TALLKit::translated(__('Saved :name', ['name' => $name])))`. Any other `Htmlable` (an `HtmlString`) is shown as HTML, untranslated.
+
 ## Facade
 
 The `TALLKit` facade (`TALLKit\Facades\TALLKit`, aliased as `TALLKit`, so views can use it without an import) gives the same methods (`TALLKit::toast()`, `TALLKit::alert()`, `TALLKit::modal($name)->show()`, `TALLKit::routeDetect()`) and the others the component docs name. Inside a Livewire component, `$this->toast()`, `$this->alert()`, `$this->modal($name)` and `$this->modals()` do the same; `$this->modal($name)` reaches only the modals that component renders. Livewire components also get `$this->notificationMarkAsRead()`, `notificationMarkAllAsRead()` and `notificationDelete()` ([Notification](../components/notification.md)), and `$this->uploadPrune()` and `uploadKept()` ([Upload](../components/upload.md)). A property typed as `TALLKit\Livewire\DateRange` holds a date range from the date picker and the calendar; see [DateRange properties](../components/date-picker.md#daterange-properties). The `TALLKit\Livewire\ConfirmsSimilar` trait and its `#[Similar]` attribute run the check for similar records before creating one; see [Similar](../components/similar.md).
@@ -27,6 +29,15 @@ Numbers and files, as the components write them:
 | `TALLKit::fileIcon($filename)` | The icon of a file by its extension, as the upload shows it: `ph:file-pdf`, `ph:file-image`..., or `ph:file`. |
 | `TALLKit::fileType($filename, $type = null)` | The kind of a file, as `tk:file` reads it: `pdf`, `image`, `xls`... or `unknown`. `$type` is a kind (returned as is) or a MIME type (`application/pdf`), read before the extension. |
 | `TALLKit::fileTypeIcon($type)` | The icon of a kind of file: `ph:file-pdf`... or `ph:file`. |
+
+Attributes and links, for views and classes that build what a component receives:
+
+| Method | What it does |
+|--------|--------------|
+| `TALLKit::attributesMerge(...$sets)` | One `ComponentAttributeBag` from arrays and bags, in order: a later set's value wins, classes are joined, and `null` values are left out, so a key is sent only when it has a value: `:attributes="TALLKit::attributesMerge(['x-bind:colspan' => $resizable ? 'columnColspan()' : null], $bag)"`. Values are written as given, not escaped: a bag holds HTML. |
+| `TALLKit::safeHref($href)` | `$href` when a link may point to it (a relative URL, or a scheme in `tallkit.url.allowed_schemes`: `http`, `https`, `mailto`, `tel`, `sms` and `whatsapp` by default), else `null`. `javascript:`, `vbscript:` and `data:` are always dropped, and anything but a string or a `Stringable` is `null`, as is an empty URL. Use it on a URL that comes from data before putting it in an `href`. |
+| `TALLKit::hasContent(...$values)` | Whether any of the values has content: a slot by what it renders (a slot with only spaces or Blade comments is empty), anything else by `filled()`, with `false` empty and `0` content. Use it in a view or an override to test a prop that takes a string or a slot (`@if (TALLKit::hasContent($title, $header))`). |
+| `TALLKit::plainText(...$values)` | The text of the first value that has some, for an accessible name or a `title`: a string is translated once, a slot or other HTML loses its tags and entities (a slot with `<b>Tom</b> &amp; co` gives `Tom & co`), and a `TALLKit::translated()` text is not translated again. An empty string when none has text. |
 
 A text with replacements is translated with `__()` before it reaches a component, which would look the result up again as a key: wrap it in `TALLKit::translated()`, which the components show as is, `:aria-label="TALLKit::translated(__('Download :name', ['name' => $file]))"` (see [Translations](../getting-started/configuration.md#translations)).
 

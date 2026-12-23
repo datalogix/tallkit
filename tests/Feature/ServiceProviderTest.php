@@ -157,8 +157,9 @@ test('compiled views are cleared when the version changes', function () {
     $this->assertFileExists($compiled.'/c.php');
 });
 
-test('blaze optimizes the package views except the stepper and the field group themselves', function () {
-    $blaze = new class
+function fakeBlaze(): object
+{
+    return new class
     {
         public array $paths = [];
 
@@ -174,17 +175,58 @@ test('blaze optimizes the package views except the stepper and the field group t
             return $this;
         }
     };
+}
 
-    $this->app->instance('blaze', $blaze);
+test('blaze optimizes every package view', function () {
+    $this->app->instance('blaze', $blaze = fakeBlaze());
     callProvider('bootBlaze');
 
-    $views = realpath(__DIR__.'/../../resources/views');
+    expect($blaze->paths)->toBe([realpath(__DIR__.'/../../resources/views') => true]);
+});
 
-    expect($blaze->paths)->toBe([
-        $views => true,
-        $views.'/stepper/stepper.blade.php' => false,
-        $views.'/field/group/group.blade.php' => false,
-    ]);
+test('blaze also optimizes the views the app overrides', function () {
+    $base = temp();
+    mkdir($base.'/resources/views/tallkit', 0777, true);
+    $original = $this->app->basePath();
+    $this->app->setBasePath($base);
+
+    try {
+        $this->app->instance('blaze', $blaze = fakeBlaze());
+        callProvider('bootBlaze');
+
+        expect($blaze->paths)->toBe([
+            realpath(__DIR__.'/../../resources/views') => true,
+            realpath($base.'/resources/views/tallkit') => true,
+        ]);
+    } finally {
+        $this->app->setBasePath($original);
+    }
+});
+
+test('an overridden view and the package views around it see each other through @aware', function () {
+    $base = temp();
+    mkdir($base.'/resources/views/tallkit', 0777, true);
+    file_put_contents($base.'/composer.json', '{"autoload":{"psr-4":{"App\\\\":"app/"}}}');
+    // A child that reads its parent's size, and a parent that gives one to the package's tk:button inside it. Their names
+    // change with each run: a compiled template keeps the path of the views it calls.
+    $id = basename($base);
+    file_put_contents($base.'/resources/views/tallkit/'.$id.'-child.blade.php', "@aware(['size'])\n<i>{{ \$size }}</i>");
+    file_put_contents($base.'/resources/views/tallkit/'.$id.'-parent.blade.php', "@props(['size' => null])\n<div>{{ \$slot }}</div>");
+    $original = $this->app->basePath();
+    $this->app->setBasePath($base);
+
+    try {
+        callProvider('bootComponentPath');
+        callProvider('bootBlaze');
+
+        $render = fn (string $template) => preg_replace(['/\s+/', '/>\s+</'], [' ', '><'], trim(Blade::render($template)));
+
+        expect($render('<tk:card size="lg"><tk:'.$id.'-child /></tk:card>'))->toContain('<i>lg</i>')
+            ->and($render('<tk:'.$id.'-parent size="lg"><tk:button>Go</tk:button></tk:'.$id.'-parent>'))
+            ->toBe($render('<div><tk:button size="lg">Go</tk:button></div>'));
+    } finally {
+        $this->app->setBasePath($original);
+    }
 });
 
 test('compiled views are kept when the stamp cannot be written', function () {

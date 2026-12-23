@@ -2,7 +2,6 @@
 
 namespace TALLKit\Concerns;
 
-use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\View\ComponentAttributeBag;
 use Illuminate\View\ComponentSlot;
 
@@ -16,6 +15,16 @@ trait InteractsWithAttributes
     public function attributesMerge(array|ComponentAttributeBag|null ...$sets): ComponentAttributeBag
     {
         $attributes = null;
+        // The first bag's class: Blaze's BlazeAttributeBag stays one.
+        $class = ComponentAttributeBag::class;
+
+        foreach ($sets as $set) {
+            if ($set instanceof ComponentAttributeBag) {
+                $class = $set::class;
+
+                break;
+            }
+        }
 
         foreach ($sets as $set) {
             if ($set === null) {
@@ -28,11 +37,11 @@ trait InteractsWithAttributes
             );
 
             $attributes = $attributes === null
-                ? new ComponentAttributeBag($values)
-                : (new ComponentAttributeBag($values))->merge($attributes->getAttributes(), escape: false);
+                ? new $class($values)
+                : (new $class($values))->merge($attributes->getAttributes(), escape: false);
         }
 
-        return $attributes ?? new ComponentAttributeBag;
+        return $attributes ?? new $class;
     }
 
     public function attributesFromItem(mixed $item, string $key = 'label'): array
@@ -65,23 +74,15 @@ trait InteractsWithAttributes
 
     public function stringValue(mixed $value, mixed $default = null): mixed
     {
-        return is_string($value) && $value !== '' ? $value : $default;
+        return is_string($value) && trim($value) !== '' ? $value : $default;
     }
 
-    /**
-     * The text of the first value that has some, for an accessible name: a string is text and is translated,
-     * a slot or other HTML loses its tags and entities. Empty when none has text.
-     */
     public function plainText(mixed ...$values): string
     {
         foreach ($values as $value) {
-            $text = match (true) {
-                $value instanceof Htmlable => html_entity_decode(strip_tags($value->toHtml()), ENT_QUOTES | ENT_HTML5),
-                is_string($value), is_int($value), is_float($value) => (string) $this->translate((string) $value),
-                default => '',
-            };
+            $text = $this->toText($value);
 
-            if (($text = trim($text)) !== '') {
+            if (is_string($text) && ($text = trim($text)) !== '') {
                 return $text;
             }
         }

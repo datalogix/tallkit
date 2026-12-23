@@ -25,10 +25,6 @@ trait InteractsWithLivewire
         return $this->isLivewireInstalled() && ExtendBlade::isRenderingLivewireComponent();
     }
 
-    /**
-     * Drops the value inside Livewire, where wire:model fills the field. With $attributes, only
-     * a field bound by wire:model (explicit, or the automatic $wireModel) loses it.
-     */
     public function unlessLivewire(mixed $value, ?ComponentAttributeBag $attributes = null, mixed $wireModel = null): mixed
     {
         if (! $this->inLivewire()) {

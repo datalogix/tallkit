@@ -1,4 +1,4 @@
-import { bind, dataSelector, generateId, keepAttributesOnMorph } from '../utils'
+import { bind, dataSelector, generateId, keepAttributesOnMorph, onLivewireMorphUpdating } from '../utils'
 import { toggleable } from '../mixins/toggleable'
 
 export const TRIGGER_SELECTOR = ':scope > button, :scope > [role="heading"] > button'
@@ -45,7 +45,7 @@ export function disclosure() {
       const stops = [
         keepAttributesOnMorph((el) => buttons.includes(el), ['id', 'aria-controls', 'aria-expanded']),
         keepAttributesOnMorph((el) => el === panel, ['id', 'aria-labelledby']),
-        window.Livewire?.hook('morph.updating', ({ el, toEl }) => {
+        onLivewireMorphUpdating(({ el, toEl }) => {
           if (el !== this.$root || !toEl?.querySelectorAll) return
 
           const incoming = [

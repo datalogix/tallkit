@@ -198,7 +198,7 @@ Classes on the tag go to the box around the textarea (a class alone is enough to
 
 ## Accessibility
 
-The label points to the textarea, and `aria-describedby` lists the description, the help text, the error and the counter, so screen readers can read the remaining characters.
+The label points to the textarea, and `aria-describedby` lists the description, the help text, the error and the counter, so screen readers can read the remaining characters. An `aria-label` given to the textarea is translated: pass the key.
 
 ## Behavior notes
 

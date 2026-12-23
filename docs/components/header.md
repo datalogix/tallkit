@@ -132,7 +132,8 @@ The header is rendered again on each Livewire update, so a badge in it can show 
 |------|------|---------|-------------|
 | `sticky` | bool | `false` | Keeps the header in view while the page scrolls. |
 | `container` | bool \| string | `false` | Holds the content in a centered row: `true` for the default width, or a size (`xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `full`). |
-| `variant` | string | light gray | The background: `subtle` (white), `strong`, `inverse`, `accent`, `ghost` (transparent), `none` (no classes), or a color name for a tinted one (`blue`, `green`...). |
+| `variant` | string | light gray | The background: `subtle` (white), `strong`, `inverse`, `accent`, `ghost` (transparent), `none` (no classes), or a color name for a tinted one (`blue`, `green`...). `inverse`, `accent` and the color names are aliases of `color`. |
+| `color` | string | `null` | A frame in a palette: `accent`, `inverse` or a color name (`blue`, `green`...). Takes precedence over `variant`. |
 
 ## Slots
 

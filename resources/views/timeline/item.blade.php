@@ -15,11 +15,12 @@
     // A variant from the timeline (or from an unrelated parent through @aware) counts only when it is one of these.
     $card = $variant === 'card';
     $contentClass = $card
-        ? implode(' ', [
-            'min-w-0 flex-1 mb-6 border border-zinc-200 bg-white shadow-sm group-last/timeline-item:mb-0 group-[:has(+[hidden])]/timeline-item:mb-0 dark:border-zinc-700 dark:bg-zinc-800',
+        ? TALLKit::classes(
+            'min-w-0 flex-1 mb-6 group-last/timeline-item:mb-0 group-[:has(+[hidden])]/timeline-item:mb-0',
+            TALLKit::cardClasses(),
             TALLKit::roundedSize(size: $size, mode: 'large'),
             TALLKit::padding(size: $size, mode: 'large'),
-        ])
+        )
         : 'min-w-0 flex-1 pb-6 group-last/timeline-item:pb-0 group-[:has(+[hidden])]/timeline-item:pb-0';
 @endphp
 <li {{
@@ -41,7 +42,7 @@
             <tk:avatar
                 :attributes="$attributes->prefixed('avatar:')
                     ->merge(is_string($avatar) ? ['src' => e($avatar)] : ['user' => $avatar], escape: false)
-                    ->merge(is_string($author) && filled($author) && ! $attributes->has('avatar:name') ? ['name' => e($author)] : [], escape: false)"
+                    ->merge(TALLKit::stringValue($author) !== null && ! $attributes->has('avatar:name') ? ['name' => e($author)] : [], escape: false)"
                 :size="TALLKit::adjustSize(size: $size, move: -1)"
                 class="shrink-0"
             />

@@ -9,6 +9,7 @@
     'icon' => null,
     'tooltip' => null,
     'color' => null,
+    'variant' => null,
     'ttl' => null,
 ])
 @php
@@ -22,6 +23,13 @@
     };
     $src ??= data_get($user, 'image') ?: TALLKit::avatarUrl(value: $email ?? $username, ttl: $ttl);
 
+    if (in_array($color, ['filled', 'outline', 'ghost', 'subtle'], true)) {
+        $variant ??= $color;
+        $color = null;
+    }
+
+    $variant = in_array($variant, ['filled', 'outline', 'ghost', 'subtle'], true) ? $variant : null;
+
     if ($color === 'auto') {
         $colors = TALLKit::colors();
         $colorSeed ??= $name ?? $icon ?? $initials;
@@ -29,11 +37,12 @@
         $color = $colors[$hash % count($colors)];
     }
 
+    // The name, email and username are data: tk:element must not look them up as translation keys.
     if ($tooltip === true) {
-        $tooltip = $name ?? false;
+        $tooltip = TALLKit::untranslated($name) ?? false;
     }
 
-    $avatarName = $alt ?? $name ?? TALLKit::stringValue($tooltip) ?? $email ?? $username;
+    $avatarName = $alt ?? TALLKit::untranslated($name) ?? TALLKit::stringValue($tooltip) ?? TALLKit::untranslated($email) ?? TALLKit::untranslated($username);
 @endphp
 <tk:element
     kind="avatar"
@@ -52,15 +61,18 @@
             TALLKit::fontSize(size: $size, weight: true),
             TALLKit::roundedSize(size: $square ? $size : 'full', after: true),
             TALLKit::widthHeight(size: $size, mode: 'large'),
-            match ($color) {
-                'accent' => 'bg-[var(--color-accent)] text-[var(--color-accent-foreground)]',
-                'inverse' => 'text-white bg-zinc-800 dark:text-zinc-800 dark:bg-white',
+            match ($variant) {
                 'filled' => TALLKit::neutralBackground(variant: 'faint'),
                 'outline' => 'bg-transparent after:inset-ring-zinc-300 dark:after:inset-ring-zinc-600',
                 'ghost' => 'bg-transparent',
                 'subtle' => 'bg-transparent text-zinc-500',
-                default => TALLKit::pastelBackground(color: $color) ?? '',
+                default => match ($color) {
+                    'accent' => 'bg-[var(--color-accent)] text-[var(--color-accent-foreground)]',
+                    'inverse' => 'text-white bg-zinc-800 dark:text-zinc-800 dark:bg-white',
+                    default => TALLKit::pastelBackground(color: $color) ?? '',
+                },
             },
+            $variant ? TALLKit::text(color: $color) : null,
         )
     "
 >

@@ -19,12 +19,7 @@
     $type = $type === 'error' ? 'danger' : $type;
 
     $duration ??= $progress ? true : null;
-    $duration = match (true) {
-        $duration === true, $duration === 'true' => true,
-        is_numeric($duration) => max((int) $duration, 0),
-        is_string($duration) && preg_match('/^\s*(\d+(?:\.\d+)?)\s*(ms|s)\s*$/i', $duration, $matches) => (int) round($matches[1] * (strtolower($matches[2]) === 's' ? 1000 : 1)),
-        default => 0,
-    };
+    $duration = $duration === true || $duration === 'true' ? true : TALLKit::toMilliseconds($duration);
 
     $progress = $duration === true || $duration > 0 ? $progress : null;
 
@@ -36,7 +31,7 @@
         default => 'zinc',
     };
 
-    $variant = in_array($variant, ['outline', 'subtle'], true) ? $variant : 'soft';
+    $variant = in_array($variant, ['outline', 'subtle', 'solid'], true) ? $variant : 'soft';
     $border ??= $variant === 'outline' ? true : null;
 @endphp
 <tk:content
@@ -59,6 +54,8 @@
             match ($variant) {
                 'outline' => 'bg-transparent '.TALLKit::neutralText(),
                 'subtle' => TALLKit::neutralBackground('faint').' '.TALLKit::neutralText(),
+                // tallkit-frame: the plain buttons and texts inside take the light text too.
+                'solid' => 'tallkit-frame '.TALLKit::solidBackground(color: $palette),
                 default => TALLKit::mutedBackground(color: $palette).' '.TALLKit::mutedText(color: $palette),
             },
             match ($border) {
@@ -77,7 +74,11 @@
         )
         ->when(
             $border,
-            fn ($c) => $c->classes($variant === 'soft' ? 'border-(--tallkit-border)' : TALLKit::border(color: $palette))
+            fn ($c) => $c->classes(match ($variant) {
+                'soft' => 'border-(--tallkit-border)',
+                'solid' => 'border-black/20 dark:border-white/25',
+                default => TALLKit::border(color: $palette),
+            })
         )
     "
     :$size
@@ -89,7 +90,7 @@
     }"
     :icon:class="TALLKit::classes(
         'shrink-0',
-        $variant === 'soft' ? null : TALLKit::text(color: $palette),
+        in_array($variant, ['soft', 'solid'], true) ? null : TALLKit::text(color: $palette),
         $attributes->get('icon:class'),
     )"
     :$title
@@ -114,7 +115,7 @@
                     :bar:class="TALLKit::classes(
                         match (true) {
                             ! in_array($progress, ['top', 'bottom'], true) => 'bg-black/5 dark:bg-white/10',
-                            $variant === 'soft' => 'bg-current/40',
+                            in_array($variant, ['soft', 'solid'], true) => 'bg-current/40',
                             default => TALLKit::background(color: $palette),
                         },
                         $attributes->get('progress:bar:class'),
@@ -133,7 +134,11 @@
             @if ($closable)
                 <tk:alert.close
                     :attributes="$attributes->prefixed('close:')
-                        ->when($variant !== 'soft', fn ($attrs) => $attrs->classes('text-current', TALLKit::neutralBackground('faint', 'hover:')))
+                        ->classes(match ($variant) {
+                            'soft' => null,
+                            'solid' => 'text-current hover:bg-current/15 focus-visible:ring-current',
+                            default => 'text-current '.TALLKit::neutralBackground('faint', 'hover:'),
+                        })
                     "
                     :icon="TALLKit::stringValue($closable)"
                     :$size

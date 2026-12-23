@@ -10,11 +10,55 @@ export function clamp(value, min, max) {
   return Math.max(min, Math.min(value, max))
 }
 
-export function formatNumber(value, options = {}) {
-  return new Intl.NumberFormat(resolveLocale(), options).format(value)
+export function configuredNumberSeparators() {
+  const dataset = globalThis.document?.querySelector?.(
+    'script[data-decimal-separator], script[data-thousands-separator]'
+  )?.dataset
+
+  return { decimal: dataset?.decimalSeparator ?? null, thousands: dataset?.thousandsSeparator ?? null }
 }
 
-// The same format as TALLKit::formatElapsed(): hours, minutes and seconds, 01:23:45.
+export function numberSeparators(locale = resolveLocale()) {
+  const { decimal, thousands } = configuredNumberSeparators()
+  const own = localeSeparators(locale)
+
+  return { decimal: decimal ?? own.decimal, thousands: thousands ?? own.thousands }
+}
+
+// The locale's own separators: made once per locale.
+const separators = new Map()
+
+function localeSeparators(locale) {
+  if (!separators.has(locale)) {
+    const parts = new Intl.NumberFormat(locale).formatToParts(1000.1)
+
+    separators.set(locale, {
+      decimal: parts.find((part) => part.type === 'decimal')?.value ?? '.',
+      thousands: parts.find((part) => part.type === 'group')?.value ?? ','
+    })
+  }
+
+  return separators.get(locale)
+}
+
+export function formatNumber(value, options = {}) {
+  const format = new Intl.NumberFormat(resolveLocale(), options)
+  const { decimal, thousands } = configuredNumberSeparators()
+
+  if (decimal === null && thousands === null) return format.format(value)
+
+  return format
+    .formatToParts(value)
+    .map((part) =>
+      part.type === 'decimal' && decimal !== null
+        ? decimal
+        : part.type === 'group' && thousands !== null
+          ? thousands
+          : part.value
+    )
+    .join('')
+}
+
 export function formatElapsed(total) {
   const seconds = Math.max(0, Math.floor(toNumber(total, 0)))
   const pad = (value) => String(value).padStart(2, '0')

@@ -45,13 +45,12 @@
     if (! TALLKit::inLivewire() && $name) {
         $baseName = Str::before($name, '[]');
         $keptName = (str_ends_with($baseName, ']') ? substr($baseName, 0, -1).'_kept]' : $baseName.'_kept');
-        $keptField = Str::replace(['[', ']'], ['.', ''], $keptName);
+        $keptField = TALLKit::errorKey($keptName);
+        $keptFiles = TALLKit::fieldOldValue($keptField, $missing);
 
-        $oldInput = request()->hasSession() ? request()->session()->getOldInput() : [];
-
-        if (Arr::has($oldInput, $keptField)) {
+        if ($keptFiles !== $missing) {
             $value = array_values(array_filter(
-                (array) Arr::get($oldInput, $keptField),
+                (array) $keptFiles,
                 fn ($file) => is_string($file) && ($stored !== false
                     ? TALLKit::isUploadInDirectory($file, $stored, $disk)
                     : TALLKit::isUploadStored($file, $value, $disk)),
@@ -61,7 +60,12 @@
 
     $files = TALLKit::uploadedFiles(value: $value ?? $boundValue, disk: $disk, stored: $stored);
     $previewName = TALLKit::stableId('upload-preview');
-    $hintText = $hint === false ? null : (TALLKit::hasContent($hint) ? $hint : TALLKit::uploadHintText($accept, $maxSize, $maxFiles, (bool) $multiple));
+    // The hint built from the limits is translated already: tk:text shows it as is.
+    $hintText = match (true) {
+        $hint === false => null,
+        TALLKit::hasContent($hint) => $hint,
+        default => ($autoHint = TALLKit::uploadHintText($accept, $maxSize, $maxFiles, (bool) $multiple)) !== null ? TALLKit::translated($autoHint) : null,
+    };
 @endphp
 {{-- In the document variant the label is the card's title: the field's own stays for screen readers. --}}
 <tk:field.wrapper

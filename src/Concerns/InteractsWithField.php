@@ -49,7 +49,7 @@ trait InteractsWithField
 
     public function fieldContext(
         ComponentAttributeBag $attributes,
-        null|bool|string $label = null,
+        mixed $label = null,
         ?string $id = null,
         array $scope = [],
     ): array {
@@ -59,18 +59,14 @@ trait InteractsWithField
         $name = $attributes->pull('name', $wireModelAttribute ?? $xModel);
         $fieldName = $name ? $this->errorKey($name) : $name;
 
-        $labelName = $fieldName
-            ? collect(explode('.', $fieldName))->reject(fn ($part) => $part === '*' || is_numeric($part))->last()
-            : null;
-        $label = $label === true || $label === null
-            ? ($labelName ? Str::headline(preg_replace('/(_id|(?<=[a-z])Id)$/', '', $labelName)) : $fieldName)
-            : $label;
+        $label = $label === true || $label === null ? $this->labelFromName($fieldName) : $label;
 
         $placeholder = $scope['placeholder'] ?? $attributes->pull('placeholder');
         $placeholder = $placeholder === true ? $label : $placeholder;
 
         $bag = $this->errorBagName($scope['bag'] ?? $attributes->pull('bag') ?? $attributes->get('error:bag'));
-        $hasError = $name && $this->hasError($name, $bag);
+        // The bag is resolved: without one, hasError() would read the component stacks again.
+        $hasError = $name && $this->hasError($name, $bag ?? 'default');
         $invalid = $scope['invalid'] ?? $attributes->pull('invalid', $hasError);
 
         $autoWireModel = ($scope['wireModel'] ?? $attributes->pull('wire-model')) !== false;
@@ -103,33 +99,51 @@ trait InteractsWithField
         ];
     }
 
+    public function labelFromName(?string $name): ?string
+    {
+        if ($name === null || $name === '') {
+            return null;
+        }
+
+        $part = collect(explode('.', $name))->reject(fn ($part) => $part === '*' || is_numeric($part))->last();
+
+        return $part ? Str::headline(preg_replace('/(_id|(?<=[a-z])Id)$/', '', $part)) : $name;
+    }
+
     public function fieldErrorBag(?string $id): ?string
     {
         return $id !== null ? ($this->state('field-bags')[$id] ?? null) : null;
     }
 
+    public function fieldGroupRadius(?string $size): string
+    {
+        return match ($size) {
+            'xs', 'sm' => '[--tallkit-group-radius:var(--radius-md)]',
+            'xl', '2xl' => '[--tallkit-group-radius:var(--radius-xl)]',
+            '3xl' => '[--tallkit-group-radius:var(--radius-2xl)]',
+            default => '[--tallkit-group-radius:var(--radius-lg)]',
+        };
+    }
+
     public function deferFieldGroupError(?string $id, ?string $name, mixed $size, ComponentAttributeBag $attributes): bool
     {
-        $stack = $this->viewComponentStack();
-        $index = array_key_last($stack);
-
-        if ($index === null || ! is_string($stack[$index]) || ! str_ends_with($stack[$index], '::field.group.group')) {
+        if (($scope = $this->scopeData('tallkitFieldGroup')['scope']) === null) {
             return false;
         }
 
         $groups = $this->state('component-state');
-        $groups['field-group-errors|'.$index] = [
-            ...$groups['field-group-errors|'.$index] ?? [],
+        $groups['field-group-errors|'.$scope] = [
+            ...$groups['field-group-errors|'.$scope] ?? [],
             ['id' => $id, 'name' => $name, 'size' => $size, 'attributes' => $attributes],
         ];
 
         return true;
     }
 
-    public function pullFieldGroupErrors(): array
+    public function pullFieldGroupErrors(?int $scope): array
     {
         $groups = $this->state('component-state');
-        $key = 'field-group-errors|'.count($this->viewComponentStack());
+        $key = 'field-group-errors|'.$scope;
         $errors = $groups[$key] ?? [];
 
         unset($groups[$key]);
@@ -161,7 +175,7 @@ trait InteractsWithField
                 'end' => $value->end()?->format($format),
             ],
             is_iterable($value) => collect($value)->map(fn ($item) => $this->fieldDateValue($item, $format))->all(),
-            is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}[ T]\d/', $value) => rescue(fn () => Carbon::parse($value)->setTimezone(config('app.timezone'))->format($format), $value, false),
+            is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}[ T]\d/', $value) => $this->parseDate($value)?->setTimezone(config('app.timezone'))->format($format) ?? $value,
             default => $value,
         };
     }
@@ -187,6 +201,11 @@ trait InteractsWithField
             && request()->session()->has('_old_input');
     }
 
+    public function fieldShowsError(?string $id): bool
+    {
+        return $id === null || ($this->state('field-errors')[$id] ?? true);
+    }
+
     public function fieldDescribedBy(
         ?string $id,
         mixed $description = null,
@@ -203,10 +222,15 @@ trait InteractsWithField
             $this->hasContent($description) ? "{$id}-description" : null,
             $this->hasContent($help) ? "{$id}-help" : null,
             $this->hasContent($hint) ? "{$id}-hint" : null,
-            $invalid && $showError !== false && ($this->state('field-errors')[$id] ?? true) ? "{$id}-error" : null,
+            $invalid && $showError !== false && $this->fieldShowsError($id) ? "{$id}-error" : null,
         ])->filter();
 
         return $ids->isNotEmpty() ? $ids->implode(' ') : null;
+    }
+
+    public function fieldLabelId(?string $id, mixed $label = true): ?string
+    {
+        return $id && ($label === true || $this->hasContent($label)) ? "{$id}-label" : null;
     }
 
     public function fieldInvalidAttributes(mixed $invalid): array
@@ -215,6 +239,39 @@ trait InteractsWithField
             'aria-invalid' => $invalid ? 'true' : null,
             'data-invalid' => $invalid ? true : null,
         ];
+    }
+
+    public function choiceGroupClasses(?string $variant): ?string
+    {
+        return match ($variant) {
+            'cards' => '
+                grid gap-2 [&_[data-tallkit-field]]:mb-0!
+                [&_[data-tallkit-field]]:relative [&_[data-tallkit-field]]:p-4 [&_[data-tallkit-field]]:rounded-lg
+                [&_[data-tallkit-field]]:border [&_[data-tallkit-field]]:border-zinc-200 dark:[&_[data-tallkit-field]]:border-white/10
+                [&_[data-tallkit-field]]:bg-white dark:[&_[data-tallkit-field]]:bg-white/5 [&_[data-tallkit-field]]:transition-colors
+                [&_[data-tallkit-field]:hover]:border-zinc-300 dark:[&_[data-tallkit-field]:hover]:border-white/20
+                [&_[data-tallkit-field]:has(:checked)]:border-zinc-800 dark:[&_[data-tallkit-field]:has(:checked)]:border-white
+                [&_[data-tallkit-field]:has(:checked)]:bg-zinc-50 dark:[&_[data-tallkit-field]:has(:checked)]:bg-white/10
+                [&_[data-tallkit-field]:has(:disabled)]:opacity-60
+                [&_[data-tallkit-field]>[data-tallkit-label]]:after:absolute [&_[data-tallkit-field]>[data-tallkit-label]]:after:inset-0
+                [&_[data-tallkit-field]>[data-tallkit-label]]:after:rounded-[inherit]
+            ',
+            'segmented' => '
+                inline-flex flex-wrap gap-1 p-1 rounded-lg bg-zinc-800/10 dark:bg-white/10 [&_[data-tallkit-field]]:mb-0!
+                [&_[data-tallkit-field]]:relative [&_[data-tallkit-control]]:sr-only
+                [&_[data-tallkit-field]>[data-tallkit-label]]:px-3 [&_[data-tallkit-field]>[data-tallkit-label]]:py-1
+                [&_[data-tallkit-field]>[data-tallkit-label]]:rounded-md [&_[data-tallkit-field]>[data-tallkit-label]]:transition-colors
+                [&_[data-tallkit-field]:hover>[data-tallkit-label]]:bg-white/50 dark:[&_[data-tallkit-field]:hover>[data-tallkit-label]]:bg-white/10
+                [&_[data-tallkit-field]:has(:checked)>[data-tallkit-label]]:bg-white dark:[&_[data-tallkit-field]:has(:checked)>[data-tallkit-label]]:bg-white/20
+                [&_[data-tallkit-field]:has(:checked)>[data-tallkit-label]]:shadow-xs
+                [&_[data-tallkit-field]:has(:focus-visible)>[data-tallkit-label]]:outline-2
+                [&_[data-tallkit-field]:has(:focus-visible)>[data-tallkit-label]]:outline-offset-1
+                [&_[data-tallkit-field]:has(:focus-visible)>[data-tallkit-label]]:outline-zinc-800
+                dark:[&_[data-tallkit-field]:has(:focus-visible)>[data-tallkit-label]]:outline-white
+                [&_[data-tallkit-field]:has(:disabled)]:opacity-60
+            ',
+            default => null,
+        };
     }
 
     public function fieldType(?string $name = null): string

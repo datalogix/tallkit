@@ -34,7 +34,7 @@ vendor/bin/pest tests/Unit/HelpersTest.php     # one file
 npm test                                       # the JavaScript (Vitest)
 ```
 
-The PHP tests run on [Orchestra Testbench](https://github.com/orchestral/testbench).
+The PHP tests run on [Orchestra Testbench](https://github.com/orchestral/testbench). Each component's tests, its sub-parts included, are in `tests/Feature/View/Components/<Name>Test.php` (`ButtonTest.php`, `DatePickerTest.php`).
 
 ## Code style and static analysis
 

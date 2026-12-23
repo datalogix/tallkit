@@ -1,0 +1,85 @@
+<?php
+
+namespace TALLKit\Tests\Feature\View\Components;
+
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
+use TALLKit\Facades\TALLKit;
+
+test('field group is described by its help', function () {
+    $html = Blade::render('<tk:field.group label="Phone" help="Include the area code"><tk:input name="ddd" /></tk:field.group>');
+    $helpOnly = Blade::render('<tk:field.group help="Include the area code"><tk:input name="ddd" /></tk:field.group>');
+
+    foreach ([$html, $helpOnly] as $group) {
+        $this->assertStringContainsString('role="group"', $group);
+        preg_match('/aria-describedby="([^"]+-help)"/', $group, $match);
+        $this->assertNotEmpty($match);
+        $this->assertStringContainsString('id="'.$match[1].'"', $group);
+    }
+
+    $this->assertStringContainsString('role="group"', Blade::render('<tk:field.group label="0"><tk:input name="x" /></tk:field.group>'));
+});
+
+test('field group renders the errors of unlabeled children below its row', function () {
+    View::share('errors', (new ViewErrorBag)
+        ->put('default', new MessageBag(['email' => ['Bad email']]))
+        ->put('login', new MessageBag(['code' => ['Bad code']])));
+
+    $html = Blade::render('<tk:field.group prefix="https://"><tk:input name="email" id="e" :label="false" /><tk:input name="code" bag="login" id="c" :label="false" /><tk:button>Go</tk:button></tk:field.group>');
+
+    preg_match('/<div[^>]*tallkit-field-group[^>]*>(.*?)<\/button>\s*<\/div>(.*)$/s', $html, $parts);
+    $this->assertCount(3, $parts);
+    $this->assertStringNotContainsString('data-tallkit-error', $parts[1]);
+    $this->assertMatchesRegularExpression('/id="e-error".*Bad email.*id="c-error".*Bad code/s', $parts[2]);
+    $this->assertStringContainsString('aria-describedby="e-error"', $parts[1]);
+    $this->assertStringContainsString('aria-describedby="c-error"', $parts[1]);
+
+    $alone = Blade::render('<tk:input name="email" id="e3" :label="false" />');
+    $this->assertStringContainsString('id="e3-error"', $alone);
+    $this->assertStringContainsString('aria-describedby="e3-error"', $alone);
+});
+
+test('field group suffix renders after the control', function () {
+    $html = Blade::render('<tk:field.group suffix=".com" suffix:class="xx-suffix"><tk:input name="domain" /></tk:field.group>');
+
+    $this->assertMatchesRegularExpression('/<input[^>]*name="domain".*<span '.TALLKit::dataKey('input-group-suffix').'="[^"]*" ><span >\.com<\/span><\/span>/', tags($html));
+    $this->assertMatchesRegularExpression('/<span\s+class="[^"]*xx-suffix[^"]*"\s+'.TALLKit::dataKey('input-group-suffix').'/', $html);
+    $this->assertStringContainsString('rounded-e-lg border-e', $html);
+});
+
+test('inline field marks its alignment for the layout', function () {
+    $this->assertStringContainsString('data-tallkit-field-inline="justify-right"', Blade::render('<tk:field inline align="justify-right">x</tk:field>'));
+    $this->assertStringContainsString('data-tallkit-field-inline=""', Blade::render('<tk:field inline>x</tk:field>'));
+    $this->assertStringNotContainsString('data-tallkit-field-inline', Blade::render('<tk:field>x</tk:field>'));
+});
+
+test('field group errors stay with the nearest group, also from a field in its prefix slot', function () {
+    View::share('errors', (new ViewErrorBag)->put('default', new MessageBag(['a' => ['Bad a'], 'b' => ['Bad b'], 'c' => ['Bad c']])));
+
+    $html = Blade::render(<<<'BLADE'
+        <tk:field.group>
+            <x-slot:prefix><tk:input name="c" id="c" :label="false" /></x-slot:prefix>
+            <tk:input name="a" id="a" :label="false" />
+            <tk:field.group suffix="!"><tk:input name="b" id="b" :label="false" /></tk:field.group>
+        </tk:field.group>
+        BLADE);
+
+    foreach (['a', 'b', 'c'] as $name) {
+        $this->assertSame(1, substr_count($html, 'id="'.$name.'-error"'));
+    }
+
+    // The inner group's error comes right after the inner row, the outer ones after the outer row.
+    $this->assertMatchesRegularExpression('/>!<\/span><\/span>\s*<\/div>\s*<div[^>]*id="b-error".*id="c-error".*id="a-error"/s', $html);
+    $this->assertSame([], app('tallkit')->state('component-state')->getArrayCopy());
+});
+
+test('field group size reaches a button in it', function () {
+    $group = Blade::render('<tk:field.group size="lg"><tk:input name="q" /><tk:button>Go</tk:button></tk:field.group>');
+    $button = Blade::render('<tk:button size="lg">Go</tk:button>');
+
+    preg_match('/<button\s+class="([^"]*)"/', $group, $inGroup);
+    preg_match('/<button\s+class="([^"]*)"/', $button, $alone);
+    $this->assertSame($alone[1], $inGroup[1]);
+});

@@ -3,6 +3,8 @@
 namespace TALLKit\Concerns;
 
 use Carbon\Carbon;
+use Carbon\CarbonInterface;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Js;
 use Illuminate\Support\Str;
@@ -20,10 +22,20 @@ trait InteractsWithLocale
         return str_replace('_', '-', $locale ?: $this->locale());
     }
 
-    /**
-     * A date as Carbon, from a DateTimeInterface or anything Carbon reads (a read_at, '2024-01-05 10:00'); null when
-     * it is blank, a boolean or can't be read.
-     */
+    public function localeRegion(?string $locale = null): ?string
+    {
+        $parts = explode('-', $this->resolveLocale($locale));
+
+        // The region is the two letters or three digits after the language (and the script, as in zh-Hant-TW).
+        foreach (array_slice($parts, 1) as $part) {
+            if (preg_match('/^([a-z]{2}|\d{3})$/i', $part)) {
+                return strtolower($part);
+            }
+        }
+
+        return null;
+    }
+
     public function parseDate(mixed $value): ?Carbon
     {
         if (blank($value) || is_bool($value)) {
@@ -41,6 +53,16 @@ trait InteractsWithLocale
         }
     }
 
+    public function notificationDate(mixed $notification): Carbon
+    {
+        return $this->parseDate(data_get($notification, 'created_at') ?? data_get($notification, 'data.created_at')) ?? Carbon::now();
+    }
+
+    public function relativeTime(mixed $date): ?string
+    {
+        return $this->parseDate($date)?->locale($this->locale())->diffForHumans(['options' => CarbonInterface::JUST_NOW]);
+    }
+
     public function localeFirstDayOfWeek(?string $locale = null): int
     {
         $locale = str_replace('-', '_', $locale ?: $this->locale());
@@ -50,11 +72,7 @@ trait InteractsWithLocale
         return is_numeric($firstDay) ? (int) $firstDay % 7 : (in_array(Str::before($locale, '_'), ['he', 'ja', 'ko', 'lo', 'ml', 'or', 'th'], true) ? 0 : 1);
     }
 
-    /**
-     * Countries for tk:phone: ISO code => ['dial' => calling code, 'name' => name in the locale (with intl)].
-     *
-     * @return array<string, array{dial: string, name: string}>
-     */
+    /** @return array<string, array{dial: string, name: string}> */
     public function countries(?string $locale = null): array
     {
         static $table = null;
@@ -73,10 +91,6 @@ trait InteractsWithLocale
         return $countries;
     }
 
-    /**
-     * Translates a text the app wrote (a label, a placeholder). A text that is also the name of a
-     * translation file (`Pagination`, `Validation`) would give that file's array: the text is kept instead.
-     */
     public function translate(mixed $text, array $replace = []): mixed
     {
         if (! is_string($text) || $text === '') {
@@ -88,17 +102,26 @@ trait InteractsWithLocale
         return is_string($translated) ? $translated : $text;
     }
 
-    /**
-     * A text already translated with its replacements (__('Download :name', [...]), trans_choice()) for a prop or
-     * attribute that the component receiving it translates (label, tooltip, aria-label): that component shows it
-     * as is instead of looking the result up again.
-     */
+    public function toText(mixed $value): mixed
+    {
+        return match (true) {
+            $value instanceof Htmlable => html_entity_decode(strip_tags($value->toHtml()), ENT_QUOTES | ENT_HTML5),
+            is_string($value), is_int($value), is_float($value) => (string) $this->translate((string) $value),
+            default => $value,
+        };
+    }
+
     public function translated(string $text): TranslatedText
     {
         return new TranslatedText($text);
     }
 
-    // The texts announced as a list filters: autocomplete, combobox and listbox.
+    public function untranslated(mixed $value): mixed
+    {
+        return (is_string($value) && $value !== '') || is_int($value) || is_float($value) ? $this->translated((string) $value) : $value;
+    }
+
+    /** @return array{none: string, one: string, other: string} */
     public function resultCountMessages(): array
     {
         return [
@@ -108,11 +131,6 @@ trait InteractsWithLocale
         ];
     }
 
-    /**
-     * A JavaScript expression that translates $text and fills its :placeholders in the browser, in one pass:
-     * jsTranslate('Remove :name', ['name' => 'file.name']). The values are JavaScript expressions, never user input;
-     * what they return is inserted as written ($& and the like stay as they are).
-     */
     public function jsTranslate(string $text, array $replace): HtmlString
     {
         $values = collect($replace)

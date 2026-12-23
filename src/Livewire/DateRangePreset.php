@@ -37,7 +37,6 @@ enum DateRangePreset: string
     case AllTime = 'allTime';
     case Custom = 'custom';
 
-    // Mirrors presetRange() in date-picker.js, which drops a preset whose dates differ.
     public function dates(?CarbonInterface $start = null)
     {
         $now = Carbon::now();

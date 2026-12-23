@@ -8,7 +8,6 @@ export function isApplePlatform(navigator = window.navigator) {
   return /mac|iphone|ipad|ipod/i.test(platform)
 }
 
-// `mod` is ⌘ (meta) on Apple platforms and Ctrl elsewhere; the rest is Alpine's key modifier syntax, kept as is.
 export function resolveShortcut(shortcut, apple = isApplePlatform()) {
   return String(shortcut ?? '')
     .split('.')
@@ -22,12 +21,10 @@ export function hasSystemModifier(shortcut) {
     .some((key) => SYSTEM_MODIFIERS.includes(key))
 }
 
-// Lets `tk:kbd shortcut` show the keys of the user's platform (the server only guesses it from the user agent).
 export function markPlatform(root = document.documentElement) {
   root?.setAttribute(dataKey('platform'), isApplePlatform() ? 'apple' : 'other')
 }
 
-// The same rules as TALLKit::isShortcut() and TALLKit::shortcutKeys() in PHP: keep them in step.
 export function isShortcut(value) {
   return typeof value === 'string' && /^(?:(?:mod|ctrl|cmd|super|meta|alt|shift)\.)+[a-z0-9-]+$/.test(value)
 }
@@ -55,8 +52,7 @@ const KEYS = {
   'arrow-right': '→'
 }
 
-// "mod.shift.p" as the user's platform writes it: ⇧⌘P on Apple, Ctrl Shift P elsewhere.
-export function formatShortcut(shortcut, apple = isApplePlatform()) {
+export function shortcutKeys(shortcut, apple = isApplePlatform()) {
   const modifiers = new Set()
   const keys = []
 

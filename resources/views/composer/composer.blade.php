@@ -29,7 +29,7 @@
                 ->dataKey('control')
                 ->dataKey('group-target')
                 ->merge([
-                    'aria-labelledby' => TALLKit::hasContent($label) ? $id.'-label' : null,
+                    'aria-labelledby' => TALLKit::fieldLabelId($id, $label),
                     'data-invalid' => $invalid ? true : null,
                     'data-inline' => $inline ? true : null,
                 ])

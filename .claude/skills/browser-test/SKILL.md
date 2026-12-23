@@ -47,7 +47,9 @@ runs the working tree. Write the page each test needs: its only pages of its own
 `node .claude/skills/browser-test/browser.mjs <url> <steps.mjs>`
 
 It starts headless Chrome, opens the URL, runs the steps and prints `{ result, errors }` as
-JSON, where `errors` holds every console error, uncaught exception and failed HTTP response.
+JSON, or `{ out, errors }` when a step throws (`out` holds what the steps stored in `page.out`
+before it, and the stack goes to stderr, exit code 1), where `errors` holds every console
+error, uncaught exception and failed HTTP response.
 It needs Node 22+ and Chrome (the macOS default path, or `CHROME_PATH`), and no extension or
 other setup. Write the steps file in the scratchpad:
 

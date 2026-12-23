@@ -34,6 +34,30 @@ test('every literal key is translated', function () {
     $this->assertSame([], $missing);
 });
 
+test('every literal text attribute of a component tag is translated', function () {
+    // A tag of the package (any prefix), up to the > outside quotes, {{ }} and directives.
+    $tag = '/<(?:tk:|tallkit:|x-tallkit::|x-tk::)[\w.-]+((?:\s+(?:\{\{.*?\}\}|@\w+(?:\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))?|[^\s=>"\'{]+(?:=(?:"[^"]*"|\'[^\']*\'))?))*)\s*\/?>/s';
+    // A text the component translates, written as plain text: not bound, not Alpine or Livewire,
+    // not Blade output and not PHP concatenated into a string.
+    $attribute = '/(?<=\s)((?:[\w-]+:)*)(?:label|placeholder|tooltip|description|aria-label|title|text|confirm|empty)="([^"{]*)"/';
+
+    $missing = collect(File::allFiles(__DIR__.'/../../resources/views'))
+        ->flatMap(function ($file) use ($tag, $attribute) {
+            preg_match_all($tag, $file->getContents(), $tags);
+            preg_match_all($attribute, implode(' ', $tags[1]), $matches, PREG_SET_ORDER);
+
+            return collect($matches)
+                ->reject(fn ($match) => preg_match('/^(x-|wire:)/', $match[1]) || $match[2] === '' || str_contains($match[2], '.$') || str_starts_with($match[2], '__'))
+                ->map(fn ($match) => $match[2]);
+        })
+        ->unique()
+        ->reject(fn ($key) => array_key_exists($key, translations()))
+        ->values()
+        ->all();
+
+    $this->assertSame([], $missing);
+});
+
 test('every translation is used', function () {
     $sources = sources();
 

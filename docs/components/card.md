@@ -223,7 +223,43 @@ The body spaces its children by the size (`space-y-6` at `md`). A `space-y-*` cl
 </tk:card>
 ```
 
-`flush` takes the padding off the body on the sides and at the bottom, in every size, while the title, subtitle and actions keep theirs; without a header the body also touches the top edge. A [`tk:item.group`](item.md) placed straight in a flush body drops its own border and rounded corners, its rows line up with the title, and the hover of a linked row reaches the edges of the card. The first and last rows follow the card's corners, so their focus ring is not clipped. Any other body content brings its own padding.
+`flush` takes the padding off the body on the sides and at the bottom, in every size, while the title, subtitle and actions keep theirs; without a header the body also touches the top edge. A [`tk:item.group`](item.md) placed straight in a flush body drops its own border and rounded corners, its rows line up with the title, and the hover of a linked row reaches the edges of the card. The first and last rows follow the card's corners, so their focus ring is not clipped. A [`tk:table`](table.md#in-a-flush-card) drops its border the same way and lines its first and last cells up with the title, and a [`tk:data-list`](data-list.md) lines its items up with it. Any other body content brings its own padding.
+
+### Variants and colors
+
+```blade
+<div class="grid items-start gap-4 sm:grid-cols-2">
+    <tk:card
+        variant="outline"
+        title="Outline"
+    >
+        A border only, no shadow.
+    </tk:card>
+
+    <tk:card
+        variant="filled"
+        title="Filled"
+    >
+        A gray background, no border.
+    </tk:card>
+
+    <tk:card
+        variant="ghost"
+        title="Ghost"
+    >
+        No box, only the padding.
+    </tk:card>
+
+    <tk:card
+        color="blue"
+        title="Blue"
+    >
+        A tinted border and background.
+    </tk:card>
+</div>
+```
+
+`variant` changes the box: `outline` keeps the border and drops the shadow and the white background, `filled` gives a light gray background (`white/5` in dark mode) without border or shadow, and `ghost` drops the box and keeps the padding, for a card inside another panel. `color` tints the box with the palette's border and soft background; with `outline` it colors the border only, with `filled` the background only.
 
 ### Sizes
 
@@ -302,11 +338,13 @@ One card per plan. `features` is an array, so the subtitle becomes a bulleted li
 | `content` | string \| slot | `null` | Body content placed before the default slot. A string is translated. |
 | `separator` | bool | automatic | `true` always draws the line between header and body; `false` never does. Left out, it is drawn when the header has a title with a subtitle, description or append, or has actions, and the card has a body. |
 | `divided` | bool | `false` | A line between the children of the body in place of the gap, for a list of rows. |
-| `flush` | bool | `false` | Renders the body edge to edge: no padding on the sides and at the bottom (nor at the top without a header), while the header keeps its padding. An item group in the body drops its border and lines its rows up with the title. |
+| `flush` | bool | `false` | Renders the body edge to edge: no padding on the sides and at the bottom (nor at the top without a header), while the header keeps its padding. An item group or a table in the body drops its border and lines its rows up with the title; a data list lines its items up with it. |
 | `image` | string | `null` | The URL of an image shown at the top, full width. |
 | `alt` | string | `''` | The image's alternative text, translated. Empty marks the image as decorative. |
 | `header` | slot | `null` | Content above the padded area, under the image, edge to edge. |
 | `footer` | slot | `null` | Content after the padded area, edge to edge. |
+| `variant` | string | `null` | The box: left out, a white panel with a faint border and a soft shadow; `outline` (a border only), `filled` (a gray background, no border) or `ghost` (no box, the padding kept). |
+| `color` | string | `null` | A color name (`blue`, `red`...) tinting the border and background; with `outline`, the border only; with `filled`, the background only. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets the font size, padding, spacing and corner radius, and is passed to the title, texts, icon and badge. |
 
 `icon` and `badge` are not props of the card but are passed to the title: `icon="mdi:folder"` puts an icon before it and `badge="New"` a badge after it.
@@ -366,6 +404,8 @@ The card is a plain `<div>` with no role and no keyboard interaction; its conten
 - A title alone does not draw the separator; add `subtitle`, `description`, `append` or `actions`, or pass `separator`.
 - When a card or a table is placed directly in the body, the separator is hidden, unless `separator` is `true`.
 - The body spaces its direct children apart by the size (`space-y-*`), so every row of a list placed straight in the card gets that gap. Use `divided` for a list, or wrap it in a single element. A `space-y-*` class in `content:class` replaces the gap, no `!` needed.
+- The white background is in `:where()`, so a `bg-*` class on the card replaces it without `!`.
+- `tk:status`, `tk:comment` and `tk:timeline` draw the same box in their `card` variant.
 - `content="0"` renders `0`.
 - Inside Livewire the card has no state of its own: every update renders it again from the props.
 

@@ -2,7 +2,11 @@
     'sticky' => null,
     'container' => null,
     'variant' => null,
+    'color' => null,
 ])
+@php
+    $variant = TALLKit::isColor($color) ? $color : $variant;
+@endphp
 <footer {{
     $attributes
         ->dataKey('footer')

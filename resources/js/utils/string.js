@@ -49,7 +49,6 @@ export function safeUrl(url) {
   }
 }
 
-// Fills the :placeholders of a translated text in one pass; a value is inserted as written ($& and the like stay as they are).
 export function format(text, values = {}) {
   if (text == null) return text
 

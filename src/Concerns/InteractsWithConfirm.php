@@ -2,21 +2,14 @@
 
 namespace TALLKit\Concerns;
 
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Js;
 use Illuminate\Support\Str;
 use Illuminate\View\ComponentAttributeBag;
 
-/**
- * The `confirm` of tk:element: a click that asks through tallkit.confirm() before doing anything.
- */
 trait InteractsWithConfirm
 {
-    /**
-     * The options tallkit.confirm() gets from a `confirm`: true for the default question, a string for the message, or
-     * an array of title, message, confirm, cancel and danger. The texts are translated; null asks nothing.
-     *
-     * @return array{danger: bool, title?: string, message?: string, confirm?: string, cancel?: string}|null
-     */
+    /** @return array{danger: bool, title?: string, message?: string, confirm?: string, cancel?: string}|null */
     public function confirmOptions(mixed $confirm, bool $danger = false): ?array
     {
         $options = $this->confirmArray($confirm);
@@ -26,16 +19,12 @@ trait InteractsWithConfirm
         }
 
         foreach (array_intersect_key($options, array_flip(['title', 'message', 'confirm', 'cancel'])) as $key => $text) {
-            $options[$key] = $this->translate((string) $text);
+            $options[$key] = (string) $this->toText($text);
         }
 
         return ['danger' => (bool) ($options['danger'] ?? $danger)] + $options;
     }
 
-    /**
-     * $attributes with their `confirm` asking with a danger look: for a danger button or menu item. A confirm that sets
-     * danger itself keeps it.
-     */
     public function withDangerConfirm(ComponentAttributeBag $attributes): ComponentAttributeBag
     {
         $options = $this->confirmArray($attributes->get('confirm'));
@@ -44,10 +33,6 @@ trait InteractsWithConfirm
     }
 
     /**
-     * The attributes of an element whose click asks first: everything the click would do (its own x-on:click, the
-     * action or wire:click, following the link, submitting the form) runs only once the user confirms. The action and
-     * wire:navigate are then left out of the element: the caller drops them.
-     *
      * @param  array<string, mixed>  $options  What confirmOptions() gave.
      * @param  string  $as  The element's tag: a, button...
      * @param  bool  $navigable  Whether the link would have had wire:navigate.
@@ -90,33 +75,22 @@ trait InteractsWithConfirm
             ], fn ($value) => $value !== null), escape: false);
     }
 
-    /**
-     * A `confirm` as an array: true is no option of its own, a string the message. Null asks nothing.
-     *
-     * @return array<string, mixed>|null
-     */
+    /** @return array<string, mixed>|null */
     protected function confirmArray(mixed $confirm): ?array
     {
         return match (true) {
             $confirm === null, $confirm === false, $confirm === '' => null,
             is_array($confirm) => $confirm,
-            is_string($confirm) => ['message' => $confirm],
+            is_string($confirm), $confirm instanceof Htmlable => ['message' => $confirm],
             default => [],
         };
     }
 
-    /**
-     * The Livewire call of an action, through $wire: "delete(1)", or "$refresh" written without parentheses.
-     */
     protected function confirmedCall(string $call): string
     {
         return '$wire.'.$call.(Str::endsWith(trim($call), ')') ? '' : '()');
     }
 
-    /**
-     * Following the link where tk:element would have sent it: a new tab for target="_blank", Livewire.navigate for a
-     * $navigable link of this site, a page load otherwise. wire:navigate itself runs on mousedown, before the question.
-     */
     protected function confirmedFollow(bool $navigable): string
     {
         return "((el) => el.target === '_blank' ? window.open(el.href, '_blank', 'noopener') : (".Js::from($navigable).' && window.Livewire && el.origin === window.location.origin ? Livewire.navigate(el.href) : window.location.assign(el.href)))($el)';

@@ -15,7 +15,7 @@
     $hasDescription = TALLKit::hasContent($description);
     $hasAppend = TALLKit::hasContent($append);
     $hasActions = TALLKit::hasContent($actions);
-    $descriptionIsString = is_string($description) && filled($description);
+    $descriptionIsString = TALLKit::stringValue($description) !== null;
 @endphp
 @if ($hasIcon || $hasPrepend || $hasTitle || $hasDescription || $hasAppend || $hasActions || $hasContent)
     <div {{

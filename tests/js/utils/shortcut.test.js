@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  formatShortcut,
+  shortcutKeys,
   hasSystemModifier,
   isApplePlatform,
   isShortcut,
@@ -78,17 +78,17 @@ describe('isShortcut', () => {
   })
 })
 
-describe('formatShortcut', () => {
+describe('shortcutKeys', () => {
   it('writes the keys as each platform does, like the PHP side', () => {
-    expect(formatShortcut('mod.k', true)).toBe('⌘K')
-    expect(formatShortcut('mod.k', false)).toBe('Ctrl K')
-    expect(formatShortcut('mod.shift.p', true)).toBe('⇧⌘P')
-    expect(formatShortcut('shift.mod.p', false)).toBe('Ctrl Shift P')
-    expect(formatShortcut('mod.enter', true)).toBe('⌘↩')
-    expect(formatShortcut('mod.enter', false)).toBe('Ctrl Enter')
-    expect(formatShortcut('alt.arrow-up', false)).toBe('Alt ↑')
-    expect(formatShortcut('ctrl.slash', false)).toBe('Ctrl /')
-    expect(formatShortcut('mod.page-down', false)).toBe('Ctrl Page Down')
+    expect(shortcutKeys('mod.k', true)).toBe('⌘K')
+    expect(shortcutKeys('mod.k', false)).toBe('Ctrl K')
+    expect(shortcutKeys('mod.shift.p', true)).toBe('⇧⌘P')
+    expect(shortcutKeys('shift.mod.p', false)).toBe('Ctrl Shift P')
+    expect(shortcutKeys('mod.enter', true)).toBe('⌘↩')
+    expect(shortcutKeys('mod.enter', false)).toBe('Ctrl Enter')
+    expect(shortcutKeys('alt.arrow-up', false)).toBe('Alt ↑')
+    expect(shortcutKeys('ctrl.slash', false)).toBe('Ctrl /')
+    expect(shortcutKeys('mod.page-down', false)).toBe('Ctrl Page Down')
   })
 })
 

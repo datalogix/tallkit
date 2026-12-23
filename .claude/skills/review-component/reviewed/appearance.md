@@ -1,0 +1,28 @@
+# appearance
+
+- 2026-10-14 — bugs, a11y, perf, code, api
+- resources/views/appearance/appearance.blade.php 3b3dfd41434dd5674809ca46a6b6ed5afe8f4b78
+- resources/views/appearance/toggle.blade.php 8c9b93122cd5bab3efa45c04f5ecaafcbd5a0e2f
+- resources/views/appearance/selector.blade.php 50a17fe984417f5eb6c067df61bf034b41b4692c
+- resources/views/appearance/menu.blade.php b943660fc0378f6a96ffbf75fc09e1a29cf1f36f
+- resources/views/appearance/menu-item.blade.php 6ddb999736eb8e835150b71826d442179dde10be
+- resources/views/appearance/view.blade.php 903ae7b09620cbab6461b6d77f8b699653204061
+- resources/js/appearance.js 750149a70755b3fdff83b9b9fa599e695f780367
+- resources/js/components/appearance-selector.js 4ef0bee694f3f92d747ba624123b2e0e870adafd
+- resources/css/appearance.css d81756d914faec4f758b6af590134dd71017d1a6
+- resources/js/core.js 039a4a68ed60933f6448b4f3b4f1d52613f73e53
+- resources/js/alpine.js 7ff27a8a4d14f323b6357815d596bef973453320
+- resources/js/components/menu.js ce6c49ce3a19ff7ffce514ff391659c2f5468312
+- resources/js/utils/storage.js 19d1a9bb893220122be72cb976d3db74d8696635
+- resources/js/utils/animation.js bc4f4e7f9e10de75c51dfca029c98154c0fdd726
+- resources/js/utils/bind.js 5d28baa81ca0aa4980d74eccd8361000ae469052
+- resources/js/utils/naming.js 4b31db3a261f902b73b61e27c890c22e6e7bfe39
+- resources/views/button/button.blade.php b7a7fc10e4cb10bbdb068f711de7c3744b4cd636
+- resources/views/button/group.blade.php 3ef435e8014dd5096419349eee1da4e78f71ded8
+- resources/views/menu/item.blade.php e2d4ed4e84eeca49e0f95923a57f631410fa3caf
+- resources/views/menu/menu.blade.php 6bc50b35199d1c30d6edf9063526c8a28350c879
+- resources/views/avatar/menu.blade.php a0f0c9fe2607f09d5d6b0ef56cd365bb83bfbf6b
+- resources/views/html/html.blade.php fbc71420c6875078416f435ad3d01bdddde0b5f3
+- resources/views/layout/auth.blade.php 404ea12000483c3463a1e8b9476229393a46d162
+- resources/views/layout/header.blade.php cfe5fc4d0c5fd361f8d77a7eed7eac7e6de7d6bd
+- resources/views/layout/sidebar.blade.php 2854cb77655edad355b6fe884a6f9ba781619bf9

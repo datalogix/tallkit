@@ -1,9 +1,11 @@
 # Table
 
-A data table from an array, a collection, a query or a model: column headers, rows, sorting by the URL, pagination, and per-column cell templates. It can add row selection, expandable rows, and columns the user can hide, reorder, resize and pin, remembered in the browser. For full control, the table parts can also be written by hand.
+A data table from an array, a collection, a query or a model: column headers, rows, sorting by the URL, pagination, and per-column cell templates. It can add row selection with bulk actions, expandable rows, a toolbar with a search box, filters and a columns menu, and columns the user can hide, reorder, resize and pin, remembered in the browser. For full control, the table parts can also be written by hand.
 
 ```
 tk:table
+├── tk:table.toolbar (toolbar slot)
+│   └── tk:table.columns-menu (in a tk:button.menu)
 ├── tk:table.columns
 │   └── tk:table.column ...
 ├── tk:table.rows
@@ -202,6 +204,148 @@ public function columnToggled(string $name, bool $visible): void
 ```
 
 Every header but Order has a button to hide its column. Each change fires `column-toggled` with the column's `name` and whether it is `visible`: hiding Status calls `columnToggled('status', false)`. Without `persist`, the choices last until the page is reloaded.
+
+### Toolbar: search, filters and a columns menu
+
+```blade
+<tk:table
+    :rows="$people"
+    :cols="['name' => 'Name', 'role' => 'Role', 'city' => 'City']"
+    toggleable
+>
+    <x-slot:toolbar>
+        <tk:table.toolbar
+            searchable
+            :active="$role === '' ? 0 : 1"
+            clearable="clearPeopleFilters"
+        >
+            <x-slot:filters>
+                <tk:select
+                    wire:model.live="role"
+                    label="Role"
+                    placeholder="Any role"
+                    :options="['Admin' => 'Admin', 'Editor' => 'Editor', 'Viewer' => 'Viewer']"
+                />
+            </x-slot:filters>
+
+            <x-slot:actions>
+                <tk:button.menu
+                    icon="mdi:view-column-outline"
+                    tooltip="Columns"
+                >
+                    <tk:table.columns-menu :label="false" />
+                </tk:button.menu>
+            </x-slot:actions>
+        </tk:table.toolbar>
+    </x-slot:toolbar>
+</tk:table>
+```
+
+```php live
+public string $search = '';
+
+public string $role = '';
+
+public function clearPeopleFilters(): void
+{
+    $this->reset('search', 'role');
+}
+
+public function with(): array
+{
+    $people = collect([
+        ['id' => 1, 'name' => 'Ana Souza', 'role' => 'Admin', 'city' => 'Recife'],
+        ['id' => 2, 'name' => 'Bruno Reis', 'role' => 'Editor', 'city' => 'Natal'],
+        ['id' => 3, 'name' => 'Caio Lima', 'role' => 'Viewer', 'city' => 'Recife'],
+        ['id' => 4, 'name' => 'Dora Melo', 'role' => 'Editor', 'city' => 'Olinda'],
+    ]);
+
+    return [
+        'people' => $people
+            ->filter(fn ($person) => $this->search === '' || str_contains(mb_strtolower($person['name']), mb_strtolower($this->search)))
+            ->filter(fn ($person) => $this->role === '' || $person['role'] === $this->role)
+            ->values(),
+    ];
+}
+```
+
+A bar above the table: a search box on the start side, and a "Filters" button, a clear button and the columns menu on the end side. The search box is bound to `$search` (`wire:model.live`, 300 ms debounce); typing "re" leaves Bruno Reis. The Filters button shows the panel with the role select under the bar, and reads "Filters (1)" while a role is picked; the clear button calls `clearPeopleFilters()` and is shown only while `active` is above 0 or the search has text. The columns menu lists a checkbox per column the user can hide, in their current order, and "Reset columns" brings back the default visibility, order, widths and pins. On a narrow screen the search box takes the whole first line and the buttons wrap under it.
+
+The table does not filter the rows: the search and the filters are the app's state, and the app applies them (here the `with()` above; with a query, `->where('name', 'like', "%{$this->search}%")`). Outside Livewire, `searchable` is a `GET` form that keeps the other query parameters (the sort, the filters) and drops `page`, and a `clearable` without a method is a link to the page with only `sortBy`, `sortDirection` and `perPage` left in its query string.
+
+### Bulk actions
+
+```blade
+<tk:table
+    :rows="$invoices"
+    :cols="['number' => 'Invoice', 'customer' => 'Customer', 'total' => 'Total']"
+    :total="120"
+    :max-selection="500"
+    x-on:selection-changed="$wire.selectionCount = $event.detail.all ? 120 : $event.detail.ids.length"
+>
+    <x-slot:bulk-actions>
+        <tk:button
+            size="sm"
+            icon="mdi:archive-outline"
+            x-on:click="$wire.archiveInvoices(selectedIds, selectionAll)"
+        >
+            Archive
+        </tk:button>
+    </x-slot:bulk-actions>
+</tk:table>
+```
+
+```php live
+public int $selectionCount = 0;
+
+public array $archivedInvoices = [];
+
+public function with(): array
+{
+    return [
+        'invoices' => [
+            ['id' => 1, 'number' => '#1042', 'customer' => 'Ana Souza', 'total' => 'R$ 129,90'],
+            ['id' => 2, 'number' => '#1043', 'customer' => 'Bruno Reis', 'total' => 'R$ 89,50'],
+            ['id' => 3, 'number' => '#1044', 'customer' => 'Caio Lima', 'total' => 'R$ 340,00'],
+        ],
+    ];
+}
+
+public function archiveInvoices(array $ids, bool $all): void
+{
+    $this->archivedInvoices = $all ? ['all'] : $ids;
+}
+```
+
+The `bulk-actions` slot turns on row selection and adds a bar above the table, shown while any row is checked: "2 rows selected", a "Clear selection" button and the slot's buttons. With the whole page checked, "Select all 120 results" selects every result the table lists (`selectionAll` becomes `true` and the bar reads "All 120 results selected"); unchecking a row undoes it. `total="true"` takes the total of a `paginate()` paginator. When `total` is above `max-selection`, that button is replaced by "At most 500 results can be selected at once.". Each change fires `selection-changed` with `{ ids, all }`.
+
+### In a flush card
+
+```blade
+<tk:card
+    title="Latest orders"
+    flush
+>
+    <tk:table
+        :rows="$latestOrders"
+        :cols="['number' => 'Order', 'customer' => 'Customer', 'total' => 'Total']"
+    />
+</tk:card>
+```
+
+```php live
+public function with(): array
+{
+    return [
+        'latestOrders' => [
+            ['id' => 1, 'number' => '#1042', 'customer' => 'Ana Souza', 'total' => 'R$ 129,90'],
+            ['id' => 2, 'number' => '#1043', 'customer' => 'Bruno Reis', 'total' => 'R$ 89,50'],
+        ],
+    ];
+}
+```
+
+The table runs edge to edge in the card's body: it drops its own border and rounded corners, the first and last cells of each row line up with the card's title (`--tallkit-card-padding`), and so do the toolbar, the pagination and the bulk actions bar.
 
 ### Looks
 
@@ -425,7 +569,7 @@ Each customer with an avatar and the order number under the name, the totals ali
 |------|------|---------|-------------|
 | `rows` | array \| Collection \| Paginator \| query \| model | `null` | The rows. A query or model is paginated (15 per page). |
 | `resource` | string \| model | `null` | A model class, its short name (`user` for `App\Models\User`) or an instance, used as `rows`. Any other class gives no rows. |
-| `cols` | array | from the rows | The columns: `key => label`, a list of keys, or `key => [props]` (`label`, `sortable`, `align`, `sticky`, `hidden`, `translate`...). Give a column that is not a database column (an accessor) `'sortable' => false`, so a query is not ordered by it, and one the user must always see `'toggleable' => false`, so it has no hide button. |
+| `cols` | array | from the rows | The columns: `key => label`, a list of keys, or `key => [props]` (`label`, `sortable`, `align`, `sticky`, `hidden`, `translate`...). A column without a label is named from its key as a field is from its name: `unit_price` is "Unit Price", `user_id` "User" and `customer.name` "Customer". Give a column that is not a database column (an accessor) `'sortable' => false`, so a query is not ordered by it, and one the user must always see `'toggleable' => false`, so it has no hide button. |
 | `sortable` | bool | `false` | Makes every column but `actions` and related ones (`customer.name`) sortable through the URL (`sortBy`, `sortDirection`), and sorts a query by it. |
 | `pagination` | bool | `true` | `false` hides the pagination under the table. |
 | `rowSelection` | bool \| slot | `false` | Adds a checkbox column. A slot replaces the checkbox in each row; give its checkbox `data-role="row-selection"` so the table tracks it. |
@@ -441,13 +585,34 @@ Each customer with an avatar and the order number under the name, the totals ali
 | `columnMinWidth`, `columnMaxMinWidth` | int | `80`, `400` | Width limits for resizing, in pixels. |
 | `idColumn` | bool | `false` | Keeps the `id` column when the columns come from the rows. |
 | `mapRelationsColumn` | bool | `true` | Shows `user_id` as the `user` relation. |
+| `total` | int \| bool | `null` | With a `bulk-actions` slot, the number of results the table lists, for the "Select all :count results" button; `true` takes it from a `paginate()` paginator. |
+| `maxSelection` | int | `null` | The most results "Select all" may select: above it, the button gives way to a message. |
 | `border`, `dense`, `striped`, `hover`, `verticalLines`, `horizontalLines`, `sticky` | bool | | Looks: an outer border, less padding, striped rows, highlighted row on hover, lines between columns, lines between rows (on by default, `false` removes them), a header that sticks to the top of the scroll area: give the area a height for it to stick while the rows scroll (`area:class="max-h-96"`). |
 
 `row_<key>` and `col_<key>` attributes or slots render custom cells and headers.
 
+### `tk:table.toolbar`
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `searchable` | bool \| string | `false` | Adds a search box bound to `search`, or to the name given (`searchable="q"`): inside a Livewire component with that public property, by `wire:model.live` (300 ms debounce); otherwise as a `GET` form on that query parameter. |
+| `active` | int | `null` | How many filters are on: the button reads "Filters (2)", and the clear button is hidden at `0` while the search is empty. |
+| `clearable` | bool \| string | `false` | Adds a "Clear filters" button: a string is the Livewire method it calls (`clearable="resetFilters"`); `true` is a link to the page with only the sort and the page size left in the query string. |
+| `collapsible` | bool | `true` | With `false`, the `filters` slot sits in the bar beside the search, with no Filters button. |
+| `open` | bool | `false` | Shows the filters panel when the page loads. |
+
+### `tk:table.columns-menu`
+
+Goes inside a [`tk:button.menu`](button.md), a [`tk:dropdown`](dropdown.md)'s [`tk:menu`](menu.md) or a `tk:menu.submenu`, placed in the table's `toolbar` or `bulk-actions` slot, since it reads the table it is in. It lists the columns of a `toggleable` table the user can hide (not those with `'toggleable' => false`) by their header, in their current order.
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `label` | string \| false | `Columns` | The heading of the group; `false` leaves it out. |
+| `reset` | bool | `true` | `false` removes the "Reset columns" item. |
+
 ### `tk:table.column` and `tk:table.cell`
 
-For tables written by hand. `tk:table.column`: `name`, `label`, `sortable` (`true`, `asc`, `desc`), `sortableHref`, `sortableAction`, `align`, `sticky`, `draggable`, `resizable`, `toggleable`, `pinnable`, `hidden`, and a `handle` slot shown after the header's controls. `tk:table.cell`: `align`, `label`, `sticky`, `column`, `toggleable`, `pinnable`, `hidden`, and `heading`, the label shown beside the value while the table is stacked as cards. Both take `container:` for the box inside the `<th>` or `<td>`. `tk:table.columns`, `tk:table.rows`, `tk:table.row` and `tk:table.footer` render `<thead>`, `<tbody>`, `<tr>` and `<tfoot>`. `tk:table.row.no-records` is the row of the empty state, an [`tk:empty`](empty.md) in a cell: the slot is its title, `actions` its buttons (`<x-slot:actions>`), `colspan` goes to the cell, and the `row:` and `empty:` prefixes reach the row and the `tk:empty`.
+For tables written by hand. `tk:table.column`: `name`, `label` (derived from `name` when left out, as a field's: `user_id` is "User"), `sortable` (`true`, `asc`, `desc`), `sortableHref`, `sortableAction`, `align`, `sticky`, `draggable`, `resizable`, `toggleable`, `pinnable`, `hidden`, and a `handle` slot shown after the header's controls. `tk:table.cell`: `align`, `label`, `sticky`, `column`, `toggleable`, `pinnable`, `hidden`, and `heading`, the label shown beside the value while the table is stacked as cards. Both take `container:` for the box inside the `<th>` or `<td>`. `tk:table.columns`, `tk:table.rows`, `tk:table.row` and `tk:table.footer` render `<thead>`, `<tbody>`, `<tr>` and `<tfoot>`. `tk:table.row.no-records` is the row of the empty state, an [`tk:empty`](empty.md) in a cell: the slot is its title, `actions` its buttons (`<x-slot:actions>`), `colspan` goes to the cell, and the `row:` and `empty:` prefixes reach the row and the `tk:empty`.
 
 ## Slots
 
@@ -457,6 +622,11 @@ For tables written by hand. `tk:table.column`: `name`, `label`, `sortable` (`tru
 | `tk:table` | `row_<key>`, `col_<key>` | A cell or header of that column. |
 | `tk:table` | `rowSelection`, `selectAll`, `rowExpanded`, `noRecords`, `footer` | As the props of the same name. |
 | `tk:table` | `cellExpanded` | Replaces the details button in each row; the element that opens the details needs `data-role="row-expanded"`. |
+| `tk:table` | `toolbar` | Content above the table, inside the table's Alpine scope: a `tk:table.toolbar`, or anything that calls the [Alpine API](#alpine-api). |
+| `tk:table` | `bulkActions` | Buttons shown in the bar above the table while rows are selected (`<x-slot:bulk-actions>`). Turns on `rowSelection`. |
+| `tk:table.toolbar` | `search` | Replaces the search box. |
+| `tk:table.toolbar` | `filters` | The filter fields: in a panel opened by the Filters button, or in the bar with `:collapsible="false"`. |
+| `tk:table.toolbar` | `actions` | Buttons at the end of the bar, after the Filters and clear buttons. |
 
 ## Events
 
@@ -466,6 +636,7 @@ Dispatched on the `<table>`; do not bubble.
 |-----|-------|--------|------|
 | `tk:table` | `ready` | | The column features are set up. |
 | `tk:table` | `column-toggled` | `{ name, visible }` | The user hid or showed a column. |
+| `tk:table` | `selection-changed` | `{ ids, all }` | The selection changed: `ids` are the selected rows' ids (as `selectedIds`), `all` whether every result was selected with "Select all :count results". |
 
 ## Customization
 
@@ -481,6 +652,12 @@ Classes and attributes on the tag go to the `<table>`. To reach the parts, prefi
 | `tree-button:` | `tk:table` | The chevron of a row with children. |
 | `no-records:`, `footer:`, `pagination:` | `tk:table` | The empty row's cell, the footer, the pagination. Inside `no-records:`, `empty:` reaches the [`tk:empty`](empty.md) (`no-records:empty:icon="mdi:account-off"`). |
 | `hidden-columns:`, `show-columns:` | `tk:table` | The bar and button for hidden columns. |
+| `toolbar:` | `tk:table` | The box around the `toolbar` slot. |
+| `bulk-actions:`, `selection-count:`, `select-all-results:`, `clear-selection:` | `tk:table` | The bulk actions bar, its "2 rows selected" text, its "Select all :count results" and "Clear selection" buttons. |
+| `search:`, `search-form:` | `tk:table.toolbar` | The search [`tk:input`](input.md) (`search:placeholder="Find a person"`), and the form or box around it. |
+| `start:`, `actions:` | `tk:table.toolbar` | The start of the bar (search and inline filters) and its end (buttons). |
+| `filters:`, `filters-button:`, `clear:` | `tk:table.toolbar` | The filters panel, the Filters button, the clear button (`clear:href="/people"`). |
+| `item:`, `reset:` | `tk:table.columns-menu` | Each column's checkbox item, the "Reset columns" item. |
 
 ```blade
 <tk:table
@@ -493,9 +670,42 @@ Classes and attributes on the tag go to the `<table>`. To reach the parts, prefi
 />
 ```
 
+## Alpine API
+
+A table with selection, expandable rows, column features, a tree or a `toolbar` slot runs the `table` Alpine component on its outer box. Its slots, its cell templates and any element inside that box can read and call these members:
+
+| Member | What it is |
+|--------|------------|
+| `selectedIds` | The ids (`row-key`) of the selected rows, across pages, as strings. |
+| `selectionAll` | Whether every result is selected, by "Select all :count results". |
+| `resetSelection()` | Clears the selection. |
+| `selectAllResults(all = true)` | Selects every result while the whole page is selected; `false` goes back to the rows checked. |
+| `columnVisibility` | Each column's visibility, `{ name: true \| false }`; writable (`x-model="columnVisibility.email"`) for the columns that can be hidden. |
+| `columnOrder` | The column names in the order the user sees them (hidden ones included). |
+| `isColumnHidden(name)` | Whether the user hid that column. |
+| `columnColspan()` | The number of columns shown, for a cell of your own that spans the table (`x-bind:colspan="columnColspan()"`). |
+| `columnReset()` | Brings back the default visibility, order, widths and pins, and forgets the stored ones. |
+| `columnsMenu()` | `[{ name, label }]` of the columns the user can hide, as `tk:table.columns-menu` lists them. |
+
+```blade
+<tk:table
+    :rows="$users"
+    toggleable
+>
+    <x-slot:toolbar>
+        <tk:button
+            x-on:click="columnReset()"
+            label="Reset columns"
+        />
+    </x-slot:toolbar>
+</tk:table>
+```
+
+The other members of the component are internal and may change in a minor release.
+
 ## Accessibility
 
-A native `<table>` with `<th scope="col">` headers. Sortable headers are links and the sorted one has `aria-sort`. The selection checkboxes are named "Select row" and "Select all rows", and each row's checkbox and details button are described by the row's first data cell; "Select all rows" shows a mixed state when only some are checked. The details buttons are named "Row details" and the tree chevrons "Child rows"; both have `aria-expanded` and `aria-controls` and are described by the row's first data cell. When the table is wider than its area, the area takes the focus, named by the table's `aria-label` ("Table" without one), so it scrolls with the keyboard. With `stack`, the table keeps `role="table"`, its `<thead>`, `<tbody>` and `<tfoot>` `role="rowgroup"`, its rows `role="row"`, its headers `role="columnheader"` and its cells `role="cell"`, since browsers drop the table semantics of elements no longer displayed as a table. The headers without a control are only hidden visually, so screen readers still announce each cell's header; the labels shown in the cards are drawn by the CSS with an empty alternative text, so screen readers skip them. The header controls stay visible and focusable in the bar above the cards. Boolean cells have a visually hidden "Yes" or "No" next to the icon. The pin button is named "Pin column" or "Unpin column" and has `aria-pressed`; the hide button is named "Hide column". The resize edge is a focusable `role="separator"` named "Resize column", with the width as `aria-valuenow`.
+A native `<table>` with `<th scope="col">` headers. Sortable headers are links and the sorted one has `aria-sort`. The selection checkboxes are named "Select row" and "Select all rows", and each row's checkbox and details button are described by the row's first data cell; "Select all rows" shows a mixed state when only some are checked. The details buttons are named "Row details" and the tree chevrons "Child rows"; both have `aria-expanded` and `aria-controls` and are described by the row's first data cell. When the table is wider than its area, the area takes the focus, named by the table's `aria-label` ("Table" without one), so it scrolls with the keyboard. With `stack`, the table keeps `role="table"`, its `<thead>`, `<tbody>` and `<tfoot>` `role="rowgroup"`, its rows `role="row"`, its headers `role="columnheader"` and its cells `role="cell"`, since browsers drop the table semantics of elements no longer displayed as a table. The headers without a control are only hidden visually, so screen readers still announce each cell's header; the labels shown in the cards are drawn by the CSS with an empty alternative text, so screen readers skip them. The header controls stay visible and focusable in the bar above the cards. Boolean cells have a visually hidden "Yes" or "No" next to the icon. The pin button is named "Pin column" or "Unpin column" and has `aria-pressed`; the hide button is named "Hide column". The resize edge is a focusable `role="separator"` named "Resize column", with the width as `aria-valuenow`. The toolbar's search box is in a `role="search"` landmark and named "Search"; the Filters button has `aria-expanded` and `aria-controls` pointing at the panel; the clear button is named "Clear filters". The columns menu is a group named "Columns" of `menuitemcheckbox` items that stay open while toggled. The bulk actions bar's count is announced by a visually hidden `role="status"` ("2 rows selected").
 
 | Key | Action |
 |-----|--------|
@@ -515,8 +725,13 @@ A native `<table>` with `<th scope="col">` headers. Sortable headers are links a
 - A tree keeps the rows the user opened across Livewire updates. Closing a row hides all the rows under it, and their details rows; opening it again shows them as they were left. With `toggleable`, the first column, which holds the chevrons, cannot be hidden.
 - With `stack`, below the breakpoint the table no longer scrolls sideways, and sticky, pinned and resized columns lose their position and width (the resize edge and the move handle are hidden, since they don't apply to cards); the selection checkbox and the details chevron sit before the card's title, and the details row opens under the card. In a `footer` array, only the columns it fills get a label.
 - A template for a column named `key`, `selection` or `expanded` is written as `row_key` (not `rowKey`), since those camelCase names are the table's own props.
+- The search and the filters of `tk:table.toolbar` are state the app reads (a Livewire property, the query string): the table neither searches nor filters its rows. Inside Livewire, reset the page when they change (`public function updatedSearch(): void { $this->resetPage(); }`).
+- `tk:table.toolbar` can also be used on its own, outside a table, for its search, filters and buttons; only `tk:table.columns-menu` needs the table around it.
+- "Select all :count results" only says that every result is wanted: the app runs the bulk action on its own query when `selectionAll` (or the event's `all`) is `true`, since `selectedIds` holds only the rows checked on the pages seen.
 
 ## Related
 
 - [Pagination](pagination.md): the links under the table.
+- [Card](card.md): `flush` lets a table run edge to edge in it.
+- [Menu](menu.md): the items around `tk:table.columns-menu`.
 - [List](list.md): a simple list without columns.

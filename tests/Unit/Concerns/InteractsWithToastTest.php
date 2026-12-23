@@ -149,3 +149,16 @@ test('toast inside livewire runs js', function () {
     $component->call('plain')->assertJs('$tallkit.toast', ['message' => 'Hi']);
     $component->call('close')->assertJs('$tallkit.toast().close', 'toast-1');
 });
+
+test('toast translates a plain text once and keeps a translated one', function () {
+    $this->startSession();
+    app('translator')->addLines(['*.A' => 'B', '*.B' => 'TWICE'], 'en');
+
+    TALLKit::toast('A', 'A');
+    TALLKit::toast(TALLKit::translated("Tom's & co"), 'A');
+
+    $this->assertSame([
+        ['message' => 'B', 'title' => 'B'],
+        ['message' => 'Tom&#039;s &amp; co', 'title' => 'B', 'html' => true],
+    ], flashed());
+});

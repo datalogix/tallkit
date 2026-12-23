@@ -12,7 +12,11 @@
     'color' => null,
 ])
 @php
-    $variant = $variant ?: 'outline';
+    [$variant, $color] = match (true) {
+        (bool) $variant => [$variant, $color],
+        in_array($color, ['accent', 'inverse'], true) => [$color, null],
+        default => ['outline', $color],
+    };
     $attributes = $variant === 'danger' ? TALLKit::withDangerConfirm($attributes) : $attributes;
     $isColored = $color
         && TALLKit::isColor($color)

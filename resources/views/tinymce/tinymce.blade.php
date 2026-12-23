@@ -9,9 +9,6 @@
 ])
 @php
     $upload = TALLKit::editorUploadOptions($upload);
-    // fieldContext() turns a label slot into a string of HTML, which is text to plainText(): the title reads the slot.
-    $labelSlot = TALLKit::isSlot($label) ? $label : null;
-
     [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
     $value = TALLKit::fieldOldValue($fieldName, $value);
 @endphp
@@ -33,7 +30,7 @@
                         'scripts' => $scripts ?? [],
                         'styles' => $styles ?? [],
                         'upload' => $upload,
-                        'title' => TALLKit::plainText($labelSlot ?? $label) ?: null,
+                        'title' => TALLKit::plainText($label) ?: null,
                         'messages' => TALLKit::editorUploadMessages(),
                         'locale' => TALLKit::resolveLocale(),
                     ])

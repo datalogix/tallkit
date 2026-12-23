@@ -69,6 +69,14 @@ test('has error converts brackets and matches nested keys', function () {
     $this->assertFalse(TALLKit::hasError('user[email]', 'login'));
 });
 
+test('error key turns a field name into its dotted key', function () {
+    $this->assertSame('email', TALLKit::errorKey('email'));
+    $this->assertSame('items.0.name', TALLKit::errorKey('items[0][name]'));
+    $this->assertSame('files', TALLKit::errorKey('files[]'));
+    $this->assertSame('items.*.name', TALLKit::errorKey('items[][name]'));
+    $this->assertSame('photos_kept', TALLKit::errorKey('photos_kept'));
+});
+
 test('error message', function () {
     shareErrors(['user.email' => ['Invalid'], 'tags.0' => ['Bad tag']], ['email' => ['Login']]);
     $slot = new ComponentSlot('Custom');

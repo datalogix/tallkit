@@ -1,0 +1,58 @@
+<?php
+
+namespace TALLKit\Tests\Feature\View\Components;
+
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
+use TALLKit\Facades\TALLKit;
+
+test('controls fall back to the label with a markers only slot', function () {
+    foreach (['checkbox', 'radio', 'switch'] as $control) {
+        $this->assertStringContainsString('Accept', Blade::render("<tk:{$control} label=\"Accept\">".MARKERS."</tk:{$control}>"), $control);
+    }
+
+    $this->assertStringContainsString('No records found', Blade::render('<tk:table.row.no-records>'.MARKERS.'</tk:table.row.no-records>'));
+});
+
+test('option labels are escaped', function () {
+    $html = Blade::render('<tk:checkbox.group name="x" :options="[\'a\' => \'<script>x</script>\']" />');
+
+    $this->assertStringNotContainsString('<script>x', $html);
+});
+
+test('groups mark their boxes invalid from their bag', function () {
+    View::share('errors', (new ViewErrorBag)->put('login', new MessageBag(['perms' => ['Pick one']])));
+
+    $html = Blade::render('<tk:checkbox.group name="perms" bag="login" :options="[\'a\' => \'A\']" />');
+
+    $this->assertStringContainsString('Pick one', $html);
+    $this->assertMatchesRegularExpression('/<input[^>]*aria-invalid="true"/', withoutClasses($html));
+});
+
+test('checkbox indeterminate init is a default', function () {
+    $html = Blade::render('<tk:checkbox indeterminate x-init="mine()" />');
+
+    $this->assertSame(1, substr_count($html, 'x-init='));
+    $this->assertStringContainsString('x-init="mine()"', $html);
+});
+
+test('checkbox all is an indeterminate checkbox bound to its group', function () {
+    $html = Blade::render('<tk:checkbox.all group="roles" />');
+
+    $this->assertMatchesRegularExpression('/<div\s+x-data="checkboxAll\(JSON.parse\(\'\{\\\\u0022group\\\\u0022:\\\\u0022roles\\\\u0022\}\'\)\)"\s+'.TALLKit::dataKey('check-all').'/', $html);
+    $this->assertMatchesRegularExpression('/<input[^>]*type="checkbox"[^>]*x-init="\$el.indeterminate = true"/', withoutClasses($html));
+    $this->assertStringContainsString('Mark all', $html);
+});
+
+test('checkbox group cards variant wraps the options in bordered tiles, segmented is not a checkbox look', function () {
+    $options = ['options' => ['a' => 'Alpha', 'b' => 'Beta']];
+
+    $cards = Blade::render('<tk:checkbox.group label="L" variant="cards" :$options />', $options);
+    $this->assertStringContainsString('[&_[data-tallkit-field]:has(:checked)]:border-zinc-800', $cards);
+    $this->assertSame(2, substr_count($cards, 'type="checkbox"'));
+    $this->assertStringNotContainsString('variant=', $cards);
+
+    $this->assertStringNotContainsString('[&_[data-tallkit-field]]:mb-0!', Blade::render('<tk:checkbox.group label="L" variant="segmented" :$options />', $options));
+});

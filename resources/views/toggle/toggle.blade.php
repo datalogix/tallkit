@@ -128,6 +128,7 @@
             {{
                 $attributes
                     ->dataKey('toggle')
+                    ->translateAriaLabel()
                     ->merge([
                         'name' => $name,
                         'id' => $id,
@@ -139,10 +140,10 @@
                             $hasContent => null,
                             default => $tipText ?: __('Toggle'),
                         },
-                        'aria-describedby' => collect([
+                        'aria-describedby' => TALLKit::describedBy(
                             TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
                             $tip['describedBy'],
-                        ])->filter()->implode(' ') ?: null,
+                        ),
                         ...TALLKit::fieldInvalidAttributes($invalid),
                     ])
                     ->withoutFieldPrefixes([

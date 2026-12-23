@@ -9,7 +9,8 @@
 @php
     [$user, $name, $email, $username] = TALLKit::userContext(attributes: $attributes);
     $image ??= data_get($user, 'image');
-    $description ??= data_get($user, 'description', $showEmail ? $email : null);
+    // The user's name, description and email are data: tk:content must not look them up as translation keys.
+    $description ??= TALLKit::untranslated(data_get($user, 'description', $showEmail ? $email : null));
 @endphp
 <tk:content
     :attributes="$attributes->prefixed('content:',
@@ -18,7 +19,7 @@
     :container:class="TALLKit::classes('-space-y-px! min-w-0', $attributes->get('container:class'))"
     :$size
     :$prepend
-    :title="$name"
+    :title="TALLKit::untranslated($name)"
     :title:class="TALLKit::classes('truncate block max-w-full', $attributes->get('name:class'))"
     title:scale="default"
     :$description

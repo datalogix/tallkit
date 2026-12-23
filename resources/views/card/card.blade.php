@@ -1,5 +1,7 @@
 @props([
     'size' => null,
+    'variant' => null,
+    'color' => null,
     'image' => null,
     'alt' => null,
     'header' => null,
@@ -15,25 +17,20 @@
     'content' => null,
     'flush' => null,
 ])
-<div
-    {{
-        $attributes
-            ->dataKey('card')
-            ->whereDoesntStartWith([
-                'image:', 'section:',
-                'icon', 'badge', 'container:', 'list:', 'title:', 'subtitle:', 'separator:', 'content:', 'actions:',
-            ])
-            ->classes(
-                '
-                    [:where(&)]:bg-white dark:[:where(&)]:bg-zinc-800
-                    border border-zinc-100 dark:border-white/10
-                    overflow-hidden shadow-sm
-                ',
-                TALLKit::fontSize(size: $size),
-                TALLKit::roundedSize(size: $size, mode: 'large'),
-            )
-    }}
->
+<div {{
+    $attributes
+        ->dataKey('card')
+        ->whereDoesntStartWith([
+            'image:', 'section:',
+            'icon', 'badge', 'container:', 'list:', 'title:', 'subtitle:', 'separator:', 'content:', 'actions:',
+        ])
+        ->classes(
+            TALLKit::cardClasses(color: $color, variant: $variant),
+            'overflow-hidden',
+            TALLKit::fontSize(size: $size),
+            TALLKit::roundedSize(size: $size, mode: 'large'),
+        )
+}}>
     @if ($image)
         <img
             {{ $attributes->prefixed('image:')->classes('w-full object-cover') }}

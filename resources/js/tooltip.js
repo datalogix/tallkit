@@ -2,7 +2,7 @@ import {
   dataKey,
   dataSelector,
   FOCUSABLE,
-  formatShortcut,
+  shortcutKeys,
   generateId,
   isShortcut,
   isRtl,
@@ -331,7 +331,7 @@ function panelFor(trigger) {
 function kbdText(trigger) {
   const kbd = option(trigger, 'kbd')
 
-  return isShortcut(kbd) ? formatShortcut(kbd) : kbd
+  return isShortcut(kbd) ? shortcutKeys(kbd) : kbd
 }
 
 function fill(trigger) {

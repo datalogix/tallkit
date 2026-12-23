@@ -30,6 +30,11 @@ test('merge resolves tailwind conflicts', function () {
     $this->assertSame('text-red-500 p-4', ClassCache::merge('p-2 text-red-500', 'p-4'));
 });
 
+test('merge normalizes the added classes only on a miss', function () {
+    $this->assertSame('text-red-500 p-4', ClassCache::merge(" p-2  text-red-500\n p-2 ", 'p-4'));
+    $this->assertSame('text-red-500 p-4', ClassCache::merge(" p-2  text-red-500\n p-2 ", 'p-4'));
+});
+
 test('merge returns memoized value', function () {
     $first = ClassCache::merge('p-2', 'p-4');
 

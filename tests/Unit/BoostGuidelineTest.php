@@ -24,3 +24,14 @@ test('boost guideline renders the way Boost renders it', function () {
     $this->assertStringContainsString('written as `<tk:name>` tags (`<tallkit:name>`, `<x-tallkit::name>` and `<x-tk::name>` work too)', $rendered);
     $this->assertStringContainsString('<tk:button type="submit"', $rendered);
 });
+
+test('boost guideline lists every documented component, one per line', function () {
+    $content = file_get_contents(__DIR__.'/../../resources/boost/guidelines/core.blade.php');
+
+    preg_match_all('/^  - ([a-z-]+)/m', $content, $matches);
+
+    $slugs = array_map(fn ($file) => basename($file, '.md'), glob(__DIR__.'/../../docs/components/*.md'));
+
+    expect($slugs)->not->toBeEmpty()
+        ->and(array_values(array_diff($slugs, $matches[1])))->toBe([]);
+});

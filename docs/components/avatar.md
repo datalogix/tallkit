@@ -107,7 +107,7 @@ For a company or project rather than a person. With `logo`, the image is shown w
 ### Colors
 
 ```blade
-@foreach (['auto', 'red', 'blue', 'emerald', 'amber', 'accent', 'inverse', 'filled', 'outline', 'ghost', 'subtle'] as $color)
+@foreach (['auto', 'red', 'blue', 'emerald', 'amber', 'accent', 'inverse'] as $color)
     <tk:avatar
         :$color
         :name="ucfirst($color).' Color'"
@@ -116,7 +116,27 @@ For a company or project rather than a person. With `logo`, the image is shown w
 @endforeach
 ```
 
-`auto` picks a stable color from the name; a color name uses its pastel; `accent`, `inverse`, `filled`, `outline`, `ghost` and `subtle` are neutral variants.
+`auto` picks a stable color from the name; a color name uses its pastel; `accent` takes the accent color and `inverse` is dark in light mode and light in dark mode.
+
+### Variants
+
+```blade
+@foreach (['filled', 'outline', 'ghost', 'subtle'] as $variant)
+    <tk:avatar
+        :$variant
+        :name="ucfirst($variant).' Variant'"
+        tooltip
+    />
+@endforeach
+
+<tk:avatar
+    variant="outline"
+    color="blue"
+    name="Blue Outline"
+/>
+```
+
+`variant` sets a neutral look: `filled` (a faint background), `outline` (a ring), `ghost` (no background) or `subtle` (no background, muted text); with a `color`, the text takes the palette. They were `color` values before, and `color="outline"` still works as an alias of `variant="outline"`.
 
 ### Tooltip and link
 
@@ -293,7 +313,8 @@ With `profile`, the menu button shows the profile row and the menu has only the 
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. |
 | `square` | bool | `false` | A rounded square instead of a circle. |
 | `logo` | bool | `false` | Shows the image whole (`object-contain`) on a white background with a border and an inner padding, for logos, instead of filling the avatar. In a circle the padding keeps the image inside the circle. No effect on the initials or the icon. |
-| `color` | string | neutral gray | The background. `auto` picks a color from the name; a color name (`red`, `blue`, `emerald`...) uses its pastel; `accent`, `inverse`, `filled`, `outline`, `ghost` and `subtle` are neutral variants. |
+| `color` | string | neutral gray | The palette. `auto` picks a color from the name; a color name (`red`, `blue`, `emerald`...) uses its pastel; `accent` is the accent background and `inverse` a dark one (light in dark mode). With a `variant`, the palette colors the text. `filled`, `outline`, `ghost` and `subtle` are still accepted here, as aliases of `variant`. |
+| `variant` | string | `null` | The look: `filled` (a faint gray background), `outline` (a ring, no background), `ghost` (no background) or `subtle` (no background, muted text). Left out, the color's background. |
 | `alt` | string | from the name | The accessible name. An empty string hides the avatar from screen readers. |
 | `tooltip` | string \| bool | `false` | A tooltip. `true` shows the name. |
 | `ttl` | int | 30 days | With `tallkit.avatar.unavatar` on, how long a looked-up photo URL is cached, in seconds. |
@@ -394,7 +415,7 @@ Classes and attributes on `tk:avatar` and `tk:avatar.group` go to the root eleme
 
 ## Accessibility
 
-An avatar with a name is exposed as an image: `role="img"` with the name in `aria-label`, taken from `alt`, then `name`, the tooltip text, `email` or `username`. The `<img>` inside is decorative. `alt=""` hides the whole avatar from screen readers, which is what `tk:avatar.profile` does, since the name is written beside it. As a link or a button the avatar keeps its own role and takes the name as its label.
+An avatar with a name is exposed as an image: `role="img"` with the name in `aria-label`, taken from `alt`, then `name`, the tooltip text, `email` or `username`. The name, email and username are shown as written, never looked up as translation keys; `alt` and `tooltip` are translated. The `<img>` inside is decorative. `alt=""` hides the whole avatar from screen readers, which is what `tk:avatar.profile` does, since the name is written beside it. As a link or a button the avatar keeps its own role and takes the name as its label.
 
 `tk:avatar.group` has `role="group"`; give it an `aria-label` saying what the people are. The button of `tk:avatar.menu` is labelled "Account menu", translated, unless it shows the profile, and it carries `aria-haspopup` and `aria-expanded`.
 

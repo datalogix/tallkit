@@ -29,10 +29,17 @@ class AssetManager
         $tooltip = $tooltip ? " data-tooltip='".e(json_encode($tooltip))."'" : '';
         $timezone = ' data-timezone="'.e(config('app.timezone', 'UTC')).'"';
 
+        // tallkit.number, so the script writes numbers with the separators PHP uses (formatNumber(), formatFileSize()).
+        $separators = '';
+
+        foreach (['decimal' => config('tallkit.number.decimal_separator'), 'thousands' => config('tallkit.number.thousands_separator')] as $key => $separator) {
+            $separators .= $separator === null ? '' : ' data-'.$key.'-separator="'.e((string) $separator).'"';
+        }
+
         // Relative (no stale host behind a proxy or a page cache); route() without the host also drops the base path.
         $src = rtrim(request()->getBaseUrl(), '/').route('tallkit.script', ['id' => self::versionHash()], false);
 
-        return '<script src="'.e($src).'" data-navigate-once'.$loadAlpine.$tooltip.$timezone.$nonce.'></script>';
+        return '<script src="'.e($src).'" data-navigate-once'.$loadAlpine.$tooltip.$timezone.$separators.$nonce.'></script>';
     }
 
     protected static function versionHash(): string

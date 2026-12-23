@@ -20,10 +20,6 @@ use UnitEnum;
 
 trait InteractsWithTable
 {
-    /**
-     * Whether a value of tk:table's stack shows the rows as cards: true at every width, or below a breakpoint.
-     * The table and its parts read it, so a value it doesn't take stacks none of them.
-     */
     public function tableStacked(mixed $stack): bool
     {
         return in_array($stack, [true, 'sm', 'md', 'lg', 'xl', '2xl'], true);
@@ -67,6 +63,7 @@ trait InteractsWithTable
         return $this->attributesMerge($attributes);
     }
 
+    /** @return array{0: ?string, 1: 'asc'|'desc'} */
     public function tableSortState(): array
     {
         $query = $this->currentQuery();
@@ -82,6 +79,36 @@ trait InteractsWithTable
         unset($query['page']);
 
         return url($this->currentPath()).'?'.Arr::query($query);
+    }
+
+    /** @return array{value: string, model: ?string, fields: array<string, string>, action: ?string} */
+    public function tableSearch(string $name = 'search'): array
+    {
+        if ($this->inLivewire() && $this->isLivewirePropertyBindable($name)) {
+            $value = data_get($this->livewireComponent(), $name);
+
+            return ['value' => is_scalar($value) ? (string) $value : '', 'model' => $name, 'fields' => [], 'action' => null];
+        }
+
+        $query = $this->currentQuery();
+        $value = data_get($query, $name);
+        $fields = [];
+
+        foreach (explode('&', Arr::query(Arr::except($query, [$name, 'page']))) as $pair) {
+            if ($pair !== '') {
+                [$key, $field] = array_pad(explode('=', $pair, 2), 2, '');
+                $fields[urldecode($key)] = urldecode($field);
+            }
+        }
+
+        return ['value' => is_scalar($value) ? (string) $value : '', 'model' => null, 'fields' => $fields, 'action' => url($this->currentPath())];
+    }
+
+    public function tableClearHref(): string
+    {
+        $query = Arr::only($this->currentQuery(), ['sortBy', 'sortDirection', 'perPage']);
+
+        return url($this->currentPath()).($query === [] ? '' : '?'.Arr::query($query));
     }
 
     public function applyTableSort($query, $cols, bool $sortable = true): mixed

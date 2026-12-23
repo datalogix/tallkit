@@ -24,6 +24,8 @@
                     default => null,
                 },
                 $divided ? 'divide-y divide-zinc-200 dark:divide-white/10' : TALLKit::gap(size: $size, mode: 'large'),
+                // In a flush card the items line up with its title: divided, each row runs edge to edge between the lines.
+                $divided ? '[[data-tallkit-card-flush]>&]:*:px-(--tallkit-card-padding)' : '[[data-tallkit-card-flush]>&]:px-(--tallkit-card-padding) [[data-tallkit-card-flush]>&]:pb-(--tallkit-card-padding)',
             )
     }}>
         {{ $slot }}

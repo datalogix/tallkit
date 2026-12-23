@@ -6,7 +6,7 @@ import {
   isRtl,
   onLivewireCommit,
   keepAttributesOnMorph,
-  getTransitionTimeout,
+  afterTransition,
   toMilliseconds,
   isRendered,
   isTypingIn,
@@ -545,13 +545,7 @@ export function popover({
 
         const target = this.popoverElement.firstElementChild ?? this.popoverElement
 
-        let fallback
-
-        const hide = (event) => {
-          if (event && event.target !== target) return
-
-          target.removeEventListener('transitionend', hide)
-          clearTimeout(fallback)
+        const cancel = afterTransition(target, () => {
           this._cancelPendingClose = null
 
           if (this.popoverElement?.isConnected && this.popoverElement.matches(':popover-open')) {
@@ -568,25 +562,12 @@ export function popover({
 
             if (hadFocus) this.ariaTrigger?.focus?.()
           }
-        }
+        })
 
         this._cancelPendingClose = () => {
-          target.removeEventListener('transitionend', hide)
-          clearTimeout(fallback)
+          cancel()
           this._cancelPendingClose = null
         }
-
-        requestAnimationFrame(() => {
-          const timeout = getTransitionTimeout(target)
-
-          if (timeout === 0) {
-            hide()
-            return
-          }
-
-          target.addEventListener('transitionend', hide)
-          fallback = setTimeout(hide, timeout + 50)
-        })
       })
     },
 

@@ -279,11 +279,12 @@ Items with `action` are buttons that switch a section without leaving the page, 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `items` | array \| Collection | `null` | The items, rendered before the slot. Each is an array of `tk:nav.item` props and attributes. |
-| `label` | string | `null` | The accessible name of the `<nav>`, translated. Give one when the page has more than one nav. |
+| `label` | string | `null` | The accessible name of the `<nav>`, translated. Give one when the page has more than one nav. An `aria-label` given instead is translated too. |
 | `list` | bool | `false` | Lays the items out in a column, for sidebars. |
 | `indicator` | string \| false | `bg` | The highlight of the current item: `bg` (a sliding background), `line-top` or `line-bottom` (in a row), `line-left` or `line-right` (in a list). `false` highlights with a fixed background, without animation. |
 | `persist` | bool | `null` | With Livewire (any value but `false`), keeps the indicator across `wire:navigate` page changes (it is `@persist`ed), so it slides to the new page's item. `false` leaves it out. Inside an element you persist yourself (a persisted `tk:sidebar`, an `@persist` block) it is not needed: the indicator drops its own `@persist` there by itself. Ignored when `indicator` is `false`. |
-| `variant` | string | `null` | `accent` colors the current item with the accent color. |
+| `variant` | string | `null` | `accent` colors the current item with the accent color; it is kept as an alias of `color="accent"`. |
+| `color` | string | `null` | Colors the current item and the indicator: `accent` (as `variant="accent"`), `inverse` or a color name (`blue`, `green`...). Inside a frame (a header, sidebar or aside with a `color` or `variant` frame), they take the frame's text color instead. |
 | `scrollable` | bool | `false` | In a row, scrolls horizontally when the items do not fit. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Inherited by the items. |
 
@@ -294,7 +295,7 @@ Items with `action` are buttons that switch a section without leaving the page, 
 | `label` | string \| slot | `null` | The link text, translated. |
 | `square` | bool | auto | Equal padding on all sides, for an icon-only item. On by default when there is no label. |
 
-Also accepts the [element props](../guides/shared-props.md#element-props) (`icon`, `badge`, `iconDot`...) and the link props of [Element](element.md#props) (`href`, `route`, `current`, `exact`...). `size`, `variant` and `indicator` are inherited from the nav.
+Also accepts the [element props](../guides/shared-props.md#element-props) (`icon`, `badge`, `iconDot`...) and the link props of [Element](element.md#props) (`href`, `route`, `current`, `exact`...). `size`, `variant`, `color` and `indicator` are inherited from the nav.
 
 ### `tk:nav.group`
 

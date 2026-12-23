@@ -53,6 +53,30 @@ class ComponentTagCompiler
             return '<x-slot:'.$slot[2][0].'><x-tallkit::'.$matches[1].$attributes.' /></x-slot:'.$slot[2][0].'>';
         }, $value);
 
-        return \preg_replace(['/<\s*'.static::TAG_PREFIX.'([\w\-:.]*)/', '/<\/\s*'.static::TAG_PREFIX.'([\w\-:.]*)\s*>/'], ['<x-tallkit::$1', '</x-tallkit::$1>'], $value);
+        $value = \preg_replace(['/<\s*'.static::TAG_PREFIX.'([\w\-:.]*)/', '/<\/\s*'.static::TAG_PREFIX.'([\w\-:.]*)\s*>/'], ['<x-tallkit::$1', '</x-tallkit::$1>'], $value);
+
+        return static::compileScopes($value);
+    }
+
+    // A stepper and a field group get an id on their tag, which their children find as @aware would (Blade's stack or
+    // Blaze's): the tag's data is set before its slot renders, unlike anything the component's own view runs.
+    protected static function compileScopes(string $value): string
+    {
+        return \preg_replace_callback('/<x-tallkit::(stepper|field\.group)(?<attributes>'.static::ATTRIBUTES.')(?=\s*\/?>)/x', function (array $matches) {
+            $attributes = $matches['attributes'];
+            $spread = \preg_match('/(?<=\s)(?::attributes\b|\{\{\s*\$attributes)/', $attributes);
+
+            // A step reads its stepper's current and items as @aware would: with no key on the inner stepper of two
+            // nested ones, it would climb to the outer one.
+            foreach ($matches[1] === 'stepper' && ! $spread ? ['current', 'items'] : [] as $key) {
+                if (! \preg_match('/(?<=\s):{0,2}\$?'.$key.'(?![\w\-:.])/', $attributes)) {
+                    $attributes .= ' :'.$key.'="null"';
+                }
+            }
+
+            [$scope, $key] = $matches[1] === 'stepper' ? ['tallkit-stepper', 'tallkitStepper'] : ['tallkit-field-group', 'tallkitFieldGroup'];
+
+            return '<x-tallkit::'.$matches[1].$attributes.' :'.$scope.'="app(\'tallkit\')->nextScope(\''.$key.'\')"';
+        }, $value);
     }
 }

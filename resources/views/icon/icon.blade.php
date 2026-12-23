@@ -9,12 +9,14 @@
 @php
     $iconName = $name ?? $icon;
 
-    if (Str::isUrl($iconName)) {
+    // Str::isUrl() runs a long regex: an icon name never holds "://".
+    if (\is_string($iconName) && str_contains($iconName, '://') && Str::isUrl($iconName)) {
         $image ??= $iconName;
     } else {
         $svg ??= TALLKit::iconSvg(name: $iconName);
     }
 
+    $attributes = $attributes->translateAriaLabel();
     $named = $attributes->has('aria-label') || $attributes->has('aria-labelledby');
     $tip = TALLKit::parseTooltip($tooltip, $attributes, name: $named ? $attributes->get('aria-label') : null, isName: ! $named);
     $tipText = $tip['attributes'][TALLKit::dataKey('tooltip')] ?? null;

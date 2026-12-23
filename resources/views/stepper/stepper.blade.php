@@ -7,14 +7,17 @@
     'iconActive' => null,
     'color' => null,
     'compact' => null,
+    // Written on the tag by ComponentTagCompiler: the steps inside find this stepper by it (read below as they read it).
+    'tallkitStepper' => null,
 ])
 @php
     $vertical = (bool) $vertical;
     $currentStep = (int) $current;
     $items = collect($items)->filter()->values();
+    // From the tag's data, as the steps read it: Blade evaluates the tag's value again for the attributes.
+    $scope = TALLKit::scopeData('tallkitStepper')['scope'];
     // Hand-written steps in the slot render before this view, so their count is complete here.
-    $totalSteps = $items->count() + TALLKit::resetStepperPosition();
-    // Compact: one line ("Step 2 of 5 · Shipping") in place of the steps, always or below a breakpoint.
+    $totalSteps = $items->count() + TALLKit::resetStepperPosition($scope);
     [$compactClass, $listClass] = match ($compact) {
         true => ['', 'hidden'],
         'sm' => ['sm:hidden', 'max-sm:hidden'],
@@ -23,9 +26,7 @@
         'xl' => ['xl:hidden', 'max-xl:hidden'],
         default => [null, null],
     };
-    // The step in progress: the current one from items, else the first written by hand that is active (a status of its
-    // own or from current), else the first pending one. With every step completed, the last one and "(completed)".
-    $handWritten = TALLKit::pullStepperStatus();
+    $handWritten = TALLKit::pullStepperStatus($scope);
     [$compactPosition, $compactDone] = match (true) {
         $currentStep >= 1 && $currentStep <= $items->count() => [$currentStep, false],
         $handWritten['active'] !== null => [$handWritten['active'], false],
@@ -36,7 +37,7 @@
     $compactLabel = $compactPosition > $items->count() ? $handWritten['labels'][$compactPosition] ?? null : data_get($items->get($compactPosition - 1), 'label');
     $compactText = collect([
         __('Step :current of :total', ['current' => $compactPosition, 'total' => $totalSteps]),
-        is_string($compactLabel) && filled($compactLabel) ? TALLKit::translate($compactLabel) : null,
+        TALLKit::translate(TALLKit::stringValue($compactLabel)),
     ])->filter()->join(' · ').($compactDone ? ' '.__('(completed)') : '');
 @endphp
 @if ($compactClass !== null)

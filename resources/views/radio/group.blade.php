@@ -1,11 +1,13 @@
 @props([
     'size' => null,
+    'variant' => null,
     'align' => null,
     'label' => null,
     'description' => null,
     'value' => null,
 ])
 @php
+    $variant = in_array($variant, ['cards', 'segmented'], true) ? $variant : null;
     [$name, $fieldName, $label, , $invalid, $wireModel, $groupId] = $attributes->fieldContext(label: $label);
     $value = TALLKit::optionValue($value);
 
@@ -14,17 +16,21 @@
     $modelAttributes = $attributes->whereStartsWith(['wire:model', 'x-model'])->getAttributes() ?: array_filter(['wire:model' => $wireModel]);
     $options = TALLKit::parseOptions(attributes: $attributes);
     $required = $attributes->isEnabled('required') ?: null;
-    $errorId = $fieldName && filled(TALLKit::errorMessage(name: $fieldName, bag: TALLKit::fieldErrorBag($groupId))) ? $groupId.'-error' : null;
+    $errorId = $fieldName && TALLKit::hasError($fieldName, TALLKit::fieldErrorBag($groupId)) ? $groupId.'-error' : null;
 @endphp
 @if ($slot->hasActualContent() || filled($options))
     <tk:fieldset
         :$label
         :$size
-        :attributes="$attributes->withProps(get_defined_vars(), ['description' => null])->whereDoesntStartWith(['heading:', 'radio:', 'error:', 'wire:model', 'x-model'])->except('required')
+        :attributes="$attributes->withProps(get_defined_vars(), ['description' => null])->whereDoesntStartWith(['heading:', 'radio:', 'options:', 'error:', 'wire:model', 'x-model'])->except('required')
             ->classes('[&_[data-tallkit-heading]]:mb-2 [&>[data-tallkit-heading]:not(:first-of-type)]:pt-2')
         "
         :aria-describedby="$errorId"
     >
+        @if ($variant)
+            <div {{ $attributes->prefixed('options:')->classes(TALLKit::choiceGroupClasses($variant)) }}>
+        @endif
+
         {{ $slot }}
 
         @foreach ($options as $optionItemValue => $optionItemLabel)
@@ -72,6 +78,10 @@
                 />
             @endif
         @endforeach
+
+        @if ($variant)
+            </div>
+        @endif
 
         <tk:error
             :attributes="$attributes->prefixed('error:')"

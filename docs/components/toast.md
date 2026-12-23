@@ -216,8 +216,8 @@ Accepted by `toast()` in PHP and JavaScript, positionally or by name. `toast()->
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `message` | string \| Htmlable | `null` | The text. A string is escaped; an `HtmlString` or a view is rendered as HTML. |
-| `title` | string \| Htmlable | `null` | A bold line above the message. |
+| `message` | string \| Htmlable | `null` | The text. In PHP a string is a translation key, translated once, and escaped; a `TALLKit::translated()` text is shown as is; an `HtmlString` or a view is rendered as HTML. |
+| `title` | string \| Htmlable | `null` | A bold line above the message, translated like it. |
 | `type` | string | `null` | `success`, `error`, `warning`, `info` or `loading`: the icon and color, and how it is announced (errors and warnings assertively). |
 | `duration` | int \| false | by length | Milliseconds before it closes; `false` keeps it until closed. Without it, the time comes from the length of the text, and a toast with `actions` stays until closed. |
 | `position` | string | `bottom-right` | `top-left`, `top-center`, `top-right`, `bottom-left`, `bottom-center`, `bottom-right` (`top` and `bottom` mean right). |

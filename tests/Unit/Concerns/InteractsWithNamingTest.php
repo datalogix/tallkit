@@ -2,6 +2,7 @@
 
 namespace TALLKit\Tests\Unit\Concerns;
 
+use Illuminate\Support\Str;
 use Livewire\Component;
 use Livewire\Livewire;
 use TALLKit\Facades\TALLKit;
@@ -14,6 +15,7 @@ class InteractsWithNamingCapture
 test('data key and event name use the prefix', function () {
     $this->assertSame('data-tallkit-field', TALLKit::dataKey('field'));
     $this->assertSame('tallkit:open', TALLKit::eventName('open'));
+    $this->assertSame('__tallkitToastQueue', TALLKit::globalKey('ToastQueue'));
 });
 
 test('data selector with and without value', function () {
@@ -83,3 +85,7 @@ test('stable id is scoped by the livewire component', function () {
 
     $this->assertSame(["tallkit-field-{$id}-email"], InteractsWithNamingCapture::$captured);
 });
+
+test('generate id slugs a part as Str::slug does', function (string $part) {
+    $this->assertSame(implode('-', array_filter(['tallkit', Str::slug($part), 'x'], fn ($value) => $value !== '')), TALLKit::generateId($part, 'x'));
+})->with(['a-b', 'a--b', '-a', 'a-', 'Ab', 'a_b', 'a b', 'ação', '', '0']);

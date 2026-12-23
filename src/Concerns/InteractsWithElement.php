@@ -21,12 +21,6 @@ trait InteractsWithElement
         ];
     }
 
-    /**
-     * Joins the parts of an element (icon, prefix, content, suffix...) with one space, each trimmed, so the line
-     * breaks of the template don't show under whitespace-pre-line. The morph markers Livewire puts around each
-     * conditional (empty comments) are kept but don't count: the whitespace next to them at the edges of a part
-     * goes too, and a part that only has markers adds no space.
-     */
     public function joinParts(string ...$parts): string
     {
         $html = '';

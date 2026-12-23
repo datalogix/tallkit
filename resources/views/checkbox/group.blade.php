@@ -1,5 +1,6 @@
 @props([
     'size' => null,
+    'variant' => null,
     'align' => null,
     'label' => null,
     'description' => null,
@@ -9,6 +10,7 @@
     'value' => null,
 ])
 @php
+    $variant = in_array($variant, ['cards'], true) ? $variant : null;
     [$name, $fieldName, $label, , $invalid, , $groupId] = $attributes->fieldContext(label: $label);
 
     $optionId = fn ($value) => $groupId.'-'.TALLKit::idPart($value);
@@ -18,17 +20,21 @@
     $optionName = $name && ! str_ends_with($name, '[]') ? $name.'[]' : $name;
     $checkedValues = $value === null ? null : array_map('strval', Arr::wrap(TALLKit::optionValue($value)));
     $isChecked = fn ($optionValue) => $checkedValues === null ? null : in_array((string) $optionValue, $checkedValues, true);
-    $errorId = $fieldName && filled(TALLKit::errorMessage(name: $fieldName, bag: TALLKit::fieldErrorBag($groupId))) ? $groupId.'-error' : null;
+    $errorId = $fieldName && TALLKit::hasError($fieldName, TALLKit::fieldErrorBag($groupId)) ? $groupId.'-error' : null;
 @endphp
 @if ($slot->hasActualContent() || filled($options))
     <tk:fieldset
         :$label
         :$size
-        :attributes="$attributes->withProps(get_defined_vars(), ['description' => null])->whereDoesntStartWith(['heading:', 'checkbox:', 'error:', 'wire:model', 'x-model'])
+        :attributes="$attributes->withProps(get_defined_vars(), ['description' => null])->whereDoesntStartWith(['heading:', 'checkbox:', 'options:', 'error:', 'wire:model', 'x-model'])
             ->classes('[&_[data-tallkit-heading]]:mb-2 [&>[data-tallkit-heading]:not(:first-of-type)]:pt-2')
         "
         :aria-describedby="$errorId"
     >
+        @if ($variant)
+            <div {{ $attributes->prefixed('options:')->classes(TALLKit::choiceGroupClasses($variant)) }}>
+        @endif
+
         {{ $slot }}
 
         @foreach ($options as $optionItemValue => $optionItemLabel)
@@ -80,6 +86,10 @@
                 />
             @endif
         @endforeach
+
+        @if ($variant)
+            </div>
+        @endif
 
         <tk:error
             :attributes="$attributes->prefixed('error:')"

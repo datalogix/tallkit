@@ -12,7 +12,7 @@
     $lines = substr_count($text, "\n") + 1;
     $collapsed = is_numeric($maxLines) && $lines > (int) $maxLines;
     $bodyId = TALLKit::stableId('code');
-    $hasHeader = TALLKit::hasContent($title) || $copyable || isset($actions);
+    $hasHeader = TALLKit::hasContent($title) || $copyable || TALLKit::hasContent($actions ?? null);
 @endphp
 <figure
     {{
