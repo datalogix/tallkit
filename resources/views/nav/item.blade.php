@@ -9,7 +9,6 @@
 ])
 @php
     $list = (bool) $list;
-    // color="accent" is the accent variant (variant="accent" stays as its alias); another palette colors the current item.
     $variant = $variant ?: ($color === 'accent' ? 'accent' : null);
     $color = $variant !== 'accent' && TALLKit::isColor($color) ? $color : null;
     $square ??= ! TALLKit::hasContent($slot, $label);

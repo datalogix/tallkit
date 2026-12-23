@@ -7,29 +7,17 @@ import { tooltip } from './tooltip'
 import { announce, copyText, emit, eventName, formatMoney, loadScript, loadStyle, markPlatform } from './utils'
 
 export const tallkit = {
-  // Reads a text through the shared live region; 'assertive' for something urgent.
   announce,
-  // Copies a text to the clipboard (plain HTTP included) and resolves to whether it was copied.
   copy: (text) => copyText(text),
-  // An amount of money as text, as TALLKit::formatMoney() writes it.
   formatMoney,
-  // Registers the package on an Alpine instance (the ESM default export).
   plugin,
-  // Light and dark mode: made reactive when the package is installed on Alpine.
   appearance,
-  // Asks a question in the tk:confirm dialog (window.confirm() without it) and resolves to a boolean.
   confirm,
-  // Records Google consent; consent.state() and consent.open() read and reopen the choice.
   consent,
-  // Shows a toast and returns its id; with no arguments, the per-type shortcuts.
   toast,
-  // configure(), show(), hide() and refresh() for the tooltips.
   tooltip,
-  // Adds a <script> once (an array in order) and resolves when it loads.
   loadScript,
-  // Adds a stylesheet once and resolves when it loads.
   loadStyle,
-  // show() and close() reach every modal with that name on the page, through document events.
   modal: (name) => {
     return {
       show: () => {
@@ -42,7 +30,6 @@ export const tallkit = {
     }
   },
 
-  // close() closes every open modal.
   modals: () => {
     return {
       close: () => {

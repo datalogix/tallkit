@@ -9,7 +9,6 @@
     'readAction' => null,
 ])
 @php
-    // null (or left out): no read state; false: unread; true: read; a date: read at that time.
     $unread = $read === false;
     $isRead = ! $unread && filled($read);
     // An int isn't taken as a timestamp: :read="1" marks the row read, as true does.
@@ -39,7 +38,6 @@
         ->dataKey('item')
         ->dataKey('item-unread', $unread)
         ->merge(['container:class' => 'min-w-48', 'title:size' => TALLKit::adjustSize(size: $size), 'description:variant' => 'subtle'])
-        // A read row's title is lighter than an unread one's.
         ->when($isRead, fn ($attrs) => $attrs->merge(['title:class' => trim('[:where(&)]:font-normal '.$attrs->get('title:class'))], escape: false))
         ->when($stretched, fn ($attrs) => $attrs->except(['title:class', 'actions:class', ...($stateId ? ['title:aria-describedby'] : [])])->merge([
             ...collect($target)->mapWithKeys(fn ($value, $key) => ['title:'.$key => $value])->all(),

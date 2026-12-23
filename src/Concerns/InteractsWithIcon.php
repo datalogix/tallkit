@@ -87,7 +87,7 @@ trait InteractsWithIcon
         ]);
     }
 
-    /** @return array<string, array{status: string, svg: ?string, collection?: string}> By name; status is found, missing, wanted or failed. */
+    /** @return array<string, array{status: string, svg: ?string, collection?: string}> */
     public function iconLookup(array $names, bool $retry = false, bool $refresh = false, bool $fetch = true): array
     {
         $store = Cache::store();

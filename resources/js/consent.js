@@ -86,7 +86,6 @@ export function consent(state = 'granted') {
   emit(document, eventName('consent'), { state: summary, categories })
 }
 
-// The stored choice, 'granted', 'denied' or 'partial', or a category's; null when nothing was chosen.
 consent.state = (category = null) => {
   const categories = readCategories()
 
@@ -95,7 +94,6 @@ consent.state = (category = null) => {
   return summarize(categories)
 }
 
-// Asks the consent banner to show again (tallkit:consent-open); the stored choice stays until a new one.
 consent.open = () => {
   emit(document, eventName('consent-open'), { state: consent.state() })
 }

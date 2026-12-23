@@ -16,7 +16,6 @@
 @php
     // A variant from the group (or from an unrelated parent through @aware) counts only when it is one of these.
     $variant = in_array($variant, ['bubble', 'card', 'ghost'], true) ? $variant : null;
-    // The current user's comment in a conversation: on the other side, in the accent color (or the solid one of color).
     $own = $variant === 'bubble' && filter_var($own, FILTER_VALIDATE_BOOLEAN);
     $colored = in_array($variant, ['bubble', 'card'], true) && TALLKit::isColor($color);
     $author = TALLKit::hasContent($author) ? $author : data_get($user, 'name');

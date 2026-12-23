@@ -18,7 +18,6 @@
     $scope = TALLKit::scopeData('tallkitStepper')['scope'];
     // Hand-written steps in the slot render before this view, so their count is complete here.
     $totalSteps = $items->count() + TALLKit::resetStepperPosition($scope);
-    // Compact: one line ("Step 2 of 5 · Shipping") in place of the steps, always or below a breakpoint.
     [$compactClass, $listClass] = match ($compact) {
         true => ['', 'hidden'],
         'sm' => ['sm:hidden', 'max-sm:hidden'],
@@ -27,8 +26,6 @@
         'xl' => ['xl:hidden', 'max-xl:hidden'],
         default => [null, null],
     };
-    // The step in progress: the current one from items, else the first written by hand that is active (a status of its
-    // own or from current), else the first pending one. With every step completed, the last one and "(completed)".
     $handWritten = TALLKit::pullStepperStatus($scope);
     [$compactPosition, $compactDone] = match (true) {
         $currentStep >= 1 && $currentStep <= $items->count() => [$currentStep, false],

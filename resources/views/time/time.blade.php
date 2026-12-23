@@ -7,7 +7,6 @@
 ])
 @php
     $time = TALLKit::parseDate($value)?->locale(TALLKit::locale());
-    // Elapsed: the time since `value` as 01:23:45, counting every second until `end` is given.
     $live = $elapsed && $time && blank($end) && ! $slot->hasActualContent();
     // Signed: before the start the script counts up from below zero, and formatElapsed() shows 00:00:00 until then.
     $seconds = $elapsed && $time ? (int) $time->diffInSeconds(TALLKit::parseDate($end) ?? now(), false) : null;

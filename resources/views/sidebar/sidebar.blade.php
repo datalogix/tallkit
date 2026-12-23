@@ -10,7 +10,6 @@
     'ariaLabel' => null,
 ])
 @php
-    // A palette (accent, inverse or a color) as color is the frame of that color, as the same value as variant.
     $variant = TALLKit::isColor($color) ? $color : $variant;
     $persistKey = $persist && TALLKit::isLivewireInstalled()
         ? (is_string($persist) ? $persist : 'sidebar-'.($name ?? 'main'))

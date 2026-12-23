@@ -21,7 +21,6 @@
         $icon ??= $display['icon'];
     }
 
-    // `solid` is the old name of the solid variant: a variant written on the tag wins over it.
     $variant = in_array($variant, ['soft', 'solid', 'outline', 'subtle'], true) ? $variant : ($solid ? 'solid' : 'soft');
     $solid = $variant === 'solid';
     $border ??= $variant === 'outline' ? true : null;
@@ -105,7 +104,6 @@
                     'inverse' => 'text-white dark:text-zinc-700 bg-zinc-700 dark:bg-white [&:is(a,button,:has(>[data-tallkit-badge-link]:hover))]:hover:bg-zinc-800 dark:[&:is(a,button,:has(>[data-tallkit-badge-link]:hover))]:hover:bg-zinc-300',
                     default => TALLKit::solidBackground(color: $color, as: 'a,button,:has(>[data-tallkit-badge-link]:hover)') ?? 'text-white bg-zinc-500 dark:bg-zinc-600 [&:is(a,button,:has(>[data-tallkit-badge-link]:hover))]:hover:bg-zinc-600 dark:[&:is(a,button,:has(>[data-tallkit-badge-link]:hover))]:hover:bg-zinc-500',
                 },
-                // The text in the color; outline on no background, subtle on a faint gray one.
                 'outline', 'subtle' => TALLKit::classes(
                     match ($color) {
                         'accent' => 'text-[var(--color-accent-content)]',

@@ -77,7 +77,6 @@
     $hasPinnedColumns = Str::contains($slot, TALLKit::dataKey('column-sticky'), true) || Str::contains($slot, TALLKit::dataKey('column-pinnable'), true) || $cols->contains(fn ($col) => data_get($col, 'sticky') === 'left');
     $hasColumnFeatures = $draggable || $resizable || $toggleable || $pinnable || $hasPinnedColumns;
 
-    // The toolbar's columns menu reads the table's columns.
     $tableData = $hasRowSelection || $hasRowExpanded || $hasColumnFeatures || $treeKey || $hasToolbar
         ? ['x-data' => 'table('.Js::from(array_filter([
             'draggable' => (bool) $draggable,
@@ -90,7 +89,6 @@
         ], fn ($value) => $value !== null && $value !== false)).')']
         : [];
 
-    // Below the breakpoint each row is a card: the first column is its title, the others are labelled with their heading.
     $stackClass = match (TALLKit::tableStacked($stack) ? $stack : null) {
         true => 'tallkit-table-stack',
         'sm' => 'max-sm:tallkit-table-stack',

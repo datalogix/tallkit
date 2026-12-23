@@ -1,7 +1,6 @@
 import { resolveLocale } from './locale'
 
 // Intl.DateTimeFormat by locale and options, made once each (making one costs many times what formatting does). A
-// locale or options the browser refuses give the browser's own locale with fallbackOptions.
 const dateTimeFormatters = new Map()
 
 export function dateTimeFormatter(locale, options = {}, fallbackOptions = options) {

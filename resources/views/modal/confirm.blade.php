@@ -12,7 +12,6 @@
     'append' => null,
 ])
 @php
-    // `delete` is the old name of the danger variant.
     $variant = $variant === 'delete' ? 'danger' : $variant;
 @endphp
 <tk:modal

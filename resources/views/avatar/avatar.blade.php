@@ -23,7 +23,6 @@
     };
     $src ??= data_get($user, 'image') ?: TALLKit::avatarUrl(value: $email ?? $username, ttl: $ttl);
 
-    // The looks were color values before variant: color="outline" stays as an alias of variant="outline".
     if (in_array($color, ['filled', 'outline', 'ghost', 'subtle'], true)) {
         $variant ??= $color;
         $color = null;
@@ -73,7 +72,6 @@
                     default => TALLKit::pastelBackground(color: $color) ?? '',
                 },
             },
-            // A look with a palette: the look's background, the palette's text.
             $variant ? TALLKit::text(color: $color) : null,
         )
     "

@@ -11,7 +11,6 @@
     $path = $href ? rawurldecode(basename((string) parse_url($href, PHP_URL_PATH))) : '';
     $name = filled($name) ? (string) $name : $path;
     $type = TALLKit::fileType(pathinfo($name, PATHINFO_EXTENSION) !== '' ? $name : $path, $type);
-    // As on tk:file: true downloads under the file's own name, a string suggests the name to save it as, false hides the button.
     $download = $href && $download !== null && $download !== false ? ($download === true ? '' : (string) $download) : null;
 @endphp
 <div

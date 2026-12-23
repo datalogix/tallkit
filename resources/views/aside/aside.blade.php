@@ -5,9 +5,7 @@
     'ariaLabel' => null,
 ])
 @php
-    // A palette (accent, inverse or a color) as color is the frame of that color, as the same value as variant.
     $variant = TALLKit::isColor($color) ? $color : $variant;
-    // Left out (or unknown), the aside has no background; the neutral ones keep its border, the others are a frame.
     $frame = in_array($variant, ['subtle', 'strong', 'ghost', 'none'], true) || TALLKit::isColor($variant);
     $bordered = ! $frame || in_array($variant, ['subtle', 'strong'], true);
 @endphp

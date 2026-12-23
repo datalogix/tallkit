@@ -13,7 +13,6 @@
     'size' => null,
 ])
 @php
-    // Counts by day: a date the app reads (Carbon::parse) => a number. Several entries on one day add up.
     // A key that isn't a date (a list's 0, 1, 2... or a typo) is left out instead of failing the page.
     $counts = collect($values)->reduce(function (array $counts, $count, $date) {
         $day = is_int($date) ? null : TALLKit::parseDate($date)?->toDateString();
@@ -27,12 +26,10 @@
     $dates = array_keys($counts);
     sort($dates);
     $locale = TALLKit::locale();
-    // Without start and end, the whole months the values fall in (this month when there are none).
     // A start or an end that isn't a date counts as left out.
     $start = TALLKit::parseDate($start)?->startOfDay() ?? \Illuminate\Support\Carbon::parse($dates[0] ?? now())->startOfMonth();
     $end = TALLKit::parseDate($end)?->startOfDay() ?? \Illuminate\Support\Carbon::parse(end($dates) ?: now())->endOfMonth()->startOfDay();
 
-    // Given the other way round, the range still runs from the earlier day to the later one.
     if ($start->gt($end)) {
         [$start, $end] = [$end, $start];
     }
@@ -42,7 +39,6 @@
     $max = max([0, ...array_values(array_filter($counts, fn ($day) => $day >= $startDay && $day <= $endDay, ARRAY_FILTER_USE_KEY))]);
     $levels = min(max((int) $levels, 1), 5);
     $firstDay = TALLKit::localeFirstDayOfWeek($locale);
-    // A palette from the color list, or the accent for any other value.
     $accent = ! TALLKit::isColor($color);
 
     // The levels are steps of opacity of one color, so any palette works. Written out whole for Tailwind to find them.
@@ -74,7 +70,6 @@
             default => TALLKit::formatNumber($from, $wholeCounts ? 0 : 1).'–'.TALLKit::formatNumber($to, $wholeCounts ? 0 : 1),
         };
     }
-    // A day can be a link (href, with :date in it) or a button that calls a Livewire method with the date (action).
     $interactive = filled($href) || filled($action);
     $dayAttributes = $interactive
         ? (string) $attributes->prefixed('day:')->classes(
@@ -87,8 +82,6 @@
         )
         : null;
     $dateKey = TALLKit::dataKey('heatmap-date');
-    // The weeks variant: one grid, a column per week and a row per weekday, with small cells and no day numbers.
-    // Any other value is the calendar per month.
     $weeks = $variant === 'weeks';
     $days = $days && ! $weeks;
     $cellSize = $weeks

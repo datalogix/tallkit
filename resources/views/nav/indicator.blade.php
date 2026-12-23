@@ -5,7 +5,6 @@
     'color' => null,
 ])
 @php
-    // As in tk:nav.item: color="accent" is the accent variant, another palette colors the indicator.
     $variant = $variant ?: ($color === 'accent' ? 'accent' : null);
     $color = $variant !== 'accent' && TALLKit::isColor($color) ? $color : null;
 @endphp

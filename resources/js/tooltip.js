@@ -76,7 +76,6 @@ export function installTooltips() {
 }
 
 export const tooltip = {
-  // Opens el's tooltip as a manual one; with text, shows that text instead until it closes.
   show(el, text = null) {
     if (!el) return
 
@@ -94,21 +93,18 @@ export const tooltip = {
     if (!('restore' in current)) current.restore = original
   },
 
-  // Closes the open tooltip, or only when it is el's.
   hide(el = null) {
     if (el && current?.trigger !== el) return
 
     hide()
   },
 
-  // Merges new defaults (delay, position, align, arrow, variant, size); a 'false' string turns the arrow off.
   configure(options = {}) {
     Object.assign(config, options)
 
     config.arrow = config.arrow !== false && config.arrow !== 'false'
   },
 
-  // Links every tooltip to its element again (aria-describedby), for markup added without Alpine or Livewire.
   refresh() {
     describeAll()
   }
