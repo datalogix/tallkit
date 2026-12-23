@@ -7,8 +7,6 @@ const toMode = (value) => (MODES.includes(value) ? value : null)
 const storedMode = () => toMode(getStoredText(STORAGE_KEY))
 const systemDark = () => window.matchMedia('(prefers-color-scheme: dark)')
 
-// tallkit.appearance: the light/dark mode, stored as the user's choice and kept in step across tabs, Livewire
-// navigation and the system setting. Read and change it through window.tallkit.appearance, the reactive copy.
 export const appearance = {
   // The appearance used while nothing is stored (config tallkit.appearance); never stored itself.
   initial: 'system',

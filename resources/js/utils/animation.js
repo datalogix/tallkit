@@ -1,11 +1,9 @@
 import { toMilliseconds } from './timer'
 
-// Internal: whether the user asked for reduced motion; false where matchMedia is missing.
 export function prefersReducedMotion() {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 }
 
-// Internal: the longest transition duration plus delay of an element, in milliseconds; 0 when it has none.
 export function getTransitionTimeout(element) {
   const style = window.getComputedStyle(element)
   const durations = style.transitionDuration.split(',')
@@ -17,8 +15,6 @@ export function getTransitionTimeout(element) {
   }, 0)
 }
 
-// Calls callback when the transition el starts this frame ends (its own, not a child's), or after its duration if
-// no transitionend comes; on the next frame when it has none. Returns a function that cancels it.
 export function afterTransition(el, callback) {
   let frameId = null
   let fallbackId = null
@@ -129,8 +125,6 @@ function runTransition(el, options = {}) {
   return cleanup
 }
 
-// Internal: fades el out through the opacity-100/opacity-0 classes; at once with reduced motion or no transition.
-// options.onDone runs at the end. Returns a function that cancels it.
 export function fadeOut(el, options = {}) {
   return runTransition(el, {
     from: ['opacity-100'],
@@ -139,8 +133,6 @@ export function fadeOut(el, options = {}) {
   })
 }
 
-// Internal: animates el's height, margins and padding to 0 from its current size, then removes the inline styles
-// it set and runs options.onDone; at once with reduced motion or no transition. Returns a cancel function.
 export function collapse(el, options = {}) {
   const style = window.getComputedStyle(el)
 

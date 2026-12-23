@@ -1,5 +1,3 @@
-// The bar is `sticky bottom-0` with a 1px overhang (`-bottom-px`): while it is stuck, that pixel is
-// out of the viewport, so it is no longer fully visible, which marks it `data-stuck`.
 export function formActions() {
   return {
     stuck: false,

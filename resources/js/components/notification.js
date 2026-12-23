@@ -5,8 +5,6 @@ const listening = new Map()
 
 let warned = false
 
-// tk:notification: "Mark all as read" dismisses the items of its tab, and with `channel` new notifications arrive
-// through Laravel Echo (window.Echo, warned once when missing).
 export function notification({ channel = null } = {}) {
   return {
     _onNotification: null,

@@ -1,7 +1,5 @@
 import { dataKey, onLivewireMorphed } from '../utils'
 
-// tk:range: marks the field invalid with `message` while the minimum is above the maximum, checked again after a
-// Livewire update.
 export function range({ message = '' } = {}) {
   return {
     invalid: false,

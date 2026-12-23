@@ -96,8 +96,6 @@ const GROUPS = {
   code: {}
 }
 
-// tk:tiptap: imports Tiptap `version` and the extensions of the `toolbar` groups from esm.sh (plus `scripts`/
-// `styles`), and keeps the field's input as its HTML; files go to `upload`, failures in `messages`.
 export function tiptap({
   options = {},
   scripts = [],

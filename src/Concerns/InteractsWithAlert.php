@@ -7,10 +7,6 @@ use Illuminate\Support\Facades\Session;
 
 trait InteractsWithAlert
 {
-    /**
-     * Flashes an alert that tk:alert.session shows. A string message or title is a translation key, translated when
-     * the alert renders; an Htmlable (TALLKit::translated(), an HtmlString) is shown as is.
-     */
     public function alert(
         null|string|array|Htmlable $message = null,
         ?string $type = null,

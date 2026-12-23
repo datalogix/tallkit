@@ -1,7 +1,5 @@
 import { dataSelector, queryAllData, bind, isTypingIn } from '../utils'
 
-// tk:menu: arrow, Home and End keys and type-ahead move between its own items (not a submenu's), which get
-// data-active on hover and focus.
 export function menu() {
   return {
     observer: null,

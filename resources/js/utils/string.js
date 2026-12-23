@@ -1,4 +1,3 @@
-// Internal: an array of the non-empty, trimmed items of "a, b"; an array is kept, without its empty items.
 export function parseCommaList(value) {
   if (!value) return []
   if (Array.isArray(value)) return value.filter(Boolean)
@@ -9,7 +8,6 @@ export function parseCommaList(value) {
     .filter(Boolean)
 }
 
-// Internal: text with & < > " ' escaped for HTML; null and undefined are returned as they are.
 export function escapeHtml(str) {
   if (str == null) return str
 
@@ -26,8 +24,6 @@ export function escapeHtml(str) {
   )
 }
 
-// Internal: lowercase ASCII words joined by hyphens, accents removed and other characters dropped; an empty value
-// (null, '') is returned as it is.
 export function slug(str) {
   return (
     str &&
@@ -41,8 +37,6 @@ export function slug(str) {
   )
 }
 
-// Internal: url when it is http(s) or relative (resolved against the page), else null, as TALLKit::safeUrl(): for a
-// URL the script puts in an src or href.
 export function safeUrl(url) {
   if (url === null || url === undefined || String(url).trim() === '') return null
 
@@ -55,7 +49,6 @@ export function safeUrl(url) {
   }
 }
 
-// Fills the :placeholders of a translated text in one pass; a value is inserted as written ($& and the like stay as they are).
 export function format(text, values = {}) {
   if (text == null) return text
 

@@ -1,7 +1,5 @@
 import { emit } from '../utils'
 
-// tk:kanban: the board its columns report to, emitting `moved` with the card, its column and position; `group` (an
-// id per board) keeps cards from moving between boards.
 export function kanban({ group = 'kanban' } = {}) {
   return {
     group,

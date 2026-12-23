@@ -45,8 +45,6 @@ function summarize(categories) {
   return 'partial'
 }
 
-// tallkit.consent(): sends a Google consent update (defining gtag when the page has none), stores the choice and
-// dispatches tallkit:consent. Anything but 'granted' is 'denied'; an object updates only the categories it names.
 export function consent(state = 'granted') {
   const choice =
     state !== null && typeof state === 'object'

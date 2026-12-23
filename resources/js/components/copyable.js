@@ -1,8 +1,6 @@
 import { dataKey, dataSelector, queryData, announce, bind, emit, keepAttributesOnMorph, copyText } from '../utils'
 import { tooltip } from '../tooltip'
 
-// tk:copyable: copies the target (by data-tallkit-copyable-target, else the field's control) and shows "Copied" for a
-// moment; emits `copied`, or `failed` with `failedText` shown.
 export function copyable({ failedText = null } = {}) {
   return {
     copied: false,

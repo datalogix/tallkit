@@ -7,11 +7,6 @@ use TALLKit\TALLKit;
 
 trait InteractsWithModal
 {
-    /**
-     * Opens or closes the tk:modal named $name: modal('edit')->show() / ->close(). Inside a Livewire component it
-     * dispatches the modal event (with $scope, only the modals that component renders answer); outside one, show()
-     * flashes the name to the session so the modal opens on the next page rendered.
-     */
     public function modal(string $name, bool $scope = false): object
     {
         return new class($this, $name, $scope)
@@ -22,9 +17,6 @@ trait InteractsWithModal
                 protected bool $scope
             ) {}
 
-            /**
-             * Opens the modal, or outside Livewire flashes it for the next page.
-             */
             public function show(): void
             {
                 $component = $this->tallkit->livewireComponent();
@@ -42,10 +34,6 @@ trait InteractsWithModal
                 );
             }
 
-            /**
-             * Closes the modal, or outside Livewire drops this request's flash of it (a flash from an earlier request
-             * still opens).
-             */
             public function close(): void
             {
                 $component = $this->tallkit->livewireComponent();
@@ -65,10 +53,6 @@ trait InteractsWithModal
         };
     }
 
-    /**
-     * All the open modals, for modals()->close(): inside Livewire it closes every one on the page; outside, it forgets
-     * the modals this request flashed.
-     */
     public function modals(): object
     {
         return new class($this)
@@ -77,9 +61,6 @@ trait InteractsWithModal
                 protected TALLKit $tallkit,
             ) {}
 
-            /**
-             * Closes every open modal, or outside Livewire forgets the modals this request flashed.
-             */
             public function close(): void
             {
                 $component = $this->tallkit->livewireComponent();
@@ -100,10 +81,6 @@ trait InteractsWithModal
         return $this->storageKey('modals');
     }
 
-    /**
-     * Internal: keeps $name in the session's flash so tk:modal opens it on the next page, with the others flashed in
-     * this request. Nothing without a started session.
-     */
     public function flashModal(string $name): void
     {
         if (! $this->isSessionStarted()) {
@@ -116,10 +93,6 @@ trait InteractsWithModal
         Session::flash($key, array_values(array_unique([...$previous, $name])));
     }
 
-    /**
-     * Internal: drops $name (every name when null) from the modals this request flashed; a flash from the previous
-     * request is kept.
-     */
     public function forgetFlashedModal(?string $name = null): void
     {
         $key = $this->modalSessionKey();
@@ -132,10 +105,6 @@ trait InteractsWithModal
         Session::put($key, $name === null ? [] : array_values(array_diff((array) Session::get($key, []), [$name])));
     }
 
-    /**
-     * Internal: whether tk:modal $name opens on load because it was flashed; it is removed from the session once read,
-     * and every copy of it in this request opens too. False for null or without a started session.
-     */
     public function isModalFlashed(?string $name): bool
     {
         if ($name === null || ! $this->isSessionStarted()) {

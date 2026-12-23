@@ -1,7 +1,5 @@
 import { dataSelector, onLivewireCommit } from '../utils'
 
-// Internal: the options the server renders in the <script data-tallkit-options> right after the root, and
-// followServerOptions(apply) to get the new ones when a Livewire update changes them.
 export function serverOptions() {
   return {
     _serverOptionsText: null,

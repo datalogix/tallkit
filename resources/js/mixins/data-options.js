@@ -1,4 +1,3 @@
-// Internal: getDataOptions(el) evaluates the element's data-options as an Alpine expression, `{}` without one.
 export function dataOptions() {
   return {
     getDataOptions(el) {

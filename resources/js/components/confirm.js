@@ -1,7 +1,5 @@
 import { emit, eventName } from '../utils'
 
-// The dialog of tk:confirm, which tallkit.confirm() asks through: the texts are the question's, else the defaults the
-// view translated.
 export function confirmDialog({ name, title, message, confirmLabel, cancelLabel }) {
   const defaults = { title, message, confirmLabel, cancelLabel, danger: false }
 

@@ -14,8 +14,6 @@ import {
   toNumber
 } from '../utils'
 
-// tk:listbox, and the list of combobox and autocomplete: filters its items with Fuse.js (the extra options) and
-// moves the highlight with the keyboard; `hideEmpty` lists nothing until something is typed, Tab picks with tabSelects.
 export function listbox({
   hideEmpty = false,
   clearOnSelect = false,

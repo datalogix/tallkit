@@ -14,11 +14,6 @@ class PropsCompiler
     // Prop names by the hash of their @props array, whose keys are literal: compile-time constants, safe across requests.
     protected static array $names = [];
 
-    /**
-     * Internal: rewrites each @props of a package view (or of its override in resources/views/tallkit/) to call
-     * unescape() first, and starts the view with prepare(); $component, the tallkit.defaults key, is null for a view
-     * that is not the package's, which then gets no prepare().
-     */
     public static function compile(string $value, ?string $component = null): string
     {
         $offset = 0;
@@ -60,12 +55,6 @@ class PropsCompiler
         return "<?php \$attributes = \\TALLKit\\View\\Compilers\\PropsCompiler::prepare({$component}, \$attributes); ";
     }
 
-    /**
-     * Internal: runs at the start of every compiled package view. Marks the request as rendering a component (the
-     * 'auto' script injection), cheaper than a wildcard view composer, and merges
-     * config('tallkit.defaults')[$component] into the bag first, so whatever the tag writes wins (classes are joined).
-     * The flag and the defaults are read once per request, kept in tallkit.state.
-     */
     public static function prepare(?string $component, ComponentAttributeBag $attributes): ComponentAttributeBag
     {
         $state = app('tallkit.state');
@@ -80,12 +69,6 @@ class PropsCompiler
         return $defaults ? $attributes->merge($defaults) : $attributes;
     }
 
-    /**
-     * Internal: run by the compiled @props: the bag with each prop decoded one level (every string in a bag is HTML)
-     * and under its camelCase name, plus the view variables to set again when Blade escaped one or the tag's own value
-     * hid one forwarded through :attributes (a slot still wins). Empty when nothing changes. $hash memoizes the prop
-     * names, which are compile-time constants.
-     */
     public static function unescape(array $vars, array $props, ?string $hash = null): array
     {
         $attributes = $vars['attributes'] ?? null;

@@ -20,8 +20,6 @@ function loadAlpine() {
 
 const installed = new WeakSet()
 
-// Internal: registers the components as Alpine.data, the tooltip directive, the form guards, the tallkit store and
-// the $tallkit/$tk magics on an Alpine instance; once per instance.
 export function install(Alpine, tallkit) {
   if (!Alpine || installed.has(Alpine)) {
     return
@@ -48,8 +46,6 @@ export function install(Alpine, tallkit) {
   Alpine.magic('tk', () => tallkit)
 }
 
-// Internal: installs on the page's Alpine when it starts, or right away when it already exists; with load and no
-// Alpine once the DOM is ready, loads Alpine and its plugins from unpkg. Warns when Alpine started before.
 export function bootAlpine(tallkit, { load = true } = {}) {
   let started = false
 

@@ -22,8 +22,6 @@ function failure(message, name = 'Error') {
   return error
 }
 
-// tk:address.form with a lookup: a zipcode typed fills address, neighborhood, city and state from ViaCEP, then
-// BrasilAPI, or only from `url` ({zipcode} replaced); `timeout` is per request, other options go to its session cache.
 export function addressForm({ timeout = 5000, url = null, messages = {}, ...options } = {}) {
   const _cache = createCache(url ? `zipcode.${url}` : 'zipcode', { storage: 'session', ...options })
 

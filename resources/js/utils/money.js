@@ -2,9 +2,6 @@ import currencies from './currencies.json'
 import { resolveLocale } from './locale'
 import { numberSeparators } from './number'
 
-// Internal: { toValue, fromValue } for a money input with these separators and precision: toValue() turns typed text
-// into a decimal string (or cents, a number, or a string past the safe integers), null when empty; fromValue() writes
-// a value back as text, rounding half up. Works on strings and BigInt, so large amounts lose no digits.
 export function moneyFormat({ delimiter = ',', thousands = '.', precision = 2, as = 'decimal' } = {}) {
   const toDecimal = (text) => {
     let value = String(text ?? '').trim()
@@ -82,7 +79,6 @@ export function moneyFormat({ delimiter = ',', thousands = '.', precision = 2, a
   return { toValue, fromValue }
 }
 
-// How a currency is written, from the table TALLKit::currencyFormat() reads too.
 export function currencyFormat(currency = null) {
   const locale = resolveLocale()
   const code = String(
@@ -93,8 +89,6 @@ export function currencyFormat(currency = null) {
   return format ? { code, ...format } : null
 }
 
-// An amount of money as text, as TALLKit::formatMoney() writes it: "R$ 1.234,56" for BRL. The second argument is
-// the options or just the currency: formatMoney(total, 'USD').
 export function formatMoney(amount, options = {}) {
   const { currency = null, cents = false } = typeof options === 'string' ? { currency: options } : (options ?? {})
   const value = moneyAmount(amount)

@@ -12,10 +12,6 @@ trait InteractsWithErrorBags
     // Error keys by field name: pure, and asked several times per field.
     protected static array $errorKeys = [];
 
-    /**
-     * Internal: the bag of validation errors fields read: $bag, else the errorBag of the tk:form around (read from
-     * Blaze's data stack, then Blade's), else "default". An empty bag when there are no errors.
-     */
     public function errorBag(?string $bag = null): MessageBag
     {
         $errors = app('view')->shared('errors') ?? session('errors') ?? new ViewErrorBag;
@@ -30,10 +26,6 @@ trait InteractsWithErrorBags
             ?: app('view')->getConsumableComponentData('errorBag') ?: null);
     }
 
-    /**
-     * Internal: a field name as the dotted key its errors and old input are under: items[0][name] => items.0.name,
-     * items[][name] => items.*.name, files[] => files.
-     */
     public function errorKey(string $name): string
     {
         return static::$errorKeys[$name] ??= Str::replace(
@@ -43,9 +35,6 @@ trait InteractsWithErrorBags
         );
     }
 
-    /**
-     * Internal: whether the field $name (in any of its notations) has an error, its own or one of its items' ($key.*).
-     */
     public function hasError(string $name, ?string $bag = null): bool
     {
         $key = $this->errorKey($name);
@@ -54,10 +43,6 @@ trait InteractsWithErrorBags
         return $errorBag->has($key) || $errorBag->has($key.'.*');
     }
 
-    /**
-     * Internal: the first error of the field $name, or of its items when it has none of its own; without a name, $slot
-     * as given. Null or "" when there is none.
-     */
     public function errorMessage(
         ?string $name = null,
         ?ComponentSlot $slot = null,

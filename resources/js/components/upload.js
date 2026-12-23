@@ -31,8 +31,6 @@ function droppedFiles(event) {
     .filter(Boolean)
 }
 
-// tk:upload: picks, drops and sorts files, checks maxSize (maxSizes by type), maxFiles and the accepted types, and
-// uploads them through Livewire with wireModel; the messages are the translated texts it shows and announces.
 export function upload({
   wireModel = false,
   multiple = false,

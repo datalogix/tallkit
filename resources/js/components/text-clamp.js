@@ -1,4 +1,3 @@
-// A tk:text with lines: toggle() opens and closes the clamped text; `long` tells whether the button is needed.
 export function textClamp() {
   return {
     expanded: false,

@@ -11,11 +11,6 @@ use Illuminate\Support\Str;
 
 trait InteractsWithEditor
 {
-    /**
-     * The paths in the upload directory that an editor's HTML points to (src, href, poster and every srcset candidate),
-     * relative to $disk (tallkit.upload.disk by default), each once: for a tallkit:prune-uploads callback. An absolute
-     * URL on another host still counts, so an old APP_URL or www. doesn't get its file pruned.
-     */
     public function editorUploadPaths(?string $html, ?string $disk = null): Collection
     {
         $disk = $this->uploadDisk($disk);
@@ -79,11 +74,6 @@ trait InteractsWithEditor
         );
     }
 
-    /**
-     * Internal: what an editor's script needs to upload images and videos, from its `upload` prop: a signed URL to the
-     * tallkit.upload route (or the given url) and the max size by type, the guest limits applied with guest. Null for
-     * upload=false, with no type left, or when the route isn't registered.
-     */
     public function editorUploadOptions(array|bool|null $upload = null): ?array
     {
         if ($upload === false) {
@@ -121,9 +111,6 @@ trait InteractsWithEditor
         return filled($upload['url'] ?? null) ? Arr::only($upload, ['url', 'maxSize']) : null;
     }
 
-    /**
-     * Internal: the upload errors an editor's script shows, translated.
-     */
     public function editorUploadMessages(): array
     {
         return [
@@ -133,10 +120,6 @@ trait InteractsWithEditor
         ];
     }
 
-    /**
-     * Internal: the UI texts of an editor library ("quill" or "editorjs") in its own i18n shape, translated now; empty
-     * for another editor.
-     */
     public function editorTranslations(string $editor): array
     {
         $translate = fn (array $keys) => collect($keys)->mapWithKeys(fn ($text, $key) => [$key => __($text)])->all();

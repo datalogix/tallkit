@@ -1,8 +1,5 @@
 import { TOAST_CONTAINER_KEY, TOAST_QUEUE_KEY, TOAST_READY_KEY, emit, eventName, generateId } from './utils'
 
-// tallkit.toast(): an options object, or the message, title, type, duration, position, progress, size, invert,
-// actions and id in that order, as the PHP toast(). Returns the toast's id; with no arguments, the per-type
-// shortcuts, promise() and close(id). Toasts sent before the toast area is ready are queued for it.
 export function toast(...args) {
   if (args.length === 0) {
     return {
@@ -39,7 +36,6 @@ const findContainer = () => {
   return el?.isConnected && window.Alpine ? window.Alpine.$data(el) : null
 }
 
-// Internal: dispatches a toast event on the document, or queues it until the toast area is ready.
 export function sendToastEvent(event, detail) {
   if (window[TOAST_READY_KEY]) {
     emit(document, event, detail)

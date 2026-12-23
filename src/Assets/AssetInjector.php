@@ -7,11 +7,6 @@ use Illuminate\Support\Str;
 
 class AssetInjector
 {
-    /**
-     * Internal: injects the script tag into each HTML response that needs it (tallkit.inject_assets and the assets
-     * flags), before the last </body>, and forgets tallkit.state after every response. Redirects, compressed bodies and
-     * debug error pages are left alone.
-     */
     public static function register()
     {
         app('events')->listen(RequestHandled::class, function ($handled) {

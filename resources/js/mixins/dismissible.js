@@ -22,8 +22,6 @@ function closestDismissible(el) {
   return null
 }
 
-// Internal: dismiss(reason) for alert, badge, modal and notification items, by their [data-tallkit-dismissible]
-// buttons or tallkit:dismiss; `before-dismiss` can cancel it. The element is removed, or kept hidden under Livewire.
 export function dismissible(animation) {
   return {
     cancelDismiss: null,

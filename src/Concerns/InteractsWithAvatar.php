@@ -13,12 +13,6 @@ use function Illuminate\Support\defer;
 
 trait InteractsWithAvatar
 {
-    /**
-     * Internal: the picture of an email or username for tk:avatar: a URL as given; otherwise, with
-     * tallkit.avatar.unavatar on, the unavatar.io URL cached for $ttl seconds (30 days by default). A value not cached
-     * yet is null for this request: the lookup runs after the response (deferred, 10 at a time) and the next request
-     * has it. Null without the setting, which sends the value to a third party.
-     */
     public function avatarUrl(?string $value, ?int $ttl = null): ?string
     {
         if (! $value) {
@@ -107,10 +101,6 @@ trait InteractsWithAvatar
         return [$url !== '' && ! Str::contains($url, 'fallback', true) ? $url : null, true];
     }
 
-    /**
-     * Internal: up to two initials of a name, email (the part before @) or username: the first and last word's, one
-     * with $singleInitials, or a single word's first two letters ("Jo"). Null when there are no letters or digits.
-     */
     public function avatarInitials(?string $value, ?bool $singleInitials = null): ?string
     {
         $value = Str::contains((string) $value, '@') ? Str::of($value)->before('@')->replace(['.', '_', '-'], ' ') : $value;

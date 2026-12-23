@@ -1,8 +1,5 @@
 import { clamp } from './number'
 
-// Internal: places an absolute panel next to rect (the trigger's viewport rect) on position's side with align, moving
-// to the other side or into the viewport when it doesn't fit; start/end follow rtl. Sets data-position, data-align
-// and --tallkit-arrow-offset. Returns false, setting only the data, while the panel can't be measured yet.
 export function placeNextTo(panel, rect, { position = 'bottom', align = 'end', margin = 4, rtl = false } = {}) {
   const resolveAlign = (align, pos) => {
     const flip = rtl && pos !== 'left' && pos !== 'right'

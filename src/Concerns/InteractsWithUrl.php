@@ -8,10 +8,6 @@ use Illuminate\Support\Str;
 
 trait InteractsWithUrl
 {
-    /**
-     * The URL of the first route in $routes that exists (blank names skipped), with $parameters; else $default, where
-     * the default '/' gives url('/') so the app's subdirectory is kept. route_detect() calls it.
-     */
     public function routeDetect(array|string|null $routes, mixed $parameters = [], ?string $default = '/'): ?string
     {
         foreach (array_filter(Arr::wrap($routes)) as $route) {
@@ -23,10 +19,6 @@ trait InteractsWithUrl
         return $default === '/' ? url('/') : $default;
     }
 
-    /**
-     * Internal: the asset() URL of the first of $paths that exists in public/, null when none does. Checks the disk on
-     * each call: findImage() keeps its answer for the request.
-     */
     public function findAsset(array|string $paths): ?string
     {
         foreach (array_filter(Arr::wrap($paths)) as $path) {
@@ -38,10 +30,6 @@ trait InteractsWithUrl
         return null;
     }
 
-    /**
-     * Internal: the URL of public/<dir><name>.<ext> for the first directory and extension that exist (logo.png,
-     * images/logo.jpg...), null when none; looked up once per request for the same arguments.
-     */
     public function findImage(string $name, array $dirs = ['', 'imgs/', 'images/'], array $extensions = ['png', 'jpg', 'jpeg']): ?string
     {
         $found = $this->state('found-images');
@@ -56,10 +44,6 @@ trait InteractsWithUrl
         return $found[$key];
     }
 
-    /**
-     * Internal: $url when it is relative or http(s), else null (blank included): stricter than safeHref(), for a URL
-     * that comes from stored data and is opened as a page (a notification's link).
-     */
     public function safeUrl(?string $url): ?string
     {
         [$url, $scheme] = $this->urlScheme($url);
@@ -67,12 +51,6 @@ trait InteractsWithUrl
         return $url === '' || ($scheme !== null && ! in_array($scheme, ['http', 'https'], true)) ? null : $url;
     }
 
-    /**
-     * $href when a link can point to it: a relative URL, or one with a scheme in tallkit.url.allowed_schemes (http,
-     * https, mailto, tel, sms and whatsapp by default). Any other scheme is dropped: others (file:, ms-msdt:...) open
-     * the system's handlers, and javascript:, vbscript: and data:, which run a script, are dropped even when listed.
-     * Anything but a string or a Stringable (null, an array...) is no link either.
-     */
     public function safeHref(mixed $href): ?string
     {
         if (! is_string($href) && ! $href instanceof \Stringable) {
@@ -139,11 +117,6 @@ trait InteractsWithUrl
         return $query;
     }
 
-    /**
-     * Internal: whether $href is the current page: the same host (or none), its path the current one or, unless $exact,
-     * a parent of it ("/" only matches itself). Its query parameters must match too unless $query is false. In a
-     * Livewire update, the page's URL and the component's #[Url] properties count, not the update request.
-     */
     public function isCurrentHref(?string $href = null, ?bool $exact = null, ?bool $query = null): bool
     {
         $path = $this->hrefPath($href);

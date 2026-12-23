@@ -1,7 +1,5 @@
 import { dataSelector, getTransitionTimeout } from '../utils'
 
-// tk:nav.indicator: slides a marker to the nav's current link (a line on the side `mode` names), following hover,
-// resizes and wire:navigate.
 export function navIndicator({ mode = null } = {}) {
   return {
     _visibilityTimeout: null,

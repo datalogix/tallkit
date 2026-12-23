@@ -3,8 +3,6 @@ import { dataOptions } from '../mixins/data-options'
 import { serverOptions } from '../mixins/server-options'
 import { loadable } from './loadable'
 
-// tk:echarts (tk:chart with that library): loads ECharts from the CDN and renders the options merged with
-// data-options in the color scheme's theme, resizing with its box; follows the server's options after an update.
 export function echarts() {
   const _loadable = loadable()
 

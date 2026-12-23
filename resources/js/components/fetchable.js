@@ -1,8 +1,6 @@
 import { loadable } from './loadable'
 import { csrfHeaders } from '../utils'
 
-// tk:fetchable: a loadable that fetches `url` (on init unless `auto` is false) into `data`; fetch(url, options)
-// loads again, aborting the one in flight. With `data` and no url it starts loaded.
 export function fetchable({ url = null, data = null, auto = null, options = {} } = {}) {
   const _loadable = loadable()
 

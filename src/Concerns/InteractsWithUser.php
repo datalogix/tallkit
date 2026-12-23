@@ -6,11 +6,6 @@ use Illuminate\View\ComponentAttributeBag;
 
 trait InteractsWithUser
 {
-    /**
-     * Internal: pulls guard, user, name, email and username from the bag and gives [$user, $name, $email, $username].
-     * Without a user attribute (and none of the three texts), the logged-in user of the guard; a user given as null
-     * stays null. A text attribute beats the user's field.
-     */
     public function userContext(ComponentAttributeBag $attributes): array
     {
         $guard = $attributes->pull('guard');

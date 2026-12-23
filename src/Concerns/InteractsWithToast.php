@@ -7,12 +7,6 @@ use Illuminate\Support\Facades\Session;
 
 trait InteractsWithToast
 {
-    /**
-     * Shows a toast: in a Livewire component it is sent with the response, else it is flashed to the session for the
-     * next page. A string message or title is a translation key, translated here; an Htmlable is shown as HTML, as is.
-     * With no arguments it returns the proxy for toast()->success('Saved'), ->error(...) and toast()->close($id); else
-     * null. A method action needs a Livewire component and is dropped from a flashed toast.
-     */
     public function toast(
         null|string|Htmlable $message = null,
         null|string|Htmlable $title = null,
@@ -66,10 +60,6 @@ trait InteractsWithToast
         return $this->storageKey('toasts');
     }
 
-    /**
-     * Internal: adds a toast to the session's flash for the next page, after the ones not yet shown (the last 10 kept),
-     * without its method actions. Nothing without a started session.
-     */
     public function flashToast(array $toast): void
     {
         if (! $this->isSessionStarted()) {
@@ -89,9 +79,6 @@ trait InteractsWithToast
         Session::flash($this->toastSessionKey(), array_slice([...(array) Session::get($this->toastSessionKey(), []), $toast], -10));
     }
 
-    /**
-     * Internal: the flashed toasts, taken out of the session so each shows once; empty without a started session.
-     */
     public function pullFlashedToasts(): array
     {
         if (! $this->isSessionStarted()) {

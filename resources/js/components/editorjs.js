@@ -91,8 +91,6 @@ function parseData(value) {
   return undefined
 }
 
-// tk:editorjs: loads Editor.js and the tools of the `toolbar` groups from the CDN (plus `scripts`/`styles`), and keeps
-// the field's input as the sanitized JSON; `i18n` overrides the texts.
 export function editorjs({ options = {}, scripts = [], styles = [], toolbar = null, i18n = null } = {}) {
   const _loadable = loadable()
 

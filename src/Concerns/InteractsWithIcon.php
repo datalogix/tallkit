@@ -29,20 +29,11 @@ trait InteractsWithIcon
         return storage_path('app/tallkit/icons/'.str_replace(':', '/', Str::lower($name)).'.svg');
     }
 
-    /**
-     * Internal: whether a name can be an Iconify icon ("ph:file", or "file" for the configured collections). The name
-     * goes into a URL, a cache key and a file path, and may come from data, so anything else is never looked up.
-     */
     public function isValidIconName(string $name): bool
     {
         return (bool) preg_match('/^(?:[a-z0-9]+(?:-[a-z0-9]+)*:)?[a-z0-9]+(?:[-_][a-z0-9]+)*$/i', $name);
     }
 
-    /**
-     * Internal: the SVG of an icon for tk:icon, memoized per request; null when it isn't known yet. An icon in no
-     * manifest is fetched from Iconify after the response (with tallkit.icon.fetch on), so it shows on the next load;
-     * with app.debug on a missing one is logged.
-     */
     public function iconSvg(?string $name): ?string
     {
         if (! $name) {
@@ -96,13 +87,7 @@ trait InteractsWithIcon
         ]);
     }
 
-    /**
-     * Internal: looks icons up in the manifest, the bundled icons and the stored files, then fetches the rest from
-     * Iconify (unless $fetch is off: they come back "wanted"). $retry asks again for icons known to be missing,
-     * $refresh skips everything stored. Found icons are added to the manifest.
-     *
-     * @return array<string, array{status: string, svg: ?string, collection?: string}> By name; status is found, missing, wanted or failed.
-     */
+    /** @return array<string, array{status: string, svg: ?string, collection?: string}> By name; status is found, missing, wanted or failed. */
     public function iconLookup(array $names, bool $retry = false, bool $refresh = false, bool $fetch = true): array
     {
         $store = Cache::store();
@@ -188,9 +173,6 @@ trait InteractsWithIcon
         return $results;
     }
 
-    /**
-     * Internal: the icons that ship with the package (resources/icons/icons.php), written by tallkit:icons --bundle.
-     */
     public function iconBundledPath(): string
     {
         return __DIR__.'/../../resources/icons/icons.php';
@@ -207,19 +189,11 @@ trait InteractsWithIcon
         return static::$iconBundled;
     }
 
-    /**
-     * Internal: the app's icon manifest (storage/app/tallkit/icons/manifest.php), the icons tallkit:icons and the
-     * lookups stored.
-     */
     public function iconManifestPath(): string
     {
         return storage_path('app/tallkit/icons/manifest.php');
     }
 
-    /**
-     * Internal: the app's icons by name ("ph:file" => SVG), read once per process; $fresh reads the file again
-     * (another worker may have written it).
-     */
     public function iconManifest(bool $fresh = false): array
     {
         if ($fresh || static::$iconManifest === null) {
@@ -264,10 +238,6 @@ trait InteractsWithIcon
         }
     }
 
-    /**
-     * Internal: rewrites the manifest from the SVG files stored under storage/app/tallkit/icons, replacing what it had;
-     * returns how many icons it holds.
-     */
     public function rebuildIconManifest(): int
     {
         $icons = [];

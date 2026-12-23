@@ -1,8 +1,5 @@
 import { dataKey, formatElapsed, toNumber } from '../utils'
 
-// The time since a moment, as 01:23:45, ticking every second. The server renders the seconds since the start
-// (negative before it); the browser turns them into a start on its own clock, so a skewed clock stays out of it.
-// A Livewire update that renders them again keeps that start, unless `value` changed (a timer restarted).
 export function timeElapsed() {
   return {
     _value: null,

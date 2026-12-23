@@ -29,10 +29,6 @@ use TALLKit\View\ComponentAttributeBagMixin;
 
 class TALLKitServiceProvider extends ServiceProvider
 {
-    /**
-     * Binds the TALLKit singleton, the scoped tallkit.state, the facade alias and the config, and hooks the tag
-     * compilers as soon as blade.compiler resolves, before Livewire's wire:key precompiler.
-     */
     public function register()
     {
         // In register, not boot: tk: tags must compile before Livewire's wire:key precompiler (added in its boot)
@@ -49,10 +45,6 @@ class TALLKitServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__.'/../config/tallkit.php', 'tallkit');
     }
 
-    /**
-     * Registers the Livewire integration (when installed), the Blade directives, Blaze, translations, views,
-     * compiled-view stamp, bag macros, routes and commands.
-     */
     public function boot()
     {
         if ($this->app->make(TALLKit::class)->isLivewireInstalled()) {

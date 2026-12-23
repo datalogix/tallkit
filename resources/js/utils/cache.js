@@ -1,8 +1,6 @@
 import { storageKey } from './naming'
 import { browserStorage } from './storage'
 
-// Internal: a get/set cache in memory and, with persist, in local or session storage under tallkit.cache.<name>,
-// whose entries expire after ttl milliseconds (an hour). get() is null for a missing or expired entry.
 export function createCache(name, { ttl = 1000 * 60 * 60, persist = true, storage = 'local' } = {}) {
   const memory = new Map()
   const store = persist ? browserStorage(storage) : null

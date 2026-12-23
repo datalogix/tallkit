@@ -1,7 +1,5 @@
 import { dataKey, dataSelector, bind, bindShortcut, isEscapeHandled, isRendered, emit, eventName } from '../utils'
 
-// tk:modal: opens on tallkit:modal-show for its `name` (from its Livewire component only when scoped); a click outside
-// shakes a `persist` modal (or plays that class), and dismissible false keeps it open. `open` shows it on init.
 export function modal({ name = null, dismissible = null, persist = null, shortcut = null, open = false } = {}) {
   return {
     init() {

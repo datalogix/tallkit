@@ -1,8 +1,6 @@
 import { isRtl } from '../utils'
 import { popover } from './popover'
 
-// tk:menu.submenu: a popover beside its item, opened by hover, click or the arrow key pointing away from the menu,
-// and closed by the opposite arrow (mirrored in RTL).
 export function submenu() {
   const _popover = popover({
     mode: 'manual',

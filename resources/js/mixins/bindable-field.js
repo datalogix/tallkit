@@ -1,7 +1,5 @@
 import { queryData, getWireModelInfo, setFieldValue, hasBlurModel, blurOnFocusLeave, emit, onFormReset } from '../utils'
 
-// Internal: keeps a component's `property` and its hidden field (data-tallkit-<key>) in step, both ways, with
-// wire:model, x-model and form reset; serialize/deserialize convert, toWire sends a value other than the field's.
 export function bindableField({
   key,
   property = 'value',

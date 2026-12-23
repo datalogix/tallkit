@@ -20,20 +20,11 @@ use UnitEnum;
 
 trait InteractsWithTable
 {
-    /**
-     * Whether a value of tk:table's stack shows the rows as cards: true at every width, or below a breakpoint.
-     * The table and its parts read it, so a value it doesn't take stacks none of them.
-     */
     public function tableStacked(mixed $stack): bool
     {
         return in_array($stack, [true, 'sm', 'md', 'lg', 'xl', '2xl'], true);
     }
 
-    /**
-     * Internal: the data and Alpine attributes of a column's header and cells: its key, hidden (also for the table's
-     * script), the binding that hides a toggleable column, and the pinned state and inset of a sticky or pinnable one.
-     * An empty bag for a column without a name.
-     */
     public function tableColumnAttributes(
         ?string $name,
         bool $toggleable = false,
@@ -72,12 +63,7 @@ trait InteractsWithTable
         return $this->attributesMerge($attributes);
     }
 
-    /**
-     * Internal: [$by, $direction] of the current query string's sortBy and sortDirection: $by null when unset, the
-     * direction desc or else asc.
-     *
-     * @return array{0: ?string, 1: 'asc'|'desc'}
-     */
+    /** @return array{0: ?string, 1: 'asc'|'desc'} */
     public function tableSortState(): array
     {
         $query = $this->currentQuery();
@@ -86,10 +72,6 @@ trait InteractsWithTable
         return [is_string($by) && $by !== '' ? $by : null, ($query['sortDirection'] ?? null) === 'desc' ? 'desc' : 'asc'];
     }
 
-    /**
-     * Internal: the current URL sorted by $column in $direction, its other query parameters kept and the page dropped
-     * so the sort starts on the first page.
-     */
     public function tableSortHref(string $column, string $direction): string
     {
         $query = array_merge($this->currentQuery(), ['sortBy' => $column, 'sortDirection' => $direction]);
@@ -99,14 +81,7 @@ trait InteractsWithTable
         return url($this->currentPath()).'?'.Arr::query($query);
     }
 
-    /**
-     * The search box of tk:table.toolbar for the query parameter (or Livewire property) $name: its current value,
-     * the Livewire property it binds (inside a component that has a public $name it can write), and otherwise the
-     * other query parameters its GET form carries along as hidden fields, the page left out so a search starts on
-     * the first one, and the URL it is sent to.
-     *
-     * @return array{value: string, model: ?string, fields: array<string, string>, action: ?string}
-     */
+    /** @return array{value: string, model: ?string, fields: array<string, string>, action: ?string} */
     public function tableSearch(string $name = 'search'): array
     {
         if ($this->inLivewire() && $this->isLivewirePropertyBindable($name)) {
@@ -129,10 +104,6 @@ trait InteractsWithTable
         return ['value' => is_scalar($value) ? (string) $value : '', 'model' => null, 'fields' => $fields, 'action' => url($this->currentPath())];
     }
 
-    /**
-     * The current page without its search and filters: only the sort and the page size are kept from the query
-     * string. The link of tk:table.toolbar's clear button, which a reload makes work in a Livewire page too.
-     */
     public function tableClearHref(): string
     {
         $query = Arr::only($this->currentQuery(), ['sortBy', 'sortDirection', 'perPage']);
@@ -140,11 +111,6 @@ trait InteractsWithTable
         return url($this->currentPath()).($query === [] ? '' : '?'.Arr::query($query));
     }
 
-    /**
-     * Orders an Eloquent query by the query string's sortBy and sortDirection, for rows sorted before paginating:
-     * TALLKit::applyTableSort(Order::query(), $cols)->paginate(). Only a sortable column of $cols (or, with no columns,
-     * a default one) is used, never a related or hidden attribute; else the query comes back unchanged.
-     */
     public function applyTableSort($query, $cols, bool $sortable = true): mixed
     {
         [$by, $direction] = $this->tableSortState();
@@ -164,12 +130,6 @@ trait InteractsWithTable
         return $allowed ? $query->orderBy($by, $direction) : $query;
     }
 
-    /**
-     * Internal: tk:table's cols normalized, keyed by snake_case name: each with _key, _name, sortable (never for a
-     * related customer.name) and name, plus the label or the array given. Columns set to null or false are dropped;
-     * without $idColumn the id column goes, and with $mapRelationsColumn a customer_id key becomes customer (the first
-     * one wins).
-     */
     public function tableColumns(mixed $cols, bool $sortable = false, bool $idColumn = true, bool $mapRelationsColumn = true): array
     {
         // Drops the columns turned off with null or false; an empty label ('actions' => '') still names a column.
@@ -211,11 +171,6 @@ trait InteractsWithTable
         return $cols->all();
     }
 
-    /**
-     * Internal: the columns a table shows without cols: a model's visible attributes, else its key, fillable and
-     * timestamps, else its attributes or the table's columns (read once per request); an array's keys. Columns named
-     * like passwords, tokens, secrets, keys or 2FA codes are always left out.
-     */
     public function tableDefaultColumns(mixed $row): array
     {
         $columns = match (true) {
@@ -259,12 +214,6 @@ trait InteractsWithTable
         );
     }
 
-    /**
-     * Internal: a cell's content: the row's {$key}_formatted when it has one, else the column's value. Null, booleans
-     * and numbers come back as they are for the view to show; anything else as escaped HTML (a model by its name, title
-     * or key, a date in the locale, an enum by its label, a list one item per line). A string is translated only with
-     * the column's translate, and then trusted as the developer's HTML.
-     */
     public function tableCellValue($row, $key, $col): mixed
     {
         $value = data_get($row, "{$key}_formatted", fn () => data_get($row, $col['_key'] ?? $key, fn () => data_get($row, $key)));
@@ -312,10 +261,6 @@ trait InteractsWithTable
         return $html($value);
     }
 
-    /**
-     * Internal: a new instance of a model class, given by class name or by a short name looked up in the app's Models
-     * namespace ("user" => App\Models\User); null for a class that is not a model or can't be built.
-     */
     public function makeModel(string $class): ?Model
     {
         try {

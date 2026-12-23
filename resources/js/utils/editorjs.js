@@ -33,9 +33,6 @@ function isServiceEmbed({ service, embed } = {}, services) {
   return host !== null && hostOf(embed) === host
 }
 
-// Internal: Editor.js data with every string run through sanitize, except in code and raw blocks; URL fields keep
-// only http(s) (and data:image for *url keys), and an embed block is dropped unless its URL is on the host of its
-// service's embedUrl in services (any embed is kept when services is not given).
 export function sanitizeEditorjsData(data, sanitize, services) {
   return {
     ...data,

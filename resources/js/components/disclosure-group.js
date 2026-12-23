@@ -1,7 +1,6 @@
 import { bind, dataKey, dataSelector, queryAllData, emit } from '../utils'
 import { TRIGGER_SELECTOR } from './disclosure'
 
-// tk:accordion: keeps the open items in `value` (an array, or one with `exclusive`, which closes the others).
 export function disclosureGroup({ exclusive = false } = {}) {
   return {
     observer: null,

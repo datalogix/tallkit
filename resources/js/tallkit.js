@@ -17,5 +17,4 @@ if (isFirstCopy) {
   bootAlpine(tallkit, { load })
 }
 
-// The UMD bundle's export; the page reads it as window.tallkit.
 export { tallkit }

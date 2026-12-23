@@ -6,8 +6,6 @@ import { toast } from './toast'
 import { tooltip } from './tooltip'
 import { announce, copyText, emit, eventName, formatMoney, loadScript, loadStyle, markPlatform } from './utils'
 
-// The public API, window.tallkit (also window.TALLKit), the $tallkit/$tk magics and the tallkit store: the same
-// object. Members are listed in docs/guides/javascript.md.
 export const tallkit = {
   // Reads a text through the shared live region; 'assertive' for something urgent.
   announce,
@@ -54,8 +52,6 @@ export const tallkit = {
   }
 }
 
-// Internal: sets window.tallkit/TALLKit, marks the platform and dispatches tallkit:init, once: a second copy of the
-// script keeps the first one's object.
 export function exposeGlobals() {
   if (window.tallkit) {
     return
@@ -69,8 +65,6 @@ export function exposeGlobals() {
   emit(document, eventName('init'))
 }
 
-// The ESM plugin: Alpine.plugin(tallkit). When another copy (the injected script tag) already set window.tallkit,
-// it hands over to that copy, so this module's object stays unused.
 export function plugin(Alpine) {
   if (window.tallkit && window.tallkit !== tallkit) return window.tallkit.plugin?.(Alpine)
 

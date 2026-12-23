@@ -21,8 +21,6 @@ const endOfQuarter = (date) => new Date(date.getFullYear(), Math.floor(date.getM
 const DATE_STYLES = ['full', 'long', 'medium', 'short']
 const DEFAULT_FORMAT = 'medium'
 
-// tk:date-picker: a calendar in a popover over a text field showing the date in `format` (a DATE_STYLES name);
-// with `confirm` a pick waits for Apply, `dateRange` sends a Livewire DateRange. Other options go to calendar().
 export function datePicker({
   range = false,
   dateRange = false,

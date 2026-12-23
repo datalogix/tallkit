@@ -1,6 +1,5 @@
 import { emit } from '../utils'
 
-// Internal: open/close/toggle over `opened`, emitting `opened` and `closed` on the root when it changes.
 export function toggleable() {
   return {
     opened: false,

@@ -1,8 +1,6 @@
 import { dataSelector, bind, findInField, hasBlurModel, blurOnFocusLeave } from '../utils'
 import { bindableField } from '../mixins/bindable-field'
 
-// tk:composer: binds the textarea to the field's value; `submit` (true or 'enter', 'ctrl+enter', or a list) sends the
-// form from the keyboard, Shift+Enter still breaking the line.
 export function composer({ submit = false } = {}) {
   const _bindableField = bindableField({ key: 'composer' })
 

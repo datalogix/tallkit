@@ -21,8 +21,6 @@ const SWIPE_THRESHOLD = 50
 const DRAG_LOCK = 10
 const AUTOPLAY_TICK = 100
 
-// tk:carousel: `advance` is 'slide' or 'page' (as many slides as fit), `wrap` loops, `fade` shows one at a time;
-// autoplay every `interval` waits on hover, keyboard focus, a hidden tab or off screen. Controls find it by `name`.
 export function carousel({
   name = null,
   autoplay = false,
@@ -488,7 +486,6 @@ export function carousel({
   }
 }
 
-// tk:carousel.controls outside its carousel: drives the carousel with the same `name` anywhere on the page.
 export function carouselControls({ name = null } = {}) {
   return {
     target() {

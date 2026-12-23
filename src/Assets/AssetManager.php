@@ -9,9 +9,6 @@ class AssetManager
 {
     protected static ?string $versionHash = null;
 
-    /**
-     * Internal: registers the @tallkitScripts directive and the AssetInjector.
-     */
     public static function register()
     {
         Blade::directive('tallkitScripts', fn ($expression) => "{!! app('tallkit')->scripts({$expression}) !!}");
@@ -19,11 +16,6 @@ class AssetManager
         AssetInjector::register();
     }
 
-    /**
-     * Internal: the <script> tag for the package's JavaScript, with a relative versioned URL and the data-* options the
-     * script reads (Alpine loading, tooltip, timezone, number separators). $options['nonce'] defaults to Vite's CSP
-     * nonce. Marks the request so AssetInjector doesn't add a second tag.
-     */
     public static function scripts(?array $options = null)
     {
         app('tallkit')->state('assets')['scripts'] = true;

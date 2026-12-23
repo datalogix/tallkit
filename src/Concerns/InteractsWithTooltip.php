@@ -7,14 +7,7 @@ use Illuminate\View\ComponentAttributeBag;
 
 trait InteractsWithTooltip
 {
-    /**
-     * Internal: the data attributes of a tooltip from its text and the bag's tooltip:* options, for withTooltip(). The
-     * text is translated; describedBy is its id when the tooltip adds to $name (the element's accessible name) and is
-     * not open="manual", null when it repeats it or with $isName; html is set when the translated text or an Htmlable
-     * has tags. Empty for no text.
-     *
-     * @return array{attributes: array<string, mixed>, describedBy: ?string, html: ?string}
-     */
+    /** @return array{attributes: array<string, mixed>, describedBy: ?string, html: ?string} */
     public function parseTooltip(mixed $tooltip, ComponentAttributeBag $attributes, ?string $name = null, bool $isName = false): array
     {
         [$text, $html] = $this->tooltipContent($tooltip);
@@ -89,10 +82,6 @@ trait InteractsWithTooltip
         return mb_strtolower(trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5))));
     }
 
-    /**
-     * Internal: the bag without its tooltip:* attributes and with the parseTooltip() result merged, its id added to
-     * aria-describedby unless $describe is false.
-     */
     public function withTooltip(ComponentAttributeBag $attributes, array $tooltip, bool $describe = true): ComponentAttributeBag
     {
         if ($tooltip['attributes'] === [] && ! $tooltip['describedBy'] && ! preg_grep('/^tooltip:/', array_keys($attributes->getAttributes()))) {
@@ -104,9 +93,6 @@ trait InteractsWithTooltip
         return $describe ? $this->withDescribedBy($attributes, $tooltip['describedBy']) : $attributes;
     }
 
-    /**
-     * Adds ids to the bag's aria-describedby, after the ones it has: blank ids are skipped and each id is kept once.
-     */
     public function withDescribedBy(ComponentAttributeBag $attributes, ?string ...$ids): ComponentAttributeBag
     {
         if (array_filter($ids) === []) {
@@ -118,10 +104,6 @@ trait InteractsWithTooltip
         ]);
     }
 
-    /**
-     * An aria-describedby value from lists of ids ('a b', null, 'c'): blank ones skipped, each id once; null when
-     * there is none.
-     */
     public function describedBy(?string ...$ids): ?string
     {
         $list = implode(' ', array_unique(preg_split('/\s+/', implode(' ', $ids), -1, PREG_SPLIT_NO_EMPTY)));

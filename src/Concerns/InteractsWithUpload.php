@@ -18,28 +18,16 @@ trait InteractsWithUpload
 {
     protected ?\Closure $uploadsInUse = null;
 
-    /**
-     * Tells tallkit:prune-uploads which uploaded files are still used, in a service provider: the callback gets a chunk
-     * of candidate paths and the disk, and returns the paths in use. The command refuses to run without one. Kept on
-     * the singleton, so set it at boot (Octane keeps it across requests).
-     */
     public function resolveUploadsInUseUsing(callable $callback): void
     {
         $this->uploadsInUse = $callback(...);
     }
 
-    /**
-     * Internal: whether resolveUploadsInUseUsing() was called, for tallkit:prune-uploads.
-     */
     public function hasUploadsInUseResolver(): bool
     {
         return $this->uploadsInUse !== null;
     }
 
-    /**
-     * Internal: the paths the resolveUploadsInUseUsing() callback says are in use; throws when it returns something
-     * that is not iterable (a forgotten return), which would delete everything.
-     */
     public function uploadsInUseOf(array $paths, string $disk): array
     {
         $used = ($this->uploadsInUse)($paths, $disk);
@@ -52,28 +40,16 @@ trait InteractsWithUpload
         return collect($used)->values()->all();
     }
 
-    /**
-     * Internal: $disk when filled, else tallkit.upload.disk (public by default).
-     */
     public function uploadDisk(?string $disk = null): string
     {
         return filled($disk) ? $disk : (string) config('tallkit.upload.disk', 'public');
     }
 
-    /**
-     * Internal: tallkit.upload.directory without slashes at its ends, where the editors' files are stored
-     * (tallkit-uploads by default).
-     */
     public function uploadDirectory(): string
     {
         return trim((string) config('tallkit.upload.directory', 'tallkit-uploads'), '/');
     }
 
-    /**
-     * Internal: the files tk:upload lists from its value: a Livewire temporary file by its preview URL, a stored path
-     * by its disk's URL and size (looked up once per request, cached for 5 minutes on a remote disk). With $stored (a
-     * directory, or true for uploadDirectory()), only paths inside it; missing files and other values are left out.
-     */
     public function uploadedFiles($value, ?string $disk = null, string|bool $stored = false): Collection
     {
         $disk = $this->uploadDisk($disk);
@@ -100,11 +76,6 @@ trait InteractsWithUpload
         })->filter()->values();
     }
 
-    /**
-     * Internal: a tk:upload's bound Livewire value without the paths the browser wrote into it: a path is kept only
-     * when the server showed it before (remembered in the session per component and field) or the component set it in
-     * this request. The browser can send any path, and only these are looked up on the disk.
-     */
     public function uploadServerValue(object $component, string $field, mixed $value): mixed
     {
         $strings = fn ($items) => collect($items)->flatten()->filter(fn ($item) => is_string($item) && $item !== '');
@@ -211,10 +182,6 @@ trait InteractsWithUpload
         }
     }
 
-    /**
-     * Deletes from the disk the stored paths in $original that $current no longer has (strings only, new uploads
-     * ignored) and returns them. Throws for a disk that is not configured. Also a Livewire macro: $this->uploadPrune().
-     */
     public function uploadPrune($original, $current, ?string $disk = null): array
     {
         $disk = $this->uploadDisk($disk);
@@ -239,10 +206,6 @@ trait InteractsWithUpload
         return $removed;
     }
 
-    /**
-     * The files of $current to keep: the new uploads (anything but a string) and the paths that were in $original, so a
-     * path the browser wrote is dropped; empty values left out. Also a Livewire macro: $this->uploadKept().
-     */
     public function uploadKept($original, $current, ?string $disk = null): array
     {
         $disk = $this->uploadDisk($disk);
@@ -254,10 +217,6 @@ trait InteractsWithUpload
             ->all();
     }
 
-    /**
-     * Internal: whether $value (a path, or the disk's URL of it) is one of the stored paths in $stored; false for an
-     * empty value or nothing stored.
-     */
     public function isUploadStored(string $value, $stored, ?string $disk = null): bool
     {
         if ($value === '' || blank($stored)) {
@@ -269,10 +228,6 @@ trait InteractsWithUpload
         return $this->uploadStoredPaths($stored, $disk)->contains($this->uploadPath($value, $disk));
     }
 
-    /**
-     * Internal: whether $value (a path, or the disk's URL of it) is inside $directory (true for uploadDirectory()),
-     * without . or .. segments that would step out of it. False for any other $directory.
-     */
     public function isUploadInDirectory(string $value, mixed $directory, ?string $disk = null): bool
     {
         if (! is_string($directory) && $directory !== true) {
@@ -317,12 +272,7 @@ trait InteractsWithUpload
         return array_values($types);
     }
 
-    /**
-     * Internal: the upload's kinds of file and their extensions, with tallkit.upload.file_types merged in (a new kind,
-     * or more extensions for a known one).
-     *
-     * @return array<string, list<string>>
-     */
+    /** @return array<string, list<string>> */
     public function uploadFileTypes(): array
     {
         $types = [
@@ -346,20 +296,11 @@ trait InteractsWithUpload
         return $types;
     }
 
-    /**
-     * The icon of a file by its name's extension: ph:file-pdf, ph:file-image..., ph:file for a kind it doesn't know.
-     * The kinds are the upload's (tallkit.upload.file_types included), plus some only shown, never let in by the
-     * upload: an .svg can carry a script.
-     */
     public function fileIcon(?string $filename): string
     {
         return $this->fileTypeIcon($this->fileType($filename));
     }
 
-    /**
-     * The kind of a file, as fileIcon() reads it: image, pdf, doc... or "unknown". $type is a kind already (returned as
-     * is) or a MIME type (image/png, application/pdf), read before the name's extension.
-     */
     public function fileType(?string $filename, ?string $type = null): string
     {
         $type = Str::lower(trim((string) $type));
@@ -383,28 +324,17 @@ trait InteractsWithUpload
         return $byMime ?? $this->uploadExtensionTypes()[$extension] ?? $shownOnly[$extension] ?? 'unknown';
     }
 
-    /**
-     * The icon of a kind of file (fileType()): a kind of the app's own (tallkit.upload.file_types) has no icon of its
-     * own, so it gets the plain file's.
-     */
     public function fileTypeIcon(?string $type): string
     {
         return in_array($type, $this->fileIconTypes(), true) ? "ph:file-{$type}" : 'ph:file';
     }
 
-    /**
-     * The kinds of file with an icon of their own, ph:file-<kind>: the others get ph:file.
-     *
-     * @return list<string>
-     */
+    /** @return list<string> */
     public function fileIconTypes(): array
     {
         return ['image', 'video', 'audio', 'pdf', 'doc', 'xls', 'ppt', 'archive', 'text', 'csv', 'code'];
     }
 
-    /**
-     * Internal: the upload kind of an extension (image, pdf...), case-insensitive; "unknown" for one no kind lists.
-     */
     public function uploadTypeOfExtension(?string $extension): string
     {
         return $this->uploadExtensionTypes()[Str::lower((string) $extension)] ?? 'unknown';
@@ -423,10 +353,6 @@ trait InteractsWithUpload
         return $types;
     }
 
-    /**
-     * Internal: the upload kind of a file from its content (as the mimes rule reads it), not its name, so renaming a
-     * file can't pick a kind with a larger limit; by the client's extension for a failed upload, "unknown" for null.
-     */
     public function uploadTypeOfFile(?UploadedFile $file): string
     {
         if (! $file) {
@@ -449,12 +375,7 @@ trait InteractsWithUpload
         return $category ?? $this->uploadTypeOfExtension($file->guessExtension());
     }
 
-    /**
-     * Internal: tallkit.upload.allowed_extensions (empty means every kind but code, never "any"), only those of $type
-     * when given.
-     *
-     * @return list<string>
-     */
+    /** @return list<string> */
     public function uploadAllowedExtensions(?string $type = null): array
     {
         // Empty means the default: "none" would refuse everything and "any" would let an .html in.
@@ -467,10 +388,6 @@ trait InteractsWithUpload
             : array_values($extensions);
     }
 
-    /**
-     * Internal: the size limit in KB of a kind, from tallkit.upload.max_size (one number, or a map by kind with a
-     * default); a $requested size only lowers it.
-     */
     public function uploadMaxSize(?string $type = null, ?int $requested = null): int
     {
         $sizes = config('tallkit.upload.max_size', 20480);
@@ -482,13 +399,7 @@ trait InteractsWithUpload
         return $requested > 0 ? min($requested, $ceiling) : $ceiling;
     }
 
-    /**
-     * The limits the rules of the current Livewire component or of its Form object (#[Validate] included)
-     * give the field: the max of its own rule (of field.* with multiple) is the size in KB, and with
-     * multiple the max of the field's array rule is the number of files.
-     *
-     * @return array{maxSize: ?int, maxFiles: ?int}
-     */
+    /** @return array{maxSize: ?int, maxFiles: ?int} */
     public function uploadRuleLimits(?string $field, bool $multiple = false): array
     {
         $component = $field && $this->inLivewire() ? $this->livewireComponent() : null;
@@ -509,12 +420,7 @@ trait InteractsWithUpload
         ];
     }
 
-    /**
-     * The rule of a field, or of its wildcard key when the field is an item of an array
-     * (documents.0 reads documents.*, items.0.photo reads items.*.photo), as Livewire matches them.
-     *
-     * @param  array<string, mixed>  $rules
-     */
+    /** @param  array<string, mixed>  $rules */
     protected function uploadFieldRule(array $rules, string $field): mixed
     {
         return $rules[$field] ?? $rules[preg_replace('/\.\d+(?=\.|$)/', '.*', $field)] ?? null;
@@ -538,10 +444,6 @@ trait InteractsWithUpload
         return null;
     }
 
-    /**
-     * Internal: tk:upload's hint, translated: the number of files, the size limit (one, or one per kind when they
-     * differ) and the accepted types, "Up to 3 files · max 5 MB each · PNG, JPG". Null when there is nothing to say.
-     */
     public function uploadHintText(?string $accept, ?int $maxSize, ?int $maxFiles, bool $multiple = true): ?string
     {
         $accepted = $this->uploadAcceptKinds($accept);
@@ -565,10 +467,6 @@ trait InteractsWithUpload
         return $hint !== '' ? Str::ucfirst($hint) : null;
     }
 
-    /**
-     * "images up to 5 MB, videos up to 50 MB, other files up to 20 MB": the types of each size, in the order
-     * accepted. Without accept, the kinds at the default size are the "other files", told last.
-     */
     protected function uploadHintSizes(Collection $sizes, int $default, ?array $accepted): string
     {
         $names = ['image' => __('images'), 'video' => __('videos'), 'audio' => __('audio')];
@@ -639,10 +537,6 @@ trait InteractsWithUpload
         return $kinds;
     }
 
-    /**
-     * Internal: whether the upload route may store on $disk: one of tallkit.upload.allowed_disks (only the upload disk
-     * when unset) that is configured.
-     */
     public function isUploadDiskAllowed(string $disk): bool
     {
         $allowed = config('tallkit.upload.allowed_disks') ?? [$this->uploadDisk()];
@@ -650,13 +544,7 @@ trait InteractsWithUpload
         return in_array($disk, $allowed, true) && array_key_exists($disk, config('filesystems.disks', []));
     }
 
-    /**
-     * The validation rules of an upload field: the allowed extensions of $type, its size limit (lowered by $maxSize),
-     * and with $multiple an array of at most $maxFiles. A path in $original (the stored files) passes as it is. Throws
-     * for an unknown type or one with no allowed extension.
-     *
-     * @return array<string, array<int, mixed>>
-     */
+    /** @return array<string, array<int, mixed>> */
     public function uploadRules(
         string $field,
         ?string $type = null,

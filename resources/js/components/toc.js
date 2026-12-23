@@ -47,8 +47,6 @@ function marginOf(el) {
   return parseFloat(getComputedStyle(el).scrollMarginTop) || 0
 }
 
-// tk:toc: lists the headings of `levels` inside `target` (a selector) and marks the one being read, built again when
-// the headings change.
 export function toc({ target = 'main', levels = [2, 3] } = {}) {
   return {
     items: [],

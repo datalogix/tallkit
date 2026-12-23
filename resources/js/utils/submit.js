@@ -2,9 +2,6 @@ import { dataKey, dataSelector, queryAllData } from './naming'
 
 let guarding = false
 
-// Internal: once a form is submitted, disables its loading submit buttons (data-tallkit-button-loading) for up to 10s
-// so it isn't sent twice; not for a form or submitter with data-tallkit-allow-resubmit or another target. Restored
-// when the page comes back from the back/forward cache. Once per page.
 export function guardFormResubmit() {
   if (guarding) return
 
@@ -56,8 +53,6 @@ export function guardFormResubmit() {
 
 let guardingLoading = false
 
-// Internal: stops clicks on aria-disabled buttons, on loading buttons while Livewire's wire:loading.attr is on them,
-// and on checkboxes and radios inside [readonly], which HTML doesn't stop. Once per page.
 export function guardLoadingButtons() {
   if (guardingLoading) return
 

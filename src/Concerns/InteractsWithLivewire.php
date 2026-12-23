@@ -15,27 +15,16 @@ trait InteractsWithLivewire
 {
     protected static ?bool $livewireInstalled = null;
 
-    /**
-     * Internal: whether Livewire is installed, checked once per process (kept across Octane requests).
-     */
     public function isLivewireInstalled(): bool
     {
         return static::$livewireInstalled ??= class_exists(Livewire::class);
     }
 
-    /**
-     * Internal: whether a Livewire component's view is rendering now; false on a plain Blade page, also inside a
-     * Livewire request.
-     */
     public function inLivewire(): bool
     {
         return $this->isLivewireInstalled() && ExtendBlade::isRenderingLivewireComponent();
     }
 
-    /**
-     * Drops the value inside Livewire, where wire:model fills the field. With $attributes, only
-     * a field bound by wire:model (explicit, or the automatic $wireModel) loses it.
-     */
     public function unlessLivewire(mixed $value, ?ComponentAttributeBag $attributes = null, mixed $wireModel = null): mixed
     {
         if (! $this->inLivewire()) {
@@ -49,9 +38,6 @@ trait InteractsWithLivewire
         return $wireModel || $attributes->whereStartsWith('wire:model')->isNotEmpty() ? null : $value;
     }
 
-    /**
-     * Internal: the Livewire component rendering or running an action now, null outside one or without Livewire.
-     */
     public function livewireComponent(): ?Component
     {
         return $this->isLivewireInstalled() ? (app('livewire')->current() ?: null) : null;
@@ -87,18 +73,11 @@ trait InteractsWithLivewire
         return $properties;
     }
 
-    /**
-     * Internal: whether a Livewire component rendered in this request, for the 'auto' asset injection.
-     */
     public function hasRenderedLivewireComponent(): bool
     {
         return $this->isLivewireInstalled() && Livewire::componentHasBeenRendered();
     }
 
-    /**
-     * Internal: the property a wire:model.live in the bag binds, null for a deferred wire:model, none, or without
-     * Livewire.
-     */
     public function livewireLiveModel(ComponentAttributeBag $attributes): ?string
     {
         if (! $this->isLivewireInstalled()) {
@@ -110,11 +89,6 @@ trait InteractsWithLivewire
         return $directive->directive && $directive->hasModifier('live') ? $directive->value() : null;
     }
 
-    /**
-     * Internal: whether the property at $name (a dot path: form.date) of the current Livewire component is typed as
-     * $class or a subclass, a union type included. False outside a component, or when the parent on the path is not an
-     * object or lacks the property.
-     */
     public function isLivewirePropertyOfType(string $name, string $class): bool
     {
         $component = $this->livewireComponent();

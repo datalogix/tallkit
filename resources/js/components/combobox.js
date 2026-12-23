@@ -3,8 +3,6 @@ import { popover } from './popover'
 import { listbox } from './listbox'
 import { bindableField } from '../mixins/bindable-field'
 
-// tk:combobox: a listbox in a popover, written to its field; with `multiple` the value is an array (a comma list in
-// the input), `trigger: 'input'` filters as the user types, and `creatable` adds what was typed (emits `created`).
 export function combobox({ value = null, multiple = false, trigger = null, creatable = false, texts = {} } = {}) {
   const isInputTrigger = trigger === 'input'
   const _popover = popover({ mode: 'manual', position: 'bottom', align: 'start', matchTriggerWidth: true })

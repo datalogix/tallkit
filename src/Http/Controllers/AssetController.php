@@ -7,10 +7,6 @@ use Illuminate\Routing\Controller;
 
 class AssetController extends Controller
 {
-    /**
-     * Serves dist/tallkit.js with app.debug on, dist/tallkit.min.js otherwise, cached for a year as immutable (the URL
-     * carries the version).
-     */
     public function script()
     {
         return $this->pretendResponseIsFile(

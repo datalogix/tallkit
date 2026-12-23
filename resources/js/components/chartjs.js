@@ -25,8 +25,6 @@ const copy = (value) => {
   return value
 }
 
-// tk:chartjs (tk:chart with that library): loads Chart.js from the CDN and renders the options merged with
-// data-options; the default text and grid colors follow the color scheme, and the server's options after an update.
 export function chartjs() {
   const _loadable = loadable()
 

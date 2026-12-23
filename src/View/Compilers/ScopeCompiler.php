@@ -15,11 +15,6 @@ class ScopeCompiler
         | (?<![@\w])(?<scope>@scope\s*\()
     /xi';
 
-    /**
-     * Internal: a Blade precompiler, run after the component tags are compiled: turns each @scope written right inside
-     * a component compiled by Blaze into @scopeInto with that component's slots variable. Views without Blaze
-     * components are returned untouched.
-     */
     public static function compile(string $value): string
     {
         if (! str_contains($value, '@scope') || ! str_contains($value, '$__blaze->pushSlots(')) {

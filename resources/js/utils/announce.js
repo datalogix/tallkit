@@ -2,8 +2,6 @@ import { dataKey } from './naming'
 
 const regions = {}
 
-// tallkit.announce(): reads text through a visually hidden live region per priority ('polite' or 'assertive'),
-// moved into the open modal dialog so it is heard there. Texts sent within 50ms are read as one message.
 export function announce(text, priority = 'polite') {
   if (!text || typeof document === 'undefined') return
 

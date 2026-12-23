@@ -1,6 +1,5 @@
 import { bind, emit, findFieldInput, keepAttributesOnMorph, listenWhileConnected } from '../utils'
 
-// The show/hide button of a viewable tk:input: switches the input between text and its own type (password).
 export function inputViewable() {
   return {
     viewed: false,

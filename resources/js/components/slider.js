@@ -12,7 +12,6 @@ import {
   toNumber
 } from '../utils'
 
-// tk:slider: paints the filled part of the range input from its value, following x-model and wire:model.
 export function slider() {
   return {
     input: null,

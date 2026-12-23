@@ -1,7 +1,5 @@
 import { bind, hasLivewire, onLivewireCommit, startTimeout, toMilliseconds } from '../utils'
 
-// A tk:toggle with loading: busy and blocked while a Livewire call of `action` or an update of `model` runs, shown
-// after `delay` and for at least minDuration.
 export function toggle({ action = null, model = null, delay = null, minDuration = null } = {}) {
   return {
     blocking: false,

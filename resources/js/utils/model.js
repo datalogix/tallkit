@@ -1,4 +1,3 @@
-// Internal: { name, modifier } of the element's wire:model (modifier as "live.debounce.500ms", '' without), or null.
 export function getWireModelInfo(element) {
   if (!element) return null
 
@@ -16,7 +15,6 @@ export function getWireModelInfo(element) {
   return null
 }
 
-// Internal: whether field's wire:model or x-model has the .blur modifier.
 export function hasBlurModel(field) {
   return (
     !!field &&
@@ -24,8 +22,6 @@ export function hasBlurModel(field) {
   )
 }
 
-// Internal: calls onBlur (a blur event on field by default) when focus leaves root from one of its parts other than
-// field, so a .blur model updates for a control made of several focusable parts.
 export function blurOnFocusLeave(root, field, onBlur = () => field.dispatchEvent(new Event('blur'))) {
   if (!root || !field) return
 

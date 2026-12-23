@@ -1,10 +1,7 @@
 const scripts = new Map()
 
-// Internal: the CSP nonce of the page's first script that has one, or null.
 export const pageNonce = () => document.querySelector('script[nonce]')?.nonce || null
 
-// tallkit.loadScript(): adds a <script> with the page's nonce once and resolves on load; a script already on the page
-// is waited for, not added again. An array loads in order (integrity may be an array too). A failed load can retry.
 export async function loadScript(src, { integrity, crossorigin } = {}) {
   if (Array.isArray(src)) {
     return src.reduce(
@@ -48,8 +45,6 @@ export async function loadScript(src, { integrity, crossorigin } = {}) {
   return promise
 }
 
-// Internal: loads a library's script and style unless check() says it is already defined, then the extra scripts and
-// styles; throws when the script loaded but check() is still false.
 export async function loadRemoteAssets(check, scriptSrc, styleHref, extra = {}) {
   if (!check() || [].concat(scriptSrc).some((src) => scripts.has(src))) {
     await Promise.all([loadScript(scriptSrc), styleHref && loadStyle(styleHref)])
@@ -64,7 +59,6 @@ export async function loadRemoteAssets(check, scriptSrc, styleHref, extra = {}) 
 
 const modules = new Map()
 
-// Internal: import()s an ES module URL once (an array in parallel); a failed import can be retried.
 export async function loadRemoteModule(src) {
   if (Array.isArray(src)) {
     return Promise.all(src.map((s) => loadRemoteModule(s)))
@@ -85,7 +79,6 @@ export async function loadRemoteModule(src) {
 
 const styles = new Map()
 
-// tallkit.loadStyle(): as loadScript() for a stylesheet; an array loads in parallel.
 export function loadStyle(href, { integrity, crossorigin } = {}) {
   if (Array.isArray(href)) {
     return Promise.all(href.map((s, i) => loadStyle(s, { integrity: [].concat(integrity)[i], crossorigin })))

@@ -14,8 +14,6 @@ import {
 import { toggleable } from '../mixins/toggleable'
 import { stickable } from '../mixins/stickable'
 
-// tk:sidebar: a drawer on small screens, with `stashable` hidden and `collapsible` narrowed on large ones (kept by
-// `name` in storage); `sticky` sticks it, scrollToCurrent shows the current link. Listens to tallkit:sidebar-* events.
 export function sidebar({
   name = null,
   sticky = false,
