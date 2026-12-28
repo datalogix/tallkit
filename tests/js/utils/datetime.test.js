@@ -217,4 +217,8 @@ describe('dateTimeFormatter', () => {
 
     expect(formatter.resolvedOptions().dateStyle).toBe('short')
   })
+
+  it('throws for refused options when the fallback is null', () => {
+    expect(() => dateTimeFormatter('en-US', { timeZone: 'Nowhere/Never' }, null)).toThrow()
+  })
 })

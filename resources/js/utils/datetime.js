@@ -1,6 +1,6 @@
 import { resolveLocale } from './locale'
 
-// Intl.DateTimeFormat by locale and options, made once each (making one costs many times what formatting does). A
+// Intl.DateTimeFormat by locale and options, made once each (making one costs many times what formatting does).
 const dateTimeFormatters = new Map()
 
 export function dateTimeFormatter(locale, options = {}, fallbackOptions = options) {
@@ -11,7 +11,9 @@ export function dateTimeFormatter(locale, options = {}, fallbackOptions = option
 
     try {
       formatter = new Intl.DateTimeFormat(locale ?? undefined, options)
-    } catch {
+    } catch (error) {
+      if (fallbackOptions === null) throw error
+
       formatter = new Intl.DateTimeFormat(undefined, fallbackOptions)
     }
 
@@ -46,15 +48,19 @@ function inAppTimeZone(value) {
 
   try {
     parts = Object.fromEntries(
-      new Intl.DateTimeFormat('en-CA', {
-        timeZone,
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        hourCycle: 'h23'
-      })
+      dateTimeFormatter(
+        'en-CA',
+        {
+          timeZone,
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          hourCycle: 'h23'
+        },
+        null
+      )
         .formatToParts(date)
         .map((part) => [part.type, part.value])
     )
@@ -168,23 +174,32 @@ const EDITABLE_DATE = {
   numberingSystem: 'latn'
 }
 
+const dateOrders = new Map()
+
 function localeDateOrder(locale) {
+  if (dateOrders.has(locale)) return dateOrders.get(locale)
+
+  let order = ['month', 'day', 'year']
+
   try {
-    const parts = new Intl.DateTimeFormat(locale, EDITABLE_DATE).formatToParts(new Date(2000, 0, 2))
+    const types = dateTimeFormatter(locale, EDITABLE_DATE, null)
+      .formatToParts(new Date(2000, 0, 2))
+      .filter((part) => ['day', 'month', 'year'].includes(part.type))
+      .map((part) => part.type)
 
-    const order = parts.filter((part) => ['day', 'month', 'year'].includes(part.type)).map((part) => part.type)
-
-    if (order.length === 3) return order
+    if (types.length === 3) order = types
   } catch {}
 
-  return ['month', 'day', 'year']
+  dateOrders.set(locale, order)
+
+  return order
 }
 
 export function formatTypedDate(iso, locale) {
   const date = parseIsoDate(iso)
   if (!date) return ''
 
-  return new Intl.DateTimeFormat(locale, EDITABLE_DATE).format(date)
+  return dateTimeFormatter(locale, EDITABLE_DATE).format(date)
 }
 
 export function parseTypedDate(text, locale) {

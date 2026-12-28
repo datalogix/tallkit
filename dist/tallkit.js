@@ -47,10 +47,16 @@
 			thousands: thousands ?? own.thousands
 		};
 	}
+	var numberFormatters = /* @__PURE__ */ new Map();
+	function numberFormatter(locale, options = {}) {
+		const key = `${locale ?? ""}|${JSON.stringify(options)}`;
+		if (!numberFormatters.has(key)) numberFormatters.set(key, new Intl.NumberFormat(locale ?? void 0, options));
+		return numberFormatters.get(key);
+	}
 	var separators = /* @__PURE__ */ new Map();
 	function localeSeparators(locale) {
 		if (!separators.has(locale)) {
-			const parts = new Intl.NumberFormat(locale).formatToParts(1000.1);
+			const parts = numberFormatter(locale).formatToParts(1000.1);
 			separators.set(locale, {
 				decimal: parts.find((part) => part.type === "decimal")?.value ?? ".",
 				thousands: parts.find((part) => part.type === "group")?.value ?? ","
@@ -59,7 +65,7 @@
 		return separators.get(locale);
 	}
 	function formatNumber(value, options = {}) {
-		const format = new Intl.NumberFormat(resolveLocale(), options);
+		const format = numberFormatter(resolveLocale(), options);
 		const { decimal, thousands } = configuredNumberSeparators();
 		if (decimal === null && thousands === null) return format.format(value);
 		return format.formatToParts(value).map((part) => part.type === "decimal" && decimal !== null ? decimal : part.type === "group" && thousands !== null ? thousands : part.value).join("");
@@ -949,7 +955,8 @@
 			let formatter;
 			try {
 				formatter = new Intl.DateTimeFormat(locale ?? void 0, options);
-			} catch {
+			} catch (error) {
+				if (fallbackOptions === null) throw error;
 				formatter = new Intl.DateTimeFormat(void 0, fallbackOptions);
 			}
 			dateTimeFormatters.set(key, formatter);
@@ -971,7 +978,7 @@
 		if (Number.isNaN(date.getTime())) return text;
 		let parts;
 		try {
-			parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+			parts = Object.fromEntries(dateTimeFormatter("en-CA", {
 				timeZone,
 				year: "numeric",
 				month: "2-digit",
@@ -979,7 +986,7 @@
 				hour: "2-digit",
 				minute: "2-digit",
 				hourCycle: "h23"
-			}).formatToParts(date).map((part) => [part.type, part.value]));
+			}, null).formatToParts(date).map((part) => [part.type, part.value]));
 		} catch {
 			return text;
 		}
@@ -1060,25 +1067,29 @@
 		calendar: "gregory",
 		numberingSystem: "latn"
 	};
+	var dateOrders = /* @__PURE__ */ new Map();
 	function localeDateOrder(locale) {
-		try {
-			const order = new Intl.DateTimeFormat(locale, EDITABLE_DATE).formatToParts(new Date(2e3, 0, 2)).filter((part) => [
-				"day",
-				"month",
-				"year"
-			].includes(part.type)).map((part) => part.type);
-			if (order.length === 3) return order;
-		} catch {}
-		return [
+		if (dateOrders.has(locale)) return dateOrders.get(locale);
+		let order = [
 			"month",
 			"day",
 			"year"
 		];
+		try {
+			const types = dateTimeFormatter(locale, EDITABLE_DATE, null).formatToParts(new Date(2e3, 0, 2)).filter((part) => [
+				"day",
+				"month",
+				"year"
+			].includes(part.type)).map((part) => part.type);
+			if (types.length === 3) order = types;
+		} catch {}
+		dateOrders.set(locale, order);
+		return order;
 	}
 	function formatTypedDate(iso, locale) {
 		const date = parseIsoDate(iso);
 		if (!date) return "";
-		return new Intl.DateTimeFormat(locale, EDITABLE_DATE).format(date);
+		return dateTimeFormatter(locale, EDITABLE_DATE).format(date);
 	}
 	function parseTypedDate(text, locale) {
 		if (!text) return null;
