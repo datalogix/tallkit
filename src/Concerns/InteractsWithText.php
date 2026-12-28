@@ -84,4 +84,13 @@ trait InteractsWithText
 
         return new HtmlString('$'.self::PREFIX.'.format('.Js::from($this->translate($text)).', { '.$values.' })');
     }
+
+    public function jsTranslateChoice(string $text, string $count, array $replace = []): HtmlString
+    {
+        $values = collect($replace)
+            ->map(fn (string $expression, string $key) => Js::from($key).': '.$expression)
+            ->implode(', ');
+
+        return new HtmlString('$'.self::PREFIX.'.choice('.Js::from($this->translate($text)).', '.$count.', { '.$values.' }, '.Js::from(app()->getLocale()).')');
+    }
 }

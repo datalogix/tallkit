@@ -626,6 +626,72 @@
 			}
 		};
 	}
+	// resources/js/utils/string.js
+	function parseCommaList(value) {
+		if (!value) return [];
+		if (Array.isArray(value)) return value.filter(Boolean);
+		return String(value).split(",").map((v) => v.trim()).filter(Boolean);
+	}
+	function escapeHtml(str) {
+		if (str == null) return "";
+		return String(str).replace(/[&<>"']/g, (char) => ({
+			"&": "&amp;",
+			"<": "&lt;",
+			">": "&gt;",
+			"\"": "&quot;",
+			"'": "&#39;"
+		})[char]);
+	}
+	function safeUrl(url) {
+		if (url === null || url === void 0 || String(url).trim() === "") return null;
+		try {
+			const { protocol } = new URL(String(url), window.location.href);
+			return protocol === "http:" || protocol === "https:" ? String(url) : null;
+		} catch {
+			return null;
+		}
+	}
+	function format$1(text, values = {}) {
+		if (text == null) return "";
+		return String(text).replace(/:([\w-]+)/g, (match, key) => Object.hasOwn(values, key) && values[key] != null ? String(values[key]) : match);
+	}
+	// resources/js/utils/choice.js
+	var condition = /^\s*[{[]\s*([-?\d|*,.]*)\s*[}\]](.*)$/s;
+	var categories = [
+		"zero",
+		"one",
+		"two",
+		"few",
+		"many",
+		"other"
+	];
+	function matches(range, number) {
+		if (range.includes(",")) {
+			const [from, to] = range.split(",", 2);
+			if (to === "*" && number >= Number(from) || from === "*" && number <= Number(to)) return true;
+			if (number >= Number(from) && number <= Number(to)) return true;
+		}
+		return range !== "" && Number(range) === number;
+	}
+	function pluralIndex(number, locale) {
+		const rules = new Intl.PluralRules(resolveLocale(locale));
+		const used = rules.resolvedOptions().pluralCategories;
+		return categories.filter((category) => used.includes(category)).indexOf(rules.select(Math.abs(number)));
+	}
+	function choice(text, count, values = {}, locale = null) {
+		if (text == null) return "";
+		const number = Number(count);
+		const segments = String(text).split("|");
+		let line = segments.map((segment) => segment.match(condition)).find((match) => match && matches(match[1], number))?.[2].trim();
+		if (line === void 0) {
+			const forms = segments.map((segment) => segment.replace(condition, "$2"));
+			line = forms.length === 1 ? forms[0] : forms[Math.min(pluralIndex(number, locale), forms.length - 1)];
+		}
+		return format$1(line, {
+			count,
+			...values
+		});
+	}
 	// resources/js/utils/clipboard.js
 	async function copyText(value, anchor) {
 		const text = String(value);
@@ -1746,35 +1812,6 @@
 		panel.dataset.position = computedPosition;
 		panel.dataset.align = computedAlign === "center" ? "center" : resolveAlign(computedAlign, computedPosition);
 		return true;
-	}
-	// resources/js/utils/string.js
-	function parseCommaList(value) {
-		if (!value) return [];
-		if (Array.isArray(value)) return value.filter(Boolean);
-		return String(value).split(",").map((v) => v.trim()).filter(Boolean);
-	}
-	function escapeHtml(str) {
-		if (str == null) return "";
-		return String(str).replace(/[&<>"']/g, (char) => ({
-			"&": "&amp;",
-			"<": "&lt;",
-			">": "&gt;",
-			"\"": "&quot;",
-			"'": "&#39;"
-		})[char]);
-	}
-	function safeUrl(url) {
-		if (url === null || url === void 0 || String(url).trim() === "") return null;
-		try {
-			const { protocol } = new URL(String(url), window.location.href);
-			return protocol === "http:" || protocol === "https:" ? String(url) : null;
-		} catch {
-			return null;
-		}
-	}
-	function format$1(text, values = {}) {
-		if (text == null) return "";
-		return String(text).replace(/:([\w-]+)/g, (match, key) => Object.hasOwn(values, key) && values[key] != null ? String(values[key]) : match);
 	}
 	// resources/js/utils/submit.js
 	var guarding = false;
@@ -13028,6 +13065,7 @@
 	// resources/js/core.js
 	var tallkit = {
 		announce,
+		choice,
 		format: format$1,
 		copy: (text) => copyText(text),
 		formatMoney,

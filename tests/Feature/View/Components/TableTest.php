@@ -384,7 +384,9 @@ test('bulk actions turn on row selection and show the count, select all results 
     $this->assertStringContainsString('data-role="row-selection"', $html);
     $this->assertMatchesRegularExpression('/data-tallkit-table-bulk-actions[^<]*\s+x-show="selectedIds.length > 0"\s+x-cloak/', $html);
     $this->assertStringContainsString('role="status"', $html);
-    $this->assertStringContainsString('selectedIds.length === 1', $html);
+    $this->assertStringContainsString('choice(', $html);
+    $this->assertStringContainsString(':count row selected|:count rows selected', html_entity_decode($html));
+    $this->assertStringNotContainsString('selectedIds.length === 1', $html);
     $this->assertStringContainsString('Select all 40 results', $html);
     $this->assertStringContainsString('All :count results selected', html_entity_decode($html));
     $this->assertStringContainsString('x-on:click="selectAllResults()"', $html);

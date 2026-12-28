@@ -123,8 +123,7 @@
             $selectTotal !== null && ! $allSelectable ? 'selectAllChecked && selectedIds.length < '.Js::from($selectTotal) : null,
         ])->filter()->implode(' || ');
         $selectionText = ($canSelectAll ? 'selectionAll ? '.TALLKit::jsTranslate('All :count results selected', ['count' => Js::from(TALLKit::formatNumber($selectTotal))]).' : ' : '')
-            .'(selectedIds.length === 1 ? '.TALLKit::jsTranslate(':count row selected', ['count' => 'selectedIds.length'])
-            .' : '.TALLKit::jsTranslate(':count rows selected', ['count' => 'selectedIds.length']).')';
+            .TALLKit::jsTranslateChoice(':count row selected|:count rows selected', 'selectedIds.length');
     }
 
     $tableAttributes = array_filter([

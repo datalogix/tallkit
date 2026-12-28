@@ -26,6 +26,15 @@ test('js translate translates and fills the placeholders in one pass', function 
     );
 });
 
+test('js translate choice translates and picks the plural form in the browser', function () {
+    app('translator')->addLines(['*.:count file|:count files' => ':count arquivo|:count arquivos'], 'en');
+
+    $this->assertSame(
+        "\$tallkit.choice(':count arquivo|:count arquivos', files.length, { 'name': file.name }, 'en')",
+        TALLKit::jsTranslateChoice(':count file|:count files', 'files.length', ['name' => 'file.name'])->toHtml(),
+    );
+});
+
 test('translated keeps a translated text as escaped HTML that translate leaves as is', function () {
     app('translator')->addLines(['*.A & B' => 'TWICE'], 'en');
 
