@@ -21,7 +21,7 @@ test('js translate translates and fills the placeholders in one pass', function 
     app('translator')->addLines(['*.Remove :name' => 'Remover :name'], 'en');
 
     $this->assertSame(
-        "((values) => 'Remover :name'.replace(/:([\\w-]+)/g, (match, key) => Object.hasOwn(values, key) && values[key] != null ? String(values[key]) : match))({ 'name': file.name })",
+        "\$tallkit.format('Remover :name', { 'name': file.name })",
         TALLKit::jsTranslate('Remove :name', ['name' => 'file.name'])->toHtml(),
     );
 });

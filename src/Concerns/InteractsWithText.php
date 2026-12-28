@@ -82,6 +82,6 @@ trait InteractsWithText
             ->map(fn (string $expression, string $key) => Js::from($key).': '.$expression)
             ->implode(', ');
 
-        return new HtmlString('((values) => '.Js::from($this->translate($text)).'.replace(/:([\w-]+)/g, (match, key) => Object.hasOwn(values, key) && values[key] != null ? String(values[key]) : match))({ '.$values.' })');
+        return new HtmlString('$'.self::PREFIX.'.format('.Js::from($this->translate($text)).', { '.$values.' })');
     }
 }

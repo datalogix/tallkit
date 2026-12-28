@@ -9,6 +9,7 @@ import {
   copyText,
   emit,
   eventName,
+  format,
   formatMoney,
   loadScript,
   loadStyle,
@@ -18,6 +19,7 @@ import {
 
 export const tallkit = {
   announce,
+  format,
   copy: (text) => copyText(text),
   formatMoney,
   plugin,

@@ -67,13 +67,19 @@
 		return part !== "" && part === dashed ? part : [part, shortHash(text)].filter((piece) => piece !== "").join("-");
 	}
 	var randomPart = () => Math.random().toString(36).slice(2, 10).padEnd(8, "0");
-	function generateId(prefix, name, suffix) {
+	function joinId(prefix, name, suffix) {
 		return [
 			PREFIX,
 			slugPart(String(prefix ?? "")),
-			name == null ? randomPart() : idPart(name),
+			name,
 			slugPart(String(suffix ?? ""))
 		].filter((part) => part !== "").join("-");
+	}
+	function elementId(prefix, name, suffix) {
+		return joinId(prefix, idPart(name), suffix);
+	}
+	function randomId(prefix, suffix) {
+		return joinId(prefix, randomPart(), suffix);
 	}
 	// resources/js/utils/script-options.js
 	var PAGE_OPTIONS = [
@@ -2683,7 +2689,7 @@
 				const el = this.ariaTrigger;
 				const popoverElement = this.popoverElement;
 				if (!el || !popoverElement) return;
-				if (!popoverElement.id) popoverElement.id = this._popoverId ??= generateId("popover");
+				if (!popoverElement.id) popoverElement.id = this._popoverId ??= randomId("popover");
 				const set = (name, value) => {
 					if (el.getAttribute(name) !== value) el.setAttribute(name, value);
 				};
@@ -4837,7 +4843,7 @@
 				const item = this.filteredItems[index];
 				if (!item) return;
 				item.el.dataset.active = "true";
-				if (!item.li.id) item.li.id = generateId("listbox-option");
+				if (!item.li.id) item.li.id = randomId("listbox-option");
 				this.list.setAttribute("aria-activedescendant", item.li.id);
 				(this.input ?? this.combobox)?.setAttribute("aria-activedescendant", item.li.id);
 				item.li.scrollIntoView({ block: "nearest" });
@@ -6781,7 +6787,7 @@
 			panel = document.createElement("div");
 			panel.setAttribute("popover", "manual");
 			panel.setAttribute("role", "tooltip");
-			panel.id = generateId("tooltip", "panel");
+			panel.id = randomId("tooltip", "panel");
 			panel.setAttribute(dataKey("tooltip-panel"), "");
 			panel.innerHTML = `<span ${dataKey("tooltip-panel-arrow")} aria-hidden="true"></span><span ${dataKey("tooltip-panel-body")}><span ${dataKey("tooltip-panel-text")}></span><kbd ${dataKey("tooltip-panel-kbd")}></kbd></span>`;
 			document.body.appendChild(panel);
@@ -6961,7 +6967,7 @@
 	}
 	var normalizeName = (text) => (text ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 	function hashId(text) {
-		return generateId("tip-js", shortHash(text));
+		return elementId("tip-js", shortHash(text));
 	}
 	// resources/js/components/copyable.js
 	var copyable_exports = /* @__PURE__ */ __exportAll({ copyable: () => copyable });
@@ -7614,10 +7620,10 @@
 			init() {
 				_toggleable.init.call(this, this.$root.hasAttribute("data-open"));
 				const panel = this.$root.querySelector(":scope > button + *, :scope > [role=\"heading\"] + *");
-				if (panel && !panel.id) panel.id = generateId("disclosure");
+				if (panel && !panel.id) panel.id = randomId("disclosure");
 				const buttons = Array.from(this.$root.querySelectorAll(TRIGGER_SELECTOR));
 				buttons.forEach((button) => {
-					if (!button.id) button.id = generateId("disclosure", null, "trigger");
+					if (!button.id) button.id = randomId("disclosure", "trigger");
 				});
 				if (panel?.getAttribute("role") === "region" && buttons[0] && !panel.hasAttribute("aria-labelledby")) panel.setAttribute("aria-labelledby", buttons[0].id);
 				this.observer = new MutationObserver(() => {
@@ -7855,7 +7861,7 @@
 			close: (id) => sendToastEvent(eventName("toast-close"), { id })
 		};
 		const detail = { ...parseArgs(...args) };
-		detail.id ??= generateId("toast");
+		detail.id ??= randomId("toast");
 		sendToastEvent(eventName("toast"), detail);
 		return detail.id;
 	}
@@ -10207,7 +10213,7 @@
 						row.tree.setAttribute("aria-expanded", String(row.el.hasAttribute(dataKey("tree-open"))));
 						const children = this.rows.filter((other) => other.el.getAttribute(dataKey("tree-parent")) === row.id);
 						children.forEach((child) => {
-							if (!child.el.id) child.el.id = generateId("table-row");
+							if (!child.el.id) child.el.id = randomId("table-row");
 						});
 						row.tree.setAttribute("aria-controls", children.map((child) => child.el.id).join(" "));
 					}
@@ -10248,7 +10254,7 @@
 				if (row.selection) row.el.dataset.state = row.selection.checked ? "checked" : "unchecked";
 				const first = row.el.querySelector(`td${dataSelector("column-key")}`);
 				if (first && (row.selection || row.expanded.length || row.tree)) {
-					if (!first.id) first.id = generateId("table-row-name");
+					if (!first.id) first.id = randomId("table-row-name");
 					[
 						row.selection,
 						...row.expanded,
@@ -10258,7 +10264,7 @@
 				if (row.expanded.length && !row.el.dataset.expanded) row.el.dataset.expanded = "close";
 				if (row.expanded.length) {
 					const details = row.el.nextElementSibling?.matches("[data-role=\"row-expanded\"]") ? row.el.nextElementSibling : null;
-					if (details && !details.id) details.id = generateId("table-row-details");
+					if (details && !details.id) details.id = randomId("table-row-details");
 					row.expanded.forEach((el) => {
 						el.setAttribute("aria-expanded", String(row.el.dataset.expanded === "open"));
 						if (details) el.setAttribute("aria-controls", details.id);
@@ -11836,7 +11842,7 @@
 		return window.Alpine.reactive({
 			createdAt: Date.now(),
 			...props,
-			id: props.id ?? generateId("toast"),
+			id: props.id ?? randomId("toast"),
 			duration,
 			position,
 			html: props.html === true,
@@ -12270,7 +12276,7 @@
 	}
 	function upload({ wireModel = false, multiple = false, droppable = true, maxSize = null, maxSizes = {}, maxFiles = null, sortable = false, invalid = false, files = [], tooLargeMessage = "The file may not be larger than :size.", invalidTypeMessage = "This file type is not allowed.", tooManyFilesMessage = "Too many files selected.", uploadFailedMessage = "The file could not be uploaded.", movedMessage = "Moved to position :position of :total.", addedMessage = ":name added.", removedMessage = ":name removed.", sortHint = "Drag, or press Alt and an arrow key, to move it.", sortHintId = null, previewName = null, fileTypes = {} } = {}) {
 		const fromServer = (file) => ({
-			id: file.id ?? generateId("upload-file"),
+			id: file.id ?? randomId("upload-file"),
 			raw: null,
 			name: file.name ?? "",
 			size: file.size ?? 0,
@@ -12472,7 +12478,7 @@
 				const type = fileType(raw.name, raw.type, fileTypes);
 				const url = PREVIEWABLE_TYPES.includes(type) && !error ? URL.createObjectURL(raw) : null;
 				return {
-					id: generateId("upload-file"),
+					id: randomId("upload-file"),
 					raw,
 					name: raw.name,
 					size: raw.size,
@@ -12985,6 +12991,7 @@
 	// resources/js/core.js
 	var tallkit = {
 		announce,
+		format: format$1,
 		copy: (text) => copyText(text),
 		formatMoney,
 		plugin,
