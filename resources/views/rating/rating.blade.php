@@ -16,7 +16,7 @@
     // Stars take the palette's 400, the bright shade, rather than the darker text one.
     $filled = TALLKit::isColor($color ?? 'yellow') ? 'tallkit-color-'.($color ?? 'yellow').' text-(--tallkit-400)' : TALLKit::text(color: $color);
     $empty = 'text-zinc-300 dark:text-zinc-600';
-    $starSize = TALLKit::adjustSize(size: $size, move: 1);
+    $starSize = TALLKit::shiftSize(size: $size, move: 1);
 @endphp
 @if ($readonly)
     @php
@@ -24,7 +24,7 @@
     @endphp
     <span {{
         $attributes
-            ->dataKey('rating')
+            ->withDataKey('rating')
             ->translateAriaLabel()
             ->merge(['role' => 'img', 'aria-label' => __(':value of :max', ['value' => $rating, 'max' => $max])])
             ->classes('inline-flex items-center')
@@ -57,7 +57,7 @@
         :$size
         :attributes="$attributes->whereDoesntStartWith(['star:', 'error:', 'wire:model', 'x-model'])
             ->except('required')
-            ->dataKey('rating')
+            ->withDataKey('rating')
             ->merge(['x-data' => 'rating('.Js::from(['clearable' => (bool) $clearable]).')'])
         "
     >
@@ -65,7 +65,7 @@
             @for ($star = 1; $star <= $max; $star++)
                 <label {{
                     $attributes->prefixed('star:')
-                        ->dataKey('rating-star')
+                        ->withDataKey('rating-star')
                         ->classes('relative cursor-pointer rounded-sm [&:has(input:focus-visible)]:tallkit-focus-outline in-disabled:cursor-default')
                 }}>
                     <input

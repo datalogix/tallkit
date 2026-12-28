@@ -20,14 +20,14 @@ trait InteractsWithLivewire
         return static::$livewireInstalled ??= class_exists(Livewire::class);
     }
 
-    public function inLivewire(): bool
+    public function isRenderingLivewire(): bool
     {
         return $this->isLivewireInstalled() && ExtendBlade::isRenderingLivewireComponent();
     }
 
-    public function unlessLivewire(mixed $value, ?ComponentAttributeBag $attributes = null, mixed $wireModel = null): mixed
+    public function unlessWireModel(mixed $value, ?ComponentAttributeBag $attributes = null, mixed $wireModel = null): mixed
     {
-        if (! $this->inLivewire()) {
+        if (! $this->isRenderingLivewire()) {
             return $value;
         }
 

@@ -13,7 +13,7 @@
     :$animation
     {{
         $attributes
-            ->dataKey('menu')
+            ->withDataKey('menu')
             ->whereDoesntStartWith(['item:', 'separator:'])
             ->classes(
                 '

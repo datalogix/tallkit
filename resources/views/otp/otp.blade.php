@@ -7,7 +7,7 @@
     'submit' => null,
 ])
 @php
-    $boxPlaceholder = TALLKit::stringValue($placeholder);
+    $boxPlaceholder = TALLKit::stringOr($placeholder);
     [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
 
     $format ??= str_repeat(match ($charset) {
@@ -40,10 +40,10 @@
             type="hidden"
             {{
                 $attributes->prefixed('hidden:')
-                    ->dataKey('otp-field')
+                    ->withDataKey('otp-field')
                     ->merge([
                         'name' => $name,
-                        'value' => TALLKit::unlessLivewire($value, $attributes, $wireModel),
+                        'value' => TALLKit::unlessWireModel($value, $attributes, $wireModel),
                     ])
                 // The code's binding goes here, whole, or it never reaches its property.
                     ->merge($attributes->whereStartsWith(['wire:model', 'x-model'])->getAttributes() ?: array_filter(['wire:model' => $wireModel]), false)

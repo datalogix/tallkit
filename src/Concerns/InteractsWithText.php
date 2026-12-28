@@ -69,7 +69,7 @@ trait InteractsWithText
         return $slot instanceof ComponentSlot;
     }
 
-    public function stringValue(mixed $value, mixed $default = null): mixed
+    public function stringOr(mixed $value, mixed $default = null): mixed
     {
         $text = $value instanceof TranslatedText ? $value->toHtml() : $value;
 

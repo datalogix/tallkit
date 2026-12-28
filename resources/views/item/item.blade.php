@@ -35,9 +35,9 @@
     :attributes="$attributes->withProps(get_defined_vars(), ['icon' => null, 'title' => null, 'description' => null])
         ->except([...array_keys($link->getAttributes()), ...($acting ? array_keys($action->getAttributes()) : [])])
         ->whereDoesntStartWith(['bullet:', 'read:'])
-        ->dataKey('item')
-        ->dataKey('item-unread', $unread)
-        ->merge(['container:class' => 'min-w-48', 'title:size' => TALLKit::adjustSize(size: $size), 'description:variant' => 'subtle'])
+        ->withDataKey('item')
+        ->withDataKey('item-unread', $unread)
+        ->merge(['container:class' => 'min-w-48', 'title:size' => TALLKit::shiftSize(size: $size), 'description:variant' => 'subtle'])
         ->when($isRead, fn ($attrs) => $attrs->merge(['title:class' => trim('[:where(&)]:font-normal '.$attrs->get('title:class'))], escape: false))
         ->when($stretched, fn ($attrs) => $attrs->except(['title:class', 'actions:class', ...($stateId ? ['title:aria-describedby'] : [])])->merge([
             ...collect($target)->mapWithKeys(fn ($value, $key) => ['title:'.$key => $value])->all(),
@@ -88,7 +88,7 @@
                     <tk:button
                         :attributes="$attributes->prefixed('read:')
                                 ->classes('opacity-0 group-hover/item:opacity-100 group-focus-within/item:opacity-100 pointer-coarse:opacity-100')"
-                        :size="TALLKit::adjustSize(size: $size, move: -1)"
+                        :size="TALLKit::shiftSize(size: $size, move: -1)"
                         variant="ghost"
                         icon="mdi:check-circle-outline"
                         tooltip="Mark as read"

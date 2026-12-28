@@ -111,7 +111,7 @@
     @if ($appearance)
         <tk:appearance
             :attributes="$attributes->prefixed('appearance:')"
-            :nonce="TALLKit::stringValue($appearance, $nonce)"
+            :nonce="TALLKit::stringOr($appearance, $nonce)"
         />
     @endif
     @if ($consent && (($gtag === true ? config('services.google.gtag') : $gtag) || ($gtm === true ? config('services.google.gtm') : $gtm)))

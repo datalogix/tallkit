@@ -19,8 +19,8 @@ test('positions are counted per stepper scope, and reset forgets only that scope
     $this->assertSame(1, TALLKit::advanceStepperPosition(7));
     $this->assertSame(['stepper-step|' => 2, 'stepper-step|7' => 1], app('tallkit')->state('component-state')->getArrayCopy());
 
-    $this->assertSame(1, TALLKit::resetStepperPosition(7));
-    $this->assertSame(0, TALLKit::resetStepperPosition(7));
+    $this->assertSame(1, TALLKit::pullStepperPosition(7));
+    $this->assertSame(0, TALLKit::pullStepperPosition(7));
     $this->assertSame(['stepper-step|' => 2], app('tallkit')->state('component-state')->getArrayCopy());
 });
 

@@ -5,7 +5,7 @@
 ])
 <section {{
     $attributes
-        ->dataKey('comment-group')
+        ->withDataKey('comment-group')
         ->whereDoesntStartWith(['reply:'])
         ->classes(TALLKit::spaceBlock(size: $size, mode: 'large'))
 }}>

@@ -34,10 +34,10 @@
         <select
             {{
                 $attributes
-                    ->dataKey('select')
+                    ->withDataKey('select')
                     ->translateAriaLabel()
-                    ->dataKey('control')
-                    ->dataKey('group-target')
+                    ->withDataKey('control')
+                    ->withDataKey('group-target')
                     ->merge([
                         'name' => $multiple && $name && ! str_ends_with($name, '[]') ? $name.'[]' : $name,
                         'id' => $id,
@@ -71,7 +71,7 @@
                         TALLKit::paddingStart(size: $size, mode: 'large'),
                         $multiple ? TALLKit::paddingEnd(size: $size, mode: 'large') : '[:where(&)]:pe-9',
                         $multiple ? 'dark:[&_option:checked]:bg-zinc-500' : 'dark:[&_option]:bg-zinc-700',
-                        TALLKit::generateClassBySize(size: $size, name: 'min-h', values: ['8', '9', '10', '12', '14', '16', '18']),
+                        TALLKit::sizeScaleClass(size: $size, name: 'min-h', values: ['8', '9', '10', '12', '14', '16', '18']),
                         $attributes->pull('select:class'),
                     )
                     ->when(
@@ -121,7 +121,7 @@
                             @foreach ($optionItemLabel as $optionItemGroupValue => $optionItemGroupLabel)
                                 <tk:select.option
                                     :attributes="$attributes->prefixed('option:')
-                                        ->wireKey(TALLKit::generateId(prefix: 'select-option', name: (string) $optionItemGroupValue))
+                                        ->wireKey(TALLKit::elementId(prefix: 'select-option', name: (string) $optionItemGroupValue))
                                     "
                                     :label="$optionItemGroupLabel"
                                     :selected="in_array((string) $optionItemGroupValue, $valueStrings, true)"
@@ -132,7 +132,7 @@
                     @else
                         <tk:select.option
                             :attributes="$attributes->prefixed('option:')
-                                ->wireKey(TALLKit::generateId(prefix: 'select-option', name: (string) $optionItemValue))
+                                ->wireKey(TALLKit::elementId(prefix: 'select-option', name: (string) $optionItemValue))
                             "
                             :label="$optionItemLabel"
                             :selected="in_array((string) $optionItemValue, $valueStrings, true)"

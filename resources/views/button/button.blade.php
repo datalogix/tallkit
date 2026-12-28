@@ -48,9 +48,9 @@
 <tk:element
     kind="button"
     :type="$type ?? 'button'"
-    :icon:size="TALLKit::adjustSize(size: $size)"
-    :icon-trailing:size="TALLKit::adjustSize(size: $size)"
-    :badge:size="TALLKit::adjustSize(size: $size)"
+    :icon:size="TALLKit::shiftSize(size: $size)"
+    :icon-trailing:size="TALLKit::shiftSize(size: $size)"
+    :badge:size="TALLKit::shiftSize(size: $size)"
     :content:class="($loading && $hasContent) || TALLKit::hasContent($badge, $iconTrailing) ? 'flex-1' : null"
     :attributes="$attributes->withElementProps(get_defined_vars(), ['href' => null, 'tooltip' => null])
         ->whereDoesntStartWith(['loading-indicator:', 'loading:'])
@@ -231,14 +231,14 @@
         <x-slot:prepend>
             <span {{
                 $attributes->prefixed('loading-indicator:')
-                    ->dataKey('button-loading-indicator')
+                    ->withDataKey('button-loading-indicator')
                     ->classes('absolute inset-0 flex items-center justify-center opacity-0')
                     ->merge(['aria-hidden' => 'true'])
             }}>
                 <tk:loading
                     :attributes="$attributes->prefixed('loading:')"
                     :variant="is_string($loading) ? $loading : null"
-                    :size="TALLKit::adjustSize(size: $size)"
+                    :size="TALLKit::shiftSize(size: $size)"
                 />
             </span>
 

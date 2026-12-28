@@ -60,15 +60,15 @@
         )
 }}>
     @if ($hasTitle)
-        <div {{ $attributes->prefixed('row:')->dataKey('progress-row')->classes('flex w-full min-w-0 items-baseline justify-between', TALLKit::gap(size: $size)) }}>
+        <div {{ $attributes->prefixed('row:')->withDataKey('progress-row')->classes('flex w-full min-w-0 items-baseline justify-between', TALLKit::gap(size: $size)) }}>
             <tk:text
-                :attributes="$attributes->prefixed('title:')->dataKey('progress-title')->merge(['id' => $titleId])->classes('min-w-0 truncate')"
+                :attributes="$attributes->prefixed('title:')->withDataKey('progress-title')->merge(['id' => $titleId])->classes('min-w-0 truncate')"
                 :$size
                 :label="$title"
             />
             @if ($valueInRow)
                 <tk:text
-                    :attributes="$attributes->prefixed('percent:')->dataKey('progress-percent')->classes('shrink-0 whitespace-nowrap')"
+                    :attributes="$attributes->prefixed('percent:')->withDataKey('progress-percent')->classes('shrink-0 whitespace-nowrap')"
                     :$size
                     :label="$hasValueText ? $valueText : round($percent).'%'"
                     :x-text="$variable && ! $hasValueText ? 'Math.round('.$displayValue.') + \'%\'' : null"
@@ -106,7 +106,7 @@
                     'rounded-full' => ! $square,
                     'bg-zinc-200 dark:bg-white/10' => ! $overlay,
                     'h-full' => $overlay === 'fill',
-                    TALLKit::generateClassBySize(size: $size, name: 'h', values: ['px', '0.5', '1', '1.5', '2', '2.5', '3']) => $overlay !== 'fill',
+                    TALLKit::sizeScaleClass(size: $size, name: 'h', values: ['px', '0.5', '1', '1.5', '2', '2.5', '3']) => $overlay !== 'fill',
                 ])
                 ->when(! $decorative && ! ($titleId && $label === null), fn ($attrs) => $attrs->ariaLabel($label, default: 'Progress'))
         }}
@@ -114,7 +114,7 @@
         <div
             {{
                 $attributes->prefixed('bar:')
-                    ->dataKey('progress-bar')
+                    ->withDataKey('progress-bar')
                     ->when($variable, fn ($attrs) => $attrs->merge(['x-data' => 'progress', 'x-effect' => "paint({$variable})"]))
                     ->when($variable && $stops->isNotEmpty(), fn ($attrs) => $attrs->merge([
                         'x-bind:class' => '('.Js::from($stops).'.find(([limit]) => (Number('.$variable.') || 0) >= limit) || [0, '.Js::from($barColor).'])[1]',
@@ -131,7 +131,7 @@
 
     @if ($position !== 'none')
         <tk:text
-            :attributes="$attributes->prefixed('percent:')->dataKey('progress-percent')->classes('shrink-0 whitespace-nowrap')"
+            :attributes="$attributes->prefixed('percent:')->withDataKey('progress-percent')->classes('shrink-0 whitespace-nowrap')"
             :$size
             :label="$hasValueText ? $valueText : round($percent).'%'"
             :x-text="$variable && ! $hasValueText ? 'Math.round('.$displayValue.') + \'%\'' : null"

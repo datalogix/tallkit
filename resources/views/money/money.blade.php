@@ -34,7 +34,7 @@
     $model = $wireModel->first() ?: ($autoWireModel ?: null);
     $modifiers = $wireModelKey ? Str::after($wireModelKey, 'wire:model') : '';
 
-    $value = TALLKit::unlessLivewire(TALLKit::fieldOldValue($fieldName, $value), $attributes, $model);
+    $value = TALLKit::unlessWireModel(TALLKit::fieldOldValue($fieldName, $value), $attributes, $model);
 
     if (is_numeric($value)) {
         $amount = $as === 'cents' ? $value / (10 ** $precision) : $value;

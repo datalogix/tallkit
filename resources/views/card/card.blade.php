@@ -19,7 +19,7 @@
 ])
 <div {{
     $attributes
-        ->dataKey('card')
+        ->withDataKey('card')
         ->whereDoesntStartWith([
             'image:', 'section:',
             'icon', 'badge', 'container:', 'list:', 'title:', 'subtitle:', 'separator:', 'content:', 'actions:',

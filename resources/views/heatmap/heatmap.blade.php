@@ -85,8 +85,8 @@
     $weeks = $variant === 'weeks';
     $days = $days && ! $weeks;
     $cellSize = $weeks
-        ? TALLKit::generateClassBySize(size: $size, name: 'size', values: ['2.5', '3', '3.5', '4', '5', '6', '7'])
-        : TALLKit::generateClassBySize(size: $size, name: 'size', values: ['6', '7', '9', '10', '12', '14', '16']);
+        ? TALLKit::sizeScaleClass(size: $size, name: 'size', values: ['2.5', '3', '3.5', '4', '5', '6', '7'])
+        : TALLKit::sizeScaleClass(size: $size, name: 'size', values: ['6', '7', '9', '10', '12', '14', '16']);
     $weekdays = collect(range(0, 6))->map(fn ($index) => now()->locale($locale)->startOfWeek($firstDay)->addDays($index));
     // Built once, not per day: the attributes of a cell at each level, and of a header.
     $cellAttributes = array_map(fn ($class) => (string) $attributes->prefixed('cell:')->classes($weeks ? 'rounded-sm' : 'rounded tabular-nums', $cellSize, $class), $levelClasses);
@@ -122,7 +122,7 @@
 @endphp
 <div {{
     $attributes
-        ->dataKey('heatmap')
+        ->withDataKey('heatmap')
         ->whereDoesntStartWith(['month:', 'caption:', 'weekday:', 'cell:', 'day:', 'legend:'])
         ->classes($accent ? null : 'tallkit-color-'.$color, TALLKit::fontSize(size: $size, mode: 'small'))
 }}>
@@ -144,7 +144,7 @@
         <div class="overflow-x-auto">
             <table
                 {{ $attributes->prefixed('month:')->classes('border-separate border-spacing-[3px]') }}
-                wire:key="{{ TALLKit::generateId(prefix: 'heatmap-weeks', name: $startDay.'-'.$endDay) }}"
+                wire:key="{{ TALLKit::elementId(prefix: 'heatmap-weeks', name: $startDay.'-'.$endDay) }}"
             >
                 <caption {{ $attributes->prefixed('caption:')->classes('sr-only') }}>
                     {{ Str::ucfirst($start->copy()->locale($locale)->isoFormat('LL')) }} – {{ $end->copy()->locale($locale)->isoFormat('LL') }}
@@ -197,7 +197,7 @@
                 @endphp
                 <table
                     {{ $attributes->prefixed('month:')->classes('border-separate border-spacing-1 text-center') }}
-                    wire:key="{{ TALLKit::generateId(prefix: 'heatmap-month', name: $month->format('Y-m')) }}"
+                    wire:key="{{ TALLKit::elementId(prefix: 'heatmap-month', name: $month->format('Y-m')) }}"
                 >
                     <caption {{ $attributes->prefixed('caption:')->classes('mb-1 text-start font-medium text-zinc-800 dark:text-white') }}>
                         {{ Str::ucfirst($month->isoFormat('MMMM YYYY')) }}

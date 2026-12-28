@@ -44,7 +44,7 @@
                 class="ms-auto"
                 :$size
                 x-on:click="answer(true)"
-                :attributes="TALLKit::attributesMerge()->dataKey('modal-auto-close')"
+                :attributes="TALLKit::attributesMerge()->withDataKey('modal-auto-close')"
             />
 
             <tk:button
@@ -56,7 +56,7 @@
                 class="ms-auto"
                 :$size
                 x-on:click="answer(true)"
-                :attributes="TALLKit::attributesMerge()->dataKey('modal-auto-close')"
+                :attributes="TALLKit::attributesMerge()->withDataKey('modal-auto-close')"
             />
         </x-slot:actions>
     </tk:modal.confirm>

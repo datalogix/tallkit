@@ -37,7 +37,7 @@
                 :attributes="$attributes->prefixed('group-label:')
                     ->classes('block px-2 pt-3 pb-1 first:pt-1 font-medium uppercase tracking-wide')
                 "
-                :size="TALLKit::adjustSize(size: $size)"
+                :size="TALLKit::shiftSize(size: $size)"
                 variant="subtle"
                 :$label
             />

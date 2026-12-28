@@ -16,7 +16,7 @@
         :attributes="$attributes->withElementProps(get_defined_vars())"
         variant="subtle"
         :id="$id ? $id . '-hint' : null"
-        :size="TALLKit::adjustSize(size: $size)"
+        :size="TALLKit::shiftSize(size: $size)"
         :label="$hint"
     />
 @endif

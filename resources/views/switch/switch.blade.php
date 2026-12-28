@@ -43,7 +43,7 @@
     <label
         {{
             $attributes->prefixed('control:')
-                ->dataKey('control')
+                ->withDataKey('control')
                 ->merge([
                     'x-data' => $loading ? 'toggle('.Js::from(array_filter([
                         'action' => $loadingAction,
@@ -83,8 +83,8 @@
 
                         has-[input:disabled]:cursor-not-allowed
                     ',
-                    TALLKit::generateClassBySize(size: $size, name: 'w', values: ['8', '10', '12', '14', '16', '18', '22']),
-                    TALLKit::generateClassBySize(size: $size, name: 'h', values: ['5', '6', '7', '8', '9', '10', '12']),
+                    TALLKit::sizeScaleClass(size: $size, name: 'w', values: ['8', '10', '12', '14', '16', '18', '22']),
+                    TALLKit::sizeScaleClass(size: $size, name: 'h', values: ['5', '6', '7', '8', '9', '10', '12']),
                     TALLKit::iconSize(size: $size),
                     match ($color) {
                         'accent' => '
@@ -106,7 +106,7 @@
             role="switch"
             {{
                 $attributes
-                    ->dataKey('switch')
+                    ->withDataKey('switch')
                     ->translateAriaLabel()
                     ->merge([
                         'name' => $name,
@@ -161,7 +161,7 @@
 
                             [:where(&)]:text-zinc-800
                         ',
-                        TALLKit::generateClassBySize(size: $size, name: 'size', values: ['3', '4', '5', '6', '7', '8', '10']),
+                        TALLKit::sizeScaleClass(size: $size, name: 'size', values: ['3', '4', '5', '6', '7', '8', '10']),
                     )
             }}
         >
@@ -192,7 +192,7 @@
                     :attributes="$attributes->prefixed('loading:')"
                     x-show="busy"
                     x-cloak
-                    :size="TALLKit::adjustSize(size: $size)"
+                    :size="TALLKit::shiftSize(size: $size)"
                     :announce="false"
                 />
             @endif

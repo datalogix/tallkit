@@ -45,7 +45,7 @@
     :role="in_array($type, ['danger', 'warning']) ? 'alert' : 'status'"
     :aria-live="in_array($type, ['danger', 'warning']) ? 'assertive' : 'polite'"
     :attributes="TALLKit::attributesMerge(
-            $attributes->dataKey('alert')->whereDoesntStartWith(['message:', 'close:', 'progress:'])->except('icon:class'),
+            $attributes->withDataKey('alert')->whereDoesntStartWith(['message:', 'close:', 'progress:'])->except('icon:class'),
             $attributes->prefixed('message:', keepPrefix: 'description:'),
         )
         ->classes(
@@ -109,7 +109,7 @@
             @if ($progress)
                 <tk:progress
                     :attributes="$attributes->prefixed('progress:')
-                        ->dataKey('alert-progress')
+                        ->withDataKey('alert-progress')
                         ->except('bar:class')
                     "
                     :bar:class="TALLKit::classes(
@@ -140,7 +140,7 @@
                             default => 'text-current '.TALLKit::neutralBackground('faint', 'hover:'),
                         })
                     "
-                    :icon="TALLKit::stringValue($closable)"
+                    :icon="TALLKit::stringOr($closable)"
                     :$size
                 />
             @endif

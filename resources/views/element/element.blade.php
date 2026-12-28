@@ -32,7 +32,7 @@
     $href = TALLKit::safeHref($href);
     $ariaLabel = $ariaLabel === true || $ariaLabel === null
         ? (in_array($as, ['a', 'button'], true) || $href || $type || $action || $attributes->has('role')
-            ? TALLKit::stringValue($label, $slot->hasActualContent() ? null : $tooltip)
+            ? TALLKit::stringOr($label, $slot->hasActualContent() ? null : $tooltip)
             : null)
         : $ariaLabel;
     // Translated once: the content, the aria-label and the tooltip's name reuse the result.
@@ -209,8 +209,8 @@
 <{{ $as }}
     {{
         $attributes
-            ->dataKey($kind)
-            ->dataKey($kind ? $kind.'-has-icon' : null, $hasIcon)
+            ->withDataKey($kind)
+            ->withDataKey($kind ? $kind.'-has-icon' : null, $hasIcon)
             ->whereDoesntStartWith(['tooltip:', 'icon-wrapper:', 'icon:', 'icon-dot:', 'content:', 'prefix:', 'suffix:', 'icon-trailing:', 'info:', 'badge:', 'kbd:'])
             ->when($current && $as !== 'p' && $as !== 'span', fn ($attrs) => $attrs->merge([
                 'data-current' => true,

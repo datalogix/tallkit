@@ -47,10 +47,10 @@
     data-mobile-cloak
     {{
         $attributes
-            ->dataKey('sidebar')
+            ->withDataKey('sidebar')
             ->whereDoesntStartWith(['backdrop:'])
             ->merge([
-                'id' => TALLKit::generateId(prefix: 'sidebar', name: $name ?? 'main'),
+                'id' => TALLKit::elementId(prefix: 'sidebar', name: $name ?? 'main'),
                 'role' => $ariaLabel ? 'region' : null,
             ])
             ->ariaLabel($ariaLabel)

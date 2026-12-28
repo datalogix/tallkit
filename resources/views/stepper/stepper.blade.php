@@ -17,7 +17,7 @@
     // From the tag's data, as the steps read it: Blade evaluates the tag's value again for the attributes.
     $scope = TALLKit::scopeData('tallkitStepper')['scope'];
     // Hand-written steps in the slot render before this view, so their count is complete here.
-    $totalSteps = $items->count() + TALLKit::resetStepperPosition($scope);
+    $totalSteps = $items->count() + TALLKit::pullStepperPosition($scope);
     [$compactClass, $listClass] = match ($compact) {
         true => ['', 'hidden'],
         'sm' => ['sm:hidden', 'max-sm:hidden'],
@@ -37,12 +37,12 @@
     $compactLabel = $compactPosition > $items->count() ? $handWritten['labels'][$compactPosition] ?? null : data_get($items->get($compactPosition - 1), 'label');
     $compactText = collect([
         __('Step :current of :total', ['current' => $compactPosition, 'total' => $totalSteps]),
-        TALLKit::translate(TALLKit::stringValue($compactLabel)),
+        TALLKit::translate(TALLKit::stringOr($compactLabel)),
     ])->filter()->join(' · ').($compactDone ? ' '.__('(completed)') : '');
 @endphp
 @if ($compactClass !== null)
     <tk:text
-        :attributes="$attributes->prefixed('compact:')->dataKey('stepper-compact')->classes('font-medium', $compactClass)"
+        :attributes="$attributes->prefixed('compact:')->withDataKey('stepper-compact')->classes('font-medium', $compactClass)"
         :$size
     >
         {{ $compactText }}
@@ -67,7 +67,7 @@
     @foreach ($items as $index => $step)
         <tk:stepper.step
             :attributes="TALLKit::attributesMerge($attributes->whereStartsWith('line:'), $attributes->prefixed('step:'), TALLKit::attributesFromItem($step))
-                ->wireKey(TALLKit::generateId(prefix: 'stepper-step', name: (string) $index))
+                ->wireKey(TALLKit::elementId(prefix: 'stepper-step', name: (string) $index))
             "
             :index="$index + 1"
             :total="$totalSteps"

@@ -88,16 +88,16 @@ test('has content edge cases', function () {
     $this->assertTrue(TALLKit::hasContent(0));
 });
 
-test('string value', function () {
-    $this->assertSame('a', TALLKit::stringValue('a'));
-    $this->assertNull(TALLKit::stringValue(''));
-    $this->assertSame('d', TALLKit::stringValue('', 'd'));
-    $this->assertSame('d', TALLKit::stringValue(1, 'd'));
-    $this->assertNull(TALLKit::stringValue(['a']));
-    $this->assertNull(TALLKit::stringValue('  '));
-    $this->assertSame(' a ', TALLKit::stringValue(' a '));
+test('string or', function () {
+    $this->assertSame('a', TALLKit::stringOr('a'));
+    $this->assertNull(TALLKit::stringOr(''));
+    $this->assertSame('d', TALLKit::stringOr('', 'd'));
+    $this->assertSame('d', TALLKit::stringOr(1, 'd'));
+    $this->assertNull(TALLKit::stringOr(['a']));
+    $this->assertNull(TALLKit::stringOr('  '));
+    $this->assertSame(' a ', TALLKit::stringOr(' a '));
     $translated = TALLKit::translated('a');
-    $this->assertSame($translated, TALLKit::stringValue($translated));
-    $this->assertSame('d', TALLKit::stringValue(TALLKit::translated(' '), 'd'));
-    $this->assertNull(TALLKit::stringValue(new ComponentSlot('a')));
+    $this->assertSame($translated, TALLKit::stringOr($translated));
+    $this->assertSame('d', TALLKit::stringOr(TALLKit::translated(' '), 'd'));
+    $this->assertNull(TALLKit::stringOr(new ComponentSlot('a')));
 });

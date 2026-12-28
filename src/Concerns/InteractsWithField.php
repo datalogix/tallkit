@@ -75,7 +75,7 @@ trait InteractsWithField
             && ! $xModel
             && $fieldName
             && ! Str::contains($fieldName, '*')
-            && $this->inLivewire()
+            && $this->isRenderingLivewire()
             && $this->isLivewirePropertyBindable($fieldName)
             ? $fieldName
             : false;
@@ -189,7 +189,7 @@ trait InteractsWithField
 
     protected function hasOldInput(): bool
     {
-        return ! $this->inLivewire()
+        return ! $this->isRenderingLivewire()
             && request()->hasSession()
             && request()->session()->has('_old_input');
     }

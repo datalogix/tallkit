@@ -42,8 +42,8 @@
                 'mark-all:',
             ])
             ->classes('contents')
-            ->dataKey('notification-unread', (string) $unreadCount)
-            ->dataKey('notification-announce', trans_choice('Notifications (:count unread)', $unreadCount, ['count' => $unreadCount]))
+            ->withDataKey('notification-unread', (string) $unreadCount)
+            ->withDataKey('notification-announce', trans_choice('Notifications (:count unread)', $unreadCount, ['count' => $unreadCount]))
     }}
 >
     @if ($variant === 'inline')

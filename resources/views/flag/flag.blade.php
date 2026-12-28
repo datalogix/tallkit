@@ -22,13 +22,13 @@
 @endphp
 @if (TALLKit::hasContent($src))
     <img {{
-        $attributes->dataKey('flag')
+        $attributes->withDataKey('flag')
             ->merge(['src' => $src, 'alt' => $label])
             ->classes('inline-block w-auto object-cover', $height, $circle ? 'aspect-square rounded-full' : 'rounded-xs')
     }} />
 @elseif ($country)
     <tk:icon
-        :attributes="$attributes->dataKey('flag')
+        :attributes="$attributes->withDataKey('flag')
             ->merge($label !== '' ? ['aria-label' => TALLKit::translated($label)] : [])
             ->classes($height, $circle ? 'aspect-square w-auto rounded-full' : 'aspect-4/3 w-auto rounded-xs')"
         :icon="$circle ? 'circle-flags:'.$country : 'flag:'.$country.'-4x3'"

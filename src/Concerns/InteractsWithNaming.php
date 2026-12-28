@@ -33,14 +33,19 @@ trait InteractsWithNaming
         return implode('.', [self::PREFIX, ...$parts]);
     }
 
-    public function generateId(?string $prefix = null, ?string $name = null, ?string $suffix = null): string
+    public function elementId(?string $prefix, string|int $name, ?string $suffix = null): string
     {
-        $parts = [
-            self::PREFIX,
-            $this->slugPart((string) $prefix),
-            $name === null ? Str::lower(Str::random(8)) : $this->idPart($name),
-            $this->slugPart((string) $suffix),
-        ];
+        return $this->joinId($prefix, $this->idPart($name), $suffix);
+    }
+
+    public function randomId(?string $prefix = null): string
+    {
+        return $this->joinId($prefix, Str::lower(Str::random(8)));
+    }
+
+    private function joinId(?string $prefix, string $name, ?string $suffix = null): string
+    {
+        $parts = [self::PREFIX, $this->slugPart((string) $prefix), $name, $this->slugPart((string) $suffix)];
 
         return implode('-', array_filter($parts, fn ($value) => $value !== ''));
     }
@@ -48,11 +53,17 @@ trait InteractsWithNaming
     public function idPart(string|int $value): string
     {
         $value = (string) $value;
-        $slug = $this->slugPart($value);
+        $normal = $this->idSeparators($value);
+        $slug = $this->slugPart($normal);
 
-        return $slug !== '' && $slug === $value
+        return $slug !== '' && $slug === $normal
             ? $slug
             : ltrim($slug.'-', '-').$this->shortHash($value);
+    }
+
+    private function idSeparators(string $value): string
+    {
+        return strpbrk($value, '.[]') === false ? $value : trim(preg_replace('/-+/', '-', str_replace(['.', '[', ']'], '-', $value)), '-');
     }
 
     // Str::slug(), skipped for a value that is already one: ids are built on most renders.
@@ -68,15 +79,15 @@ trait InteractsWithNaming
 
     public function stableId(string $prefix, ?string $name = null, ?string $suffix = null): string
     {
-        $name = $name === null ? null : $this->slugPart(str_replace(['.', '[', ']'], '-', $name));
+        $name = $name === null ? null : $this->slugPart($this->idSeparators($name));
         $name = $name === '' ? null : $name;
-        $scope = $this->inLivewire() ? $this->livewireComponent()?->getId() : null;
+        $scope = $this->isRenderingLivewire() ? $this->livewireComponent()?->getId() : null;
         $counts = $this->state('ids');
         $key = $prefix.'|'.$scope.'|'.$name.'|'.$suffix;
 
         do {
             $count = $counts[$key] = ($counts[$key] ?? 0) + 1;
-            $id = $this->generateId(
+            $id = $this->elementId(
                 prefix: $scope ? "{$prefix}-{$scope}" : $prefix,
                 name: $name ?? (string) $count,
                 suffix: implode('-', array_filter([$name !== null && $count > 1 ? $count : null, $suffix])),

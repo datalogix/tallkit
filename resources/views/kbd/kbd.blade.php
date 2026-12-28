@@ -18,8 +18,8 @@
             match ($variant) {
                 'text' => 'bg-transparent',
                 default => TALLKit::classes(
-                    TALLKit::paddingInline(size: TALLKit::adjustSize(size: $size), mode: 'small'),
-                    TALLKit::paddingBlock(size: TALLKit::adjustSize(size: $size), mode: 'smallest'),
+                    TALLKit::paddingInline(size: TALLKit::shiftSize(size: $size), mode: 'small'),
+                    TALLKit::paddingBlock(size: TALLKit::shiftSize(size: $size), mode: 'smallest'),
                     TALLKit::neutralBackground(),
                 ),
             },

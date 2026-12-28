@@ -3,7 +3,7 @@
 ])
 <div {{
     $attributes
-        ->dataKey('property-group')
+        ->withDataKey('property-group')
         ->classes('flex flex-wrap items-center gap-1')
         ->ariaLabel($label)
         ->merge(TALLKit::hasContent($label) ? ['role' => 'group'] : [])

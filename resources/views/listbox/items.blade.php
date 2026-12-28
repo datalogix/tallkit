@@ -38,7 +38,7 @@
     @foreach (collect($items) as $index => $item)
         <tk:listbox.item
             :attributes="TALLKit::attributesMerge($attributes->prefixed('item:'), TALLKit::attributesFromItem($item))
-                ->wireKey(TALLKit::generateId(prefix: 'listbox-item', name: $id.'-'.data_get($item, 'value', $index)))
+                ->wireKey(TALLKit::elementId(prefix: 'listbox-item', name: $id.'-'.data_get($item, 'value', $index)))
             "
             :$size
         />

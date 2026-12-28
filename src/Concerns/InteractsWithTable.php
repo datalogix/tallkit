@@ -84,7 +84,7 @@ trait InteractsWithTable
     /** @return array{value: string, model: ?string, fields: array<string, string>, action: ?string} */
     public function tableSearch(string $name = 'search'): array
     {
-        if ($this->inLivewire() && $this->isLivewirePropertyBindable($name)) {
+        if ($this->isRenderingLivewire() && $this->isLivewirePropertyBindable($name)) {
             $value = data_get($this->livewireComponent(), $name);
 
             return ['value' => is_scalar($value) ? (string) $value : '', 'model' => $name, 'fields' => [], 'action' => null];

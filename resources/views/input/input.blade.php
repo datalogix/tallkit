@@ -88,15 +88,15 @@
             <input
                 {{
                     $attributes
-                        ->dataKey('input')
+                        ->withDataKey('input')
                         ->translateAriaLabel()
-                        ->dataKey('control')
-                        ->dataKey('group-target')
+                        ->withDataKey('control')
+                        ->withDataKey('group-target')
                         ->merge([
                             'type' => $type,
                             'name' => $name,
                             'id' => $id,
-                            'value' => TALLKit::unlessLivewire($value ?? $slot, $attributes, $wireModel),
+                            'value' => TALLKit::unlessWireModel($value ?? $slot, $attributes, $wireModel),
                             'placeholder' => $placeholderText !== '' ? $placeholderText : null,
                             'wire:model' => $wireModel,
                             'x-data' => $mask ? true : null,
@@ -142,7 +142,7 @@
                         <tk:clearable
                             :attributes="$attributes->prefixed('clearable:')"
                             :$size
-                            :label="TALLKit::stringValue($clearable)"
+                            :label="TALLKit::stringOr($clearable)"
                         />
                     @endif
 
@@ -150,7 +150,7 @@
                         <tk:copyable
                             :attributes="$attributes->prefixed('copyable:')"
                             :$size
-                            :label="TALLKit::stringValue($copyable)"
+                            :label="TALLKit::stringOr($copyable)"
                         />
                     @endif
 
@@ -158,7 +158,7 @@
                         <tk:input.viewable
                             :attributes="$attributes->prefixed('viewable:')"
                             :$size
-                            :label="TALLKit::stringValue($viewable)"
+                            :label="TALLKit::stringOr($viewable)"
                         />
                     @endif
                 </x-slot:append>

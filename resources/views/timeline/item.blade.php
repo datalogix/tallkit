@@ -25,23 +25,23 @@
 @endphp
 <li {{
     $attributes
-        ->dataKey('timeline-item')
+        ->withDataKey('timeline-item')
         ->whereDoesntStartWith(['marker:', 'title:', 'description:', 'time:', 'avatar:', 'author:'])
         ->classes('group/timeline-item flex', TALLKit::gap(size: $size, mode: 'large'))
 }}>
     <div
-        class="flex shrink-0 flex-col items-center {{ TALLKit::generateClassBySize(size: $size, name: 'w', values: ['5', '6', '7', '8', '9', '10', '12']) }}"
+        class="flex shrink-0 flex-col items-center {{ TALLKit::sizeScaleClass(size: $size, name: 'w', values: ['5', '6', '7', '8', '9', '10', '12']) }}"
         aria-hidden="true"
     >
         @if ($card)
-            <span class="{{ TALLKit::generateClassBySize(size: $size, name: 'h', values: ['2.5', '3', '3.5', '4', '5', '6', '7']) }} w-px shrink-0 bg-zinc-200 group-first/timeline-item:invisible dark:bg-white/10"></span>
+            <span class="{{ TALLKit::sizeScaleClass(size: $size, name: 'h', values: ['2.5', '3', '3.5', '4', '5', '6', '7']) }} w-px shrink-0 bg-zinc-200 group-first/timeline-item:invisible dark:bg-white/10"></span>
         @endif
         @if (TALLKit::hasContent($avatar))
             <tk:avatar
                 :attributes="$attributes->prefixed('avatar:')
                     ->merge(is_string($avatar) ? ['src' => e($avatar)] : ['user' => $avatar], escape: false)
-                    ->merge(TALLKit::stringValue($author) !== null && ! $attributes->has('avatar:name') ? ['name' => e($author)] : [], escape: false)"
-                :size="TALLKit::adjustSize(size: $size, move: -1)"
+                    ->merge(TALLKit::stringOr($author) !== null && ! $attributes->has('avatar:name') ? ['name' => e($author)] : [], escape: false)"
+                :size="TALLKit::shiftSize(size: $size, move: -1)"
                 class="shrink-0"
             />
         @elseif (TALLKit::hasContent($icon))
@@ -49,7 +49,7 @@
                 $attributes->prefixed('marker:')
                     ->classes(
                         'flex shrink-0 items-center justify-center rounded-full',
-                        TALLKit::generateClassBySize(size: $size, name: 'size', values: ['5', '6', '7', '8', '9', '10', '12']),
+                        TALLKit::sizeScaleClass(size: $size, name: 'size', values: ['5', '6', '7', '8', '9', '10', '12']),
                         TALLKit::pastelBackground(color: $color) ?? 'bg-zinc-100 text-zinc-600 dark:bg-white/10 dark:text-white/80',
                     )
             }}>
@@ -58,7 +58,7 @@
                 @else
                     <tk:icon
                         :$icon
-                        :size="TALLKit::adjustSize(size: $size, move: -1)"
+                        :size="TALLKit::shiftSize(size: $size, move: -1)"
                     />
                 @endif
             </span>

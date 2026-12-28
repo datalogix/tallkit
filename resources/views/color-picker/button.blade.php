@@ -35,8 +35,8 @@
             type="hidden"
             {{
                 $fieldAttributes
-                    ->dataKey('color-picker')
-                    ->merge(['value' => TALLKit::unlessLivewire($value)])
+                    ->withDataKey('color-picker')
+                    ->merge(['value' => TALLKit::unlessWireModel($value)])
             }}
         />
 @endif
@@ -120,7 +120,7 @@
                         :attributes="$attributes->prefixed('dropper:')"
                         tooltip="Pick color from screen"
                         variant="none"
-                        :size="TALLKit::adjustSize(size: $size)"
+                        :size="TALLKit::shiftSize(size: $size)"
                         @click="dropColor()"
                         x-show="hasEyeDropper()"
                         icon="heroicons:eye-dropper"
@@ -131,8 +131,8 @@
             @if ($clearable !== false)
                 <tk:clearable
                     :attributes="$attributes->prefixed('clearable:')"
-                    :size="TALLKit::adjustSize(size: $size)"
-                    :label="TALLKit::stringValue($clearable, 'Clear')"
+                    :size="TALLKit::shiftSize(size: $size)"
+                    :label="TALLKit::stringOr($clearable, 'Clear')"
                     :icon="false"
                     action="clear()"
                     x-bind:class="{ hidden: ! value }"

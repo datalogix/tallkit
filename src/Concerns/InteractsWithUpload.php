@@ -421,7 +421,7 @@ trait InteractsWithUpload
     /** @return array{maxSize: ?int, maxFiles: ?int} */
     public function uploadRuleLimits(?string $field, bool $multiple = false): array
     {
-        $component = $field && $this->inLivewire() ? $this->livewireComponent() : null;
+        $component = $field && $this->isRenderingLivewire() ? $this->livewireComponent() : null;
         $rules = $component?->getRules() ?? [];
         $prefix = Str::before((string) $field, '.');
         $form = $component && $prefix !== $field ? data_get($component, $prefix) : null;

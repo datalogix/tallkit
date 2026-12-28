@@ -7,7 +7,7 @@
 <span
     {{
         $attributes
-            ->dataKey('loading')
+            ->withDataKey('loading')
             ->classes(
                 TALLKit::widthHeight(size: $size),
                 '

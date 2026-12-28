@@ -13,7 +13,7 @@
 @if ($items->isNotEmpty() || $slot->hasActualContent())
     <dl {{
         $attributes
-            ->dataKey('data-list')
+            ->withDataKey('data-list')
             ->whereDoesntStartWith(['item:', 'label:', 'value:', 'empty:'])
             ->classes(
                 $inline ? 'flex flex-col' : 'grid grid-cols-1',
@@ -40,7 +40,7 @@
                             ? [...(is_string($label) ? ['label' => $label] : []), ...$value]
                             : ['label' => is_string($label) ? $label : null, 'value' => is_array($value) ? implode(', ', $value) : $value],
                     ),
-                )->wireKey(TALLKit::generateId(prefix: 'data-list-item', name: (string) $loop->index))"
+                )->wireKey(TALLKit::elementId(prefix: 'data-list-item', name: (string) $loop->index))"
             />
         @endforeach
     </dl>

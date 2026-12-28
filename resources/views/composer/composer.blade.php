@@ -26,8 +26,8 @@
         role="group"
         {{
             $attributes
-                ->dataKey('control')
-                ->dataKey('group-target')
+                ->withDataKey('control')
+                ->withDataKey('group-target')
                 ->merge([
                     'aria-labelledby' => TALLKit::fieldLabelId($id, $label),
                     'data-invalid' => $invalid ? true : null,
@@ -66,10 +66,10 @@
             wire:ignore
             {{
                 $attributes->prefixed('hidden:')
-                    ->dataKey('composer')
+                    ->withDataKey('composer')
                     ->merge([
                         'name' => $name,
-                        'value' => TALLKit::unlessLivewire($value, $attributes, $wireModel),
+                        'value' => TALLKit::unlessWireModel($value, $attributes, $wireModel),
                         'wire:model' => $wireModel,
                     ])
             }}

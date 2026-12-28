@@ -3,7 +3,7 @@
     'reset' => null,
 ])
 <tk:menu.group
-    :attributes="$attributes->whereDoesntStartWith(['item:', 'reset:'])->dataKey('table-columns-menu')"
+    :attributes="$attributes->whereDoesntStartWith(['item:', 'reset:'])->withDataKey('table-columns-menu')"
     :label="$label === false ? null : $label"
 >
     <template

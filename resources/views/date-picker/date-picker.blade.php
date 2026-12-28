@@ -48,7 +48,7 @@
     $disabled = $attributes->isEnabled('disabled');
     $readonly = $attributes->isEnabled('readonly');
     $describedBy = TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError);
-    $innerSize = TALLKit::adjustSize(size: $size);
+    $innerSize = TALLKit::shiftSize(size: $size);
 
     $initialCommittedString = match (true) {
         $range => is_array($value) && ($value['start'] ?? null)
@@ -62,7 +62,7 @@
     $presetLabels = \TALLKit\Livewire\DateRangePreset::pickerLabels();
     $defaultPresets = 'today yesterday thisWeek last7Days last14Days last30Days thisMonth lastMonth thisYear lastYear';
     $presetKeys = $presets && $range
-        ? array_values(array_filter(explode(' ', TALLKit::stringValue($presets, $defaultPresets)), fn ($key) => isset($presetLabels[$key])))
+        ? array_values(array_filter(explode(' ', TALLKit::stringOr($presets, $defaultPresets)), fn ($key) => isset($presetLabels[$key])))
         : [];
     $showPresets = count($presetKeys) > 0;
 @endphp
@@ -122,10 +122,10 @@
                 wire:ignore
                 {{
                     $attributes
-                        ->dataKey('date-picker')
+                        ->withDataKey('date-picker')
                         ->merge([
                             'name' => $name,
-                            'value' => TALLKit::unlessLivewire($initialCommittedString, $attributes, $wireModel),
+                            'value' => TALLKit::unlessWireModel($initialCommittedString, $attributes, $wireModel),
                             'wire:model' => $wireModel,
                         ])
                         ->withoutFieldPrefixes([
@@ -141,9 +141,9 @@
                 <input
                     {{
                         $attributes->prefixed('trigger:')
-                            ->dataKey('input')
-                            ->dataKey('control')
-                            ->dataKey('group-target')
+                            ->withDataKey('input')
+                            ->withDataKey('control')
+                            ->withDataKey('group-target')
                             ->merge([
                                 'type' => 'text',
                                 'role' => 'combobox',
@@ -178,7 +178,7 @@
             @else
                 <tk:button
                     :attributes="$attributes->prefixed('trigger:')
-                        ->dataKey('control')
+                        ->withDataKey('control')
                         ->merge(TALLKit::fieldInvalidAttributes($invalid))
                         ->classes(
                             '
@@ -378,7 +378,7 @@
                         <tk:clearable
                             :attributes="$attributes->prefixed('clearable:')->classes(['me-auto' => $confirm])"
                             :size="$innerSize"
-                            :label="TALLKit::stringValue($clearable, 'Clear')"
+                            :label="TALLKit::stringOr($clearable, 'Clear')"
                             :icon="false"
                             action="clear()"
                         />

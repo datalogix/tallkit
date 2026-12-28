@@ -75,7 +75,7 @@
             }}>
                 <tk:icon
                     :attributes="$attributes->prefixed('file-' . $fallbackType . '-icon:')"
-                    :size="TALLKit::adjustSize(size: $size, move: 1)"
+                    :size="TALLKit::shiftSize(size: $size, move: 1)"
                     name="{{ $fallbackType === 'unknown' ? 'ph:file' : 'ph:file-'.$fallbackType }}"
                 />
             </div>
@@ -89,7 +89,7 @@
         }}>
             <tk:loading
                 :attributes="$attributes->prefixed('loading-icon:')->classes('text-white')"
-                :size="TALLKit::adjustSize(size: $size, move: 1)"
+                :size="TALLKit::shiftSize(size: $size, move: 1)"
             />
         </div>
     </template>

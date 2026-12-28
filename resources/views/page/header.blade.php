@@ -18,7 +18,7 @@
 @endphp
 <header {{
     $attributes
-        ->dataKey('page-header')
+        ->withDataKey('page-header')
         ->whereDoesntStartWith(['breadcrumb:', 'container:', 'main:', 'prepend:', 'heading:', 'title:', 'subtitle:', 'facts:', 'fact:', 'actions:'])
         ->classes('min-w-0', TALLKit::spaceBlock(size: $size))
 }}>
@@ -30,7 +30,7 @@
             @foreach ($breadcrumbItems as $index => $item)
                 <tk:breadcrumb.item
                     :attributes="TALLKit::attributesMerge($attributes->prefixed('breadcrumb:item:'), TALLKit::attributesFromItem($item))
-                        ->wireKey(TALLKit::generateId(prefix: 'page-header-breadcrumb', name: (string) data_get($item, 'label', $index)))"
+                        ->wireKey(TALLKit::elementId(prefix: 'page-header-breadcrumb', name: (string) data_get($item, 'label', $index)))"
                     :current="false"
                 />
             @endforeach
@@ -58,7 +58,7 @@
                     :attributes="$attributes->prefixed('title:')"
                     level="1"
                     :label="$title"
-                    :size="TALLKit::adjustSize(size: $size, move: 1)"
+                    :size="TALLKit::shiftSize(size: $size, move: 1)"
                 />
             @endif
 
@@ -88,7 +88,7 @@
                         @endphp
                         <li
                             class="max-w-full min-w-0"
-                            wire:key="{{ TALLKit::generateId(prefix: 'page-header-fact', name: (string) data_get($item, 'label', $index)) }}"
+                            wire:key="{{ TALLKit::elementId(prefix: 'page-header-fact', name: (string) data_get($item, 'label', $index)) }}"
                         >
                             @if (is_string($href) || data_get($item, 'route'))
                                 <tk:link

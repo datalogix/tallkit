@@ -14,7 +14,7 @@ trait InteractsWithStepper
         return $this->updateScopeState('stepper-step', $scope, 0, fn (int $count) => $count + 1);
     }
 
-    public function resetStepperPosition(?int $scope): int
+    public function pullStepperPosition(?int $scope): int
     {
         return $this->pullScopeState('stepper-step', $scope, 0);
     }
@@ -22,7 +22,7 @@ trait InteractsWithStepper
     public function recordStepperStatus(?int $scope, int $position, ?string $status, mixed $label): void
     {
         $this->updateScopeState('stepper-status', $scope, $this->emptyStepperStatus(), function (array $record) use ($position, $status, $label) {
-            $record['labels'][$position] = $this->stringValue($label);
+            $record['labels'][$position] = $this->stringOr($label);
 
             if ($status === 'active' || $status === 'pending') {
                 $record[$status] ??= $position;

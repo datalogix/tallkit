@@ -3,7 +3,7 @@
 ])
 <div {{
     $attributes
-        ->dataKey('button-group')
+        ->withDataKey('button-group')
         ->translateAriaLabel()
         ->whereDoesntStartWith(['variant', 'size', 'circle', 'square'])
         ->classes(

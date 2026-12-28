@@ -25,8 +25,8 @@
 <{{ $href ? 'a' : 'div' }}
     {{
         $attributes->whereDoesntStartWith(['icon:', 'name:', 'bytes:', 'action-icon:'])
-            ->dataKey('file')
-            ->dataKey('file-type', $type)
+            ->withDataKey('file')
+            ->withDataKey('file-type', $type)
             ->merge($href ? ['href' => $href] : [])
             ->merge($download !== null ? ['download' => $download] : [])
             ->merge($external ? ['target' => '_blank', 'rel' => $attributes->get('rel', 'noopener noreferrer')] : [])

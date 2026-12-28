@@ -15,7 +15,7 @@
     $hasControl = TALLKit::hasContent($prepend, $icon, $append) || $loading || $iconTrailing || $kbd || $copyable || $attributes->has('class');
     $maxlength = (int) $maxlength;
     $hasCounter = (bool) ($counter ?? $maxlength);
-    $initialLength = mb_strlen((string) TALLKit::unlessLivewire($value ?? $slot, $attributes, $wireModel));
+    $initialLength = mb_strlen((string) TALLKit::unlessWireModel($value ?? $slot, $attributes, $wireModel));
     $counterExpression = $maxlength ? sprintf("length + ' / %d'", $maxlength) : 'length';
 @endphp
 @if ($hasCounter || $maxRows)
@@ -50,10 +50,10 @@
         <textarea
             {{
                 $attributes
-                    ->dataKey('textarea')
+                    ->withDataKey('textarea')
                     ->translateAriaLabel()
-                    ->dataKey('control')
-                    ->dataKey('group-target')
+                    ->withDataKey('control')
+                    ->withDataKey('group-target')
                     ->merge([
                         'name' => $name,
                         'id' => $id,
@@ -97,7 +97,7 @@
                         ),
                     )
             }}
-        >{{ TALLKit::unlessLivewire($value ?? $slot, $attributes, $wireModel) }}</textarea>
+        >{{ TALLKit::unlessWireModel($value ?? $slot, $attributes, $wireModel) }}</textarea>
         @if ($copyable)
             <x-slot:append>
                 {{ $append ?? '' }}
@@ -105,7 +105,7 @@
                 <tk:copyable
                     :attributes="$attributes->prefixed('copyable:')"
                     :$size
-                    :label="TALLKit::stringValue($copyable)"
+                    :label="TALLKit::stringOr($copyable)"
                 />
             </x-slot:append>
         @endif
@@ -115,7 +115,7 @@
     <tk:text
         :attributes="$attributes->prefixed('counter:')->classes('text-end mt-1.5')"
         :id="$id ? $id.'-counter' : null"
-        :size="TALLKit::adjustSize(size: $size)"
+        :size="TALLKit::shiftSize(size: $size)"
         variant="subtle"
         x-text="{{ $counterExpression }}"
     >

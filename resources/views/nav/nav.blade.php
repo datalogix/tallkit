@@ -20,7 +20,7 @@
         <nav
             {{
                 $attributes
-                    ->dataKey('nav')
+                    ->withDataKey('nav')
                     ->whereDoesntStartWith(['item:', 'indicator:'])
                     ->ariaLabel($label)
                     ->classes(

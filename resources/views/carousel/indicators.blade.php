@@ -6,7 +6,7 @@
     {{
         $attributes
             ->whereDoesntStartWith(['indicator:', 'counter:'])
-            ->dataKey('carousel-indicators')
+            ->withDataKey('carousel-indicators')
             ->classes('flex items-center justify-center')
             ->merge(['aria-label' => __('Slides')])
     }}

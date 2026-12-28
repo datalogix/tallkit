@@ -88,7 +88,7 @@
 
             @if (TALLKit::hasContent($trend))
                 <tk:text
-                    :attributes="$attributes->prefixed('trend:')->dataKey('status-trend')->classes('justify-center')"
+                    :attributes="$attributes->prefixed('trend:')->withDataKey('status-trend')->classes('justify-center')"
                     :icon="match ($trendSign) { 1 => 'mdi:trending-up', -1 => 'mdi:trending-down', default => null }"
                     :color="$trendSign === 0 ? null : (($trendSign > 0) !== (bool) $trendInverse ? 'green' : 'red')"
                     :label="is_string($trend) || is_numeric($trend) ? (string) $trend : null"

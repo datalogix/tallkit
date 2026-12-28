@@ -16,7 +16,7 @@
         role="separator"
         @if ($vertical) aria-orientation="vertical" @endif
         {{
-            $attributes->dataKey('separator')
+            $attributes->withDataKey('separator')
                 ->whereDoesntStartWith(['content:', 'class'])
                 ->classes('flex items-center', $vertical ? 'flex-col self-stretch' : 'w-full')
         }}
@@ -50,6 +50,6 @@
     <div
         role="separator"
         @if ($vertical) aria-orientation="vertical" @endif
-        {{ $attributes->dataKey('separator')->whereDoesntStartWith(['content:'])->classes($lineClasses, $vertical ? 'self-center w-px h-full' : 'h-px w-full', 'shrink-0') }}
+        {{ $attributes->withDataKey('separator')->whereDoesntStartWith(['content:'])->classes($lineClasses, $vertical ? 'self-center w-px h-full' : 'h-px w-full', 'shrink-0') }}
     ></div>
 @endif

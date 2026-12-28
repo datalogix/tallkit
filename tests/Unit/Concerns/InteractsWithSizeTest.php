@@ -34,13 +34,13 @@ test('container width', function (string|bool|null $size, string $expected) {
     $this->assertSame($expected, TALLKit::containerWidth($size));
 })->with('containerWidths');
 
-test('adjust size', function () {
-    $this->assertSame('sm', TALLKit::adjustSize());
-    $this->assertSame('lg', TALLKit::adjustSize('md', 1));
-    $this->assertSame('xs', TALLKit::adjustSize('xs', -1));
-    $this->assertSame('3xl', TALLKit::adjustSize('2xl', 5));
-    $this->assertSame('sm', TALLKit::adjustSize('unknown'));
-    $this->assertSame('md', TALLKit::adjustSize(null, 0));
+test('shift size', function () {
+    $this->assertSame('sm', TALLKit::shiftSize());
+    $this->assertSame('lg', TALLKit::shiftSize('md', 1));
+    $this->assertSame('xs', TALLKit::shiftSize('xs', -1));
+    $this->assertSame('3xl', TALLKit::shiftSize('2xl', 5));
+    $this->assertSame('sm', TALLKit::shiftSize('unknown'));
+    $this->assertSame('md', TALLKit::shiftSize(null, 0));
 });
 
 test('font size', function () {
@@ -122,15 +122,15 @@ test('border style', function (string|bool|null $style, string $expected) {
     $this->assertSame($expected, TALLKit::borderStyle($style));
 })->with('borderStyles');
 
-test('generate class by size', function () {
+test('size scale class', function () {
     $values = ['1', '2', '3', '4', '5', '6', '7'];
 
-    $this->assertSame('', TALLKit::generateClassBySize('md', 'w', []));
-    $this->assertSame('[:where(&)]:w-3', TALLKit::generateClassBySize(null, 'w', $values));
-    $this->assertSame('[:where(&)]:w-1', TALLKit::generateClassBySize('xs', 'w', $values));
-    $this->assertSame('[:where(&)]:w-7', TALLKit::generateClassBySize('3xl', 'w', $values));
-    $this->assertSame('[:where(&)]:w-3', TALLKit::generateClassBySize('unknown', 'w', $values));
-    $this->assertSame('', TALLKit::generateClassBySize('3xl', 'w', ['1', '2', '3']));
+    $this->assertSame('', TALLKit::sizeScaleClass('md', 'w', []));
+    $this->assertSame('[:where(&)]:w-3', TALLKit::sizeScaleClass(null, 'w', $values));
+    $this->assertSame('[:where(&)]:w-1', TALLKit::sizeScaleClass('xs', 'w', $values));
+    $this->assertSame('[:where(&)]:w-7', TALLKit::sizeScaleClass('3xl', 'w', $values));
+    $this->assertSame('[:where(&)]:w-3', TALLKit::sizeScaleClass('unknown', 'w', $values));
+    $this->assertSame('', TALLKit::sizeScaleClass('3xl', 'w', ['1', '2', '3']));
 });
 
 test('the sizes css safelist is exactly what the php builds', function () {
@@ -155,7 +155,7 @@ test('the sizes css safelist is exactly what the php builds', function () {
     $sources = collect(File::allFiles(__DIR__.'/../../../src'))->map(fn ($file) => $file->getContents())->implode("\n")."\n".$views;
     $written = fn (string $class) => (bool) preg_match('/(?<=^|[\s\'"`])'.preg_quote($class, '/').'(?=$|[\s\'"`])/m', $sources);
 
-    preg_match_all('/generateClassBySize\(size: \$size, name: (.+?), values: \[([^\]]*)\]\)/', $views, $calls, PREG_SET_ORDER);
+    preg_match_all('/sizeScaleClass\(size: \$size, name: (.+?), values: \[([^\]]*)\]\)/', $views, $calls, PREG_SET_ORDER);
     $this->assertNotEmpty($calls);
 
     $classes = [];
@@ -181,7 +181,7 @@ test('the sizes css safelist is exactly what the php builds', function () {
             $values = array_map(fn ($value) => trim($value, " '"), explode(',', $values));
 
             foreach ($names[1] as $name) {
-                $classes[] = TALLKit::generateClassBySize($size, $name, $values);
+                $classes[] = TALLKit::sizeScaleClass($size, $name, $values);
             }
         }
     }

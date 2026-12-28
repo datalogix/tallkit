@@ -42,7 +42,7 @@
         @endif
 
         <div {{
-            $attributes->prefixed('container:')->dataKey('pagination-container')->classes([
+            $attributes->prefixed('container:')->withDataKey('pagination-container')->classes([
                 '@container py-4 px-6' => ! $dense,
                 '@container p-2.5' => $dense,
             ])

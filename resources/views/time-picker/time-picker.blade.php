@@ -63,18 +63,18 @@
                     TALLKit::controlFocusRingNested(color: $color, expanded: true),
                 )"
             icon="mdi:clock-outline"
-            :icon:size="TALLKit::adjustSize(size: $size)"
+            :icon:size="TALLKit::shiftSize(size: $size)"
             :iconTrailing="$dropdown === false ? null : 'mdi:chevron-down'"
-            :icon-trailing:size="TALLKit::adjustSize(size: $size)"
+            :icon-trailing:size="TALLKit::shiftSize(size: $size)"
         >
             <input
                 type="hidden"
                 {{
                     $attributes
-                        ->dataKey('time-picker')
+                        ->withDataKey('time-picker')
                         ->merge([
                             'name' => $name,
-                            'value' => TALLKit::unlessLivewire(is_array($value) ? implode(',', $value) : $value, $attributes, $wireModel),
+                            'value' => TALLKit::unlessWireModel(is_array($value) ? implode(',', $value) : $value, $attributes, $wireModel),
                             'wire:model' => $wireModel,
                         ])
                         ->withoutFieldPrefixes([
@@ -88,9 +88,9 @@
                 <input
                     {{
                         $attributes->prefixed('trigger:')
-                            ->dataKey('input')
-                            ->dataKey('control')
-                            ->dataKey('group-target')
+                            ->withDataKey('input')
+                            ->withDataKey('control')
+                            ->withDataKey('group-target')
                             ->merge([
                                 'type' => 'text',
                                 'role' => $dropdown === false ? null : 'combobox',
@@ -125,7 +125,7 @@
             @else
                 <tk:button
                     :attributes="$attributes->prefixed('trigger:')
-                        ->dataKey('control')
+                        ->withDataKey('control')
                         ->merge(TALLKit::fieldInvalidAttributes($invalid))
                         ->classes(
                             '

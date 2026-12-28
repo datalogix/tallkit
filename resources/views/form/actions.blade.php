@@ -6,7 +6,7 @@
 ])
 <div {{
     $attributes
-        ->dataKey('form-actions')
+        ->withDataKey('form-actions')
         ->whereDoesntStartWith(['submit:', 'cancel:'])
         ->merge(['x-data' => $sticky ? 'formActions' : null, 'wire:ignore.self' => $sticky ? true : null])
         ->classes('flex flex-wrap items-center justify-end gap-2 py-4')

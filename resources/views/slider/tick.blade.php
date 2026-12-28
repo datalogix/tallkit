@@ -6,7 +6,7 @@
 ])
 <tk:text
     :attributes="$attributes->withElementProps(get_defined_vars())
-        ->dataKey('slider-tick')
+        ->withDataKey('slider-tick')
         ->classes(
             '
                 flex items-center justify-center pointer-events-none
@@ -14,7 +14,7 @@
                 in-data-positioned:ms-(--tallkit-tick-percent) in-data-positioned:-translate-x-(--tallkit-tick-percent)
                 rtl:in-data-positioned:translate-x-(--tallkit-tick-percent)
             ',
-            TALLKit::generateClassBySize(size: $size, name: 'min-w', values: ['4', '4.5', '5', '5.5', '6', '7', '8']),
+            TALLKit::sizeScaleClass(size: $size, name: 'min-w', values: ['4', '4.5', '5', '5.5', '6', '7', '8']),
         )"
     :data-value="$value"
     :$label

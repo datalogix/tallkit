@@ -18,7 +18,7 @@
             $alertAttributes = $attributes->withProps(get_defined_vars(), ['title' => null, 'prepend' => null, 'append' => null, 'actions' => null, 'pauseOnHover' => null])
                 ->merge($alert, false);
 
-            $alertAttributes = $alertAttributes->dataKey('flash', $flashId = (string) Str::uuid())->wireKey($flashId);
+            $alertAttributes = $alertAttributes->withDataKey('flash', $flashId = (string) Str::uuid())->wireKey($flashId);
 
             if ($loop->index && $alertAttributes->has('id')) {
                 $alertAttributes['id'] = $alertAttributes->get('id').'-'.$loop->iteration;

@@ -58,7 +58,7 @@ trait InteractsWithSize
         return (str_starts_with($utility, 'space-') ? '' : '[:where(&)]:').$utility.'-'.$value;
     }
 
-    public function adjustSize(?string $size = null, int $move = -1): string
+    public function shiftSize(?string $size = null, int $move = -1): string
     {
         $sizes = ['xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl'];
         $index = array_search($size, $sizes, true);
@@ -319,7 +319,7 @@ trait InteractsWithSize
         };
     }
 
-    public function generateClassBySize(?string $size, string $name, array $values): string
+    public function sizeScaleClass(?string $size, string $name, array $values): string
     {
         $value = $this->scaleValue($size, null, [
             'xs' => $values[0] ?? null,

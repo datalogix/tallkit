@@ -16,7 +16,7 @@
     :label="$slot->hasActualContent() ? $slot : $label"
 >
     <div
-        {{ $attributes->only('disabled')->dataKey('control') }}
+        {{ $attributes->only('disabled')->withDataKey('control') }}
         {{
             $attributes->prefixed('control:')
                 ->classes(
@@ -30,7 +30,7 @@
             type="radio"
             {{
                 $attributes
-                    ->dataKey('radio')
+                    ->withDataKey('radio')
                     ->translateAriaLabel()
                     ->merge([
                         'name' => $name,

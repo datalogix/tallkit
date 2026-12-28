@@ -15,7 +15,7 @@
 @if ($hasValue || $placeholder !== false)
     <div {{
         $attributes
-            ->dataKey('data-list-item')
+            ->withDataKey('data-list-item')
             ->whereDoesntStartWith(['label:', 'value:'])
             ->classes(
                 $inline ? 'flex items-baseline justify-between' : 'flex flex-col items-start',

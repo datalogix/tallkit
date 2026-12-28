@@ -9,7 +9,7 @@
 @endphp
 <header {{
     $attributes
-        ->dataKey('header')
+        ->withDataKey('header')
         ->whereDoesntStartWith(['container:'])
         ->merge(['x-data' => $sticky ? 'header' : null, 'wire:ignore.self' => $sticky ? true : null])
         ->classes('[grid-area:header] z-10 min-h-16')
