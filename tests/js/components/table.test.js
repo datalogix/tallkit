@@ -109,6 +109,31 @@ describe('table', () => {
     expect(data.selectedIds).toEqual(['1', '2'])
   })
 
+  it('keeps every result selected across a page with no row to pick', () => {
+    const { root, data, boxes } = setup()
+    const tbody = root.querySelector('tbody')
+
+    boxes.forEach((box) => (box.checked = true))
+    data._syncSelect()
+    data.selectAllResults()
+
+    tbody.innerHTML = `<tr role="row" data-id="3"><td><input type="checkbox" data-role="row-selection" disabled /></td></tr>`
+    data.update()
+
+    expect(data.selectionAll).toBe(true)
+
+    tbody.innerHTML = `<tr data-role="no-records"><td>No records</td></tr>`
+    data.update()
+
+    expect(data.selectionAll).toBe(true)
+
+    tbody.innerHTML = `<tr role="row" data-id="5"><td><input type="checkbox" data-role="row-selection" /></td></tr>`
+    data.update()
+
+    expect(root.querySelector('[data-role=row-selection]').checked).toBe(true)
+    expect(data.selectionAll).toBe(true)
+  })
+
   it('selects every result only while the whole page is selected, and resets it with the selection', () => {
     const { data, boxes, events } = setup()
 

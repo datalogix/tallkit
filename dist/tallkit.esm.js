@@ -10282,7 +10282,7 @@ function table({ draggable = false, resizable = false, toggleable = false, pinna
 			this.selectedIds = [...this.selectedIds.filter((id) => !shownIds.includes(id)), ...this.selected.map((row) => row.id).filter((id) => id !== void 0)];
 			const rows = this._pickableRows();
 			this.selectAllChecked = rows.length > 0 && rows.every((row) => row.selection.checked);
-			if (!this.selectAllChecked) this.selectionAll = false;
+			if (rows.some((row) => !row.selection.checked)) this.selectionAll = false;
 			this._emitSelection();
 		},
 		columnHeaderRow() {

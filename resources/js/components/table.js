@@ -313,7 +313,8 @@ export function table({
       const rows = this._pickableRows()
       this.selectAllChecked = rows.length > 0 && rows.every((row) => row.selection.checked)
 
-      if (!this.selectAllChecked) this.selectionAll = false
+      // A page with no row to pick (all disabled, or the empty state) says nothing about the user's choice.
+      if (rows.some((row) => !row.selection.checked)) this.selectionAll = false
 
       this._emitSelection()
     },
