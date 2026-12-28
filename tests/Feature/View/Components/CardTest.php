@@ -70,3 +70,16 @@ test('card variants change the box: outline, soft, ghost and a color', function 
     $this->assertStringContainsString('shadow-sm', $box(Blade::render('<tk:card color="unknown">B</tk:card>')));
     $this->assertStringNotContainsString('variant=', $box(Blade::render('<tk:card variant="outline">B</tk:card>')));
 });
+
+test('inverse card is an inverted surface, and its outline and ghost stay a border or nothing', function () {
+    $box = fn (string $html) => preg_match('/<div[^>]*data-tallkit-card[^>]*>/', $html, $m) ? $m[0] : '';
+    $surface = 'tallkit-frame tallkit-color-inverse bg-(--tallkit-frame) text-(--tallkit-on-frame)';
+
+    $this->assertStringContainsString($surface, $box(Blade::render('<tk:card color="inverse">B</tk:card>')));
+    $this->assertStringContainsString($surface, $box(Blade::render('<tk:card color="inverse" variant="soft">B</tk:card>')));
+    $this->assertStringNotContainsString('shadow', $box(Blade::render('<tk:card color="inverse">B</tk:card>')));
+    $this->assertStringContainsString('tallkit-color-inverse border border-(--tallkit-border)', $box(Blade::render('<tk:card color="inverse" variant="outline">B</tk:card>')));
+    $this->assertStringNotContainsString('tallkit-frame', $box(Blade::render('<tk:card color="inverse" variant="outline">B</tk:card>')));
+    $this->assertStringNotContainsString('tallkit-frame', $box(Blade::render('<tk:card color="inverse" variant="ghost">B</tk:card>')));
+    $this->assertStringContainsString('tallkit-color-accent border border-(--tallkit-border) bg-(--tallkit-soft)', $box(Blade::render('<tk:card color="accent">B</tk:card>')));
+});

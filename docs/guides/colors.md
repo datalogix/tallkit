@@ -26,6 +26,29 @@ Two more palettes are not hues: `accent`, the app's [accent color](#the-accent-c
 
 `soft` colors the background and `subtle` keeps it neutral, so `<tk:badge color="red" variant="subtle">` is red text on a gray pill. A component without a `variant` uses the default listed above; a card without one is a white panel with a border and a shadow, and a status tile takes the same look with `variant="card"`. `accent` and `inverse` are palettes, not variants, and go in `color`.
 
+A tint of `inverse` would be a plain gray, so its soft surfaces are inverted instead: a card (its default box or `soft`), a soft alert and a soft status tile with `color="inverse"` take the frame background (`--tallkit-frame`), dark in light mode and light in dark mode, and the [`tallkit-frame`](#how-the-package-css-layers-with-yours) class, so the headings, texts, links and plain buttons inside read in the opposite color. Their `outline`, `ghost` and `subtle` looks have no background to invert and stay as they are. `accent` keeps its tint, since it is a hue an app can change:
+
+```blade
+<div class="grid gap-4 sm:grid-cols-3">
+    <tk:card
+        color="inverse"
+        title="Card"
+    >
+        An inverted panel.
+    </tk:card>
+    <tk:alert
+        color="inverse"
+        title="Alert"
+        message="An inverted message."
+    />
+    <tk:status
+        color="inverse"
+        value="42"
+        title="Status"
+    />
+</div>
+```
+
 Two families keep names of their own:
 
 - **Buttons and toggles**, whose names come from before this vocabulary: `primary` and a color name are solid, `filled` is soft (a gray or tinted background), `outline` a border on a white background, `ghost` transparent with a background on hover, and `subtle` a ghost with muted text and a fainter hover. A button at rest has no faint surface to show, so its `subtle` is the quietest button rather than a gray one. See [button](../components/button.md#variants-and-colors).
@@ -77,7 +100,7 @@ Here `--color-brand-*` are shades your `@theme` defines; any color value works. 
 | `--tallkit-fill`, `--tallkit-on-fill` | Filled parts: a checked checkbox or radio, a selected day, a carousel indicator. |
 | `--tallkit-ring`, `--tallkit-ring-soft` | The focus outline and the soft ring around it. |
 | `--tallkit-pastel`, `--tallkit-on-pastel` | Pastel backgrounds, such as an avatar's initials, and their text. |
-| `--tallkit-frame`, `--tallkit-on-frame` | The background of a header or footer with this color as its `variant`, and its text. |
+| `--tallkit-frame`, `--tallkit-on-frame` | The background of a header or footer with this color as its `variant`, and its text; with `inverse`, also a card, alert or status tile. |
 
 The derived variables come from a rule in `resources/css/colors.css` that matches every `tallkit-color-*` class. Setting one in the palette class replaces it in both modes; set it again in `@variant dark` for a different dark value. A palette that sets every variable itself keeps working. `--tallkit-solid`, `--tallkit-solid-hover`, `--tallkit-on-solid`, `--tallkit-frame` and `--tallkit-on-frame` keep their light values in dark mode. Keep text on its background at WCAG AA contrast (4.5:1) in both modes, as the package palettes do.
 
@@ -184,4 +207,4 @@ Leave the rules outside any `@layer`: the package gives some controls a minimum 
 - The palettes and the focus style are in Tailwind's `base` layer; the styles of layouts, tables, editors and animations, and parts of the fields, are in the `components` layer. A utility you put on a component is in the `utilities` layer, so it wins over both: `focus-visible:outline-red-600` replaces the package's focus outline, and a class passed through a prefixed attribute (`tooltip:class`, `cell:class`) applies as written.
 - The surface, border, focus ring and disabled and read-only states of the form controls are utilities of the package (`tallkit-control-*`), in the `utilities` layer with yours; Tailwind places them before single-property utilities, so yours still wins with no `!`. Put it on the control through its prefix (`input:class="bg-yellow-50"`): `class` on the tag goes to the wrapper around it.
 - A few rules stay outside the layers because they must win over utilities, such as `x-cloak`, the page scroll lock of an open modal, forced colors mode, and the colors inside a frame.
-- A header, footer, sidebar or aside with a frame `color` or `variant` (a color, `accent` or `inverse`) gets the `tallkit-frame` class. Inside it, the nav, nav items, brand, headings, texts, avatars and plain buttons take the frame's text color, the focus outline uses the current color, and the nav's current item and indicator are drawn in the current color too. That rule is outside the layers, so a text color of your own on those elements needs `!`, as in `text-yellow-300!`.
+- A header, footer, sidebar or aside with a frame `color` or `variant` (a color, `accent` or `inverse`) gets the `tallkit-frame` class, and so do a solid alert or status tile and an inverse card, alert or status tile. Inside it, the nav, nav items, brand, headings, texts, links, avatars and plain buttons take the frame's text color, a neutral badge a tint of it, the focus outline uses the current color, and the nav's current item and indicator are drawn in the current color too. That rule is outside the layers, so a text color of your own on those elements needs `!`, as in `text-yellow-300!`.

@@ -113,10 +113,16 @@ The slot goes under the texts.
         title="Tickets"
         icon="mdi:lifebuoy"
     />
+    <tk:status
+        color="inverse"
+        value="99.9%"
+        title="Uptime"
+        icon="mdi:server"
+    />
 </tk:status.group>
 ```
 
-`color` tints the background and the value; without it the tile is gray. `icon` sits before the texts.
+`color` tints the background and the value; without it the tile is gray. `inverse` inverts the tile instead, dark in light mode and light in dark mode, with its texts, icon and trend in the opposite color. `icon` sits before the texts.
 
 ### Card variant
 
@@ -302,7 +308,7 @@ The trend's color comes from its sign: "+8%" is green with an upward arrow, "-2%
 | `trend` | string \| int \| float \| slot | `null` | A change shown under the value (`+8%`), with an arrow and a color from its sign: up and green for `+` or a positive number, down and red for `-` or a negative one, no arrow and no color for `0` or text without a sign. |
 | `trendInverse` | bool | `false` | Swaps the colors, for a number that is better when it falls (cancellations, response time). |
 | `icon` | string \| slot | `null` | An icon before the texts. |
-| `color` | string | gray | A color name for the background and the value (`green`, `red`, `blue`...); with `card`, for the value only; with `outline`, for the border and the value; with `ghost`, for the value and the hover; with `solid`, for the background only. |
+| `color` | string | gray | A color name for the background and the value (`green`, `red`, `blue`...); with `card`, for the value only; with `outline`, for the border and the value; with `ghost`, for the value and the hover; with `solid`, for the background only. `inverse` inverts the soft tile (dark in light mode, light in dark mode). |
 | `href` | string | `null` | Makes the tile a link. |
 | `variant` | string | `null` | The tile's look: `soft` (the default, a gray or tinted background), `card` (white, with a border and a shadow, like `tk:card`), `outline` (a border only), `ghost` (nothing around the content) or `solid` (a strong background). Inherited from the group. Named as in the [variant vocabulary](../guides/colors.md#variants). |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets the value size and the padding. Inherited from the group. |

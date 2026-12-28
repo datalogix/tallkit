@@ -102,3 +102,15 @@ test('solid alert fills the box with the strong color, its icon, border and clos
     $this->assertStringNotContainsString('bg-(--tallkit-soft)', $html);
     $this->assertStringContainsString('tallkit-color-blue bg-(--tallkit-solid)', Blade::render('<tk:alert variant="solid" color="blue" message="M" />'));
 });
+
+test('inverse soft alert is an inverted surface; subtle and outline stay neutral', function () {
+    $box = fn (string $html) => preg_match('/<div[^>]*data-tallkit-alert[^>]*>/', $html, $m) ? $m[0] : '';
+
+    $soft = $box(Blade::render('<tk:alert color="inverse" title="T" />'));
+    $this->assertStringContainsString('tallkit-frame tallkit-color-inverse bg-(--tallkit-frame) text-(--tallkit-on-frame)', $soft);
+    $this->assertStringNotContainsString('--tallkit-soft', $soft);
+    $this->assertStringContainsString('border-black/20 dark:border-white/25', $box(Blade::render('<tk:alert color="inverse" border title="T" />')));
+    $this->assertStringContainsString('border-(--tallkit-border)', $box(Blade::render('<tk:alert color="blue" border title="T" />')));
+    $this->assertStringNotContainsString('tallkit-frame', $box(Blade::render('<tk:alert color="inverse" variant="subtle" title="T" />')));
+    $this->assertStringNotContainsString('tallkit-frame', $box(Blade::render('<tk:alert color="inverse" variant="outline" title="T" />')));
+});
