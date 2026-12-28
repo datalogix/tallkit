@@ -131,24 +131,17 @@ trait InteractsWithField
             return false;
         }
 
-        $groups = $this->state('component-state');
-        $groups['field-group-errors|'.$scope] = [
-            ...$groups['field-group-errors|'.$scope] ?? [],
+        $this->updateScopeState('field-group-errors', $scope, [], fn (array $errors) => [
+            ...$errors,
             ['id' => $id, 'name' => $name, 'size' => $size, 'attributes' => $attributes],
-        ];
+        ]);
 
         return true;
     }
 
     public function pullFieldGroupErrors(?int $scope): array
     {
-        $groups = $this->state('component-state');
-        $key = 'field-group-errors|'.$scope;
-        $errors = $groups[$key] ?? [];
-
-        unset($groups[$key]);
-
-        return $errors;
+        return $this->pullScopeState('field-group-errors', $scope, []);
     }
 
     protected function fieldId(?string $fieldName = null): string
