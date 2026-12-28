@@ -4,6 +4,7 @@ namespace TALLKit\Concerns;
 
 use Illuminate\View\ComponentAttributeBag;
 use Illuminate\View\ComponentSlot;
+use TALLKit\View\TranslatedText;
 
 trait InteractsWithAttributes
 {
@@ -74,7 +75,9 @@ trait InteractsWithAttributes
 
     public function stringValue(mixed $value, mixed $default = null): mixed
     {
-        return is_string($value) && trim($value) !== '' ? $value : $default;
+        $text = $value instanceof TranslatedText ? $value->toHtml() : $value;
+
+        return is_string($text) && trim($text) !== '' ? $value : $default;
     }
 
     public function plainText(mixed ...$values): string

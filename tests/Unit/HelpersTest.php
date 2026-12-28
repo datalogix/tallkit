@@ -44,6 +44,10 @@ test('string value', function () {
     $this->assertNull(TALLKit::stringValue(['a']));
     $this->assertNull(TALLKit::stringValue('  '));
     $this->assertSame(' a ', TALLKit::stringValue(' a '));
+    $translated = TALLKit::translated('a');
+    $this->assertSame($translated, TALLKit::stringValue($translated));
+    $this->assertSame('d', TALLKit::stringValue(TALLKit::translated(' '), 'd'));
+    $this->assertNull(TALLKit::stringValue(new ComponentSlot('a')));
 });
 
 test('make model', function () {
