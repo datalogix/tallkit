@@ -384,3 +384,9 @@ test('the hint built from the limits is translated once', function () {
     $this->assertStringNotContainsString('TWICE', $hint);
     $this->assertStringContainsString('Own hint', Blade::render('<tk:upload.hint label="Own hint" />'));
 });
+
+test('button upload keeps its button and files at their own width, the list stretches them', function () {
+    expect(Blade::render('<tk:upload name="files" variant="button" multiple />'))->toContain('flex flex-col items-start gap-2 w-full')
+        ->and(Blade::render('<tk:upload name="files" variant="list" multiple />'))->toContain('flex flex-col gap-2 w-full')
+        ->not->toContain('items-start gap-2 w-full');
+});
