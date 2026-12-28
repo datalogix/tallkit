@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { escapeHtml, format, parseCommaList, safeUrl, slug } from '../../../resources/js/utils/string'
+import { escapeHtml, format, parseCommaList, safeUrl } from '../../../resources/js/utils/string'
 
 describe('parseCommaList', () => {
   it('splits, trims and drops empty items', () => {
@@ -22,17 +22,6 @@ describe('escapeHtml', () => {
   it('passes null and undefined through', () => {
     expect(escapeHtml(null)).toBeNull()
     expect(escapeHtml(undefined)).toBeUndefined()
-  })
-})
-
-describe('slug', () => {
-  it('removes accents and symbols and joins words with dashes', () => {
-    expect(slug('  Ação Rápida! 2 ')).toBe('acao-rapida-2')
-  })
-
-  it('returns empty values as they are', () => {
-    expect(slug('')).toBe('')
-    expect(slug(null)).toBeNull()
   })
 })
 

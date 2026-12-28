@@ -24,19 +24,6 @@ export function escapeHtml(str) {
   )
 }
 
-export function slug(str) {
-  return (
-    str &&
-    str
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-z0-9\s-]/gi, '')
-      .trim()
-      .replace(/\s+/g, '-')
-      .toLowerCase()
-  )
-}
-
 export function safeUrl(url) {
   if (url === null || url === undefined || String(url).trim() === '') return null
 

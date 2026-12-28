@@ -6,8 +6,10 @@ import {
   eventName,
   generateId,
   globalKey,
+  idPart,
   queryAllData,
   queryData,
+  shortHash,
   storageKey
 } from '../../../resources/js/utils/naming'
 import { html } from '../alpine'
@@ -28,9 +30,28 @@ describe('naming', () => {
     expect(storageKey('sidebar', null)).toBeNull()
   })
 
-  it('generates slugged ids from the given parts', () => {
-    expect(generateId('field', 'User Name', 'error')).toBe('tallkit-field-user-name-error')
-    expect(generateId('field')).toMatch(/^tallkit-field-[a-z0-9]+$/)
+  it('generates ids from the given parts', () => {
+    expect(generateId('field', 'name', 'error')).toBe('tallkit-field-name-error')
+    expect(generateId('field', 0)).toBe('tallkit-field-0')
+    expect(generateId('field', 'user.email')).toBe('tallkit-field-user-email')
+    expect(generateId('field', 'items[0]')).toBe('tallkit-field-items-0')
+    expect(generateId('field', null, '')).toMatch(/^tallkit-field-[a-z0-9]{8}$/)
+    expect(generateId('field')).toMatch(/^tallkit-field-[a-z0-9]{8}$/)
+  })
+
+  it('adds a short hash to a name that is not already a slug', () => {
+    expect(generateId('field', 'User Name')).toBe(`tallkit-field-user-name-${shortHash('User Name')}`)
+    expect(idPart('a.b')).not.toBe(idPart('ab'))
+    expect(idPart('Ab')).not.toBe(idPart('ab'))
+    expect(idPart('  Ação Rápida! 2 ')).toBe(`acao-rapida-2-${shortHash('  Ação Rápida! 2 ')}`)
+    expect(idPart('!')).toBe(shortHash('!'))
+    expect(idPart('')).toBe(shortHash(''))
+  })
+
+  it('hashes text into a short stable string', () => {
+    expect(shortHash('abc')).toBe(shortHash('abc'))
+    expect(shortHash('abc')).not.toBe(shortHash('abd'))
+    expect(shortHash('abc')).toMatch(/^[a-z0-9]+$/)
   })
 
   it('builds data selectors with an escaped value', () => {

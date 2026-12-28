@@ -245,38 +245,6 @@
 			}
 		});
 	}
-	// resources/js/utils/string.js
-	function parseCommaList(value) {
-		if (!value) return [];
-		if (Array.isArray(value)) return value.filter(Boolean);
-		return String(value).split(",").map((v) => v.trim()).filter(Boolean);
-	}
-	function escapeHtml(str) {
-		if (str == null) return str;
-		return String(str).replace(/[&<>"']/g, (char) => ({
-			"&": "&amp;",
-			"<": "&lt;",
-			">": "&gt;",
-			"\"": "&quot;",
-			"'": "&#39;"
-		})[char]);
-	}
-	function slug(str) {
-		return str && str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s-]/gi, "").trim().replace(/\s+/g, "-").toLowerCase();
-	}
-	function safeUrl(url) {
-		if (url === null || url === void 0 || String(url).trim() === "") return null;
-		try {
-			const { protocol } = new URL(String(url), window.location.href);
-			return protocol === "http:" || protocol === "https:" ? String(url) : null;
-		} catch {
-			return null;
-		}
-	}
-	function format$1(text, values = {}) {
-		if (text == null) return text;
-		return String(text).replace(/:([\w-]+)/g, (match, key) => Object.hasOwn(values, key) && values[key] != null ? String(values[key]) : match);
-	}
 	// resources/js/utils/naming.js
 	var PREFIX = "tallkit";
 	function eventName(name) {
@@ -303,13 +271,33 @@
 	function queryAllData(root, name, value) {
 		return Array.from(root?.querySelectorAll(dataSelector(name, value)) ?? []);
 	}
+	function shortHash(value) {
+		let hash = 0x811c9dc5;
+		for (let i = 0; i < value.length; i++) {
+			hash ^= value.charCodeAt(i);
+			hash = Math.imul(hash, 16777619);
+		}
+		return (hash >>> 0).toString(36);
+	}
+	function slug(str) {
+		if (str == null) return "";
+		return String(str).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/_/g, "-").replace(/[^a-z0-9\s-]/gi, "").replace(/[\s-]+/g, "-").replace(/^-|-$/g, "").toLowerCase();
+	}
+	var slugPart = (value) => value === "" || /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) ? value : slug(value);
+	function idPart(value) {
+		const text = String(value);
+		const dashed = text.replace(/[.[\]]+/g, "-").replace(/^-|-$/g, "");
+		const part = slugPart(dashed);
+		return part !== "" && part === dashed ? part : [part, shortHash(text)].filter((piece) => piece !== "").join("-");
+	}
+	var randomPart = () => Math.random().toString(36).slice(2, 10).padEnd(8, "0");
 	function generateId(prefix, name, suffix) {
-		return slug([
-			"tallkit",
-			prefix,
-			name ?? Math.random().toString(36).slice(2, 9),
-			suffix
-		].filter(Boolean).join("-")) ?? "";
+		return [
+			PREFIX,
+			slugPart(String(prefix ?? "")),
+			name == null ? randomPart() : idPart(name),
+			slugPart(String(suffix ?? ""))
+		].filter((part) => part !== "").join("-");
 	}
 	// resources/js/utils/announce.js
 	var regions = {};
@@ -1722,6 +1710,35 @@
 		panel.dataset.position = computedPosition;
 		panel.dataset.align = computedAlign === "center" ? "center" : resolveAlign(computedAlign, computedPosition);
 		return true;
+	}
+	// resources/js/utils/string.js
+	function parseCommaList(value) {
+		if (!value) return [];
+		if (Array.isArray(value)) return value.filter(Boolean);
+		return String(value).split(",").map((v) => v.trim()).filter(Boolean);
+	}
+	function escapeHtml(str) {
+		if (str == null) return str;
+		return String(str).replace(/[&<>"']/g, (char) => ({
+			"&": "&amp;",
+			"<": "&lt;",
+			">": "&gt;",
+			"\"": "&quot;",
+			"'": "&#39;"
+		})[char]);
+	}
+	function safeUrl(url) {
+		if (url === null || url === void 0 || String(url).trim() === "") return null;
+		try {
+			const { protocol } = new URL(String(url), window.location.href);
+			return protocol === "http:" || protocol === "https:" ? String(url) : null;
+		} catch {
+			return null;
+		}
+	}
+	function format$1(text, values = {}) {
+		if (text == null) return text;
+		return String(text).replace(/:([\w-]+)/g, (match, key) => Object.hasOwn(values, key) && values[key] != null ? String(values[key]) : match);
 	}
 	// resources/js/utils/submit.js
 	var guarding = false;
@@ -6650,7 +6667,7 @@
 	};
 	var TRIGGER = dataSelector("tooltip");
 	var CSS_VARIABLES = ["--tallkit-tooltip-max-width", "--tallkit-tooltip-duration"];
-	var SCRIPT_TIP_PREFIX = `${generateId("tip-js", "")}-`;
+	var SCRIPT_TIP_PREFIX = `${PREFIX}-tip-js-`;
 	var config = { ...DEFAULTS };
 	var installed$1 = false;
 	var panel = null;
@@ -7042,12 +7059,7 @@
 	}
 	var normalizeName = (text) => (text ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 	function hashId(text) {
-		let hash = 0x811c9dc5;
-		for (let i = 0; i < text.length; i++) {
-			hash ^= text.charCodeAt(i);
-			hash = Math.imul(hash, 16777619);
-		}
-		return generateId("tip-js", (hash >>> 0).toString(36));
+		return generateId("tip-js", shortHash(text));
 	}
 	// resources/js/components/copyable.js
 	var copyable_exports = /* @__PURE__ */ __exportAll({ copyable: () => copyable });
