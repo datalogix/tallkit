@@ -31,9 +31,6 @@ function storageKey(...parts) {
 function globalKey(name) {
 	return `__${PREFIX}${name}`;
 }
-var TOAST_CONTAINER_KEY = globalKey("ToastContainer");
-var TOAST_READY_KEY = globalKey("ToastReady");
-var TOAST_QUEUE_KEY = globalKey("ToastQueue");
 function dataKey(name) {
 	return `data-${PREFIX}-${name}`;
 }
@@ -447,120 +444,12 @@ function waitForExisting(el, resolve, reject) {
 	el.addEventListener("error", fail);
 	window.addEventListener("load", done);
 }
-// resources/js/utils/shortcut.js
-var SYSTEM_MODIFIERS = [
-	"mod",
-	"ctrl",
-	"cmd",
-	"super",
-	"meta",
-	"alt"
-];
-function isApplePlatform(navigator = window.navigator) {
-	const platform = navigator?.userAgentData?.platform || navigator?.platform || navigator?.userAgent || "";
-	return /mac|iphone|ipad|ipod/i.test(platform);
-}
-function resolveShortcut(shortcut, apple = isApplePlatform()) {
-	return String(shortcut ?? "").split(".").map((key) => key === "mod" ? apple ? "meta" : "ctrl" : key).join(".");
-}
-function hasSystemModifier(shortcut) {
-	return String(shortcut ?? "").split(".").some((key) => SYSTEM_MODIFIERS.includes(key));
-}
-function markPlatform(root = document.documentElement) {
-	root?.setAttribute(dataKey("platform"), isApplePlatform() ? "apple" : "other");
-}
-function isShortcut(value) {
-	return typeof value === "string" && /^(?:(?:mod|ctrl|cmd|super|meta|alt|shift)\.)+[a-z0-9-]+$/.test(value);
-}
-var APPLE_KEYS = {
-	enter: "↩",
-	tab: "⇥",
-	backspace: "⌫",
-	delete: "⌦"
-};
-var OTHER_KEYS = {
-	enter: "Enter",
-	tab: "Tab",
-	backspace: "Backspace",
-	delete: "Del"
-};
-var KEYS = {
-	slash: "/",
-	period: ".",
-	comma: ",",
-	equal: "=",
-	minus: "-",
-	underscore: "_",
-	space: "Space",
-	spacebar: "Space",
-	esc: "Esc",
-	escape: "Esc",
-	up: "↑",
-	"arrow-up": "↑",
-	down: "↓",
-	"arrow-down": "↓",
-	left: "←",
-	"arrow-left": "←",
-	right: "→",
-	"arrow-right": "→"
-};
-function shortcutKeys(shortcut, apple = isApplePlatform()) {
-	const modifiers = /* @__PURE__ */ new Set();
-	const keys = [];
-	for (let key of String(shortcut ?? "").toLowerCase().split(".")) {
-		key = key === "mod" ? apple ? "meta" : "ctrl" : key === "cmd" || key === "super" ? "meta" : key;
-		if ([
-			"ctrl",
-			"alt",
-			"shift",
-			"meta"
-		].includes(key)) modifiers.add(key);
-		else if (key !== "") keys.push((apple ? APPLE_KEYS : OTHER_KEYS)[key] ?? KEYS[key] ?? (key.length === 1 ? key.toUpperCase() : key.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())));
-	}
-	const names = apple ? {
-		ctrl: "⌃",
-		alt: "⌥",
-		shift: "⇧",
-		meta: "⌘"
-	} : {
-		ctrl: "Ctrl",
-		alt: "Alt",
-		shift: "Shift",
-		meta: "Meta"
-	};
-	return [...Object.keys(names).filter((key) => modifiers.has(key)).map((key) => names[key]), ...keys].join(apple ? "" : " ");
-}
 // resources/js/utils/bind.js
 function bind(el, bindings) {
 	const elements = el instanceof Element ? [el] : el;
 	Array.from(elements ?? []).filter((element) => element instanceof Element).forEach((element, index) => {
 		window.Alpine.bind(element, typeof bindings === "function" ? bindings(element, index) : bindings);
 	});
-}
-function bindShortcut(el, shortcut, callback) {
-	const typable = !hasSystemModifier(shortcut);
-	bind(el, { [`@keydown.${resolveShortcut(shortcut)}.document`](event) {
-		if (typable && isTypingIn(event.target)) return;
-		if (callback(event) === false) return;
-		event.preventDefault();
-	} });
-}
-var NON_TEXT_INPUTS = [
-	"checkbox",
-	"radio",
-	"button",
-	"submit",
-	"reset",
-	"range",
-	"color",
-	"file",
-	"image"
-];
-function isTypingIn(target) {
-	if (!(target instanceof Element)) return false;
-	if (target.isContentEditable || target.closest("[contenteditable]:not([contenteditable=\"false\"])")) return true;
-	if (target.matches("textarea, select")) return true;
-	return target.matches("input") && !NON_TEXT_INPUTS.includes(target.type);
 }
 // resources/js/utils/object.js
 var isPlainObject = (value) => value !== null && typeof value === "object" && [Object.prototype, null].includes(Object.getPrototypeOf(value));
@@ -1260,6 +1149,17 @@ async function fetchWithRetry(fn, { retries = 1, delay = 500, signal = null } = 
 		});
 	}
 }
+function getCsrfToken() {
+	const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
+	return match ? decodeURIComponent(match[1]) : null;
+}
+function csrfHeaders(url) {
+	if (new URL(url, window.location.href).origin !== window.location.origin) return {};
+	const token = getCsrfToken();
+	if (token) return { "X-XSRF-TOKEN": token };
+	const meta = document.querySelector("meta[name=\"csrf-token\"]")?.content;
+	return meta ? { "X-CSRF-TOKEN": meta } : {};
+}
 // resources/js/utils/file.js
 function formatFileSize(bytes, decimals = 1) {
 	const units = [
@@ -1338,6 +1238,114 @@ function focusOnLabelClick(target, focus) {
 		if (labelTargets.size === 0) document.removeEventListener("click", onLabelClick);
 	};
 }
+// resources/js/utils/shortcut.js
+var SYSTEM_MODIFIERS = [
+	"mod",
+	"ctrl",
+	"cmd",
+	"super",
+	"meta",
+	"alt"
+];
+function isApplePlatform(navigator = window.navigator) {
+	const platform = navigator?.userAgentData?.platform || navigator?.platform || navigator?.userAgent || "";
+	return /mac|iphone|ipad|ipod/i.test(platform);
+}
+function resolveShortcut(shortcut, apple = isApplePlatform()) {
+	return String(shortcut ?? "").split(".").map((key) => key === "mod" ? apple ? "meta" : "ctrl" : key).join(".");
+}
+function hasSystemModifier(shortcut) {
+	return String(shortcut ?? "").split(".").some((key) => SYSTEM_MODIFIERS.includes(key));
+}
+function markPlatform(root = document.documentElement) {
+	root?.setAttribute(dataKey("platform"), isApplePlatform() ? "apple" : "other");
+}
+function isShortcut(value) {
+	return typeof value === "string" && /^(?:(?:mod|ctrl|cmd|super|meta|alt|shift)\.)+[a-z0-9-]+$/.test(value);
+}
+var APPLE_KEYS = {
+	enter: "↩",
+	tab: "⇥",
+	backspace: "⌫",
+	delete: "⌦"
+};
+var OTHER_KEYS = {
+	enter: "Enter",
+	tab: "Tab",
+	backspace: "Backspace",
+	delete: "Del"
+};
+var KEYS = {
+	slash: "/",
+	period: ".",
+	comma: ",",
+	equal: "=",
+	minus: "-",
+	underscore: "_",
+	space: "Space",
+	spacebar: "Space",
+	esc: "Esc",
+	escape: "Esc",
+	up: "↑",
+	"arrow-up": "↑",
+	down: "↓",
+	"arrow-down": "↓",
+	left: "←",
+	"arrow-left": "←",
+	right: "→",
+	"arrow-right": "→"
+};
+function shortcutKeys(shortcut, apple = isApplePlatform()) {
+	const modifiers = /* @__PURE__ */ new Set();
+	const keys = [];
+	for (let key of String(shortcut ?? "").toLowerCase().split(".")) {
+		key = key === "mod" ? apple ? "meta" : "ctrl" : key === "cmd" || key === "super" ? "meta" : key;
+		if ([
+			"ctrl",
+			"alt",
+			"shift",
+			"meta"
+		].includes(key)) modifiers.add(key);
+		else if (key !== "") keys.push((apple ? APPLE_KEYS : OTHER_KEYS)[key] ?? KEYS[key] ?? (key.length === 1 ? key.toUpperCase() : key.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())));
+	}
+	const names = apple ? {
+		ctrl: "⌃",
+		alt: "⌥",
+		shift: "⇧",
+		meta: "⌘"
+	} : {
+		ctrl: "Ctrl",
+		alt: "Alt",
+		shift: "Shift",
+		meta: "Meta"
+	};
+	return [...Object.keys(names).filter((key) => modifiers.has(key)).map((key) => names[key]), ...keys].join(apple ? "" : " ");
+}
+function bindShortcut(el, shortcut, callback) {
+	const typable = !hasSystemModifier(shortcut);
+	bind(el, { [`@keydown.${resolveShortcut(shortcut)}.document`](event) {
+		if (typable && isTypingIn(event.target)) return;
+		if (callback(event) === false) return;
+		event.preventDefault();
+	} });
+}
+var NON_TEXT_INPUTS = [
+	"checkbox",
+	"radio",
+	"button",
+	"submit",
+	"reset",
+	"range",
+	"color",
+	"file",
+	"image"
+];
+function isTypingIn(target) {
+	if (!(target instanceof Element)) return false;
+	if (target.isContentEditable || target.closest("[contenteditable]:not([contenteditable=\"false\"])")) return true;
+	if (target.matches("textarea, select")) return true;
+	return target.matches("input") && !NON_TEXT_INPUTS.includes(target.type);
+}
 // resources/js/utils/link.js
 function followLink(el, newTab = false) {
 	if (!el?.href) return;
@@ -1375,30 +1383,6 @@ function keepAttributesOnMorph(match, names) {
 			const value = el.getAttribute(name);
 			if (value !== null) toEl.setAttribute(name, value);
 		}
-	});
-}
-var DISMISSED_TEXT = Symbol(`${PREFIX}DismissedText`);
-var DISMISSED_HTML = Symbol(`${PREFIX}DismissedHtml`);
-var skippingDismissed = false;
-function keepDismissed(el) {
-	el.hidden = true;
-	el.setAttribute(dataKey("dismissed"), "");
-	el[DISMISSED_TEXT] = el.textContent;
-	if (skippingDismissed || !window.Livewire) return;
-	skippingDismissed = true;
-	onLivewireMorphUpdating(({ el: target, toEl, skip }) => {
-		if (!target?.hasAttribute?.(dataKey("dismissed"))) return;
-		const html = toEl?.outerHTML ?? null;
-		if (target[DISMISSED_HTML] === void 0 && toEl?.textContent === target[DISMISSED_TEXT]) target[DISMISSED_HTML] = html;
-		if (html !== null && html !== target[DISMISSED_HTML]) {
-			target.removeAttribute(dataKey("dismissed"));
-			target.hidden = false;
-			delete target[DISMISSED_HTML];
-			delete target[DISMISSED_TEXT];
-			emit(target, "restored");
-			return;
-		}
-		skip();
 	});
 }
 var syncingIgnoredFields = false;
@@ -1821,143 +1805,6 @@ function installClickGuards() {
 		event.stopImmediatePropagation();
 	}, true);
 }
-// resources/js/toast.js
-function toast$1(...args) {
-	if (args.length === 0) return {
-		success: (...props) => toast$1({
-			...parseArgs(...props),
-			type: "success"
-		}),
-		error: (...props) => toast$1({
-			...parseArgs(...props),
-			type: "error"
-		}),
-		info: (...props) => toast$1({
-			...parseArgs(...props),
-			type: "info"
-		}),
-		warning: (...props) => toast$1({
-			...parseArgs(...props),
-			type: "warning"
-		}),
-		loading: (...props) => toast$1({
-			duration: false,
-			progress: false,
-			swipe: false,
-			...parseArgs(...props),
-			type: "loading"
-		}),
-		promise: (promise, messages = {}) => {
-			const target = findContainer();
-			if (target) return target.promise(promise, messages);
-			(window[TOAST_QUEUE_KEY] ??= []).push({
-				promise,
-				messages
-			});
-			return promise;
-		},
-		close: (id) => sendToastEvent(eventName("toast-close"), { id })
-	};
-	const detail = { ...parseArgs(...args) };
-	detail.id ??= generateId("toast");
-	sendToastEvent(eventName("toast"), detail);
-	return detail.id;
-}
-var findContainer = () => {
-	const el = window[TOAST_READY_KEY] ? window[TOAST_CONTAINER_KEY] : null;
-	return el?.isConnected && window.Alpine ? window.Alpine.$data(el) : null;
-};
-function sendToastEvent(event, detail) {
-	if (window[TOAST_READY_KEY]) emit(document, event, detail);
-	else (window[TOAST_QUEUE_KEY] ??= []).push({
-		event,
-		detail
-	});
-}
-var parseArgs = (...args) => {
-	if (typeof args[0] === "object" && args[0] !== null && !Array.isArray(args[0])) return args[0];
-	const [message, title, type, duration, position, progress, size, invert, actions, id] = args;
-	return Object.fromEntries(Object.entries({
-		message,
-		title,
-		type,
-		duration,
-		position,
-		progress,
-		size,
-		invert,
-		actions,
-		id
-	}).filter(([, value]) => value !== null && value !== void 0));
-};
-// resources/js/utils/upload.js
-function readAsDataURL(file) {
-	return new Promise((resolve, reject) => {
-		const reader = new FileReader();
-		reader.onload = () => resolve(reader.result);
-		reader.onerror = () => reject(reader.error);
-		reader.readAsDataURL(file);
-	});
-}
-function getCsrfToken() {
-	const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
-	return match ? decodeURIComponent(match[1]) : null;
-}
-function csrfHeaders(url) {
-	if (new URL(url, window.location.href).origin !== window.location.origin) return {};
-	const token = getCsrfToken();
-	if (token) return { "X-XSRF-TOKEN": token };
-	const meta = document.querySelector("meta[name=\"csrf-token\"]")?.content;
-	return meta ? { "X-CSRF-TOKEN": meta } : {};
-}
-var FALLBACK_MESSAGES = {
-	tooLarge: "The file may not be larger than :size.",
-	invalidType: "This file type is not allowed.",
-	failed: "The file could not be uploaded."
-};
-function text(messages, key, replace = {}) {
-	return format$1(messages?.[key] ?? FALLBACK_MESSAGES[key], replace);
-}
-async function uploadEditorFile(file, type, upload, messages = {}, signal = null) {
-	if (!upload?.url) return readAsDataURL(file);
-	if (upload.maxSize && !(type in upload.maxSize)) throw new Error(text(messages, "invalidType"));
-	const limit = upload.maxSize?.[type];
-	if (limit && file.size > limit * 1024) throw new Error(text(messages, "tooLarge", { size: formatFileSize(limit * 1024) }));
-	const body = new FormData();
-	body.append("file", file, file.name);
-	if (limit) body.append("max_size", String(limit));
-	const response = await fetch(upload.url, {
-		method: "POST",
-		credentials: "same-origin",
-		headers: {
-			Accept: "application/json",
-			...csrfHeaders(upload.url)
-		},
-		body,
-		signal
-	}).catch((e) => {
-		throw new Error(text(messages, "failed"), { cause: e });
-	});
-	const result = await response.json().catch(() => ({}));
-	if (!response.ok || !result.url) throw new Error(result.message || text(messages, "failed"));
-	return result.url;
-}
-function reportUploadFailed(el, error, file, type, messages = {}, notify = true) {
-	console.error("[tallkit] An upload failed.", error);
-	const message = error instanceof Error && error.message ? error.message : text(messages, "failed");
-	if (emit(el, "upload-failed", {
-		error,
-		file,
-		type,
-		message
-	}, {
-		bubbles: true,
-		cancelable: true
-	})?.defaultPrevented || !notify) return message;
-	if (window[TOAST_CONTAINER_KEY]?.isConnected) toast$1().error({ message });
-	else window.alert(message);
-	return message;
-}
 // resources/js/components/address-form.js
 var address_form_exports = /* @__PURE__ */ __exportAll({ addressForm: () => addressForm });
 var FILLABLE = [
@@ -2218,6 +2065,30 @@ function addressForm({ timeout = 5e3, url = null, messages = {}, ...options } = 
 	};
 }
 // resources/js/mixins/dismissible.js
+var DISMISSED_TEXT = Symbol(`${PREFIX}DismissedText`);
+var DISMISSED_HTML = Symbol(`${PREFIX}DismissedHtml`);
+var skippingDismissed = false;
+function keepDismissed(el) {
+	el.hidden = true;
+	el.setAttribute(dataKey("dismissed"), "");
+	el[DISMISSED_TEXT] = el.textContent;
+	if (skippingDismissed || !window.Livewire) return;
+	skippingDismissed = true;
+	onLivewireMorphUpdating(({ el: target, toEl, skip }) => {
+		if (!target?.hasAttribute?.(dataKey("dismissed"))) return;
+		const html = toEl?.outerHTML ?? null;
+		if (target[DISMISSED_HTML] === void 0 && toEl?.textContent === target[DISMISSED_TEXT]) target[DISMISSED_HTML] = html;
+		if (html !== null && html !== target[DISMISSED_HTML]) {
+			target.removeAttribute(dataKey("dismissed"));
+			target.hidden = false;
+			delete target[DISMISSED_HTML];
+			delete target[DISMISSED_TEXT];
+			emit(target, "restored");
+			return;
+		}
+		skip();
+	});
+}
 var DISMISSIBLE_KEY = globalKey("Dismissible");
 function closestDismissible(el) {
 	for (let node = el; node; node = node.parentElement) if (node[DISMISSIBLE_KEY]) return node;
@@ -7936,6 +7807,78 @@ function echarts() {
 		}
 	};
 }
+// resources/js/toast.js
+var TOAST_CONTAINER_KEY = globalKey("ToastContainer");
+var TOAST_READY_KEY = globalKey("ToastReady");
+var TOAST_QUEUE_KEY = globalKey("ToastQueue");
+function toast$1(...args) {
+	if (args.length === 0) return {
+		success: (...props) => toast$1({
+			...parseArgs(...props),
+			type: "success"
+		}),
+		error: (...props) => toast$1({
+			...parseArgs(...props),
+			type: "error"
+		}),
+		info: (...props) => toast$1({
+			...parseArgs(...props),
+			type: "info"
+		}),
+		warning: (...props) => toast$1({
+			...parseArgs(...props),
+			type: "warning"
+		}),
+		loading: (...props) => toast$1({
+			duration: false,
+			progress: false,
+			swipe: false,
+			...parseArgs(...props),
+			type: "loading"
+		}),
+		promise: (promise, messages = {}) => {
+			const target = findContainer();
+			if (target) return target.promise(promise, messages);
+			(window[TOAST_QUEUE_KEY] ??= []).push({
+				promise,
+				messages
+			});
+			return promise;
+		},
+		close: (id) => sendToastEvent(eventName("toast-close"), { id })
+	};
+	const detail = { ...parseArgs(...args) };
+	detail.id ??= generateId("toast");
+	sendToastEvent(eventName("toast"), detail);
+	return detail.id;
+}
+var findContainer = () => {
+	const el = window[TOAST_READY_KEY] ? window[TOAST_CONTAINER_KEY] : null;
+	return el?.isConnected && window.Alpine ? window.Alpine.$data(el) : null;
+};
+function sendToastEvent(event, detail) {
+	if (window[TOAST_READY_KEY]) emit(document, event, detail);
+	else (window[TOAST_QUEUE_KEY] ??= []).push({
+		event,
+		detail
+	});
+}
+var parseArgs = (...args) => {
+	if (typeof args[0] === "object" && args[0] !== null && !Array.isArray(args[0])) return args[0];
+	const [message, title, type, duration, position, progress, size, invert, actions, id] = args;
+	return Object.fromEntries(Object.entries({
+		message,
+		title,
+		type,
+		duration,
+		position,
+		progress,
+		size,
+		invert,
+		actions,
+		id
+	}).filter(([, value]) => value !== null && value !== void 0));
+};
 // resources/js/mixins/editor.js
 var EDITOR_GROUP_ORDER = [
 	"text",
@@ -8041,6 +7984,62 @@ function editorField() {
 			});
 		}
 	};
+}
+function readAsDataURL(file) {
+	return new Promise((resolve, reject) => {
+		const reader = new FileReader();
+		reader.onload = () => resolve(reader.result);
+		reader.onerror = () => reject(reader.error);
+		reader.readAsDataURL(file);
+	});
+}
+var FALLBACK_MESSAGES = {
+	tooLarge: "The file may not be larger than :size.",
+	invalidType: "This file type is not allowed.",
+	failed: "The file could not be uploaded."
+};
+function uploadMessage(messages, key, replace = {}) {
+	return format$1(messages?.[key] ?? FALLBACK_MESSAGES[key], replace);
+}
+async function uploadEditorFile(file, { type, upload, messages = {}, signal = null } = {}) {
+	if (!upload?.url) return readAsDataURL(file);
+	if (upload.maxSize && !(type in upload.maxSize)) throw new Error(uploadMessage(messages, "invalidType"));
+	const limit = upload.maxSize?.[type];
+	if (limit && file.size > limit * 1024) throw new Error(uploadMessage(messages, "tooLarge", { size: formatFileSize(limit * 1024) }));
+	const body = new FormData();
+	body.append("file", file, file.name);
+	if (limit) body.append("max_size", String(limit));
+	const response = await fetch(upload.url, {
+		method: "POST",
+		credentials: "same-origin",
+		headers: {
+			Accept: "application/json",
+			...csrfHeaders(upload.url)
+		},
+		body,
+		signal
+	}).catch((e) => {
+		throw new Error(uploadMessage(messages, "failed"), { cause: e });
+	});
+	const result = await response.json().catch(() => ({}));
+	if (!response.ok || !result.url) throw new Error(result.message || uploadMessage(messages, "failed"));
+	return result.url;
+}
+function reportUploadFailed(el, error, { file, type, messages = {}, notify = true } = {}) {
+	console.error("[tallkit] An upload failed.", error);
+	const message = error instanceof Error && error.message ? error.message : uploadMessage(messages, "failed");
+	if (emit(el, "upload-failed", {
+		error,
+		file,
+		type,
+		message
+	}, {
+		bubbles: true,
+		cancelable: true
+	})?.defaultPrevented || !notify) return message;
+	if (window[TOAST_CONTAINER_KEY]?.isConnected) toast$1().error({ message });
+	else window.alert(message);
+	return message;
 }
 // resources/js/components/editorjs.js
 var editorjs_exports = /* @__PURE__ */ __exportAll({ editorjs: () => editorjs });
@@ -9546,12 +9545,20 @@ function quill({ options = {}, scripts = [], styles = [], toolbar = null, upload
 		async uploadImages(range, files) {
 			let index = range?.index ?? editor.getLength();
 			for (const file of files) try {
-				const url = await uploadEditorFile(file, "image", upload, messages);
+				const url = await uploadEditorFile(file, {
+					type: "image",
+					upload,
+					messages
+				});
 				if (!editor) return;
 				editor.insertEmbed(index, "image", url, "user");
 				editor.setSelection(++index, 0, "silent");
 			} catch (e) {
-				reportUploadFailed(this.input ?? this.$root, e, file, "image", messages);
+				reportUploadFailed(this.input ?? this.$root, e, {
+					file,
+					type: "image",
+					messages
+				});
 			}
 		},
 		destroy() {
@@ -11233,10 +11240,19 @@ function tinymce({ options = {}, scripts = [], styles = [], toolbar = null, uplo
 			const blob = blobInfo.blob();
 			const file = new File([blob], blobInfo.filename(), { type: blob.type });
 			try {
-				return await uploadEditorFile(file, "image", upload, messages);
+				return await uploadEditorFile(file, {
+					type: "image",
+					upload,
+					messages
+				});
 			} catch (e) {
 				throw {
-					message: reportUploadFailed(this.input ?? this.$root, e, file, "image", messages, false),
+					message: reportUploadFailed(this.input ?? this.$root, e, {
+						file,
+						type: "image",
+						messages,
+						notify: false
+					}),
 					remove: true
 				};
 			}
@@ -11381,7 +11397,11 @@ function tiptap({ options = {}, scripts = [], styles = [], toolbar = null, uploa
 			chain.run();
 		},
 		handleUpload(file, type) {
-			return uploadEditorFile(file, type, upload, messages);
+			return uploadEditorFile(file, {
+				type,
+				upload,
+				messages
+			});
 		},
 		async insertImage(event) {
 			const input = event.target;
@@ -11413,7 +11433,11 @@ function tiptap({ options = {}, scripts = [], styles = [], toolbar = null, uploa
 			}
 		},
 		uploadFailed(error, file, type) {
-			reportUploadFailed(this.input ?? this.$root, error, file, type, messages);
+			reportUploadFailed(this.input ?? this.$root, error, {
+				file,
+				type,
+				messages
+			});
 		},
 		textStyle(attr) {
 			this.tick;

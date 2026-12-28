@@ -1,17 +1,6 @@
-import {
-  dataKey,
-  queryData,
-  loadRemoteModule,
-  loadStyle,
-  uploadEditorFile,
-  reportUploadFailed,
-  emit,
-  isRtl,
-  isRendered,
-  mergeOptions
-} from '../utils'
+import { dataKey, queryData, loadRemoteModule, loadStyle, emit, isRtl, isRendered, mergeOptions } from '../utils'
 import { dataOptions } from '../mixins/data-options'
-import { EDITOR_GROUP_ORDER, editorField, parseToolbar } from '../mixins/editor'
+import { EDITOR_GROUP_ORDER, editorField, parseToolbar, reportUploadFailed, uploadEditorFile } from '../mixins/editor'
 import { loadable } from './loadable'
 
 const DEFAULT_TIPTAP_VERSION = '3.30.3'
@@ -196,7 +185,7 @@ export function tiptap({
     },
 
     handleUpload(file, type) {
-      return uploadEditorFile(file, type, upload, messages)
+      return uploadEditorFile(file, { type, upload, messages })
     },
 
     async insertImage(event) {
@@ -232,7 +221,7 @@ export function tiptap({
     },
 
     uploadFailed(error, file, type) {
-      reportUploadFailed(this.input ?? this.$root, error, file, type, messages)
+      reportUploadFailed(this.input ?? this.$root, error, { file, type, messages })
     },
 
     textStyle(attr) {

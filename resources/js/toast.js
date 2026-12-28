@@ -1,4 +1,8 @@
-import { TOAST_CONTAINER_KEY, TOAST_QUEUE_KEY, TOAST_READY_KEY, emit, eventName, generateId } from './utils'
+import { emit, eventName, generateId, globalKey } from './utils'
+
+export const TOAST_CONTAINER_KEY = globalKey('ToastContainer')
+export const TOAST_READY_KEY = globalKey('ToastReady')
+export const TOAST_QUEUE_KEY = globalKey('ToastQueue')
 
 export function toast(...args) {
   if (args.length === 0) {

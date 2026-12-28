@@ -12,10 +12,6 @@ export function globalKey(name) {
   return `__${PREFIX}${name}`
 }
 
-export const TOAST_CONTAINER_KEY = globalKey('ToastContainer')
-export const TOAST_READY_KEY = globalKey('ToastReady')
-export const TOAST_QUEUE_KEY = globalKey('ToastQueue')
-
 export function dataKey(name) {
   return `data-${PREFIX}-${name}`
 }

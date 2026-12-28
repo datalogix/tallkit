@@ -1,5 +1,4 @@
-import { PREFIX, dataKey, dataSelector } from './naming'
-import { emit } from './event'
+import { dataKey, dataSelector } from './naming'
 
 export function hasLivewire() {
   return !!window.Livewire
@@ -32,45 +31,6 @@ export function keepAttributesOnMorph(match, names) {
       const value = el.getAttribute(name)
       if (value !== null) toEl.setAttribute(name, value)
     }
-  })
-}
-
-// What keepDismissed() keeps on a dismissed element, under keys no other script uses.
-const DISMISSED_TEXT = Symbol(`${PREFIX}DismissedText`)
-const DISMISSED_HTML = Symbol(`${PREFIX}DismissedHtml`)
-
-let skippingDismissed = false
-
-export function keepDismissed(el) {
-  el.hidden = true
-  el.setAttribute(dataKey('dismissed'), '')
-  el[DISMISSED_TEXT] = el.textContent
-
-  if (skippingDismissed || !window.Livewire) return
-
-  skippingDismissed = true
-
-  onLivewireMorphUpdating(({ el: target, toEl, skip }) => {
-    if (!target?.hasAttribute?.(dataKey('dismissed'))) return
-
-    const html = toEl?.outerHTML ?? null
-
-    if (target[DISMISSED_HTML] === undefined && toEl?.textContent === target[DISMISSED_TEXT]) {
-      target[DISMISSED_HTML] = html
-    }
-
-    if (html !== null && html !== target[DISMISSED_HTML]) {
-      target.removeAttribute(dataKey('dismissed'))
-      target.hidden = false
-      delete target[DISMISSED_HTML]
-      delete target[DISMISSED_TEXT]
-
-      emit(target, 'restored')
-
-      return
-    }
-
-    skip()
   })
 }
 

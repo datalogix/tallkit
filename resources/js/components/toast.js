@@ -1,7 +1,4 @@
 import {
-  TOAST_CONTAINER_KEY,
-  TOAST_QUEUE_KEY,
-  TOAST_READY_KEY,
   announce,
   bind,
   dataSelector,
@@ -13,7 +10,7 @@ import {
   safeUrl,
   toMilliseconds
 } from '../utils'
-import { sendToastEvent } from '../toast'
+import { TOAST_CONTAINER_KEY, TOAST_QUEUE_KEY, TOAST_READY_KEY, sendToastEvent } from '../toast'
 
 export function toast({ flashed = [], texts = {} } = {}) {
   texts = { loading: 'Loading...', success: 'Success!', error: 'Error!', ...texts }
