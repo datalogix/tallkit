@@ -10082,6 +10082,7 @@ function table({ draggable = false, resizable = false, toggleable = false, pinna
 		selectAllChecked: false,
 		selectionAll: false,
 		selectionEmitted: null,
+		selectionEmittedAll: false,
 		observer: null,
 		columnNames: [],
 		columnOrder: [],
@@ -10203,7 +10204,7 @@ function table({ draggable = false, resizable = false, toggleable = false, pinna
 				this._updateRowState(row);
 			});
 			this._applyTree();
-			this._syncSelect();
+			this._syncSelect(true);
 		},
 		_applyTree() {
 			const shown = /* @__PURE__ */ new Map();
@@ -10245,15 +10246,16 @@ function table({ draggable = false, resizable = false, toggleable = false, pinna
 			this.selectionAll = all && this.selectAllChecked;
 			this._emitSelection();
 		},
-		_emitSelection() {
+		_emitSelection(rowsChanged = false) {
 			const detail = {
 				ids: [...this.selectedIds],
 				all: this.selectionAll
 			};
 			const key = JSON.stringify(detail);
 			if (key === this.selectionEmitted) return;
-			if (this.selectionEmitted !== null) emit(this.tableElement(), "selection-changed", detail);
+			if (!(this.selectionEmitted === null || rowsChanged && detail.all && this.selectionEmittedAll)) emit(this.tableElement(), "selection-changed", detail);
 			this.selectionEmitted = key;
+			this.selectionEmittedAll = detail.all;
 		},
 		_updateRowState(row) {
 			if (row.selection) row.el.dataset.state = row.selection.checked ? "checked" : "unchecked";
@@ -10276,14 +10278,14 @@ function table({ draggable = false, resizable = false, toggleable = false, pinna
 				});
 			}
 		},
-		_syncSelect() {
+		_syncSelect(rowsChanged = false) {
 			const shownIds = this.rows.filter((row) => row.selection && row.id !== void 0).map((row) => row.id);
 			this.selected = this.rows.filter((row) => row.selection?.checked);
 			this.selectedIds = [...this.selectedIds.filter((id) => !shownIds.includes(id)), ...this.selected.map((row) => row.id).filter((id) => id !== void 0)];
 			const rows = this._pickableRows();
 			this.selectAllChecked = rows.length > 0 && rows.every((row) => row.selection.checked);
 			if (rows.some((row) => !row.selection.checked)) this.selectionAll = false;
-			this._emitSelection();
+			this._emitSelection(rowsChanged);
 		},
 		columnHeaderRow() {
 			return root?.querySelector(`table thead th${dataSelector("column-key")}`)?.parentElement ?? null;

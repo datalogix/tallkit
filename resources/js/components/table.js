@@ -42,6 +42,7 @@ export function table({
     selectAllChecked: false,
     selectionAll: false,
     selectionEmitted: null,
+    selectionEmittedAll: false,
     observer: null,
 
     columnNames: [],
@@ -204,7 +205,7 @@ export function table({
       })
 
       this._applyTree()
-      this._syncSelect()
+      this._syncSelect(true)
     },
 
     _applyTree() {
@@ -259,16 +260,20 @@ export function table({
       this._emitSelection()
     },
 
-    _emitSelection() {
+    _emitSelection(rowsChanged = false) {
       const detail = { ids: [...this.selectedIds], all: this.selectionAll }
       const key = JSON.stringify(detail)
 
       if (key === this.selectionEmitted) return
 
-      // The first state is the one the page starts with, not a change.
-      if (this.selectionEmitted !== null) emit(this.tableElement(), 'selection-changed', detail)
+      // The first state is the one the page starts with, not a change; with every result selected, the rows another
+      // page brings in were already part of it.
+      const quiet = this.selectionEmitted === null || (rowsChanged && detail.all && this.selectionEmittedAll)
+
+      if (!quiet) emit(this.tableElement(), 'selection-changed', detail)
 
       this.selectionEmitted = key
+      this.selectionEmittedAll = detail.all
     },
 
     _updateRowState(row) {
@@ -302,7 +307,7 @@ export function table({
       }
     },
 
-    _syncSelect() {
+    _syncSelect(rowsChanged = false) {
       const shownIds = this.rows.filter((row) => row.selection && row.id !== undefined).map((row) => row.id)
 
       this.selected = this.rows.filter((row) => row.selection?.checked)
@@ -316,7 +321,7 @@ export function table({
       // A page with no row to pick (all disabled, or the empty state) says nothing about the user's choice.
       if (rows.some((row) => !row.selection.checked)) this.selectionAll = false
 
-      this._emitSelection()
+      this._emitSelection(rowsChanged)
     },
 
     columnHeaderRow() {

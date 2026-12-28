@@ -636,7 +636,7 @@ Dispatched on the `<table>`; do not bubble.
 |-----|-------|--------|------|
 | `tk:table` | `ready` | | The column features are set up. |
 | `tk:table` | `column-toggled` | `{ name, visible }` | The user hid or showed a column. |
-| `tk:table` | `selection-changed` | `{ ids, all }` | The selection changed: `ids` are the selected rows' ids (as `selectedIds`), `all` whether every result was selected with "Select all :count results". |
+| `tk:table` | `selection-changed` | `{ ids, all }` | The user changed the selection: `ids` are the selected rows' ids (as `selectedIds`), `all` whether every result was selected with "Select all :count results". While `all` is `true`, `ids` only lists the rows checked on the pages seen so far, and showing another page fires nothing: the selection is still every result. |
 
 ## Customization
 

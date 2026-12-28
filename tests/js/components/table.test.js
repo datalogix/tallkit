@@ -100,13 +100,35 @@ describe('table', () => {
     expect(caio.checked).toBe(true)
     expect(dani.checked).toBe(false)
     expect(data.selectionAll).toBe(true)
-    expect(events.at(-1)).toEqual({ ids: ['1', '2', '3'], all: true })
+    expect(data.selectedIds).toEqual(['1', '2', '3'])
 
     caio.checked = false
     data._syncSelect()
 
     expect(data.selectionAll).toBe(false)
     expect(data.selectedIds).toEqual(['1', '2'])
+  })
+
+  it('does not announce another page while every result is selected', () => {
+    const { root, data, events, boxes } = setup()
+
+    boxes.forEach((box) => (box.checked = true))
+    data._syncSelect()
+    data.selectAllResults()
+
+    const count = events.length
+
+    root.querySelector('tbody').innerHTML =
+      `<tr role="row" data-id="3"><td><input type="checkbox" data-role="row-selection" /></td></tr>`
+    data.update()
+
+    expect(data.selectedIds).toEqual(['1', '2', '3'])
+    expect(events).toHaveLength(count)
+
+    root.querySelector('[data-role=row-selection]').checked = false
+    data._syncSelect()
+
+    expect(events.at(-1)).toEqual({ ids: ['1', '2'], all: false })
   })
 
   it('keeps every result selected across a page with no row to pick', () => {
