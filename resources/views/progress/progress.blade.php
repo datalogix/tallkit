@@ -26,7 +26,7 @@
     $decorative = $label === false;
     $hasTitle = ! $overlay && TALLKit::hasContent($title);
     $hasValueText = TALLKit::hasContent($valueText);
-    $titleId = $hasTitle ? ($attributes->get('title:id') ?? TALLKit::generateId(prefix: 'progress-title')) : null;
+    $titleId = $hasTitle ? ($attributes->get('title:id') ?? TALLKit::stableId('progress-title')) : null;
     $valueInRow = $hasTitle && $position === null;
     $position = $valueInRow ? 'none' : $position;
     $layout = [

@@ -60,3 +60,13 @@ test('progress takes the accent and inverse palettes as color', function () {
     $this->assertStringContainsString('tallkit-color-inverse bg-(--tallkit-fill)', Blade::render('<tk:progress color="inverse" value="40" />'));
     $this->assertStringContainsString('bg-[var(--color-accent)]', Blade::render('<tk:progress variant="accent" value="40" />'));
 });
+
+test('progress title id is the same on every render', function () {
+    $render = function () {
+        app()->forgetScopedInstances();
+
+        return Blade::render('<tk:progress :value="40" title="Import" />');
+    };
+
+    expect($render())->toContain('id="tallkit-progress-title-1"')->toBe($render());
+});
