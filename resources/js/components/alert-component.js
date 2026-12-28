@@ -6,13 +6,15 @@ import {
   readingDuration,
   bind,
   queryData,
-  dataSelector
+  dataSelector,
+  onLivewireNavigated,
+  onLivewireNavigating
 } from '../utils'
 import { dismissible } from '../mixins/dismissible'
 
 let navigating = false
-document.addEventListener('livewire:navigating', () => (navigating = true))
-document.addEventListener('livewire:navigated', () => (navigating = false))
+onLivewireNavigating(() => (navigating = true))
+onLivewireNavigated(() => (navigating = false))
 
 export function alertComponent({ duration: given = 0, pauseOnHover = false } = {}) {
   const _dismissible = dismissible('collapse')

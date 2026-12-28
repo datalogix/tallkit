@@ -1360,18 +1360,19 @@
 	function hasLivewire() {
 		return !!window.Livewire;
 	}
-	function onLivewireCommit(handler) {
-		const off = window.Livewire?.hook("commit", handler);
+	function onLivewireHook(name, handler) {
+		const off = window.Livewire?.hook(name, handler);
 		return typeof off === "function" ? off : () => {};
 	}
-	function onLivewireMorphed(handler) {
-		const off = window.Livewire?.hook("morphed", handler);
-		return typeof off === "function" ? off : () => {};
+	var onLivewireCommit = (handler) => onLivewireHook("commit", handler);
+	var onLivewireMorphed = (handler) => onLivewireHook("morphed", handler);
+	var onLivewireMorphUpdating = (handler) => onLivewireHook("morph.updating", handler);
+	function onDocument(type, callback) {
+		document.addEventListener(type, callback);
+		return () => document.removeEventListener(type, callback);
 	}
-	function onLivewireMorphUpdating(handler) {
-		const off = window.Livewire?.hook("morph.updating", handler);
-		return typeof off === "function" ? off : () => {};
-	}
+	var onLivewireNavigating = (callback) => onDocument("livewire:navigating", callback);
+	var onLivewireNavigated = (callback) => onDocument("livewire:navigated", callback);
 	function keepAttributesOnMorph(match, names) {
 		return onLivewireMorphUpdating(({ el, toEl }) => {
 			if (!toEl?.setAttribute || !el?.getAttribute || !match(el)) return;
@@ -1390,7 +1391,7 @@
 		el[DISMISSED_TEXT] = el.textContent;
 		if (skippingDismissed || !window.Livewire) return;
 		skippingDismissed = true;
-		window.Livewire.hook("morph.updating", ({ el: target, toEl, skip }) => {
+		onLivewireMorphUpdating(({ el: target, toEl, skip }) => {
 			if (!target?.hasAttribute?.(dataKey("dismissed"))) return;
 			const html = toEl?.outerHTML ?? null;
 			if (target[DISMISSED_HTML] === void 0 && toEl?.textContent === target[DISMISSED_TEXT]) target[DISMISSED_HTML] = html;
@@ -1416,7 +1417,7 @@
 			"disabled",
 			"readonly"
 		];
-		window.Livewire.hook("morph.updating", ({ el, toEl }) => {
+		onLivewireMorphUpdating(({ el, toEl }) => {
 			if (!toEl?.querySelectorAll) return;
 			const self = !el?.hasAttribute?.("wire:ignore");
 			if (self && !(el?.hasAttribute?.("wire:ignore.self") && el.hasAttribute(dataKey("control")))) return;
@@ -2272,8 +2273,8 @@
 	// resources/js/components/alert-component.js
 	var alert_component_exports = /* @__PURE__ */ __exportAll({ alertComponent: () => alertComponent });
 	var navigating = false;
-	document.addEventListener("livewire:navigating", () => navigating = true);
-	document.addEventListener("livewire:navigated", () => navigating = false);
+	onLivewireNavigating(() => navigating = true);
+	onLivewireNavigated(() => navigating = false);
 	function alertComponent({ duration: given = 0, pauseOnHover = false } = {}) {
 		const _dismissible = dismissible("collapse");
 		let duration = 0;
@@ -6719,8 +6720,8 @@
 			describeAll();
 			refresh();
 		}));
-		document.addEventListener("livewire:navigating", () => hide());
-		document.addEventListener("livewire:navigated", () => describeAll());
+		onLivewireNavigating(() => hide());
+		onLivewireNavigated(() => describeAll());
 		if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => describeAll(), { once: true });
 		else describeAll();
 	}
@@ -8937,18 +8938,17 @@
 			_frame: null,
 			_nav: null,
 			_onMove: null,
-			_onNavigated: null,
+			_stopNavigated: null,
 			_resizeObserver: null,
 			_mutationObserver: null,
 			_link: null,
 			init() {
 				this.unnestPersist();
 				this._onMove = this.move.bind(this);
-				this._onNavigated = () => {
+				this._stopNavigated = onLivewireNavigated(() => {
 					this.observe();
 					this.move();
-				};
-				document.addEventListener("livewire:navigated", this._onNavigated);
+				});
 				window.addEventListener("resize", this._onMove);
 				this.observe();
 				this.$nextTick(() => this.move());
@@ -8980,7 +8980,7 @@
 				this._nav?.removeEventListener("scroll", this._onMove);
 			},
 			destroy() {
-				document.removeEventListener("livewire:navigated", this._onNavigated);
+				this._stopNavigated?.();
 				window.removeEventListener("resize", this._onMove);
 				this.unobserve();
 				cancelAnimationFrame(this._frame);
@@ -9621,7 +9621,7 @@
 		return {
 			..._toggleable,
 			..._sticky,
-			_onNavigating: null,
+			_stopNavigating: null,
 			_returnFocus: null,
 			collapsed: false,
 			wide: false,
@@ -9629,13 +9629,10 @@
 				_toggleable.init.call(this);
 				if (sticky) _sticky.init.call(this);
 				if (scrollToCurrent) this.$nextTick(() => this.scrollToCurrent());
-				if (this.$el.parentElement?.closest("[x-persist]")) {
-					this._onNavigating = (event) => {
-						const saved = this._saveScroll();
-						event.detail?.onSwap?.(() => this._restoreScroll(saved));
-					};
-					document.addEventListener("livewire:navigating", this._onNavigating);
-				}
+				if (this.$el.parentElement?.closest("[x-persist]")) this._stopNavigating = onLivewireNavigating((event) => {
+					const saved = this._saveScroll();
+					event.detail?.onSwap?.(() => this._restoreScroll(saved));
+				});
 				if (collapsible) this._initCollapse();
 				if (stashable) {
 					this.$el.removeAttribute("data-mobile-cloak");
@@ -9788,7 +9785,7 @@
 			},
 			destroy() {
 				if (sticky) _sticky.destroy.call(this);
-				document.removeEventListener("livewire:navigating", this._onNavigating);
+				this._stopNavigating?.();
 			}
 		};
 	}
@@ -12022,11 +12019,10 @@
 			_observer: null,
 			_onScroll: null,
 			_onScrollEnd: null,
-			_onNavigated: null,
+			_stopNavigated: null,
 			init() {
 				this._onScroll = () => this.schedule();
 				this._onScrollEnd = () => this.unlock();
-				this._onNavigated = () => this.build();
 				document.addEventListener("scroll", this._onScroll, {
 					capture: true,
 					passive: true
@@ -12035,14 +12031,14 @@
 					capture: true,
 					passive: true
 				});
-				document.addEventListener("livewire:navigated", this._onNavigated);
+				this._stopNavigated = onLivewireNavigated(() => this.build());
 				window.addEventListener("resize", this._onScroll, { passive: true });
 				this.build();
 			},
 			destroy() {
 				document.removeEventListener("scroll", this._onScroll, { capture: true });
 				document.removeEventListener("scrollend", this._onScrollEnd, { capture: true });
-				document.removeEventListener("livewire:navigated", this._onNavigated);
+				this._stopNavigated?.();
 				window.removeEventListener("resize", this._onScroll);
 				this._observer?.disconnect();
 				cancelAnimationFrame(this._frame);
@@ -12831,7 +12827,7 @@
 	function listen() {
 		if (listening) return;
 		listening = true;
-		document.addEventListener("livewire:navigated", () => window.tallkit.appearance.show(window.tallkit.appearance.mode));
+		onLivewireNavigated(() => window.tallkit.appearance.show(window.tallkit.appearance.mode));
 		window.addEventListener("storage", (event) => {
 			if (event.key === STORAGE_KEY || event.key === null) window.tallkit.appearance.show(toMode(event.newValue) ?? window.tallkit.appearance.initial);
 		});
@@ -12984,7 +12980,7 @@
 		if (window.tallkit) return;
 		window.TALLKit = window.tallkit = tallkit;
 		markPlatform();
-		document.addEventListener("livewire:navigated", () => markPlatform());
+		onLivewireNavigated(() => markPlatform());
 		emit(document, eventName("init"));
 	}
 	function plugin(Alpine) {

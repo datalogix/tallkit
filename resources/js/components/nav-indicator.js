@@ -1,4 +1,4 @@
-import { dataSelector, transitionDuration } from '../utils'
+import { dataSelector, onLivewireNavigated, transitionDuration } from '../utils'
 
 export function navIndicator({ mode = null } = {}) {
   return {
@@ -7,7 +7,7 @@ export function navIndicator({ mode = null } = {}) {
     // Declared so Alpine keeps them on this component: an undeclared key is written to the outermost x-data.
     _nav: null,
     _onMove: null,
-    _onNavigated: null,
+    _stopNavigated: null,
     _resizeObserver: null,
     _mutationObserver: null,
     _link: null,
@@ -16,12 +16,10 @@ export function navIndicator({ mode = null } = {}) {
       this.unnestPersist()
 
       this._onMove = this.move.bind(this)
-      this._onNavigated = () => {
+      this._stopNavigated = onLivewireNavigated(() => {
         this.observe()
         this.move()
-      }
-
-      document.addEventListener('livewire:navigated', this._onNavigated)
+      })
       window.addEventListener('resize', this._onMove)
 
       this.observe()
@@ -67,7 +65,7 @@ export function navIndicator({ mode = null } = {}) {
     },
 
     destroy() {
-      document.removeEventListener('livewire:navigated', this._onNavigated)
+      this._stopNavigated?.()
       window.removeEventListener('resize', this._onMove)
       this.unobserve()
       cancelAnimationFrame(this._frame)

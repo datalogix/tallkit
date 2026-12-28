@@ -1,4 +1,5 @@
 import {
+  onLivewireNavigating,
   dataKey,
   dataSelector,
   bind,
@@ -29,7 +30,7 @@ export function sidebar({
     ..._sticky,
 
     // Declared so Alpine keeps them on this component: an undeclared key is written to the outermost x-data.
-    _onNavigating: null,
+    _stopNavigating: null,
     _returnFocus: null,
     collapsed: false,
     wide: false,
@@ -52,13 +53,11 @@ export function sidebar({
       // in onSwap, before the new page is painted, so the menu neither jumps to the top for a frame
       // nor loses its place when another link is followed before the previous navigation ends.
       if (this.$el.parentElement?.closest('[x-persist]')) {
-        this._onNavigating = (event) => {
+        this._stopNavigating = onLivewireNavigating((event) => {
           const saved = this._saveScroll()
 
           event.detail?.onSwap?.(() => this._restoreScroll(saved))
-        }
-
-        document.addEventListener('livewire:navigating', this._onNavigating)
+        })
       }
 
       if (collapsible) this._initCollapse()
@@ -282,7 +281,7 @@ export function sidebar({
         _sticky.destroy.call(this)
       }
 
-      document.removeEventListener('livewire:navigating', this._onNavigating)
+      this._stopNavigating?.()
     }
   }
 }

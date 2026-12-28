@@ -1,4 +1,4 @@
-import { emit, prefersReducedMotion } from '../utils'
+import { emit, onLivewireNavigated, prefersReducedMotion } from '../utils'
 
 // The headings scroll inside the nearest ancestor that scrolls them, or the page.
 function scrollerOf(el) {
@@ -62,17 +62,16 @@ export function toc({ target = 'main', levels = [2, 3] } = {}) {
     _observer: null,
     _onScroll: null,
     _onScrollEnd: null,
-    _onNavigated: null,
+    _stopNavigated: null,
 
     init() {
       this._onScroll = () => this.schedule()
       this._onScrollEnd = () => this.unlock()
-      this._onNavigated = () => this.build()
 
       // Captured on the document, so the scroll of any box holding the headings is heard too.
       document.addEventListener('scroll', this._onScroll, { capture: true, passive: true })
       document.addEventListener('scrollend', this._onScrollEnd, { capture: true, passive: true })
-      document.addEventListener('livewire:navigated', this._onNavigated)
+      this._stopNavigated = onLivewireNavigated(() => this.build())
       window.addEventListener('resize', this._onScroll, { passive: true })
 
       this.build()
@@ -81,7 +80,7 @@ export function toc({ target = 'main', levels = [2, 3] } = {}) {
     destroy() {
       document.removeEventListener('scroll', this._onScroll, { capture: true })
       document.removeEventListener('scrollend', this._onScrollEnd, { capture: true })
-      document.removeEventListener('livewire:navigated', this._onNavigated)
+      this._stopNavigated?.()
       window.removeEventListener('resize', this._onScroll)
       this._observer?.disconnect()
       cancelAnimationFrame(this._frame)

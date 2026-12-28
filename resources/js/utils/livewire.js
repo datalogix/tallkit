@@ -5,23 +5,24 @@ export function hasLivewire() {
   return !!window.Livewire
 }
 
-export function onLivewireCommit(handler) {
-  const off = window.Livewire?.hook('commit', handler)
+export function onLivewireHook(name, handler) {
+  const off = window.Livewire?.hook(name, handler)
 
   return typeof off === 'function' ? off : () => {}
 }
 
-export function onLivewireMorphed(handler) {
-  const off = window.Livewire?.hook('morphed', handler)
+export const onLivewireCommit = (handler) => onLivewireHook('commit', handler)
+export const onLivewireMorphed = (handler) => onLivewireHook('morphed', handler)
+export const onLivewireMorphUpdating = (handler) => onLivewireHook('morph.updating', handler)
 
-  return typeof off === 'function' ? off : () => {}
+function onDocument(type, callback) {
+  document.addEventListener(type, callback)
+
+  return () => document.removeEventListener(type, callback)
 }
 
-export function onLivewireMorphUpdating(handler) {
-  const off = window.Livewire?.hook('morph.updating', handler)
-
-  return typeof off === 'function' ? off : () => {}
-}
+export const onLivewireNavigating = (callback) => onDocument('livewire:navigating', callback)
+export const onLivewireNavigated = (callback) => onDocument('livewire:navigated', callback)
 
 export function keepAttributesOnMorph(match, names) {
   return onLivewireMorphUpdating(({ el, toEl }) => {
@@ -49,7 +50,7 @@ export function keepDismissed(el) {
 
   skippingDismissed = true
 
-  window.Livewire.hook('morph.updating', ({ el: target, toEl, skip }) => {
+  onLivewireMorphUpdating(({ el: target, toEl, skip }) => {
     if (!target?.hasAttribute?.(dataKey('dismissed'))) return
 
     const html = toEl?.outerHTML ?? null
@@ -82,7 +83,7 @@ export function syncIgnoredFieldState() {
 
   const attributes = ['aria-invalid', 'data-invalid', 'aria-describedby', 'disabled', 'readonly']
 
-  window.Livewire.hook('morph.updating', ({ el, toEl }) => {
+  onLivewireMorphUpdating(({ el, toEl }) => {
     if (!toEl?.querySelectorAll) return
 
     // A control ignored on itself (wire:ignore.self) only keeps its own attributes: Livewire morphs its children.

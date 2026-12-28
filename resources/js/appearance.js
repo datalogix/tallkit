@@ -1,4 +1,11 @@
-import { storageKey, getStoredText, setStoredText, prefersReducedMotion, isDarkMode } from './utils'
+import {
+  onLivewireNavigated,
+  storageKey,
+  getStoredText,
+  setStoredText,
+  prefersReducedMotion,
+  isDarkMode
+} from './utils'
 
 const STORAGE_KEY = storageKey('appearance')
 const MODES = ['system', 'light', 'dark']
@@ -14,7 +21,7 @@ function listen() {
 
   listening = true
 
-  document.addEventListener('livewire:navigated', () => window.tallkit.appearance.show(window.tallkit.appearance.mode))
+  onLivewireNavigated(() => window.tallkit.appearance.show(window.tallkit.appearance.mode))
 
   window.addEventListener('storage', (event) => {
     if (event.key === STORAGE_KEY || event.key === null) {

@@ -9,6 +9,8 @@ import {
   PREFIX,
   shortHash,
   onLivewireCommit,
+  onLivewireNavigated,
+  onLivewireNavigating,
   placeNextTo,
   pushEscapeLayer,
   toMilliseconds,
@@ -67,8 +69,8 @@ export function installTooltips() {
     })
   )
 
-  document.addEventListener('livewire:navigating', () => hide())
-  document.addEventListener('livewire:navigated', () => describeAll())
+  onLivewireNavigating(() => hide())
+  onLivewireNavigated(() => describeAll())
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => describeAll(), { once: true })
