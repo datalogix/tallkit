@@ -310,6 +310,8 @@ function collapse(el, options = {}) {
 }
 // resources/js/utils/announce.js
 var regions = {};
+var pending$1 = {};
+var timers = {};
 function announce(text, priority = "polite") {
 	if (!text || typeof document === "undefined") return;
 	let region = regions[priority];
@@ -322,13 +324,13 @@ function announce(text, priority = "polite") {
 		region.style.cssText = "position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0";
 	}
 	if (region.parentNode !== host) host.appendChild(region);
-	region._tallkitPending = [...region._tallkitPending ?? [], String(text)];
+	pending$1[priority] = [...pending$1[priority] ?? [], String(text)];
 	region.textContent = "";
-	clearTimeout(region._tallkitTimer);
-	region._tallkitTimer = setTimeout(() => {
-		const pending = region._tallkitPending;
-		region.textContent = pending.length > 1 ? pending.map((part) => /[.!?…]$/.test(part) ? part : `${part}.`).join(" ") : pending[0];
-		region._tallkitPending = [];
+	clearTimeout(timers[priority]);
+	timers[priority] = setTimeout(() => {
+		const parts = pending$1[priority];
+		region.textContent = parts.length > 1 ? parts.map((part) => /[.!?…]$/.test(part) ? part : `${part}.`).join(" ") : parts[0];
+		pending$1[priority] = [];
 	}, 50);
 }
 // resources/js/utils/assets.js
@@ -6102,11 +6104,7 @@ function checkAll(type, group) {
 			const checked = !!this.all?.checked;
 			this._toggling = true;
 			try {
-				this.items().forEach((item) => {
-					if (item.checked === checked) return;
-					item.checked = checked;
-					item.dispatchEvent(new Event("change", { bubbles: true }));
-				});
+				this.items().forEach((item) => setFieldChecked(item, checked));
 			} finally {
 				this._toggling = false;
 			}

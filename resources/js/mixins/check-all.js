@@ -1,4 +1,4 @@
-import { dataSelector, queryData, onFormReset, onLivewireCommit } from '../utils'
+import { dataSelector, queryData, onFormReset, onLivewireCommit, setFieldChecked } from '../utils'
 
 export function checkAll(type, group) {
   return {
@@ -60,12 +60,7 @@ export function checkAll(type, group) {
       this._toggling = true
 
       try {
-        this.items().forEach((item) => {
-          if (item.checked === checked) return
-
-          item.checked = checked
-          item.dispatchEvent(new Event('change', { bubbles: true }))
-        })
+        this.items().forEach((item) => setFieldChecked(item, checked))
       } finally {
         this._toggling = false
       }
