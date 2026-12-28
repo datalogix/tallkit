@@ -63,7 +63,7 @@ trait InteractsWithNaming
 
     private function idSeparators(string $value): string
     {
-        return strpbrk($value, '.[]') === false ? $value : trim(preg_replace('/-+/', '-', str_replace(['.', '[', ']'], '-', $value)), '-');
+        return strpbrk($value, '.[]') === false ? $value : trim(preg_replace('/[.\[\]]+/', '-', $value), '-');
     }
 
     // Str::slug(), skipped for a value that is already one: ids are built on most renders.

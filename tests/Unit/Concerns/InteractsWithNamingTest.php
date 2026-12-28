@@ -53,6 +53,9 @@ test('id part keeps slugs and hashes anything else', function () {
     $this->assertSame('user-email', TALLKit::idPart('user.email'));
     $this->assertSame('items-0-name', TALLKit::idPart('items[0][name]'));
     $this->assertSame('items-0-name', TALLKit::idPart('items.0..name'));
+    $this->assertSame('items-0', TALLKit::idPart('items[0]'));
+    $this->assertSame('a-b-'.substr(md5('a.-b'), 0, 8), TALLKit::idPart('a.-b'));
+    $this->assertSame('tallkit-0', TALLKit::elementId(null, 0));
     $this->assertSame('user-name-'.substr(md5('User.Name'), 0, 8), TALLKit::idPart('User.Name'));
 });
 
