@@ -663,8 +663,9 @@ test('file icon by the name extension', function () {
 });
 
 test('file icon types are the kinds with an icon of their own', function () {
-    $this->assertContains('pdf', TALLKit::fileIconTypes());
-    $this->assertNotContains('unknown', TALLKit::fileIconTypes());
+    config(['tallkit.upload.file_types' => ['design' => ['fig']]]);
+
+    $this->assertSame(['image', 'video', 'audio', 'pdf', 'doc', 'xls', 'ppt', 'archive', 'text', 'csv', 'code'], TALLKit::fileIconTypes());
 });
 
 test('file type by the kind, the mime type or the name extension', function () {

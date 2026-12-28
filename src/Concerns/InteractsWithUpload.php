@@ -275,7 +275,19 @@ trait InteractsWithUpload
     /** @return array<string, list<string>> */
     public function uploadFileTypes(): array
     {
-        $types = [
+        $types = $this->defaultUploadFileTypes();
+
+        foreach ((array) config('tallkit.upload.file_types', []) as $type => $extensions) {
+            $types[$type] = array_values(array_unique([...($types[$type] ?? []), ...array_map(strtolower(...), (array) $extensions)]));
+        }
+
+        return $types;
+    }
+
+    /** @return array<string, list<string>> */
+    protected function defaultUploadFileTypes(): array
+    {
+        return [
             'image' => ['jpg', 'jpeg', 'png', 'gif', 'webp'],
             'video' => ['mp4', 'mov', 'webm'],
             'audio' => ['mp3', 'wav'],
@@ -288,12 +300,6 @@ trait InteractsWithUpload
             'csv' => ['csv'],
             'code' => ['json', 'js', 'ts', 'html', 'css'],
         ];
-
-        foreach ((array) config('tallkit.upload.file_types', []) as $type => $extensions) {
-            $types[$type] = array_values(array_unique([...($types[$type] ?? []), ...array_map(strtolower(...), (array) $extensions)]));
-        }
-
-        return $types;
     }
 
     public function fileIcon(?string $filename): string
@@ -332,7 +338,7 @@ trait InteractsWithUpload
     /** @return list<string> */
     public function fileIconTypes(): array
     {
-        return ['image', 'video', 'audio', 'pdf', 'doc', 'xls', 'ppt', 'archive', 'text', 'csv', 'code'];
+        return array_keys($this->defaultUploadFileTypes());
     }
 
     public function uploadTypeOfExtension(?string $extension): string
