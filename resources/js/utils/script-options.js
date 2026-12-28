@@ -1,7 +1,12 @@
 import { dataKey } from './naming'
 
-const PAGE_OPTIONS = ['timezone', 'decimal-separator', 'thousands-separator']
+const PAGE_OPTIONS = {
+  timezone: 'timezone',
+  decimalSeparator: 'decimal-separator',
+  thousandsSeparator: 'thousands-separator'
+}
 
+let tagOptions = null
 let options = null
 
 function read(script) {
@@ -17,21 +22,35 @@ function read(script) {
   return {
     loadAlpine: script?.dataset.loadAlpine !== 'false',
     tooltip,
-    timezone: value('timezone'),
-    decimalSeparator: value('decimal-separator'),
-    thousandsSeparator: value('thousands-separator')
+    ...Object.fromEntries(Object.entries(PAGE_OPTIONS).map(([key, name]) => [key, value(name)]))
   }
 }
 
-export function readScriptOptions(script) {
-  return (options = read(script))
+function readPage() {
+  return read(
+    globalThis.document?.querySelector?.(
+      Object.values(PAGE_OPTIONS)
+        .flatMap((name) => [`script[${dataKey(name)}]`, `script[data-${name}]`])
+        .join(', ')
+    )
+  )
 }
 
-// Without the package's own tag (the ESM plugin), any tag of the layout may carry them.
+export function readScriptOptions(script) {
+  const own = read(script)
+
+  if (script) [tagOptions, options] = [own, null]
+
+  return own
+}
+
+// The ESM plugin and a bundled UMD have no tag of their own, and any tag of the layout may carry the page options.
 export function scriptOptions() {
-  return (options ??= read(
-    globalThis.document?.querySelector?.(
-      PAGE_OPTIONS.flatMap((name) => [`script[${dataKey(name)}]`, `script[data-${name}]`]).join(', ')
-    )
-  ))
+  if (options) return options
+  if (!tagOptions) return (options = readPage())
+
+  const missing = Object.keys(PAGE_OPTIONS).filter((key) => tagOptions[key] === null)
+  const page = missing.length ? readPage() : {}
+
+  return (options = { ...tagOptions, ...Object.fromEntries(missing.map((key) => [key, page[key]])) })
 }

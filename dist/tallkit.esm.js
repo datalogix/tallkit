@@ -78,11 +78,12 @@ function randomId(prefix, suffix) {
 	return joinId(prefix, randomPart(), suffix);
 }
 // resources/js/utils/script-options.js
-var PAGE_OPTIONS = [
-	"timezone",
-	"decimal-separator",
-	"thousands-separator"
-];
+var PAGE_OPTIONS = {
+	timezone: "timezone",
+	decimalSeparator: "decimal-separator",
+	thousandsSeparator: "thousands-separator"
+};
+var tagOptions = null;
 var options = null;
 function read(script) {
 	const value = (name) => script?.getAttribute(dataKey(name)) ?? script?.getAttribute(`data-${name}`) ?? null;
@@ -95,13 +96,21 @@ function read(script) {
 	return {
 		loadAlpine: script?.dataset.loadAlpine !== "false",
 		tooltip,
-		timezone: value("timezone"),
-		decimalSeparator: value("decimal-separator"),
-		thousandsSeparator: value("thousands-separator")
+		...Object.fromEntries(Object.entries(PAGE_OPTIONS).map(([key, name]) => [key, value(name)]))
 	};
 }
+function readPage() {
+	return read(globalThis.document?.querySelector?.(Object.values(PAGE_OPTIONS).flatMap((name) => [`script[${dataKey(name)}]`, `script[data-${name}]`]).join(", ")));
+}
 function scriptOptions() {
-	return options ??= read(globalThis.document?.querySelector?.(PAGE_OPTIONS.flatMap((name) => [`script[${dataKey(name)}]`, `script[data-${name}]`]).join(", ")));
+	if (options) return options;
+	if (!tagOptions) return options = readPage();
+	const missing = Object.keys(PAGE_OPTIONS).filter((key) => tagOptions[key] === null);
+	const page = missing.length ? readPage() : {};
+	return options = {
+		...tagOptions,
+		...Object.fromEntries(missing.map((key) => [key, page[key]]))
+	};
 }
 // resources/js/utils/number.js
 function toNumber(value, fallback = null) {

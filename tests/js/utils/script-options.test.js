@@ -81,4 +81,28 @@ describe('script options', () => {
       'Europe/Lisbon'
     )
   })
+
+  it('reads a tag of the layout when the bundle has no current script', async () => {
+    const { readScriptOptions, scriptOptions } = await load()
+
+    expect(readScriptOptions(null).timezone).toBeNull()
+
+    document.head.append(tag({ 'data-tallkit-timezone': 'UTC' }))
+
+    expect(scriptOptions().timezone).toBe('UTC')
+  })
+
+  it('takes from a tag of the layout the options the package tag lacks', async () => {
+    const { readScriptOptions, scriptOptions } = await load()
+    document.head.append(tag({ 'data-timezone': 'UTC', 'data-decimal-separator': ',' }))
+
+    readScriptOptions(tag({ 'data-load-alpine': 'false', 'data-tallkit-decimal-separator': '.' }))
+
+    expect(scriptOptions()).toMatchObject({
+      loadAlpine: false,
+      timezone: 'UTC',
+      decimalSeparator: '.',
+      thousandsSeparator: null
+    })
+  })
 })
