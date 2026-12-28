@@ -8,7 +8,6 @@ const storedMode = () => toMode(getStoredText(STORAGE_KEY))
 const systemDark = () => window.matchMedia('(prefers-color-scheme: dark)')
 
 export const appearance = {
-  // The appearance used while nothing is stored (config tallkit.appearance); never stored itself.
   initial: 'system',
   mode: storedMode() ?? 'system',
 
@@ -41,7 +40,6 @@ export const appearance = {
     return !this.isDark()
   },
 
-  // Puts a mode on screen without storing it.
   show(mode) {
     document.documentElement.classList.toggle('dark', mode === 'dark' || (mode === 'system' && systemDark().matches))
     this.mode = mode
@@ -57,7 +55,6 @@ export const appearance = {
     if (persist) setStoredText(STORAGE_KEY, 'light')
   },
 
-  // The user's choice: shown and stored, System included, so it outlasts the initial appearance.
   apply(mode) {
     if (!toMode(mode)) return
 

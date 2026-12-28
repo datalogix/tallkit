@@ -2,7 +2,6 @@ const MOMENT = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/
 
 export function datetimePicker({ value = null, defaultTime = null, range = false } = {}) {
   return {
-    // With range, date holds the date picker's "start/end".
     date: null,
     time: null,
     endTime: null,

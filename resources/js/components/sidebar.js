@@ -172,7 +172,6 @@ export function sidebar({
       })
     },
 
-    // A collapsed sidebar shows only the icons: each nav item gets its name as tooltip, and loses it again.
     _collapseTooltips() {
       for (const item of this.$el.querySelectorAll(dataSelector('nav-item'))) {
         const own = item.hasAttribute(dataKey('sidebar-tooltip'))
@@ -203,8 +202,6 @@ export function sidebar({
       if (wasOpened) this._focusBack()
     },
 
-    // Centers the current page's link (data-current, set by wire:navigate links, or aria-current)
-    // when it is out of view, scrolling the sidebar only, never the page.
     scrollToCurrent() {
       const link = this.$el.querySelector('[data-current], [aria-current="page"]')
       let box = link?.parentElement

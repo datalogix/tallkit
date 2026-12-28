@@ -295,7 +295,6 @@ export function combobox({ value = null, multiple = false, trigger = null, creat
       return this.value.map(String).includes(String(v))
     },
 
-    // The text typed when no option has it exactly and it isn't picked yet: what "Create" would add.
     creatableQuery() {
       const query = creatable ? (this.query ?? '').trim() : ''
 
