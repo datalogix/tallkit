@@ -126,7 +126,7 @@
 <div
     {{
         $attributes->prefixed('container:')
-            ->dataKey('table-container')
+            ->withDataKey('table-container')
             ->classes([
                 'overflow-hidden',
                 'border border-zinc-800/10 dark:border-white/20 rounded-md' => $dense || $border,
@@ -144,7 +144,7 @@
     @if ($hasToolbar)
         <div {{
             $attributes->prefixed('toolbar:')
-                ->dataKey('table-toolbar-area')
+                ->withDataKey('table-toolbar-area')
                 ->classes(
                     $dense || $border ? 'p-2.5' : 'pb-4',
                     '[[data-tallkit-card-flush]>*>&]:px-(--tallkit-card-padding)',
@@ -164,7 +164,7 @@
         <div
             {{
                 $attributes->prefixed('bulk-actions:')
-                    ->dataKey('table-bulk-actions')
+                    ->withDataKey('table-bulk-actions')
                     ->classes(
                         '
                             flex flex-wrap items-center gap-2 py-2

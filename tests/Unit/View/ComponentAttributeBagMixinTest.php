@@ -111,7 +111,7 @@ test('wire key only while rendering livewire', function () {
 
     $this->assertSame($bag, $bag->wireKey('k'));
 
-    TALLKit::partialMock()->shouldReceive('inLivewire')->andReturn(true);
+    TALLKit::partialMock()->shouldReceive('isRenderingLivewire')->andReturn(true);
 
     $this->assertEquals(['id' => 'a', 'wire:key' => 'k'], $bag->wireKey('k')->getAttributes());
     $this->assertSame($bag, $bag->wireKey(null));
@@ -139,12 +139,12 @@ test('prefixed with nested prefixes', function () {
     );
 });
 
-test('data key', function () {
+test('with data key', function () {
     $bag = new ComponentAttributeBag(['id' => 'a']);
 
-    $this->assertSame($bag, $bag->dataKey());
-    $this->assertEquals(['id' => 'a', 'data-tallkit-button' => true], $bag->dataKey('button')->getAttributes());
-    $this->assertEquals(['id' => 'a', 'data-tallkit-size' => 'sm'], $bag->dataKey('size', 'sm')->getAttributes());
+    $this->assertSame($bag, $bag->withDataKey());
+    $this->assertEquals(['id' => 'a', 'data-tallkit-button' => true], $bag->withDataKey('button')->getAttributes());
+    $this->assertEquals(['id' => 'a', 'data-tallkit-size' => 'sm'], $bag->withDataKey('size', 'sm')->getAttributes());
 });
 
 test('translateAriaLabel translates the aria-label once', function () {

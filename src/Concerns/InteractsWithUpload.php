@@ -30,6 +30,10 @@ trait InteractsWithUpload
 
     public function uploadsInUseOf(array $paths, string $disk): array
     {
+        if ($this->uploadsInUse === null) {
+            throw new \LogicException('No uploads in use resolver: register one with TALLKit::resolveUploadsInUseUsing().');
+        }
+
         $used = ($this->uploadsInUse)($paths, $disk);
 
         // A callback that forgot to return would say nothing is in use, and the prune would delete everything.
@@ -275,7 +279,19 @@ trait InteractsWithUpload
     /** @return array<string, list<string>> */
     public function uploadFileTypes(): array
     {
-        $types = [
+        $types = $this->defaultUploadFileTypes();
+
+        foreach ((array) config('tallkit.upload.file_types', []) as $type => $extensions) {
+            $types[$type] = array_values(array_unique([...($types[$type] ?? []), ...array_map(strtolower(...), (array) $extensions)]));
+        }
+
+        return $types;
+    }
+
+    /** @return array<string, list<string>> */
+    protected function defaultUploadFileTypes(): array
+    {
+        return [
             'image' => ['jpg', 'jpeg', 'png', 'gif', 'webp'],
             'video' => ['mp4', 'mov', 'webm'],
             'audio' => ['mp3', 'wav'],
@@ -288,12 +304,6 @@ trait InteractsWithUpload
             'csv' => ['csv'],
             'code' => ['json', 'js', 'ts', 'html', 'css'],
         ];
-
-        foreach ((array) config('tallkit.upload.file_types', []) as $type => $extensions) {
-            $types[$type] = array_values(array_unique([...($types[$type] ?? []), ...array_map(strtolower(...), (array) $extensions)]));
-        }
-
-        return $types;
     }
 
     public function fileIcon(?string $filename): string
@@ -332,7 +342,7 @@ trait InteractsWithUpload
     /** @return list<string> */
     public function fileIconTypes(): array
     {
-        return ['image', 'video', 'audio', 'pdf', 'doc', 'xls', 'ppt', 'archive', 'text', 'csv', 'code'];
+        return array_keys($this->defaultUploadFileTypes());
     }
 
     public function uploadTypeOfExtension(?string $extension): string
@@ -342,6 +352,13 @@ trait InteractsWithUpload
 
     protected function uploadExtensionTypes(): array
     {
+        $memo = $this->state('upload-types');
+        $config = config('tallkit.upload.file_types');
+
+        if ($memo->offsetExists('types') && $memo['config'] === $config) {
+            return $memo['types'];
+        }
+
         $types = [];
 
         foreach ($this->uploadFileTypes() as $type => $extensions) {
@@ -350,7 +367,9 @@ trait InteractsWithUpload
             }
         }
 
-        return $types;
+        $memo['config'] = $config;
+
+        return $memo['types'] = $types;
     }
 
     public function uploadTypeOfFile(?UploadedFile $file): string
@@ -402,7 +421,7 @@ trait InteractsWithUpload
     /** @return array{maxSize: ?int, maxFiles: ?int} */
     public function uploadRuleLimits(?string $field, bool $multiple = false): array
     {
-        $component = $field && $this->inLivewire() ? $this->livewireComponent() : null;
+        $component = $field && $this->isRenderingLivewire() ? $this->livewireComponent() : null;
         $rules = $component?->getRules() ?? [];
         $prefix = Str::before((string) $field, '.');
         $form = $component && $prefix !== $field ? data_get($component, $prefix) : null;

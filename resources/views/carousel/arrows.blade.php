@@ -4,7 +4,7 @@
 <div
     {{
         $attributes
-            ->dataKey('carousel-arrows')
+            ->withDataKey('carousel-arrows')
             ->whereDoesntStartWith(['prev:', 'next:'])
             ->classes(match ($position) {
                 'overlap' => 'absolute inset-y-0 -left-4 -right-4 flex items-center justify-between z-10 pointer-events-none',

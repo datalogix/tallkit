@@ -139,3 +139,12 @@ test('a prefix and a suffix render the group row around the control, with its si
         ->and(tags($slot))->toContain('data-tallkit-input-group-prefix="data-tallkit-input-group-prefix" ><span ><b>+55</b></span></span>')
         ->and(Blade::render('<tk:input name="x" prefix="<i>a</i>" />'))->toContain('&lt;i&gt;a&lt;/i&gt;');
 });
+
+test('a translated clearable or copyable text is the button label', function () {
+    $html = Blade::render(<<<'BLADE'
+        <tk:input name="q" :clearable="TALLKit::translated('Limpar busca')" :copyable="TALLKit::translated('Copiar &amp; colar')" />
+    BLADE);
+
+    $this->assertStringContainsString('aria-label="Limpar busca"', $html);
+    $this->assertStringContainsString('aria-label="Copiar &amp;amp; colar"', $html);
+});

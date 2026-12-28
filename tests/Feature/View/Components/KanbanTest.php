@@ -41,3 +41,13 @@ test('kanban column empty state takes a text, a slot or nothing', function () {
         $this->assertStringNotContainsString('grid-area', $html);
     }
 });
+
+test('kanban group is the same on every render', function () {
+    $render = function () {
+        app()->forgetScopedInstances();
+
+        return Blade::render('<tk:kanban />');
+    };
+
+    expect($render())->toContain('tallkit-kanban-1')->toBe($render());
+});

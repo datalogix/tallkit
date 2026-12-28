@@ -47,7 +47,7 @@
 
             <tk:button
                 :attributes="$attributes->prefixed('confirm:')
-                    ->dataKey($autoClose === false ? null : 'modal-auto-close')
+                    ->withDataKey($autoClose === false ? null : 'modal-auto-close')
                     ->classes('ms-auto')"
                 label="Confirm"
                 :$size

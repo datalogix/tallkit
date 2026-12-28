@@ -10,7 +10,7 @@
 <div
     {{
         $attributes
-            ->dataKey('menu-group')
+            ->withDataKey('menu-group')
             ->whereDoesntStartWith(['separator-top:', 'heading:', 'separator-bottom:'])
             ->classes(
                 '

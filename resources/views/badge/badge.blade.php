@@ -29,12 +29,12 @@
     <tk:element
         as="span"
         :attributes="$attributes
-            ->dataKey('badge')
-            ->dataKey('badge-dot')
+            ->withDataKey('badge')
+            ->withDataKey('badge-dot')
             ->merge(TALLKit::hasContent($label) ? ['role' => 'img'] : ['aria-hidden' => 'true'])
             ->classes(
                 'relative inline-flex shrink-0 rounded-full [print-color-adjust:exact]',
-                TALLKit::generateClassBySize(size: $size, name: 'size', values: ['2', '2', '2.5', '3', '3.5', '4', '4.5']),
+                TALLKit::sizeScaleClass(size: $size, name: 'size', values: ['2', '2', '2.5', '3', '3.5', '4', '4.5']),
                 $color === 'accent' ? 'bg-[var(--color-accent)]' : TALLKit::background(color: $color) ?? 'bg-zinc-400 dark:bg-zinc-500',
                 $pulse ? 'before:absolute before:inset-0 before:rounded-full before:bg-inherit before:animate-ping motion-reduce:before:animate-none' : null,
             )"
@@ -43,7 +43,7 @@
     />
 @else
     @php
-        $closeIcon = TALLKit::stringValue($closable);
+        $closeIcon = TALLKit::stringOr($closable);
         $hasOwnClose = Str::contains($slot, TALLKit::dataKey('badge-close'));
         $closable = $closable || $hasOwnClose;
 
@@ -139,7 +139,7 @@
                 :as="$asButton ? 'button' : null"
                 :attributes="$attributes->filter(fn ($value, $key) => $linkOwn($key))
                 ->except('content:class')
-                ->dataKey('badge-link')
+                ->withDataKey('badge-link')
                 ->classes('min-w-0 rounded-[inherit] after:absolute after:inset-0 after:rounded-[inherit]')"
             >
                 {{ $slot }}

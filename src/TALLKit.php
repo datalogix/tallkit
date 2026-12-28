@@ -26,6 +26,8 @@ use TALLKit\Concerns\InteractsWithSession;
 use TALLKit\Concerns\InteractsWithSize;
 use TALLKit\Concerns\InteractsWithStepper;
 use TALLKit\Concerns\InteractsWithTable;
+use TALLKit\Concerns\InteractsWithText;
+use TALLKit\Concerns\InteractsWithTime;
 use TALLKit\Concerns\InteractsWithToast;
 use TALLKit\Concerns\InteractsWithTooltip;
 use TALLKit\Concerns\InteractsWithUpload;
@@ -58,6 +60,8 @@ class TALLKit
     use InteractsWithSize;
     use InteractsWithStepper;
     use InteractsWithTable;
+    use InteractsWithText;
+    use InteractsWithTime;
     use InteractsWithToast;
     use InteractsWithTooltip;
     use InteractsWithUpload;

@@ -16,8 +16,8 @@
 <div
     {{
         $attributes->whereDoesntStartWith(['image:', 'pdf:', 'empty:', 'download:'])
-            ->dataKey('file-preview')
-            ->dataKey('file-type', $type)
+            ->withDataKey('file-preview')
+            ->withDataKey('file-type', $type)
             ->classes(
                 '
                     overflow-hidden rounded-lg

@@ -18,18 +18,18 @@
     :attributes="$attributes->withElementProps(get_defined_vars(), ['keepOpen' => null])->whereDoesntStartWith(['icon-on:', 'icon-off:'])->classes('group/menu-choice')"
     :role="$type === 'radio' ? 'menuitemradio' : 'menuitemcheckbox'"
     :$size
-    :icon:class="TALLKit::classes('w-7', TALLKit::widthHeight(size: TALLKit::adjustSize(size: $size)))"
+    :icon:class="TALLKit::classes('w-7', TALLKit::widthHeight(size: TALLKit::shiftSize(size: $size)))"
 >
     <x-slot:icon>
         <tk:icon
             :attributes="$attributes->prefixed('icon-on:')->classes('hidden group-data-checked/menu-choice:block')"
             :icon="$iconOn"
-            :size="TALLKit::adjustSize(size: $size)"
+            :size="TALLKit::shiftSize(size: $size)"
         />
         <tk:icon
             :attributes="$attributes->prefixed('icon-off:')->classes('block group-data-checked/menu-choice:hidden')"
             :icon="$iconOff"
-            :size="TALLKit::adjustSize(size: $size)"
+            :size="TALLKit::shiftSize(size: $size)"
         />
     </x-slot:icon>
 

@@ -17,7 +17,7 @@
 <figure
     {{
         $attributes
-            ->dataKey('code')
+            ->withDataKey('code')
             ->whereDoesntStartWith(['header:', 'title:', 'copy:', 'body:', 'highlight:', 'expand:'])
             ->classes(
                 '
@@ -31,7 +31,7 @@
     @if ($hasHeader)
         <figcaption {{
             $attributes->prefixed('header:')
-                ->dataKey('code-header')
+                ->withDataKey('code-header')
                 ->classes('flex min-h-10 items-center gap-2 border-b border-zinc-950/5 py-1 ps-4 pe-1.5 dark:border-white/5')
         }}>
             @if (TALLKit::hasContent($title))

@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\HtmlString;
 use Illuminate\View\ComponentAttributeBag;
-use Illuminate\View\ComponentSlot;
 use Livewire\Component;
 use Livewire\Livewire;
 use TALLKit\Facades\TALLKit;
@@ -27,23 +26,6 @@ test('route detect', function () {
     $this->assertSame('http://localhost', route_detect('missing'));
     $this->assertSame('/home', route_detect(null, default: '/home'));
     $this->assertNull(route_detect(['missing'], default: null));
-});
-
-test('has content', function () {
-    $this->assertFalse(TALLKit::hasContent());
-    $this->assertFalse(TALLKit::hasContent(null, '', false, new ComponentSlot('')));
-    $this->assertTrue(TALLKit::hasContent(null, 0));
-    $this->assertTrue(TALLKit::hasContent(new ComponentSlot('x')));
-});
-
-test('string value', function () {
-    $this->assertSame('a', TALLKit::stringValue('a'));
-    $this->assertNull(TALLKit::stringValue(''));
-    $this->assertSame('d', TALLKit::stringValue('', 'd'));
-    $this->assertSame('d', TALLKit::stringValue(1, 'd'));
-    $this->assertNull(TALLKit::stringValue(['a']));
-    $this->assertNull(TALLKit::stringValue('  '));
-    $this->assertSame(' a ', TALLKit::stringValue(' a '));
 });
 
 test('make model', function () {
@@ -73,13 +55,6 @@ test('make model uses the app namespace', function () {
     }
 });
 
-test('has content edge cases', function () {
-    $this->assertFalse(TALLKit::hasContent('  '));
-    $this->assertFalse(TALLKit::hasContent(new HtmlString('')));
-    $this->assertTrue(TALLKit::hasContent('0'));
-    $this->assertTrue(TALLKit::hasContent(0));
-});
-
 test('toast and alert with named arguments', function () {
     $this->startSession();
 
@@ -91,31 +66,31 @@ test('toast and alert with named arguments', function () {
     $this->assertSame('success', session('status')['type']);
 });
 
-test('in livewire and unless livewire', function () {
-    $this->assertFalse(TALLKit::inLivewire());
-    $this->assertSame('value', TALLKit::unlessLivewire('value'));
+test('is rendering livewire and unless wire model', function () {
+    $this->assertFalse(TALLKit::isRenderingLivewire());
+    $this->assertSame('value', TALLKit::unlessWireModel('value'));
 
     Livewire::test(new class extends Component
     {
         public function render()
         {
-            return '<div>{{ var_export(\TALLKit::inLivewire(), true) }}|{{ var_export(\TALLKit::unlessLivewire("value"), true) }}</div>';
+            return '<div>{{ var_export(\TALLKit::isRenderingLivewire(), true) }}|{{ var_export(\TALLKit::unlessWireModel("value"), true) }}</div>';
         }
     })->assertSee('true|NULL');
 });
 
-test('unless livewire keeps the value of fields without wire:model', function () {
+test('unless wire model keeps the value of fields without wire:model', function () {
     $unbound = new ComponentAttributeBag(['name' => 'api_key']);
     $bound = new ComponentAttributeBag(['wire:model.live' => 'apiKey']);
 
-    $this->assertSame('value', TALLKit::unlessLivewire('value', $bound, 'apiKey'));
+    $this->assertSame('value', TALLKit::unlessWireModel('value', $bound, 'apiKey'));
 
-    TALLKit::partialMock()->shouldReceive('inLivewire')->andReturn(true);
+    TALLKit::partialMock()->shouldReceive('isRenderingLivewire')->andReturn(true);
 
-    $this->assertSame('value', TALLKit::unlessLivewire('value', $unbound));
-    $this->assertNull(TALLKit::unlessLivewire('value', $unbound, 'apiKey'));
-    $this->assertNull(TALLKit::unlessLivewire('value', $bound));
-    $this->assertNull(TALLKit::unlessLivewire('value', $bound, false));
+    $this->assertSame('value', TALLKit::unlessWireModel('value', $unbound));
+    $this->assertNull(TALLKit::unlessWireModel('value', $unbound, 'apiKey'));
+    $this->assertNull(TALLKit::unlessWireModel('value', $bound));
+    $this->assertNull(TALLKit::unlessWireModel('value', $bound, false));
 });
 
 test('toast and alert helpers', function () {

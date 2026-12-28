@@ -37,7 +37,7 @@
             @if (is_array($optionItemLabel))
                 <tk:heading
                     :attributes="$attributes->prefixed('heading:')"
-                    :size="TALLKit::adjustSize(size: $size)"
+                    :size="TALLKit::shiftSize(size: $size)"
                     :label="$optionItemValue"
                 />
 

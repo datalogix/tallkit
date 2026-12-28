@@ -36,15 +36,15 @@
                 TALLKit::gap(size: $size, mode: $compact ? null : 'largest'),
                 TALLKit::roundedSize(size: $size, mode: 'large'),
             )
-            ->dataKey('notification-item')
-            ->wireKey(TALLKit::generateId(prefix: 'notification-item', name: (string) $id))
+            ->withDataKey('notification-item')
+            ->wireKey(TALLKit::elementId(prefix: 'notification-item', name: (string) $id))
     }}
 >
     @if (! $compact && $icon !== false)
         <div {{ $attributes->prefixed('icon-container:')->classes('shrink-0') }}>
             <tk:avatar
                 :attributes="$attributes->prefixed('icon:')"
-                :size="TALLKit::adjustSize(size: $size)"
+                :size="TALLKit::shiftSize(size: $size)"
                 :icon="$icon ?? match ($type) {
                     'success' => 'mdi:check-circle-outline',
                     'error' => 'mdi:cancel-outline',
@@ -68,7 +68,7 @@
     <div {{ $attributes->prefixed('content:')->classes('flex-1 space-y-px') }}>
         <tk:text
             :attributes="$attributes->prefixed('message:')->classes(['font-medium' => $title && $message])"
-            :size="$compact ? TALLKit::adjustSize(size: $size) : $size"
+            :size="$compact ? TALLKit::shiftSize(size: $size) : $size"
         >
             @if ($url)
                 <a
@@ -85,7 +85,7 @@
         @if ($title && $message)
             <tk:text
                 :attributes="$attributes->prefixed('description:')"
-                :size="$compact ? TALLKit::adjustSize(size: $size, move: -1) : TALLKit::adjustSize(size: $size)"
+                :size="$compact ? TALLKit::shiftSize(size: $size, move: -1) : TALLKit::shiftSize(size: $size)"
                 variant="subtle"
             >
                 {{ $message }}
@@ -93,7 +93,7 @@
         @endif
         <tk:text
             :attributes="$attributes->prefixed('time:')"
-            :size="TALLKit::adjustSize(size: $size, move: $compact ? -2 : -1)"
+            :size="TALLKit::shiftSize(size: $size, move: $compact ? -2 : -1)"
             variant="subtle"
         >
             {{ TALLKit::relativeTime($created_at) }}
@@ -109,9 +109,9 @@
             @if ($read_at)
                 <tk:button.group :$size>
                     <tk:button
-                        :attributes="$attributes->prefixed('remove:')->dataKey('dismissible')"
+                        :attributes="$attributes->prefixed('remove:')->withDataKey('dismissible')"
                         tooltip="Remove notification"
-                        :size="TALLKit::adjustSize(size: $size, move: $compact ? -2 : -1)"
+                        :size="TALLKit::shiftSize(size: $size, move: $compact ? -2 : -1)"
                         action="notificationDelete({{ Js::from($id) }}{{ $guard ? ', '.Js::from($guard) : '' }})"
                         icon="mdi:trash-outline"
                     />
@@ -140,9 +140,9 @@
                         class="opacity-0 group-focus-within/notification-item:opacity-100 group-hover/notification-item:opacity-100 pointer-coarse:opacity-100"
                     >
                         <tk:button
-                            :attributes="$attributes->prefixed('read:')->dataKey('dismissible')"
+                            :attributes="$attributes->prefixed('read:')->withDataKey('dismissible')"
                             tooltip="Mark as read"
-                            :size="TALLKit::adjustSize(size: $size, move: $compact ? -2 : -1)"
+                            :size="TALLKit::shiftSize(size: $size, move: $compact ? -2 : -1)"
                             action="notificationMarkAsRead({{ Js::from($id) }}{{ $guard ? ', '.Js::from($guard) : '' }})"
                             icon="mdi:check-circle-outline"
                         />

@@ -26,9 +26,9 @@
             tabindex="0"
             {{
                 $attributes
-                    ->dataKey('display')
-                    ->dataKey('control')
-                    ->dataKey('group-target')
+                    ->withDataKey('display')
+                    ->withDataKey('control')
+                    ->withDataKey('group-target')
                     ->merge([
                         'name' => $name,
                         'id' => $id,
@@ -57,7 +57,7 @@
                         TALLKit::paddingBlock(size: $size, mode: 'large'),
                         TALLKit::paddingStart(size: $size, mode: 'large'),
                         TALLKit::paddingEnd(size: $size, mode: 'large'),
-                        TALLKit::generateClassBySize(size: $size, name: 'min-h', values: ['8', '9', '10', '12', '14', '16', '18']),
+                        TALLKit::sizeScaleClass(size: $size, name: 'min-h', values: ['8', '9', '10', '12', '14', '16', '18']),
                         $attributes->pull('display:class'),
                     )
                     ->when(

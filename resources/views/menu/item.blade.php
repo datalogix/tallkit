@@ -11,10 +11,10 @@
 <tk:element
     kind="menu-item"
     role="menuitem"
-    :icon:size="TALLKit::adjustSize(size: $size)"
-    :icon-trailing:size="TALLKit::adjustSize(size: $size)"
+    :icon:size="TALLKit::shiftSize(size: $size)"
+    :icon-trailing:size="TALLKit::shiftSize(size: $size)"
     :icon-trailing:class="'text-zinc-400 [[data-tallkit-icon]:hover_&]:text-current'"
-    :badge:size="TALLKit::adjustSize(size: $size)"
+    :badge:size="TALLKit::shiftSize(size: $size)"
     :content:class="TALLKit::classes(
         'block flex-1 min-w-0 truncate leading-none text-start',
         TALLKit::fontSize(size: $size, weight: true),
@@ -26,7 +26,7 @@
 
             [&[data-active]_[data-tallkit-icon]]:text-current
         ',
-        TALLKit::neutralText(variant: 'muted', prefix: '*:[data-tallkit-icon]:'),
+        TALLKit::neutralText(variant: 'subtle', prefix: '*:[data-tallkit-icon]:'),
         TALLKit::roundedSize(size: $size),
         TALLKit::paddingBlock(size: $size, mode: 'large'),
         TALLKit::paddingInline(size: $size, mode: 'largest'),

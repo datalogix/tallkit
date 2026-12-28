@@ -10,6 +10,7 @@
 ])
 @php
     [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
+    $placeholderText = TALLKit::plainText($placeholder);
     $type ??= TALLKit::fieldType(name: $name);
     $mask = TALLKit::fieldMask(name: $name, mask: $mask, type: $type, autocomplete: $attributes->get('autocomplete'));
     $viewable ??= $type === 'password';
@@ -87,16 +88,16 @@
             <input
                 {{
                     $attributes
-                        ->dataKey('input')
+                        ->withDataKey('input')
                         ->translateAriaLabel()
-                        ->dataKey('control')
-                        ->dataKey('group-target')
+                        ->withDataKey('control')
+                        ->withDataKey('group-target')
                         ->merge([
                             'type' => $type,
                             'name' => $name,
                             'id' => $id,
-                            'value' => TALLKit::unlessLivewire($value ?? $slot, $attributes, $wireModel),
-                            'placeholder' => TALLKit::hasContent($placeholder) ? TALLKit::toText($placeholder) : null,
+                            'value' => TALLKit::unlessWireModel($value ?? $slot, $attributes, $wireModel),
+                            'placeholder' => $placeholderText !== '' ? $placeholderText : null,
                             'wire:model' => $wireModel,
                             'x-data' => $mask ? true : null,
                             'x-mask' => $mask,
@@ -141,7 +142,7 @@
                         <tk:clearable
                             :attributes="$attributes->prefixed('clearable:')"
                             :$size
-                            :label="TALLKit::stringValue($clearable)"
+                            :label="TALLKit::stringOr($clearable)"
                         />
                     @endif
 
@@ -149,7 +150,7 @@
                         <tk:copyable
                             :attributes="$attributes->prefixed('copyable:')"
                             :$size
-                            :label="TALLKit::stringValue($copyable)"
+                            :label="TALLKit::stringOr($copyable)"
                         />
                     @endif
 
@@ -157,7 +158,7 @@
                         <tk:input.viewable
                             :attributes="$attributes->prefixed('viewable:')"
                             :$size
-                            :label="TALLKit::stringValue($viewable)"
+                            :label="TALLKit::stringOr($viewable)"
                         />
                     @endif
                 </x-slot:append>

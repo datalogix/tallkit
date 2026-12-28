@@ -52,6 +52,10 @@ test('uploads in use callback', function () {
     $this->assertSame(['a.png@public'], TALLKit::uploadsInUseOf(['a.png'], 'public'));
 });
 
+test('uploads in use without a resolver is a logic error', function () {
+    TALLKit::uploadsInUseOf(['a.png'], 'public');
+})->throws(\LogicException::class, 'resolveUploadsInUseUsing');
+
 test('upload disk and directory', function () {
     $this->assertSame('public', TALLKit::uploadDisk());
     $this->assertSame('public', TALLKit::uploadDisk(''));
@@ -663,8 +667,9 @@ test('file icon by the name extension', function () {
 });
 
 test('file icon types are the kinds with an icon of their own', function () {
-    $this->assertContains('pdf', TALLKit::fileIconTypes());
-    $this->assertNotContains('unknown', TALLKit::fileIconTypes());
+    config(['tallkit.upload.file_types' => ['design' => ['fig']]]);
+
+    $this->assertSame(['image', 'video', 'audio', 'pdf', 'doc', 'xls', 'ppt', 'archive', 'text', 'csv', 'code'], TALLKit::fileIconTypes());
 });
 
 test('file type by the kind, the mime type or the name extension', function () {
@@ -677,4 +682,16 @@ test('file type by the kind, the mime type or the name extension', function () {
     $this->assertSame('unknown', TALLKit::fileType('setup.exe'));
     $this->assertSame('ph:file-xls', TALLKit::fileTypeIcon('xls'));
     $this->assertSame('ph:file', TALLKit::fileTypeIcon('unknown'));
+});
+
+test('the extension types are built once per request and follow the config', function () {
+    $this->assertSame('unknown', TALLKit::uploadTypeOfExtension('stl'));
+    $types = TALLKit::state('upload-types')['types'];
+
+    TALLKit::uploadTypeOfExtension('png');
+    $this->assertSame($types, TALLKit::state('upload-types')['types']);
+
+    config(['tallkit.upload.file_types' => ['model' => ['stl']]]);
+
+    $this->assertSame('model', TALLKit::uploadTypeOfExtension('stl'));
 });

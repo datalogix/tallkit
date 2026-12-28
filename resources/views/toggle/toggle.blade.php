@@ -42,7 +42,7 @@
     <label
         {{
             $attributes->prefixed('control:')
-                ->dataKey('control')
+                ->withDataKey('control')
                 ->merge($tip['attributes'])
                 ->merge([
                     'x-data' => $loading ? 'toggle('.Js::from(array_filter([
@@ -127,7 +127,7 @@
             type="checkbox"
             {{
                 $attributes
-                    ->dataKey('toggle')
+                    ->withDataKey('toggle')
                     ->translateAriaLabel()
                     ->merge([
                         'name' => $name,
@@ -179,7 +179,7 @@
 
         @if ($loading)
             <tk:loading
-                :attributes="$attributes->prefixed('loading:')->dataKey('icon')"
+                :attributes="$attributes->prefixed('loading:')->withDataKey('icon')"
                 x-show="busy"
                 x-cloak
                 :announce="false"

@@ -16,12 +16,12 @@
 <tk:element
     kind="nav-item"
     :$label
-    :icon:size="TALLKit::adjustSize(size: $size)"
+    :icon:size="TALLKit::shiftSize(size: $size)"
     :icon:class="$square ? '' : 'me-1.5'"
     icon-dot:class="me-1"
-    :icon-trailing:size="TALLKit::adjustSize(size: $size)"
+    :icon-trailing:size="TALLKit::shiftSize(size: $size)"
     :icon-trailing:class="$square ? '' : 'ms-1.5'"
-    :badge:size="TALLKit::adjustSize(size: $size)"
+    :badge:size="TALLKit::shiftSize(size: $size)"
     :badge:class="$square ? '' : 'ms-2'"
     :content:class="TALLKit::classes(
         'flex-1 leading-none whitespace-nowrap justify-start text-start',

@@ -11,43 +11,34 @@ trait InteractsWithStepper
 
     public function advanceStepperPosition(?int $scope): int
     {
-        $counts = $this->state('component-state');
-        $key = 'stepper-step|'.$scope;
-
-        return $counts[$key] = ($counts[$key] ?? 0) + 1;
+        return $this->updateScopeState('stepper-step', $scope, 0, fn (int $count) => $count + 1);
     }
 
-    public function resetStepperPosition(?int $scope): int
+    public function pullStepperPosition(?int $scope): int
     {
-        $counts = $this->state('component-state');
-        $key = 'stepper-step|'.$scope;
-        $count = $counts[$key] ?? 0;
-        unset($counts[$key]);
-
-        return $count;
+        return $this->pullScopeState('stepper-step', $scope, 0);
     }
 
     public function recordStepperStatus(?int $scope, int $position, ?string $status, mixed $label): void
     {
-        $counts = $this->state('component-state');
-        $key = 'stepper-status|'.$scope;
-        $record = $counts[$key] ?? ['active' => null, 'pending' => null, 'labels' => []];
-        $record['labels'][$position] = $this->stringValue($label);
+        $this->updateScopeState('stepper-status', $scope, $this->emptyStepperStatus(), function (array $record) use ($position, $status, $label) {
+            $record['labels'][$position] = $this->stringOr($label);
 
-        if ($status === 'active' || $status === 'pending') {
-            $record[$status] ??= $position;
-        }
+            if ($status === 'active' || $status === 'pending') {
+                $record[$status] ??= $position;
+            }
 
-        $counts[$key] = $record;
+            return $record;
+        });
     }
 
     public function pullStepperStatus(?int $scope): array
     {
-        $counts = $this->state('component-state');
-        $key = 'stepper-status|'.$scope;
-        $record = $counts[$key] ?? ['active' => null, 'pending' => null, 'labels' => []];
-        unset($counts[$key]);
+        return $this->pullScopeState('stepper-status', $scope, $this->emptyStepperStatus());
+    }
 
-        return $record;
+    private function emptyStepperStatus(): array
+    {
+        return ['active' => null, 'pending' => null, 'labels' => []];
     }
 }

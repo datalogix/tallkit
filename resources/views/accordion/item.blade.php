@@ -16,7 +16,7 @@
     x-data="disclosure"
     {{
         $attributes
-            ->dataKey('disclosure-item')
+            ->withDataKey('disclosure-item')
             ->whereDoesntStartWith(['trigger:', 'content:'])
             ->classes('group/disclosure')
             ->merge([

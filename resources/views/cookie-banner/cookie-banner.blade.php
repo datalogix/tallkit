@@ -23,7 +23,7 @@
         aria-label="{{ TALLKit::translate($label) }}"
         {{
             $attributes
-                ->dataKey('cookie-banner')
+                ->withDataKey('cookie-banner')
                 ->whereDoesntStartWith(['message:', 'policy:', 'actions:', 'accept:', 'reject:', 'preferences:', 'modal:'])
                 ->merge([
                     'x-on:'.TALLKit::eventName('consent').'.document' => 'open = false; opener?.focus(); opener = null',

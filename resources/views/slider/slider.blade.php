@@ -23,7 +23,7 @@
                 {{ TALLKit::dataKey('slider-value') }}="{{ $id }}"
                 wire:ignore
                 aria-hidden="true"
-                {{ $attributes->prefixed('value:')->classes(TALLKit::fontSize(size: TALLKit::adjustSize(size: $size)), TALLKit::neutralText(variant: 'subtle'), 'tabular-nums') }}
+                {{ $attributes->prefixed('value:')->classes(TALLKit::fontSize(size: TALLKit::shiftSize(size: $size)), TALLKit::neutralText(variant: 'subtle'), 'tabular-nums') }}
             >{{ $value }}</span>
         </x-slot:labelAppend>
     @endif
@@ -57,13 +57,13 @@
                 type="range"
                 {{
                     $attributes
-                        ->dataKey('slider')
-                        ->dataKey('control')
-                        ->dataKey('group-target')
+                        ->withDataKey('slider')
+                        ->withDataKey('control')
+                        ->withDataKey('group-target')
                         ->merge([
                             'name' => $name,
                             'id' => $id,
-                            'value' => TALLKit::unlessLivewire($value, $attributes, $wireModel),
+                            'value' => TALLKit::unlessWireModel($value, $attributes, $wireModel),
                             'wire:model' => $wireModel,
                             'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
                             'aria-readonly' => $attributes->isEnabled('readonly') ? 'true' : null,
@@ -186,7 +186,7 @@
             @if ($slot->hasActualContent() || $ticks)
                 <div {{
                     $attributes->prefixed('ticks:')
-                        ->dataKey('slider-ticks')
+                        ->withDataKey('slider-ticks')
                         ->classes('flex justify-between data-positioned:grid data-positioned:grid-cols-1')
                 }}>
                     @foreach (collect($ticks) as $tick)

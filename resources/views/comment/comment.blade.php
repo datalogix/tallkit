@@ -27,7 +27,7 @@
 @endphp
 <article {{
     $attributes
-        ->dataKey('comment')
+        ->withDataKey('comment')
         ->whereDoesntStartWith(['avatar:', 'author:', 'meta:', 'time:', 'body:', 'actions:', 'replies:'])
         ->merge($headerId ? ['aria-labelledby' => $headerId] : [])
         ->classes(
@@ -48,13 +48,13 @@
         <tk:avatar
             :attributes="$attributes->prefixed('avatar:')
                 ->merge(match (true) {
-                    TALLKit::stringValue($avatar) !== null => ['src' => e($avatar)],
+                    TALLKit::stringOr($avatar) !== null => ['src' => e($avatar)],
                     filled($user) => ['user' => $user],
                     default => [],
                 }, escape: false)
-                ->merge(TALLKit::stringValue($author) !== null && ! $attributes->has('avatar:name') ? ['name' => e($author)] : [], escape: false)
+                ->merge(TALLKit::stringOr($author) !== null && ! $attributes->has('avatar:name') ? ['name' => e($author)] : [], escape: false)
                 ->merge($hasAuthor && ! $attributes->has('avatar:alt') ? ['alt' => ''] : [])"
-            :size="TALLKit::adjustSize(size: $size, move: -1)"
+            :size="TALLKit::shiftSize(size: $size, move: -1)"
             class="shrink-0"
         />
     @endif
@@ -78,7 +78,7 @@
                 @endif
                 @if ($hasTime)
                     <tk:time
-                        :attributes="$attributes->prefixed('time:')->classes('text-zinc-500 dark:text-zinc-400', TALLKit::fontSize(size: TALLKit::adjustSize(size: $size, move: -1)))"
+                        :attributes="$attributes->prefixed('time:')->classes('text-zinc-500 dark:text-zinc-400', TALLKit::fontSize(size: TALLKit::shiftSize(size: $size, move: -1)))"
                         :value="$time"
                     />
                 @endif

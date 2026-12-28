@@ -20,7 +20,7 @@ trait InteractsWithNumber
         // round() keeps the sign of a tiny negative number: -0.001 would show as "-0".
         $number = round($number, $decimals) == 0 ? 0 : $number;
 
-        if ($formatter = $this->numberFormatter(maxFractionDigits: $decimals)) {
+        if ($formatter = $this->sharedNumberFormatter(maxFractionDigits: $decimals)) {
             return (string) $formatter->format($number);
         }
 
@@ -41,33 +41,6 @@ trait InteractsWithNumber
         }
 
         return $this->formatNumber($bytes / 1024 ** $exponent, $exponent === 0 ? 0 : $decimals).' '.$units[$exponent];
-    }
-
-    public function toMilliseconds(mixed $value, int|float|null $fallback = 0): int|float|null
-    {
-        // parseFloat(): the number at the start of the text, after any spaces.
-        if (is_int($value) || is_float($value)) {
-            $number = $value;
-        } elseif (is_string($value) && preg_match('/^\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)/i', $value, $matches)) {
-            $number = (float) $matches[1];
-        } else {
-            return $fallback;
-        }
-
-        if (! is_finite($number)) {
-            return $fallback;
-        }
-
-        $number = max(is_string($value) && preg_match('/\d\s*s$/i', trim($value)) ? $number * 1000 : $number, 0);
-
-        return $number == (int) $number ? (int) $number : $number;
-    }
-
-    public function formatElapsed(int|float $seconds): string
-    {
-        $seconds = max(0, (int) floor($seconds));
-
-        return sprintf('%02d:%02d:%02d', intdiv($seconds, 3600), intdiv($seconds % 3600, 60), $seconds % 60);
     }
 
     /** @return array{code: string, symbol: string, delimiter: string, thousands: string, position: string, placeholder: string, precision: int}|null */
@@ -104,6 +77,13 @@ trait InteractsWithNumber
 
     public function numberFormatter(int $style = \NumberFormatter::DECIMAL, ?int $fractionDigits = null, ?int $maxFractionDigits = null, ?string $currency = null): ?\NumberFormatter
     {
+        $formatter = $this->sharedNumberFormatter($style, $fractionDigits, $maxFractionDigits, $currency);
+
+        return $formatter ? clone $formatter : null;
+    }
+
+    protected function sharedNumberFormatter(int $style = \NumberFormatter::DECIMAL, ?int $fractionDigits = null, ?int $maxFractionDigits = null, ?string $currency = null): ?\NumberFormatter
+    {
         if (! $this->hasIntl()) {
             return null;
         }
@@ -119,7 +99,7 @@ trait InteractsWithNumber
      */
     public function numberSeparators(): array
     {
-        if ($formatter = $this->numberFormatter()) {
+        if ($formatter = $this->sharedNumberFormatter()) {
             return [$formatter->getSymbol(\NumberFormatter::DECIMAL_SEPARATOR_SYMBOL), $formatter->getSymbol(\NumberFormatter::GROUPING_SEPARATOR_SYMBOL)];
         }
 

@@ -6,19 +6,19 @@
     'action' => null,
 ])
 @php
-    $selectOptions = TALLKit::inLivewire()
+    $selectOptions = TALLKit::isRenderingLivewire()
         ? collect($options)->all()
         : collect($options)->mapWithKeys(fn ($option) => [
             request()->fullUrlWithQuery([$name => $option, $paginator->getPageName() => 1]) => $option,
         ])->all();
 
-    $value = TALLKit::inLivewire() ? $paginator->perPage() : array_search($paginator->perPage(), $selectOptions);
+    $value = TALLKit::isRenderingLivewire() ? $paginator->perPage() : array_search($paginator->perPage(), $selectOptions);
 @endphp
 <tk:select
     :attributes="$attributes
         ->classes('w-auto shrink-0')
         ->when(
-            TALLKit::inLivewire(),
+            TALLKit::isRenderingLivewire(),
             fn ($attrs) => $attrs->merge([
                 'wire:model.live' => $name,
                 'x-on:change' => '$wire.'.TALLKit::paginationAction($paginator, 1, $action),

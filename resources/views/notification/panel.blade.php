@@ -20,27 +20,27 @@
         <tk:section
             :attributes="$attributes->prefixed('section:')->except('header:class')"
             title="Notifications"
-            :size="TALLKit::adjustSize(size: $size)"
+            :size="TALLKit::shiftSize(size: $size)"
             :header:class="TALLKit::classes('p-3 pb-0 items-center', $attributes->get('section:header:class'))"
         >
             <x-slot:actions>
                 <tk:tab.tabs
                     :attributes="$attributes->prefixed('tabs:')"
-                    :size="TALLKit::adjustSize(size: $size)"
+                    :size="TALLKit::shiftSize(size: $size)"
                     variant="segmented"
                 >
                     <tk:tab
                         :attributes="$attributes->prefixed('tab-unread:')"
                         label="Unread"
-                        :size="TALLKit::adjustSize(size: $size)"
+                        :size="TALLKit::shiftSize(size: $size)"
                         name="unread"
                         :badge="$unreadCount ? (string) min($unreadCount, 99) : null"
-                        :badge:size="TALLKit::adjustSize(size: $size)"
+                        :badge:size="TALLKit::shiftSize(size: $size)"
                     />
                     <tk:tab
                         :attributes="$attributes->prefixed('tab-read:')"
                         label="Read"
-                        :size="TALLKit::adjustSize(size: $size)"
+                        :size="TALLKit::shiftSize(size: $size)"
                         name="read"
                     />
                 </tk:tab.tabs>
@@ -54,9 +54,9 @@
                     @if ($actions && $unreadCount && $markAll !== false)
                         <div class="-mt-1 flex justify-end px-2 pb-1">
                             <tk:button
-                                :attributes="$attributes->prefixed('mark-all:')->dataKey('notification-mark-all')"
+                                :attributes="$attributes->prefixed('mark-all:')->withDataKey('notification-mark-all')"
                                 label="Mark all as read"
-                                :size="TALLKit::adjustSize(size: $size)"
+                                :size="TALLKit::shiftSize(size: $size)"
                                 action="notificationMarkAllAsRead({{ Js::from($markAllIds) }}{{ $guard ? ', '.Js::from($guard) : '' }})"
                                 variant="none"
                             />
@@ -94,16 +94,16 @@
 @else
     <tk:section
         :attributes="$attributes->prefixed('section:')->except('header:class')"
-        :size="TALLKit::adjustSize(size: $size)"
+        :size="TALLKit::shiftSize(size: $size)"
         :title="$compact ? null : 'Notifications'"
         :header:class="TALLKit::classes('p-3 pb-0 items-center', $attributes->get('section:header:class'))"
     >
         @if ($actions && $unreadCount && $markAll !== false)
             <div class="-mt-1 flex justify-end px-2 pb-1">
                 <tk:button
-                    :attributes="$attributes->prefixed('mark-all:')->dataKey('notification-mark-all')"
+                    :attributes="$attributes->prefixed('mark-all:')->withDataKey('notification-mark-all')"
                     label="Mark all as read"
-                    :size="TALLKit::adjustSize(size: $size)"
+                    :size="TALLKit::shiftSize(size: $size)"
                     action="notificationMarkAllAsRead({{ Js::from($markAllIds) }}{{ $guard ? ', '.Js::from($guard) : '' }})"
                     variant="none"
                 />

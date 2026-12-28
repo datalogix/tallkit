@@ -32,7 +32,7 @@
     $initials = $pictured && TALLKit::hasContent($initials) ? TALLKit::avatarInitials(value: (string) $initials) : null;
     $disk = TALLKit::uploadDisk($disk);
     $missing = '__tallkit_upload_missing__';
-    $boundValue = TALLKit::inLivewire() && $fieldName && data_get($this, $fieldName, $missing) !== $missing ? data_get($this, $fieldName) : null;
+    $boundValue = TALLKit::isRenderingLivewire() && $fieldName && data_get($this, $fieldName, $missing) !== $missing ? data_get($this, $fieldName) : null;
     $stored = is_string($stored) || $stored === true ? $stored : false;
 
     if ($boundValue !== null && $stored === false) {
@@ -42,7 +42,7 @@
     $keptName = null;
     $keptField = null;
 
-    if (! TALLKit::inLivewire() && $name) {
+    if (! TALLKit::isRenderingLivewire() && $name) {
         $baseName = Str::before($name, '[]');
         $keptName = (str_ends_with($baseName, ']') ? substr($baseName, 0, -1).'_kept]' : $baseName.'_kept');
         $keptField = TALLKit::errorKey($keptName);
@@ -102,7 +102,7 @@
         :aria-invalid="isInvalid() ? 'true' : null"
         {{
             $attributes->prefixed('control:')
-                ->dataKey('control')
+                ->withDataKey('control')
                 ->merge(['wire:key' => $attributes->get('wire:key')])
                 ->classes('flex flex-col gap-2 has-[>input[type=file]:disabled]:opacity-disabled', $attributes->get('class'))
                 ->merge([
@@ -231,7 +231,7 @@
                         $attributes->prefixed('error-message:')
                             ->classes(
                                 TALLKit::text(color: 'red'),
-                                TALLKit::fontSize(size: TALLKit::adjustSize(size: $size))
+                                TALLKit::fontSize(size: TALLKit::shiftSize(size: $size))
                             )
                     }}
                     role="alert"

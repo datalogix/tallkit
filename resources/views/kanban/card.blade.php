@@ -12,7 +12,7 @@
 <{{ $tag }}
     {{
         $attributes->whereDoesntStartWith(['header:', 'footer:'])
-            ->dataKey('kanban-card')
+            ->withDataKey('kanban-card')
             ->merge(['x-sort:item' => $key !== null ? Js::from((string) $key) : null, 'type' => $tag === 'button' ? 'button' : null])
             ->classes(
                 'cursor-grab border border-zinc-200 bg-white text-start shadow-xs active:cursor-grabbing dark:border-white/10 dark:bg-zinc-800',

@@ -5,7 +5,7 @@
 @if ($slot->hasActualContent())
     <div
         {{
-            $attributes->dataKey('item-group')
+            $attributes->withDataKey('item-group')
                 ->whereDoesntStartWith(['empty:'])
                 ->classes(
                     'overflow-hidden rounded-lg border border-zinc-200 divide-y divide-zinc-200 dark:border-white/10 dark:divide-white/10',

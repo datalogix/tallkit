@@ -5,7 +5,7 @@
     {{
         $attributes
             ->whereDoesntStartWith(['thumbnail:'])
-            ->dataKey('carousel-thumbnails')
+            ->withDataKey('carousel-thumbnails')
             ->classes('flex gap-2 -my-1 p-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none]')
             ->merge(['aria-label' => __('Slides')])
     }}

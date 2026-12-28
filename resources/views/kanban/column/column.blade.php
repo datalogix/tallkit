@@ -15,7 +15,7 @@
 @endphp
 <section {{
     $attributes->whereDoesntStartWith(['header:', 'cards:', 'footer:', 'badge:', 'empty:'])
-        ->dataKey('kanban-column')
+        ->withDataKey('kanban-column')
         ->classes(
             'flex w-72 shrink-0 flex-col bg-zinc-100 dark:bg-white/5',
             TALLKit::roundedSize(size: $size, mode: 'large'),
@@ -29,12 +29,12 @@
                 <div class="flex items-center {{ TALLKit::gap(size: $size, mode: 'small') }}">
                     <tk:heading
                         :label="$heading"
-                        :size="TALLKit::adjustSize(size: $size)"
+                        :size="TALLKit::shiftSize(size: $size)"
                         level="3"
                     />
                     @if ($count !== null)
                         <tk:badge
-                            :size="TALLKit::adjustSize(size: $size, move: -2)"
+                            :size="TALLKit::shiftSize(size: $size, move: -2)"
                             rounded
                             :label="(string) $count"
                         />
@@ -42,14 +42,14 @@
                     @if (TALLKit::hasContent($badge))
                         <tk:badge
                             :attributes="$attributes->prefixed('badge:')"
-                            :size="TALLKit::adjustSize(size: $size, move: -2)"
+                            :size="TALLKit::shiftSize(size: $size, move: -2)"
                             :label="$badge"
                         />
                     @endif
                 </div>
                 <tk:text
                     :label="$subheading"
-                    :size="TALLKit::adjustSize(size: $size)"
+                    :size="TALLKit::shiftSize(size: $size)"
                     variant="subtle"
                 />
             </div>
@@ -66,7 +66,7 @@
     @endif
     <div {{
         $attributes->prefixed('cards:')
-            ->dataKey('kanban-cards')
+            ->withDataKey('kanban-cards')
             ->merge([
                 'x-sort' => 'typeof moved === \'undefined\' || moved($item, $position, '.Js::from((string) $key).')',
                 // An expression, unlike x-sort:group: each board sorts within its own generated group.
@@ -80,7 +80,7 @@
     @if ($hasEmpty)
         <tk:text
             :attributes="$attributes->prefixed('empty:')
-                    ->dataKey('kanban-empty')
+                    ->withDataKey('kanban-empty')
                     ->classes(
                         'pointer-events-none border border-dashed border-zinc-300 text-center dark:border-zinc-600',
                         TALLKit::roundedSize(size: $size),

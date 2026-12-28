@@ -14,9 +14,9 @@
     :attributes="$attributes->withElementProps(get_defined_vars(), ['tooltip' => null])"
     :aria-disabled="$disabled ? 'true' : false"
     :disabled="$disabled"
-    :rel="TALLKit::inLivewire() ? false : 'last'"
-    :href="(TALLKit::inLivewire() || $disabled) ? false : $paginator->url($paginator->lastPage())"
-    :wire:loading.attr="TALLKit::inLivewire() ? 'disabled' : false"
+    :rel="TALLKit::isRenderingLivewire() ? false : 'last'"
+    :href="(TALLKit::isRenderingLivewire() || $disabled) ? false : $paginator->url($paginator->lastPage())"
+    :wire:loading.attr="TALLKit::isRenderingLivewire() ? 'disabled' : false"
     :action="$pageAction"
 >
     {{ $slot }}

@@ -2,7 +2,7 @@
     'animation' => null,
 ])
 <div
-    {{ $attributes->dataKey('transition') }}
+    {{ $attributes->withDataKey('transition') }}
     @if ($animation === 'fade')
         x-transition:enter="transition-opacity duration-500 ease-linear"
         x-transition:enter-start="opacity-0"

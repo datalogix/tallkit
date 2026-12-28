@@ -5,12 +5,12 @@
 <div
     {{
         $attributes
-            ->dataKey('field')
+            ->withDataKey('field')
             ->classes('min-w-0')
             ->when(
                 $inline,
                 fn ($attrs) => $attrs
-                    ->dataKey('field-inline', $align ?? '')
+                    ->withDataKey('field-inline', $align ?? '')
                     ->classes(
                         'grid gap-x-3',
                         match ($align) {

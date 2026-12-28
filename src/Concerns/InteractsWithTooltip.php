@@ -21,7 +21,7 @@ trait InteractsWithTooltip
         $kbd = is_string($kbd = $options->get('kbd')) && $kbd !== '' ? $kbd : null;
         $delay = $options->get('delay');
         $describes = ! $isName && $mode !== 'manual' && $this->normalizeTooltipText($text) !== $this->normalizeTooltipText((string) $name);
-        $id = $this->generateId('tip', $this->shortHash($text."\n".$kbd, 10));
+        $id = $this->elementId('tip', $this->shortHash($text."\n".$kbd, 10));
         $arrow = $options->get('arrow');
         $noArrow = $options->get('no-arrow');
 
@@ -91,23 +91,5 @@ trait InteractsWithTooltip
         $attributes = $attributes->whereDoesntStartWith(['tooltip:'])->merge($tooltip['attributes']);
 
         return $describe ? $this->withDescribedBy($attributes, $tooltip['describedBy']) : $attributes;
-    }
-
-    public function withDescribedBy(ComponentAttributeBag $attributes, ?string ...$ids): ComponentAttributeBag
-    {
-        if (array_filter($ids) === []) {
-            return $attributes;
-        }
-
-        return $attributes->except('aria-describedby')->merge([
-            'aria-describedby' => $this->describedBy($attributes->get('aria-describedby'), ...$ids),
-        ]);
-    }
-
-    public function describedBy(?string ...$ids): ?string
-    {
-        $list = implode(' ', array_unique(preg_split('/\s+/', implode(' ', $ids), -1, PREG_SPLIT_NO_EMPTY)));
-
-        return $list !== '' ? $list : null;
     }
 }

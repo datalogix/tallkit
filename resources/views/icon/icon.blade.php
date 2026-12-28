@@ -33,7 +33,7 @@
             src="{{ $image }}"
             {{
                 $own($attributes
-                    ->dataKey('icon')
+                    ->withDataKey('icon')
                     ->classes('object-cover rounded', TALLKit::widthHeight(size: $size))
                     ->when($isDecorative, fn ($attrs) => $attrs->merge(['aria-hidden' => 'true', 'alt' => '']))
                     ->when($ariaLabel, fn ($attrs, $value) => $attrs->merge(['aria-label' => $value])))
@@ -43,11 +43,11 @@
         {!!
             Str::of($svg)->replaceFirst('<svg', '<svg '
             .($isDecorative ? 'aria-hidden="true" focusable="false" ' : 'role="img" ')
-            .$own($attributes->dataKey('icon')->classes('text-current', TALLKit::widthHeight(size: $size))
+            .$own($attributes->withDataKey('icon')->classes('text-current', TALLKit::widthHeight(size: $size))
                 ->when($ariaLabel, fn ($attrs, $value) => $attrs->merge(['aria-label' => $value]))))
         !!}
     @elseif ($tipText)
-        <span {{ $own($attributes->dataKey('icon')->merge(['role' => 'img', 'aria-label' => $ariaLabel])->classes('inline-flex')) }}>{{ $slot }}</span>
+        <span {{ $own($attributes->withDataKey('icon')->merge(['role' => 'img', 'aria-label' => $ariaLabel])->classes('inline-flex')) }}>{{ $slot }}</span>
     @else
         {{ $slot }}
     @endif

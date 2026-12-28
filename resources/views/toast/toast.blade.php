@@ -207,7 +207,7 @@
                     />
                     <div
                         x-show="toast.progress && toast.duration"
-                        {{ $attributes->prefixed('progress:')->classes('h-full absolute inset-0 pointer-events-none origin-left')->dataKey('toast-progress') }}
+                        {{ $attributes->prefixed('progress:')->classes('h-full absolute inset-0 pointer-events-none origin-left')->withDataKey('toast-progress') }}
                         :class="toast.invert ? 'bg-black/15 dark:bg-black/5' : 'bg-black/2 dark:bg-black/5'"
                     ></div>
                 </tk:transition>

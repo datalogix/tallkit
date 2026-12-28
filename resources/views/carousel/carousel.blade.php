@@ -46,7 +46,7 @@
         role="{{ TALLKit::hasContent($label) ? 'region' : 'group' }}"
         {{
             TALLKit::attributesMerge($attributes->whereStartsWith(['wire:model', 'x-model']), $attributes->prefixed('container:'))
-                ->dataKey('carousel')
+                ->withDataKey('carousel')
                 ->classes('flex flex-col gap-2 min-w-0')
                 ->ariaLabel($label)
                 ->merge(['aria-roledescription' => __('carousel')])
@@ -59,14 +59,14 @@
             <div {{
                 $attributes
                     ->whereDoesntStartWith(['wire:model', 'x-model', 'container:', 'area:', 'track:', 'slide:', 'arrows:', 'prev:', 'next:', 'indicators:', 'thumbnails:', 'progress:', 'pause:', 'pause-area:'])
-                    ->dataKey('carousel-viewport')
+                    ->withDataKey('carousel-viewport')
                     ->classes('overflow-hidden touch-pan-y')
             }}>
                 <div
                     wire:ignore.self
                     {{
                         $attributes->prefixed('track:')
-                            ->dataKey('carousel-track')
+                            ->withDataKey('carousel-track')
                             ->classes([
                                 'grid' => $fade,
                                 'flex transition-transform duration-300 ease-in-out will-change-transform' => ! $fade,

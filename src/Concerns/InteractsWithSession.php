@@ -14,7 +14,9 @@ trait InteractsWithSession
 
     protected function withTypeProxy(string $target)
     {
-        $names = collect((new \ReflectionMethod($this, $target))->getParameters())
+        static $parameters = [];
+
+        $names = $parameters[$target] ??= collect((new \ReflectionMethod($this, $target))->getParameters())
             ->map(fn (\ReflectionParameter $parameter) => $parameter->getName())
             ->reject(fn (string $name) => $name === 'type')
             ->sortBy(fn (string $name) => match ($name) {

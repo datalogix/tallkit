@@ -19,7 +19,7 @@
     $filtersId = $collapsed ? TALLKit::stableId('table-filters') : null;
 @endphp
 <div {{
-    $attributes->dataKey('table-toolbar')
+    $attributes->withDataKey('table-toolbar')
         ->whereDoesntStartWith(['search:', 'search-form:', 'filters:', 'filters-button:', 'clear:', 'actions:', 'start:'])
         ->classes('flex flex-col gap-4')
         ->merge($collapsed ? ['x-data' => '{ filtersOpen: '.Js::from((bool) $open).' }'] : [], escape: false)

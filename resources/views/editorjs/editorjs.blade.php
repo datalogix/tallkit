@@ -50,7 +50,7 @@
             <textarea
                 {{
                     $attributes
-                        ->dataKey('control')
+                        ->withDataKey('control')
                         ->merge([
                             'name' => $name,
                             'id' => $id,
@@ -62,7 +62,7 @@
                         ->except(['class', 'wire:key'])
                         ->class('hidden')
                 }}
-            >{{ TALLKit::unlessLivewire($value ?? $slot, $attributes, $wireModel) }}</textarea>
+            >{{ TALLKit::unlessWireModel($value ?? $slot, $attributes, $wireModel) }}</textarea>
             <div
                 x-ref="root"
                 role="group"

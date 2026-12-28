@@ -19,7 +19,7 @@
     $scrollIntoViewJsSnippet = '$el.closest(\'nav\')?.focus({ preventScroll: true })'.(($scrollTo !== false) ? '; ($el.closest('.Js::from($scrollTo).') || document.querySelector('.Js::from($scrollTo).'))?.scrollIntoView()' : '');
     $isPaginator = $paginator instanceof \Illuminate\Contracts\Pagination\Paginator || $paginator instanceof \Illuminate\Contracts\Pagination\CursorPaginator;
     $isArrayable = Arr::arrayable($paginator);
-    $textColors = TALLKit::classes(TALLKit::neutralText());
+    $textColors = TALLKit::neutralText();
     $isLengthAware = $paginator instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator;
     // The page size select stays while there are rows, even on one page: a smaller size brings the pages back.
     $showsNav = $isLengthAware && ($paginator->hasPages() || ($perPage && $paginator->total() > 0));
@@ -42,7 +42,7 @@
         @endif
 
         <div {{
-            $attributes->prefixed('container:')->dataKey('pagination-container')->classes([
+            $attributes->prefixed('container:')->withDataKey('pagination-container')->classes([
                 '@container py-4 px-6' => ! $dense,
                 '@container p-2.5' => $dense,
             ])

@@ -11,7 +11,7 @@
 @endphp
 <div {{
     $attributes->prefixed('container:')
-        ->dataKey('empty')
+        ->withDataKey('empty')
         ->classes(
             'flex justify-center text-center',
             TALLKit::roundedSize(size: $size, mode: 'large'),
@@ -24,10 +24,10 @@
         :attributes="$attributes->withProps(get_defined_vars(), ['icon' => null, 'title' => null, 'description' => null])
             ->whereDoesntStartWith(['container:'])
             ->merge([
-                ...TALLKit::isSlot(slot: $icon) ? [] : ['icon:size' => TALLKit::adjustSize(size: $size, move: 3)],
+                ...TALLKit::isSlot(slot: $icon) ? [] : ['icon:size' => TALLKit::shiftSize(size: $size, move: 3)],
                 'icon:class' => 'text-zinc-400 dark:text-zinc-500',
                 'description:variant' => 'subtle',
-                'title:size' => TALLKit::adjustSize(size: $size),
+                'title:size' => TALLKit::shiftSize(size: $size),
             ])
             ->classes('flex-col items-center [&_[data-tallkit-heading]]:mx-auto [&_[data-tallkit-heading]]:justify-center [&_[data-tallkit-heading]]:text-center')
         "

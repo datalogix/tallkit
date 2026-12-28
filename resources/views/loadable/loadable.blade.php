@@ -8,7 +8,7 @@
     {{
         $attributes
             ->whereDoesntStartWith(['loading:', 'error:', 'empty:'])
-            ->dataKey('loadable')
+            ->withDataKey('loadable')
             ->merge(['data-silent' => (bool) $silent])
     }}
 >

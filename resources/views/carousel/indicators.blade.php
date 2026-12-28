@@ -6,7 +6,7 @@
     {{
         $attributes
             ->whereDoesntStartWith(['indicator:', 'counter:'])
-            ->dataKey('carousel-indicators')
+            ->withDataKey('carousel-indicators')
             ->classes('flex items-center justify-center')
             ->merge(['aria-label' => __('Slides')])
     }}
@@ -17,7 +17,7 @@
         <span
             {{
                 $attributes->prefixed('counter:')
-                    ->classes('tabular-nums', TALLKit::fontSize(size: 'sm'), TALLKit::neutralText(variant: 'muted'))
+                    ->classes('tabular-nums', TALLKit::fontSize(size: 'sm'), TALLKit::neutralText(variant: 'subtle'))
             }}
             x-text="`${currentPage() + 1} / ${pageCount()}`"
         ></span>

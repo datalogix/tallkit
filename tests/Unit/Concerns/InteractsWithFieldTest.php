@@ -219,6 +219,14 @@ test('field date value reads instants in the app timezone', function () {
     $this->assertSame('2026-10-14', TALLKit::fieldDateValue(Carbon::parse('2026-10-15T02:30:00Z')));
 });
 
+test('field date value keeps the calendar days of a date range, as its synthesizer sends them', function () {
+    $range = DateRange::between('2026-01-01', '2026-01-31');
+    config(['app.timezone' => 'America/Sao_Paulo']);
+
+    $this->assertSame(['start' => '2026-01-01', 'end' => '2026-01-31'], TALLKit::fieldDateValue($range));
+    $this->assertSame(['start' => '2026-01-01', 'end' => '2026-01-31'], $range->jsonSerialize());
+});
+
 test('field old checked ignores nested old input', function () {
     withOldInput(['terms' => [['x'], '1']]);
 

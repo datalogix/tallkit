@@ -2,7 +2,7 @@
     ...TALLKit::elementProps(),
 ])
 <tk:text
-    :attributes="$attributes->withElementProps(get_defined_vars())->dataKey('listbox-no-records')"
+    :attributes="$attributes->withElementProps(get_defined_vars())->withDataKey('listbox-no-records')"
     label="No records found"
     variant="subtle"
     hidden

@@ -42,7 +42,7 @@
         $tooltip = TALLKit::untranslated($name) ?? false;
     }
 
-    $avatarName = $alt ?? TALLKit::untranslated($name) ?? TALLKit::stringValue($tooltip) ?? TALLKit::untranslated($email) ?? TALLKit::untranslated($username);
+    $avatarName = $alt ?? TALLKit::untranslated($name) ?? TALLKit::stringOr($tooltip) ?? TALLKit::untranslated($email) ?? TALLKit::untranslated($username);
 @endphp
 <tk:element
     kind="avatar"
@@ -104,7 +104,7 @@
         <tk:icon
             :attributes="$attributes->prefixed('icon:')->classes('shrink-0 opacity-75')"
             :hidden="(bool) $src"
-            :icon="TALLKit::stringValue($icon, 'mdi:user')"
+            :icon="TALLKit::stringOr($icon, 'mdi:user')"
             :$size
         />
     @endif

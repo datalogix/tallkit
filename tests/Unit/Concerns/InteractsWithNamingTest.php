@@ -28,13 +28,20 @@ test('data selector with and without value', function () {
 test('storage key joins parts', function () {
     $this->assertSame('tallkit', TALLKit::storageKey());
     $this->assertSame('tallkit.table.columns', TALLKit::storageKey('table', 'columns'));
+    $this->assertNull(TALLKit::storageKey('a', ''));
 });
 
-test('generate id slugs parts and skips empty ones', function () {
-    $this->assertSame('tallkit-my-prefix-name-my-suffix', TALLKit::generateId('My Prefix', 'name', 'My Suffix'));
-    $this->assertSame('tallkit-name', TALLKit::generateId(name: 'name'));
-    $this->assertMatchesRegularExpression('/^tallkit-modal-[a-z0-9]{8}$/', TALLKit::generateId('modal'));
-    $this->assertNotSame(TALLKit::generateId(), TALLKit::generateId());
+test('element id slugs parts and skips empty ones', function () {
+    $this->assertSame('tallkit-my-prefix-name-my-suffix', TALLKit::elementId('My Prefix', 'name', 'My Suffix'));
+    $this->assertSame('tallkit-name', TALLKit::elementId(null, 'name'));
+    $this->assertSame('tallkit-modal-user-email', TALLKit::elementId('modal', 'user.email'));
+    $this->assertSame(TALLKit::elementId('modal', 'a'), TALLKit::elementId('modal', 'a'));
+});
+
+test('random id is new on every call', function () {
+    $this->assertMatchesRegularExpression('/^tallkit-modal-[a-z0-9]{8}$/', TALLKit::randomId('modal'));
+    $this->assertMatchesRegularExpression('/^tallkit-[a-z0-9]{8}$/', TALLKit::randomId());
+    $this->assertNotSame(TALLKit::randomId(), TALLKit::randomId());
 });
 
 test('id part keeps slugs and hashes anything else', function () {
@@ -43,6 +50,10 @@ test('id part keeps slugs and hashes anything else', function () {
     $this->assertSame('user-name-'.substr(md5('User Name'), 0, 8), TALLKit::idPart('User Name'));
     $this->assertSame(substr(md5(''), 0, 8), TALLKit::idPart(''));
     $this->assertSame(substr(md5('!!'), 0, 8), TALLKit::idPart('!!'));
+    $this->assertSame('user-email', TALLKit::idPart('user.email'));
+    $this->assertSame('items-0-name', TALLKit::idPart('items[0][name]'));
+    $this->assertSame('items-0-name', TALLKit::idPart('items.0..name'));
+    $this->assertSame('user-name-'.substr(md5('User.Name'), 0, 8), TALLKit::idPart('User.Name'));
 });
 
 test('short hash', function () {
@@ -86,6 +97,6 @@ test('stable id is scoped by the livewire component', function () {
     $this->assertSame(["tallkit-field-{$id}-email"], InteractsWithNamingCapture::$captured);
 });
 
-test('generate id slugs a part as Str::slug does', function (string $part) {
-    $this->assertSame(implode('-', array_filter(['tallkit', Str::slug($part), 'x'], fn ($value) => $value !== '')), TALLKit::generateId($part, 'x'));
+test('element id slugs a part as Str::slug does', function (string $part) {
+    $this->assertSame(implode('-', array_filter(['tallkit', Str::slug($part), 'x'], fn ($value) => $value !== '')), TALLKit::elementId($part, 'x'));
 })->with(['a-b', 'a--b', '-a', 'a-', 'Ab', 'a_b', 'a b', 'ação', '', '0']);

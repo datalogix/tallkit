@@ -9,7 +9,7 @@
 @endphp
 <footer {{
     $attributes
-        ->dataKey('footer')
+        ->withDataKey('footer')
         ->whereDoesntStartWith(['container:'])
         ->classes([
             '[grid-area:footer]',

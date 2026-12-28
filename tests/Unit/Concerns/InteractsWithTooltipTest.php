@@ -222,27 +222,3 @@ test('with tooltip merges attributes and described by', function () {
     $this->assertSame('hint', $undescribed->get('aria-describedby'));
     $this->assertSame('Save', $undescribed->get('data-tallkit-tooltip'));
 });
-
-test('with described by', function () {
-    $attributes = new ComponentAttributeBag(['aria-describedby' => 'a  b', 'id' => 'x']);
-
-    $this->assertSame($attributes, TALLKit::withDescribedBy($attributes, null));
-    $this->assertSame($attributes, TALLKit::withDescribedBy($attributes, ''));
-    $this->assertSame('a b c', TALLKit::withDescribedBy($attributes, 'c')->get('aria-describedby'));
-    $this->assertSame('a b', TALLKit::withDescribedBy($attributes, 'b')->get('aria-describedby'));
-    $this->assertSame('c', TALLKit::withDescribedBy(new ComponentAttributeBag, 'c')->get('aria-describedby'));
-    $this->assertSame('x', TALLKit::withDescribedBy($attributes, 'c')->get('id'));
-});
-
-test('with described by takes several ids', function () {
-    $attributes = new ComponentAttributeBag(['aria-describedby' => 'a']);
-
-    $this->assertSame($attributes, TALLKit::withDescribedBy($attributes, null, ''));
-    $this->assertSame('a b c', TALLKit::withDescribedBy($attributes, 'b', null, 'c', 'a')->get('aria-describedby'));
-});
-
-test('described by joins ids once each', function () {
-    $this->assertSame('a b c', TALLKit::describedBy('a b', null, ' c ', 'b'));
-    $this->assertNull(TALLKit::describedBy(null, '', ' '));
-    $this->assertNull(TALLKit::describedBy());
-});

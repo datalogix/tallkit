@@ -72,7 +72,7 @@
                     :placeholder="false"
                     aria-label="Sections"
                     x-data
-                    x-on:change="{{ TALLKit::inLivewire() ? 'Livewire.navigate($el.value)' : 'window.location.href = $el.value' }}"
+                    x-on:change="{{ TALLKit::isRenderingLivewire() ? 'Livewire.navigate($el.value)' : 'window.location.href = $el.value' }}"
                 />
             </div>
         @endif

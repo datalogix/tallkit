@@ -9,7 +9,7 @@
     x-data="carouselControls({{ Js::from(['name' => $name]) }})"
     {{
         $attributes
-            ->dataKey('carousel-controls')
+            ->withDataKey('carousel-controls')
             ->whereDoesntStartWith(['arrows:', 'prev:', 'next:', 'indicators:'])
             ->classes('flex flex-col items-center gap-2')
     }}

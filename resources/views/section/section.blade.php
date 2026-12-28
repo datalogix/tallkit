@@ -17,7 +17,7 @@
 @endphp
 <section {{
     $attributes
-        ->dataKey('section')
+        ->withDataKey('section')
         ->whereDoesntStartWith([
             'header:', 'container:', 'title:', 'icon', 'badge', 'subtitle:', 'list:', 'actions:',
             'separator:', 'content:',
@@ -25,7 +25,7 @@
         ->classes([
             '[&:has([data-tallkit-section-content]>:is([data-tallkit-card],[data-tallkit-table-container]))>[data-tallkit-separator]]:hidden' => ! $separator,
             TALLKit::fontSize(size: $size),
-            TALLKit::generateClassBySize(size: $size, name: 'space-y', values: [4, 5, 6, 7, 8, 9, 10]),
+            TALLKit::sizeScaleClass(size: $size, name: 'space-y', values: [4, 5, 6, 7, 8, 9, 10]),
         ])
 }}>
     @if ($hasTitle || $hasDetails || $hasActions)
@@ -72,11 +72,11 @@
     @if ($slot->hasActualContent() || TALLKit::hasContent($content))
         <div {{
             $attributes->prefixed('content:')
-                ->dataKey('section-content')
+                ->withDataKey('section-content')
                 ->classes(
                     $divided
                     ? 'divide-y divide-zinc-200 dark:divide-white/10'
-                    : TALLKit::generateClassBySize(size: $size, name: 'space-y', values: [4, 5, 6, 7, 8, 9, 10]),
+                    : TALLKit::sizeScaleClass(size: $size, name: 'space-y', values: [4, 5, 6, 7, 8, 9, 10]),
                 )
         }}>
             {{ TALLKit::translate($content) }} {{ $slot }}

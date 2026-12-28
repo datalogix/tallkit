@@ -39,7 +39,7 @@
             )"
             {{
                 $attributes->prefixed('editor:')
-                    ->dataKey('quill')
+                    ->withDataKey('quill')
                     ->merge(['wire:key' => $attributes->get('wire:key')])
                     ->classes(
                         '
@@ -57,7 +57,7 @@
             <textarea
                 {{
                     $attributes
-                        ->dataKey('control')
+                        ->withDataKey('control')
                         ->merge([
                             'name' => $name,
                             'id' => $id,
@@ -69,7 +69,7 @@
                         ->except(['class', 'wire:key'])
                         ->class('hidden')
                 }}
-            >{{ TALLKit::unlessLivewire($value ?? $slot, $attributes, $wireModel) }}</textarea>
+            >{{ TALLKit::unlessWireModel($value ?? $slot, $attributes, $wireModel) }}</textarea>
             <div x-ref="root"></div>
         </div>
     </tk:field.control>

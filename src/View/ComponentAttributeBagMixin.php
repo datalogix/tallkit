@@ -144,7 +144,7 @@ class ComponentAttributeBagMixin
 
     public function wireKey()
     {
-        return fn (mixed $key) => TALLKit::inLivewire() && $key !== null ? $this->merge(['wire:key' => $key]) : $this;
+        return fn (mixed $key) => TALLKit::isRenderingLivewire() && $key !== null ? $this->merge(['wire:key' => $key]) : $this;
     }
 
     public function prefixed()
@@ -172,7 +172,7 @@ class ComponentAttributeBagMixin
         };
     }
 
-    public function dataKey()
+    public function withDataKey()
     {
         return fn (?string $key = null, mixed $value = true) => $this->when($key, fn ($attrs) => $attrs->merge([TALLKit::dataKey($key) => $value]));
     }

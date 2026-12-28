@@ -48,9 +48,9 @@
 <tk:element
     kind="button"
     :type="$type ?? 'button'"
-    :icon:size="TALLKit::adjustSize(size: $size)"
-    :icon-trailing:size="TALLKit::adjustSize(size: $size)"
-    :badge:size="TALLKit::adjustSize(size: $size)"
+    :icon:size="TALLKit::shiftSize(size: $size)"
+    :icon-trailing:size="TALLKit::shiftSize(size: $size)"
+    :badge:size="TALLKit::shiftSize(size: $size)"
     :content:class="($loading && $hasContent) || TALLKit::hasContent($badge, $iconTrailing) ? 'flex-1' : null"
     :attributes="$attributes->withElementProps(get_defined_vars(), ['href' => null, 'tooltip' => null])
         ->whereDoesntStartWith(['loading-indicator:', 'loading:'])
@@ -134,7 +134,7 @@
                     [:where(&)]:bg-transparent
                     [:where(&:not(:disabled,[aria-disabled=true]))]:hover:bg-(--tallkit-faint) [:where(&)]:[&[data-active]]:bg-(--tallkit-faint)
                 ',
-                $solidColor !== null => TALLKit::interactiveBackground(color: $solidColor),
+                $solidColor !== null => TALLKit::solidBackground(color: $solidColor, interactive: true),
                 $variant === 'primary' => '
                     [:where(&)]:bg-[var(--color-accent)]
                     [:where(&:not(:disabled,[aria-disabled=true]))]:hover:bg-[color-mix(in_oklab,_var(--color-accent),_transparent_30%)]
@@ -231,14 +231,14 @@
         <x-slot:prepend>
             <span {{
                 $attributes->prefixed('loading-indicator:')
-                    ->dataKey('button-loading-indicator')
+                    ->withDataKey('button-loading-indicator')
                     ->classes('absolute inset-0 flex items-center justify-center opacity-0')
                     ->merge(['aria-hidden' => 'true'])
             }}>
                 <tk:loading
                     :attributes="$attributes->prefixed('loading:')"
                     :variant="is_string($loading) ? $loading : null"
-                    :size="TALLKit::adjustSize(size: $size)"
+                    :size="TALLKit::shiftSize(size: $size)"
                 />
             </span>
 

@@ -32,4 +32,20 @@ trait InteractsWithScope
 
         return ['scope' => null] + $values;
     }
+
+    private function updateScopeState(string $kind, ?int $scope, mixed $default, \Closure $update): mixed
+    {
+        $state = $this->state('component-state');
+
+        return $state[$kind.'|'.$scope] = $update($state[$kind.'|'.$scope] ?? $default);
+    }
+
+    private function pullScopeState(string $kind, ?int $scope, mixed $default): mixed
+    {
+        $state = $this->state('component-state');
+        $value = $state[$kind.'|'.$scope] ?? $default;
+        unset($state[$kind.'|'.$scope]);
+
+        return $value;
+    }
 }

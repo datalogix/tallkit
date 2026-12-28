@@ -16,7 +16,7 @@
     $inputAttributes = $attributes->whereDoesntStartWith(['wire:model', 'x-model', 'from:', 'to:', 'class', 'id']);
 @endphp
 <tk:fieldset
-    :attributes="$attributes->only(['class', 'id'])->dataKey('range')"
+    :attributes="$attributes->only(['class', 'id'])->withDataKey('range')"
     :x-data="'range('.Js::from(['message' => __('The minimum is greater than the maximum.')]).')'"
     :$label
     :$description

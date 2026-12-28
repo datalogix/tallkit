@@ -12,7 +12,7 @@
 <aside
     {{
         $attributes
-            ->dataKey('aside')
+            ->withDataKey('aside')
             ->classes(
                 '
                     [grid-area:aside]

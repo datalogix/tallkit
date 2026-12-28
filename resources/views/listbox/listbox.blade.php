@@ -45,7 +45,7 @@
 
     <tk:listbox.items
         :attributes="$attributes->prefixed('items:', with: ['item:'])
-            ->when($hasSearchable, fn ($attrs) => $attrs->classes(TALLKit::generateClassBySize(size: $size, name: 'max-h', values: ['48', '56', '64', '72', '80', '88', '96'])))"
+            ->when($hasSearchable, fn ($attrs) => $attrs->classes(TALLKit::sizeScaleClass(size: $size, name: 'max-h', values: ['48', '56', '64', '72', '80', '88', '96'])))"
         :aria-label="TALLKit::plainText($label) ?: null"
         :id="$listId"
         :$items
@@ -68,7 +68,7 @@
             <tk:listbox.no-records
                 :attributes="$attributes->prefixed('no-records:')"
                 :$size
-                :label="TALLKit::stringValue($noRecords)"
+                :label="TALLKit::stringOr($noRecords)"
             />
         @endisset
     @endif

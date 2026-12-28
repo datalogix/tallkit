@@ -15,7 +15,8 @@
     [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
     $value = TALLKit::fieldOldValue($fieldName, $value);
     $locked = $attributes->isEnabled('disabled') || $attributes->isEnabled('readonly');
-    $placeholderText = TALLKit::hasContent($placeholder) ? TALLKit::toText($placeholder) : match ($format) {
+    $placeholderText = TALLKit::plainText($placeholder);
+    $placeholderText = $placeholderText !== '' ? $placeholderText : match ($format) {
         'hexa' => '#00000000',
         'rgba' => 'rgba(0, 0, 0, 0)',
         'hsla' => 'hsla(0, 0%, 0%, 0)',
@@ -46,10 +47,10 @@
                 type="hidden"
                 {{
                     $attributes
-                        ->dataKey('color-picker')
+                        ->withDataKey('color-picker')
                         ->merge([
                             'name' => $name,
-                            'value' => TALLKit::unlessLivewire($value, $attributes, $wireModel),
+                            'value' => TALLKit::unlessWireModel($value, $attributes, $wireModel),
                             'wire:model' => $wireModel,
                             'data-invalid' => $invalid ? true : null,
                         ])
@@ -65,7 +66,7 @@
                 :attributes="$attributes->prefixed('trigger:',
                         with: ['dropdown:', 'popover:', 'swatch:', 'option:', 'footer:', 'custom:', 'dropper:', 'clearable:']
                     )
-                    ->dataKey('control')
+                    ->withDataKey('control')
                     ->merge([
                         ...TALLKit::fieldInvalidAttributes($invalid),
                         TALLKit::dataKey('group-target') => true,
@@ -148,14 +149,14 @@
                     "
                     {{
                         $attributes
-                            ->dataKey('color-picker')
-                            ->dataKey('input')
-                            ->dataKey('control')
-                            ->dataKey('group-target')
+                            ->withDataKey('color-picker')
+                            ->withDataKey('input')
+                            ->withDataKey('control')
+                            ->withDataKey('group-target')
                             ->merge([
                                 'name' => $name,
                                 'id' => $id,
-                                'value' => TALLKit::unlessLivewire($value, $attributes, $wireModel),
+                                'value' => TALLKit::unlessWireModel($value, $attributes, $wireModel),
                                 'wire:model' => $wireModel,
                                 'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
                                 ...TALLKit::fieldInvalidAttributes($invalid),
@@ -187,7 +188,7 @@
                             <tk:clearable
                                 :attributes="$attributes->prefixed('clearable:')"
                                 :$size
-                                :label="TALLKit::stringValue($clearable)"
+                                :label="TALLKit::stringOr($clearable)"
                                 action="clear()"
                             />
                         @endif
@@ -196,7 +197,7 @@
                             <tk:copyable
                                 :attributes="$attributes->prefixed('copyable:')"
                                 :$size
-                                :label="TALLKit::stringValue($copyable)"
+                                :label="TALLKit::stringOr($copyable)"
                             />
                         @endif
                     </x-slot:append>

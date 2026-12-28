@@ -21,7 +21,7 @@
     :label="$slot->hasActualContent() ? $slot : $label"
 >
     <div
-        {{ $attributes->only('disabled')->dataKey('control') }}
+        {{ $attributes->only('disabled')->withDataKey('control') }}
         {{
             $attributes->prefixed('control:')
                 ->classes(
@@ -35,8 +35,8 @@
             type="checkbox"
             {{
                 $attributes
-                    ->dataKey('checkbox')
-                    ->dataKey('checkbox-group', $group)
+                    ->withDataKey('checkbox')
+                    ->withDataKey('checkbox-group', $group)
                     ->merge([
                         'name' => $name,
                         'id' => $id,

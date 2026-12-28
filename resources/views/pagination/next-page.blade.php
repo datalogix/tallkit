@@ -9,7 +9,7 @@
 @php
     $disabled = ! $paginator->hasMorePages();
 
-    $wireKey = method_exists($paginator, 'getCursorName') && TALLKit::inLivewire()
+    $wireKey = method_exists($paginator, 'getCursorName') && TALLKit::isRenderingLivewire()
         ? 'cursor-'.$paginator->getCursorName().'-'.optional($paginator->nextCursor())->encode()
         : false;
 
@@ -19,11 +19,11 @@
     :attributes="$attributes->withElementProps(get_defined_vars(), ['tooltip' => null])"
     :aria-disabled="$disabled ? 'true' : false"
     :disabled="$disabled"
-    :rel="TALLKit::inLivewire() ? false : 'next'"
-    :href="(TALLKit::inLivewire() || $disabled) ? false : $paginator->nextPageUrl()"
+    :rel="TALLKit::isRenderingLivewire() ? false : 'next'"
+    :href="(TALLKit::isRenderingLivewire() || $disabled) ? false : $paginator->nextPageUrl()"
     :action="$pageAction"
     :wire:key="$wireKey"
-    :wire:loading.attr="TALLKit::inLivewire() ? 'disabled' : false"
+    :wire:loading.attr="TALLKit::isRenderingLivewire() ? 'disabled' : false"
 >
     {{ $slot }}
 </tk:button>

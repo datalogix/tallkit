@@ -25,7 +25,7 @@
         aria-hidden="true"
         {{
             $attributes->prefixed('spacer:')
-                ->dataKey('fab-spacer')
+                ->withDataKey('fab-spacer')
                 ->classes('h-[calc(5.5rem+env(safe-area-inset-bottom))] shrink-0 print:hidden', $hidden)
         }}
     ></div>
@@ -38,7 +38,7 @@
     :aria-label="$label"
     :tooltip="$tooltip === false ? null : ($tooltip ?? $label)"
     :attributes="$attributes->whereDoesntStartWith('spacer:')
-        ->dataKey('fab')
+        ->withDataKey('fab')
         ->classes(
             '
                 fixed end-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40

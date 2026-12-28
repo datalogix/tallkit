@@ -42,7 +42,7 @@
                 <tk:heading
                     :attributes="$attributes->prefixed('heading:')"
                     :label="$optionItemValue"
-                    :size="TALLKit::adjustSize(size: $size)"
+                    :size="TALLKit::shiftSize(size: $size)"
                 />
 
                 @foreach ($optionItemLabel as $optionItemGroupValue => $optionItemGroupLabel)

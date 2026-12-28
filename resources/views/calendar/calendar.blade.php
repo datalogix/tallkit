@@ -89,7 +89,7 @@
                 'months:', 'month:', 'month-label:', 'month-select:', 'year-select:',
                 'weekdays:', 'weekday:', 'week:', 'week-number:', 'day:',
             ])
-            ->dataKey('calendar')
+            ->withDataKey('calendar')
             ->merge(['id' => $id, 'data-invalid' => $invalid ? true : null])
             ->classes([
                 'inline-flex flex-col',
@@ -105,10 +105,10 @@
             type="hidden"
             {{
                 TALLKit::attributesMerge($attributes->whereStartsWith(['wire:model', 'x-model']), $attributes->prefixed('hidden:'))
-                    ->dataKey('calendar-field')
+                    ->withDataKey('calendar-field')
                     ->merge([
                         'name' => $name,
-                        'value' => TALLKit::unlessLivewire($initialValueString, $attributes, $wireModel),
+                        'value' => TALLKit::unlessWireModel($initialValueString, $attributes, $wireModel),
                         'wire:model' => $wireModel,
                     ])
             }}
@@ -124,7 +124,7 @@
                 <tk:select
                     :attributes="$attributes->prefixed('month-select:')->classes('border-none min-w-32')"
                     aria-label="Month"
-                    :size="TALLKit::adjustSize(size: $size, move: -2)"
+                    :size="TALLKit::shiftSize(size: $size, move: -2)"
                     :label="false"
                     :placeholder="false"
                     x-init="$nextTick(() => ($el.value = currentMonthIndex()))"
@@ -145,7 +145,7 @@
                 <tk:select
                     :attributes="$attributes->prefixed('year-select:')->classes('border-none shrink-0 w-auto min-w-20')"
                     aria-label="Year"
-                    :size="TALLKit::adjustSize(size: $size, move: -2)"
+                    :size="TALLKit::shiftSize(size: $size, move: -2)"
                     :label="false"
                     :placeholder="false"
                     x-init="$nextTick(() => ($el.value = currentYear()))"
@@ -176,7 +176,7 @@
                 <tk:button
                     :attributes="$attributes->prefixed('today:')->classes(TALLKit::roundedSize(size: $size, mode: 'large'))"
                     tooltip="Today"
-                    :size="TALLKit::adjustSize(size: $size)"
+                    :size="TALLKit::shiftSize(size: $size)"
                     variant="subtle"
                     icon="mdi:calendar-today"
                     @click="goToToday()"
@@ -187,7 +187,7 @@
                 <tk:button
                     :attributes="$attributes->prefixed('nav-prev:')->classes(TALLKit::roundedSize(size: $size, mode: 'large'))"
                     tooltip="Previous month"
-                    :size="TALLKit::adjustSize(size: $size)"
+                    :size="TALLKit::shiftSize(size: $size)"
                     variant="subtle"
                     icon="mdi:chevron-left"
                     icon:class="rtl:-scale-x-100"
@@ -198,7 +198,7 @@
                 <tk:button
                     :attributes="$attributes->prefixed('nav-next:')->classes(TALLKit::roundedSize(size: $size, mode: 'large'))"
                     tooltip="Next month"
-                    :size="TALLKit::adjustSize(size: $size)"
+                    :size="TALLKit::shiftSize(size: $size)"
                     variant="subtle"
                     icon="mdi:chevron-right"
                     icon:class="rtl:-scale-x-100"
@@ -256,7 +256,7 @@
                         $attributes->prefixed('weekdays:')
                             ->classes(
                                 'grid text-center',
-                                TALLKit::neutralText(variant: 'muted'),
+                                TALLKit::neutralText(variant: 'subtle'),
                                 $weekNumbers ? 'grid-cols-8' : 'grid-cols-7',
                                 TALLKit::fontSize(size: $size, mode: 'small'),
                             )
@@ -299,7 +299,7 @@
                                     $attributes->prefixed('week-number:')
                                         ->classes([
                                             'flex items-center justify-center',
-                                            TALLKit::neutralText(variant: 'muted'),
+                                            TALLKit::neutralText(variant: 'subtle'),
                                             TALLKit::fontSize(size: $size, mode: 'smallest'),
                                         ])
                                 }}
