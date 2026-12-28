@@ -123,3 +123,28 @@ test('nav color colors the current item and the indicator in its palette', funct
     $this->assertStringContainsString('[.tallkit-frame_&]:data-current:bg-current/20', $plain);
     $this->assertStringNotContainsString('tallkit-color-', Blade::render('<tk:nav color="unknown" :persist="false"><tk:nav.item href="/a" current>A</tk:nav.item></tk:nav>'));
 });
+
+test('nav items take their variant and color from their nav only', function () {
+    $current = 'data-current:text-[var(--color-accent-content)]';
+    $item = '<tk:nav :persist="false"><tk:nav.item href="/a" current>A</tk:nav.item></tk:nav>';
+
+    $red = Blade::render('<tk:card color="red">'.$item.'</tk:card>');
+    $this->assertStringNotContainsString('tallkit-color-red data-current', $red);
+    $this->assertStringNotContainsString('tallkit-color-red bg-(--tallkit-soft)', $red);
+    $this->assertStringNotContainsString($current, Blade::render('<tk:card color="accent">'.$item.'</tk:card>'));
+
+    $inCard = Blade::render('<tk:card color="red"><tk:nav color="inverse" :persist="false"><tk:nav.item href="/a" current>A</tk:nav.item></tk:nav></tk:card>');
+    $this->assertStringContainsString('tallkit-color-inverse data-current:text-(--tallkit-text)', $inCard);
+    $this->assertStringContainsString($current, Blade::render('<tk:card color="red"><tk:nav variant="accent" :persist="false"><tk:nav.item href="/a" current>A</tk:nav.item></tk:nav></tk:card>'));
+});
+
+test('nav defaults reach its items', function () {
+    config(['tallkit.defaults' => ['nav' => ['variant' => 'accent']]]);
+
+    $current = 'data-current:text-[var(--color-accent-content)]';
+    $this->assertStringContainsString($current, Blade::render('<tk:card color="red"><tk:nav :persist="false"><tk:nav.item href="/a" current>A</tk:nav.item></tk:nav></tk:card>'));
+    $this->assertStringContainsString($current, Blade::render('<tk:nav :persist="false" :items="[[\'label\' => \'A\', \'href\' => \'/a\', \'current\' => true]]" />'));
+
+    config(['tallkit.defaults' => ['nav' => ['color' => 'red']]]);
+    $this->assertStringContainsString('tallkit-color-red data-current', Blade::render('<tk:nav :persist="false"><tk:nav.item href="/a" current>A</tk:nav.item></tk:nav>'));
+});

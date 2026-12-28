@@ -295,7 +295,7 @@ Items with `action` are buttons that switch a section without leaving the page, 
 | `label` | string \| slot | `null` | The link text, translated. |
 | `square` | bool | auto | Equal padding on all sides, for an icon-only item. On by default when there is no label. |
 
-Also accepts the [element props](../guides/shared-props.md#element-props) (`icon`, `badge`, `iconDot`...) and the link props of [Element](element.md#props) (`href`, `route`, `current`, `exact`...). `size`, `variant`, `color` and `indicator` are inherited from the nav.
+Also accepts the [element props](../guides/shared-props.md#element-props) (`icon`, `badge`, `iconDot`...) and the link props of [Element](element.md#props) (`href`, `route`, `current`, `exact`...). `size`, `variant`, `color` and `indicator` are inherited from the nav; `variant` and `color` only from the nav itself, never from a component around it (a `tk:card color="red"`).
 
 ### `tk:nav.group`
 

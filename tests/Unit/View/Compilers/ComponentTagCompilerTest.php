@@ -109,3 +109,14 @@ test('the slot of a component in a field group hides the group from the fields i
         ComponentTagCompiler::compile('<tk:field.group><x-slot:prefix><x-card>a</x-card></x-slot><tk:input name="a" /><tk:dropdown><tk:input name="b" /><tk:dropdown>c</tk:dropdown></tk:dropdown>{{-- </tk:field.group> --}}<flux:select>d</flux:select></tk:field.group><tk:dropdown>e</tk:dropdown>'),
     );
 });
+
+test('a nav gets its variant and color on its tag, unless written or forwarded', function () {
+    $this->assertSame(
+        '<x-tallkit::nav color="red" :variant="config(\'tallkit.defaults.nav.variant\')"><x-tallkit::nav.item /></x-tallkit::nav>',
+        ComponentTagCompiler::compile('<tk:nav color="red"><tk:nav.item /></tk:nav>'),
+    );
+    $this->assertSame(
+        '<x-tallkit::nav :attributes="$attributes" />',
+        ComponentTagCompiler::compile('<tk:nav :attributes="$attributes" />'),
+    );
+});

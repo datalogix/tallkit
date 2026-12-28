@@ -62,10 +62,11 @@ class ComponentTagCompiler
         return \preg_replace(['/<\s*'.static::TAG_PREFIX.'([\w\-:.]*)/', '/<\/\s*'.static::TAG_PREFIX.'([\w\-:.]*)\s*>/'], ['<x-tallkit::$1', '</x-tallkit::$1>'], $value);
     }
 
-    // A stepper and a field group get an id on their tag, which their children find as @aware would (Blade's stack or
-    // Blaze's): the tag's data is set before its slot renders, unlike anything the component's own view runs. The slot
-    // of a component placed in a field group hides the group from the fields in it, so only its direct children (and
-    // the views they render) give it their errors. $open holds the component tags still open, across the parts.
+    // A stepper and a field group get an id on their tag, and a nav its variant and color, which their children find
+    // as @aware would (Blade's stack or Blaze's): the tag's data is set before its slot renders, unlike anything the
+    // component's own view runs. The slot of a component placed in a field group hides the group from the fields in
+    // it, so only its direct children (and the views they render) give it their errors. $open holds the component
+    // tags still open, across the parts.
     protected static function compileScopes(string $value, array &$open): string
     {
         return \preg_replace_callback('/<\/\s*(?<close>(?:x-|flux:)[\w\-:.]+)\s*>|<(?<name>(?:x-|flux:)[\w\-:.]+)(?<attributes>'.static::ATTRIBUTES.')(?<end>\s*(?<self>\/)?>)/x', function (array $matches) use (&$open) {
@@ -74,14 +75,14 @@ class ComponentTagCompiler
             }
 
             $kind = static::tagKind($matches['name']);
-            $attributes = $kind === 'component' || $kind === 'slot' ? $matches['attributes'] : static::scopeAttributes($kind, $matches['attributes']);
+            $attributes = static::tagAttributes($kind, $matches['attributes']);
 
             if (($matches['self'] ?? '') !== '') {
                 return '<'.$matches['name'].$attributes.$matches['end'];
             }
 
             $parents = \array_filter($open, fn (array $tag) => $tag['kind'] !== 'slot');
-            $hides = $kind === 'component' && (\end($parents)['kind'] ?? null) === 'field.group';
+            $hides = $kind !== 'slot' && $kind !== 'field.group' && (\end($parents)['kind'] ?? null) === 'field.group';
             $open[] = ['name' => $matches['name'], 'kind' => $kind, 'hides' => $hides];
 
             return '<'.$matches['name'].$attributes.$matches['end'].($hides ? static::HIDE_GROUP : '');
@@ -91,7 +92,7 @@ class ComponentTagCompiler
     protected static function tagKind(string $name): string
     {
         return match (true) {
-            $name === 'x-tallkit::stepper', $name === 'x-tallkit::field.group' => \substr($name, 11),
+            \in_array($name, ['x-tallkit::stepper', 'x-tallkit::field.group', 'x-tallkit::nav'], true) => \substr($name, 11),
             \str_starts_with($name, 'x-slot') => 'slot',
             default => 'component',
         };
@@ -113,20 +114,28 @@ class ComponentTagCompiler
         return $tag;
     }
 
-    protected static function scopeAttributes(string $kind, string $attributes): string
+    protected static function tagAttributes(string $kind, string $attributes): string
     {
-        $spread = \preg_match('/(?<=\s)(?::attributes\b|\{\{\s*\$attributes)/', $attributes);
+        // A step reads its stepper's current and items, and a nav item its nav's variant and color, as @aware would:
+        // with no key on the tag, it would climb to an outer stepper, or to any component given a color (a card...).
+        $keys = match ($kind) {
+            'stepper' => ['current' => 'null', 'items' => 'null'],
+            'nav' => ['variant' => 'config(\'tallkit.defaults.nav.variant\')', 'color' => 'config(\'tallkit.defaults.nav.color\')'],
+            default => [],
+        };
 
-        // A step reads its stepper's current and items as @aware would: with no key on the inner stepper of two
-        // nested ones, it would climb to the outer one.
-        foreach ($kind === 'stepper' && ! $spread ? ['current', 'items'] : [] as $key) {
-            if (! \preg_match('/(?<=\s):{0,2}\$?'.$key.'(?![\w\-:.])/', $attributes)) {
-                $attributes .= ' :'.$key.'="null"';
+        if ($keys && ! \preg_match('/(?<=\s)(?::attributes\b|\{\{\s*\$attributes)/', $attributes)) {
+            foreach ($keys as $key => $value) {
+                if (! \preg_match('/(?<=\s):{0,2}\$?'.$key.'(?![\w\-:.])/', $attributes)) {
+                    $attributes .= ' :'.$key.'="'.$value.'"';
+                }
             }
         }
 
-        [$scope, $key] = $kind === 'stepper' ? ['tallkit-stepper', 'tallkitStepper'] : ['tallkit-field-group', 'tallkitFieldGroup'];
-
-        return $attributes.' :'.$scope.'="app(\'tallkit\')->nextScope(\''.$key.'\')"';
+        return match ($kind) {
+            'stepper' => $attributes.' :tallkit-stepper="app(\'tallkit\')->nextScope(\'tallkitStepper\')"',
+            'field.group' => $attributes.' :tallkit-field-group="app(\'tallkit\')->nextScope(\'tallkitFieldGroup\')"',
+            default => $attributes,
+        };
     }
 }
