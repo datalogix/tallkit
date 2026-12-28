@@ -20,7 +20,7 @@ trait InteractsWithNumber
         // round() keeps the sign of a tiny negative number: -0.001 would show as "-0".
         $number = round($number, $decimals) == 0 ? 0 : $number;
 
-        if ($formatter = $this->numberFormatter(maxFractionDigits: $decimals)) {
+        if ($formatter = $this->sharedNumberFormatter(maxFractionDigits: $decimals)) {
             return (string) $formatter->format($number);
         }
 
@@ -104,6 +104,13 @@ trait InteractsWithNumber
 
     public function numberFormatter(int $style = \NumberFormatter::DECIMAL, ?int $fractionDigits = null, ?int $maxFractionDigits = null, ?string $currency = null): ?\NumberFormatter
     {
+        $formatter = $this->sharedNumberFormatter($style, $fractionDigits, $maxFractionDigits, $currency);
+
+        return $formatter ? clone $formatter : null;
+    }
+
+    protected function sharedNumberFormatter(int $style = \NumberFormatter::DECIMAL, ?int $fractionDigits = null, ?int $maxFractionDigits = null, ?string $currency = null): ?\NumberFormatter
+    {
         if (! $this->hasIntl()) {
             return null;
         }
@@ -119,7 +126,7 @@ trait InteractsWithNumber
      */
     public function numberSeparators(): array
     {
-        if ($formatter = $this->numberFormatter()) {
+        if ($formatter = $this->sharedNumberFormatter()) {
             return [$formatter->getSymbol(\NumberFormatter::DECIMAL_SEPARATOR_SYMBOL), $formatter->getSymbol(\NumberFormatter::GROUPING_SEPARATOR_SYMBOL)];
         }
 

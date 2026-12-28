@@ -62,16 +62,29 @@ test('number separators are the locale ones without configuration', function () 
     $this->assertSame([',', '.'], TALLKit::numberSeparators());
 });
 
-test('number formatter is shared by the calls that ask for the same one', function () {
+test('number formatter is a copy the caller may change', function () {
     app()->setLocale('pt_BR');
     $formatter = TALLKit::numberFormatter();
 
-    $this->assertSame($formatter, TALLKit::numberFormatter());
-    $this->assertNotSame($formatter, TALLKit::numberFormatter(maxFractionDigits: 2));
+    $this->assertNotSame($formatter, TALLKit::numberFormatter());
+
+    $formatter->setSymbol(\NumberFormatter::DECIMAL_SEPARATOR_SYMBOL, '#');
+
+    $this->assertSame([',', '.'], TALLKit::numberSeparators());
+    $this->assertSame('1.234,5', TALLKit::formatNumber(1234.5, 2));
+    $this->assertSame(',', TALLKit::numberFormatter()->getSymbol(\NumberFormatter::DECIMAL_SEPARATOR_SYMBOL));
+});
+
+test('the formatters are shared by the calls that ask for the same one', function () {
+    app()->setLocale('pt_BR');
+    $formatter = (fn () => $this->sharedNumberFormatter())->call(app('tallkit'));
+
+    $this->assertSame($formatter, (fn () => $this->sharedNumberFormatter())->call(app('tallkit')));
+    $this->assertNotSame($formatter, (fn () => $this->sharedNumberFormatter(maxFractionDigits: 2))->call(app('tallkit')));
 
     config(['tallkit.number.decimal_separator' => '#']);
 
-    $this->assertNotSame($formatter, TALLKit::numberFormatter());
+    $this->assertNotSame($formatter, (fn () => $this->sharedNumberFormatter())->call(app('tallkit')));
 });
 
 test('number formatter takes the digits and the currency', function () {
