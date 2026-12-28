@@ -152,7 +152,7 @@ With `wire:navigate` links, the sidebar stays on screen while the page changes: 
         <tk:sidebar
             :name="$variant"
             :$variant
-            class="rounded-lg"
+            :class="in_array($variant, ['subtle', 'strong']) ? 'w-full rounded-lg border' : 'w-full rounded-lg'"
         >
             <tk:brand
                 :logo="false"
@@ -161,7 +161,7 @@ With `wire:navigate` links, the sidebar stays on screen while the page changes: 
             />
             <tk:nav
                 list
-                :items="[['label' => 'Dashboard', 'icon' => 'mdi:home', 'href' => '#'], ['label' => 'Invoices', 'icon' => 'mdi:file-document-outline', 'href' => '#']]"
+                :items="[['label' => 'Dashboard', 'icon' => 'mdi:home', 'href' => '#', 'current' => true], ['label' => 'Invoices', 'icon' => 'mdi:file-document-outline', 'href' => '#']]"
             />
         </tk:sidebar>
     @endforeach
