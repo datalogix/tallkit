@@ -2,7 +2,6 @@
 
 namespace TALLKit\Tests\Unit\Concerns;
 
-use Illuminate\Support\Str;
 use Livewire\Component;
 use Livewire\Livewire;
 use TALLKit\Facades\TALLKit;
@@ -48,21 +47,32 @@ test('random id is new on every call', function () {
 test('id part keeps slugs and hashes anything else', function () {
     $this->assertSame('email', TALLKit::idPart('email'));
     $this->assertSame('42', TALLKit::idPart(42));
-    $this->assertSame('user-name-'.substr(md5('User Name'), 0, 8), TALLKit::idPart('User Name'));
-    $this->assertSame(substr(md5(''), 0, 8), TALLKit::idPart(''));
-    $this->assertSame(substr(md5('!!'), 0, 8), TALLKit::idPart('!!'));
+    $this->assertSame('user-name-'.TALLKit::shortHash('User Name'), TALLKit::idPart('User Name'));
     $this->assertSame('user-email', TALLKit::idPart('user.email'));
-    $this->assertSame('items-0-name', TALLKit::idPart('items[0][name]'));
     $this->assertSame('items-0-name', TALLKit::idPart('items.0..name'));
     $this->assertSame('items-0', TALLKit::idPart('items[0]'));
-    $this->assertSame('a-b-'.substr(md5('a.-b'), 0, 8), TALLKit::idPart('a.-b'));
     $this->assertSame('tallkit-0', TALLKit::elementId(null, 0));
-    $this->assertSame('user-name-'.substr(md5('User.Name'), 0, 8), TALLKit::idPart('User.Name'));
 });
 
-test('short hash', function () {
-    $this->assertSame(substr(md5('abc'), 0, 8), TALLKit::shortHash('abc'));
-    $this->assertSame(substr(md5('abc'), 0, 4), TALLKit::shortHash('abc', 4));
+test('short hash is a fixed-width fnv-1a in base 36', function () {
+    $this->assertSame(str_pad(base_convert(hash('fnv1a32', 'abc'), 16, 36), 7, '0', STR_PAD_LEFT), TALLKit::shortHash('abc'));
+    $this->assertMatchesRegularExpression('/^[a-z0-9]{7}$/', TALLKit::shortHash('a'));
+});
+
+test('naming matches the script on the shared fixture', function () {
+    $fixture = json_decode(file_get_contents(__DIR__.'/../../fixtures/naming.json'), true);
+
+    foreach ($fixture['shortHash'] as [$value, $expected]) {
+        $this->assertSame($expected, TALLKit::shortHash($value), $value);
+    }
+
+    foreach ($fixture['idPart'] as [$value, $expected]) {
+        $this->assertSame($expected, TALLKit::idPart($value), $value);
+    }
+
+    foreach ($fixture['elementId'] as [$arguments, $expected]) {
+        $this->assertSame($expected, TALLKit::elementId(...$arguments));
+    }
 });
 
 test('stable id counts per name and normalizes dots and brackets', function () {
@@ -100,7 +110,3 @@ test('stable id is scoped by the livewire component', function () {
 
     $this->assertSame(["tallkit-field-{$id}-email"], InteractsWithNamingCapture::$captured);
 });
-
-test('element id slugs a part as Str::slug does', function (string $part) {
-    $this->assertSame(implode('-', array_filter(['tallkit', Str::slug($part), 'x'], fn ($value) => $value !== '')), TALLKit::elementId($part, 'x'));
-})->with(['a-b', 'a--b', '-a', 'a-', 'Ab', 'a_b', 'a b', 'ação', '', '0']);

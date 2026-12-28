@@ -32,7 +32,7 @@ dataset('delays', fn () => [
 
 function tipId(string $text, ?string $kbd = null): string
 {
-    return 'tallkit-tip-'.substr(md5($text."\n".$kbd), 0, 10);
+    return 'tallkit-tip-'.TALLKit::shortHash($text."\n".$kbd);
 }
 
 test('empty tooltip returns nothing', function (mixed $tooltip) {

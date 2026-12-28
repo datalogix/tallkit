@@ -43,17 +43,27 @@ function queryData(root, name, value) {
 function queryAllData(root, name, value) {
 	return Array.from(root?.querySelectorAll(dataSelector(name, value)) ?? []);
 }
+var encoder = new TextEncoder();
 function shortHash(value) {
 	let hash = 0x811c9dc5;
-	for (let i = 0; i < value.length; i++) {
-		hash ^= value.charCodeAt(i);
+	for (const byte of encoder.encode(String(value))) {
+		hash ^= byte;
 		hash = Math.imul(hash, 16777619);
 	}
-	return (hash >>> 0).toString(36);
+	return (hash >>> 0).toString(36).padStart(7, "0");
 }
-function slug(str) {
-	if (str == null) return "";
-	return String(str).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/_/g, "-").replace(/[^a-z0-9\s-]/gi, "").replace(/[\s-]+/g, "-").replace(/^-|-$/g, "").toLowerCase();
+var asciiMap = new Map(Object.entries({
+	a: "àáâãäåÀÁÂÃÄÅ",
+	c: "çÇ",
+	e: "èéêëÈÉÊË",
+	i: "ìíîïÌÍÎÏ",
+	n: "ñÑ",
+	o: "òóôõöÒÓÔÕÖ",
+	u: "ùúûüÙÚÛÜ",
+	y: "ýÿÝ"
+}).flatMap(([ascii, chars]) => [...chars].map((char) => [char, ascii])));
+function slug(value) {
+	return [...value].map((char) => asciiMap.get(char) ?? char).join("").replace(/[A-Z]/g, (char) => char.toLowerCase()).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 var slugPart = (value) => value === "" || /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) ? value : slug(value);
 function idPart(value) {

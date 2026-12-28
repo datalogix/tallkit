@@ -13,6 +13,7 @@ import {
   shortHash,
   storageKey
 } from '../../../resources/js/utils/naming'
+import fixture from '../../fixtures/naming.json'
 import { html } from '../alpine'
 
 describe('naming', () => {
@@ -50,10 +51,16 @@ describe('naming', () => {
     expect(idPart('')).toBe(shortHash(''))
   })
 
+  it('matches the PHP helpers on the shared fixture', () => {
+    for (const [value, expected] of fixture.shortHash) expect(shortHash(value)).toBe(expected)
+    for (const [value, expected] of fixture.idPart) expect(idPart(value)).toBe(expected)
+    for (const [args, expected] of fixture.elementId) expect(elementId(...args)).toBe(expected)
+  })
+
   it('hashes text into a short stable string', () => {
     expect(shortHash('abc')).toBe(shortHash('abc'))
     expect(shortHash('abc')).not.toBe(shortHash('abd'))
-    expect(shortHash('abc')).toMatch(/^[a-z0-9]+$/)
+    expect(shortHash('abc')).toMatch(/^[a-z0-9]{7}$/)
   })
 
   it('builds data selectors with an escaped value', () => {
