@@ -156,6 +156,49 @@ describe('table', () => {
     expect(data.selectionAll).toBe(true)
   })
 
+  it('stops checking rows at the max selection', () => {
+    const { root, data, boxes } = setup({ maxSelection: 1 })
+
+    boxes[0].checked = true
+    data._syncSelect()
+
+    expect(data.selectionFull).toBe(true)
+    expect(boxes[1].disabled).toBe(true)
+
+    boxes[0].checked = false
+    data._syncSelect()
+
+    expect(boxes[1].disabled).toBe(false)
+
+    data.selectAllChecked = true
+    data.toggleAll()
+
+    expect(boxes.map((box) => box.checked)).toEqual([true, false])
+    expect(boxes[1].disabled).toBe(true)
+    expect(data.selectAllChecked).toBe(false)
+
+    const locked = document.createElement('tr')
+    locked.setAttribute('role', 'row')
+    locked.dataset.id = '3'
+    locked.innerHTML = '<td><input type="checkbox" data-role="row-selection" disabled /></td>'
+    root.querySelector('tbody').append(locked)
+    data.update()
+    data.resetSelection()
+
+    expect(boxes[1].disabled).toBe(false)
+    expect(locked.querySelector('input').disabled).toBe(true)
+  })
+
+  it('does not select every result past the max selection', () => {
+    const { data, boxes } = setup({ maxSelection: 1, allSelectable: false })
+
+    boxes.forEach((box) => (box.checked = true))
+    data._syncSelect()
+    data.selectAllResults()
+
+    expect(data.selectionAll).toBe(false)
+  })
+
   it('selects every result only while the whole page is selected, and resets it with the selection', () => {
     const { data, boxes, events } = setup()
 

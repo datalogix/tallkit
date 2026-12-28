@@ -27,9 +27,12 @@ export function table({
   pinnable = false,
   persist = null,
   minColumnWidth = 80,
-  maxMinColumnWidth = 400
+  maxMinColumnWidth = 400,
+  maxSelection = null,
+  allSelectable = true
 } = {}) {
   const tableKey = storageKey('table', persist)
+  const capped = dataKey('selection-capped')
   // The table's own root: a method called from a nested x-data (the columns menu in a dropdown) would read
   // that scope's $root through this.
   let root = null
@@ -76,6 +79,10 @@ export function table({
     columnStickyOffsets: {},
     columnStickyObserver: null,
 
+    get selectionFull() {
+      return maxSelection !== null && this.selectedIds.length >= maxSelection
+    },
+
     get columnAnchored() {
       return this.columnNames.filter((name) => this.columnLocked.includes(name) || this.columnPinned[name])
     },
@@ -116,7 +123,8 @@ export function table({
             (el) => inBody(el, 'button[data-role=row-expanded]'),
             ['aria-expanded', 'aria-controls']
           ),
-          keepAttributesOnMorph((el) => inBody(el, 'tr[data-role=row-expanded]'), ['id'])
+          keepAttributesOnMorph((el) => inBody(el, 'tr[data-role=row-expanded]'), ['id']),
+          keepAttributesOnMorph((el) => el.hasAttribute(capped) && el.closest('tbody') === tbody, ['disabled', capped])
         ]
 
         this._stopMorphHook = () => stops.forEach((stop) => stop())
@@ -236,11 +244,17 @@ export function table({
     },
 
     _pickableRows() {
-      return this.rows.filter((row) => row.selection && !row.selection.disabled)
+      return this.rows.filter(
+        (row) => row.selection && (!row.selection.disabled || row.selection.hasAttribute(capped))
+      )
     },
 
     toggleAll() {
+      let room = maxSelection === null ? Infinity : maxSelection - this.selectedIds.length
+
       this._pickableRows().forEach((row) => {
+        if (this.selectAllChecked && !row.selection.checked && room-- <= 0) return
+
         setFieldChecked(row.selection, this.selectAllChecked)
         this._updateRowState(row)
       })
@@ -256,7 +270,7 @@ export function table({
     },
 
     selectAllResults(all = true) {
-      this.selectionAll = all && this.selectAllChecked
+      this.selectionAll = all && allSelectable && this.selectAllChecked
       this._emitSelection()
     },
 
@@ -321,7 +335,25 @@ export function table({
       // A page with no row to pick (all disabled, or the empty state) says nothing about the user's choice.
       if (rows.some((row) => !row.selection.checked)) this.selectionAll = false
 
+      this._capSelection()
+
       this._emitSelection(rowsChanged)
+    },
+
+    _capSelection() {
+      const full = this.selectionFull
+
+      this.rows.forEach(({ selection }) => {
+        if (!selection) return
+
+        if (full && !selection.checked && !selection.disabled) {
+          selection.disabled = true
+          selection.setAttribute(capped, '')
+        } else if (selection.hasAttribute(capped) && (!full || selection.checked)) {
+          selection.disabled = false
+          selection.removeAttribute(capped)
+        }
+      })
     },
 
     columnHeaderRow() {

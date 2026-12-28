@@ -399,6 +399,18 @@ test('bulk actions turn on row selection and show the count, select all results 
 
     $this->assertStringNotContainsString('selectAllResults()', $capped);
     $this->assertStringContainsString('At most 100 results can be selected at once.', $capped);
+    $this->assertStringContainsString('\u0022maxSelection\u0022:100,\u0022allSelectable\u0022:false}', $capped);
+    $this->assertStringContainsString('x-show="selectionFull || selectAllChecked &amp;&amp; selectedIds.length &lt; 500"', $capped);
+
+    $fits = Blade::render(<<<'BLADE'
+        <tk:table :rows="$rows" :cols="['name']" :total="50" :max-selection="100">
+            <x-slot:bulk-actions><button>Archive</button></x-slot:bulk-actions>
+        </tk:table>
+        BLADE, ['rows' => $this->rows]);
+
+    $this->assertStringContainsString('selectAllResults()', $fits);
+    $this->assertStringContainsString('\u0022maxSelection\u0022:100}', $fits);
+    $this->assertStringContainsString('x-show="selectionFull"', $fits);
     $this->assertDoesNotMatchRegularExpression('/<table[^>]*(max-selection|total=)/', $capped);
 
     $plain = Blade::render('<tk:table :rows="$rows" :cols="[\'name\']" total><x-slot:bulk-actions>B</x-slot:bulk-actions></tk:table>', ['rows' => $this->rows]);

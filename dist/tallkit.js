@@ -10080,8 +10080,9 @@
 	function columnVar(side, name) {
 		return `--tallkit-column-${side}-${String(name).replace(/[^\w-]/g, "-")}`;
 	}
-	function table({ draggable = false, resizable = false, toggleable = false, pinnable = false, persist = null, minColumnWidth = 80, maxMinColumnWidth = 400 } = {}) {
+	function table({ draggable = false, resizable = false, toggleable = false, pinnable = false, persist = null, minColumnWidth = 80, maxMinColumnWidth = 400, maxSelection = null, allSelectable = true } = {}) {
 		const tableKey = storageKey("table", persist);
+		const capped = dataKey("selection-capped");
 		let root = null;
 		return {
 			boundElements: /* @__PURE__ */ new WeakSet(),
@@ -10121,6 +10122,9 @@
 			columnMeasureFrame: null,
 			columnStickyOffsets: {},
 			columnStickyObserver: null,
+			get selectionFull() {
+				return maxSelection !== null && this.selectedIds.length >= maxSelection;
+			},
 			get columnAnchored() {
 				return this.columnNames.filter((name) => this.columnLocked.includes(name) || this.columnPinned[name]);
 			},
@@ -10150,7 +10154,8 @@
 						]),
 						keepAttributesOnMorph((el) => inBody(el, `tr${dataSelector("tree-parent")}`), ["id"]),
 						keepAttributesOnMorph((el) => inBody(el, "button[data-role=row-expanded]"), ["aria-expanded", "aria-controls"]),
-						keepAttributesOnMorph((el) => inBody(el, "tr[data-role=row-expanded]"), ["id"])
+						keepAttributesOnMorph((el) => inBody(el, "tr[data-role=row-expanded]"), ["id"]),
+						keepAttributesOnMorph((el) => el.hasAttribute(capped) && el.closest("tbody") === tbody, ["disabled", capped])
 					];
 					this._stopMorphHook = () => stops.forEach((stop) => stop());
 				}
@@ -10235,10 +10240,12 @@
 				});
 			},
 			_pickableRows() {
-				return this.rows.filter((row) => row.selection && !row.selection.disabled);
+				return this.rows.filter((row) => row.selection && (!row.selection.disabled || row.selection.hasAttribute(capped)));
 			},
 			toggleAll() {
+				let room = maxSelection === null ? 1e400 : maxSelection - this.selectedIds.length;
 				this._pickableRows().forEach((row) => {
+					if (this.selectAllChecked && !row.selection.checked && room-- <= 0) return;
 					setFieldChecked(row.selection, this.selectAllChecked);
 					this._updateRowState(row);
 				});
@@ -10252,7 +10259,7 @@
 				this.update();
 			},
 			selectAllResults(all = true) {
-				this.selectionAll = all && this.selectAllChecked;
+				this.selectionAll = all && allSelectable && this.selectAllChecked;
 				this._emitSelection();
 			},
 			_emitSelection(rowsChanged = false) {
@@ -10294,7 +10301,21 @@
 				const rows = this._pickableRows();
 				this.selectAllChecked = rows.length > 0 && rows.every((row) => row.selection.checked);
 				if (rows.some((row) => !row.selection.checked)) this.selectionAll = false;
+				this._capSelection();
 				this._emitSelection(rowsChanged);
+			},
+			_capSelection() {
+				const full = this.selectionFull;
+				this.rows.forEach(({ selection }) => {
+					if (!selection) return;
+					if (full && !selection.checked && !selection.disabled) {
+						selection.disabled = true;
+						selection.setAttribute(capped, "");
+					} else if (selection.hasAttribute(capped) && (!full || selection.checked)) {
+						selection.disabled = false;
+						selection.removeAttribute(capped);
+					}
+				});
 			},
 			columnHeaderRow() {
 				return root?.querySelector(`table thead th${dataSelector("column-key")}`)?.parentElement ?? null;

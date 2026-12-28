@@ -317,7 +317,7 @@ public function archiveInvoices(array $ids, bool $all): void
 }
 ```
 
-The `bulk-actions` slot turns on row selection and adds a bar above the table, shown while any row is checked: "2 rows selected", a "Clear selection" button and the slot's buttons. With the whole page checked, "Select all 120 results" selects every result the table lists (`selectionAll` becomes `true` and the bar reads "All 120 results selected"); unchecking a row undoes it. `total="true"` takes the total of a `paginate()` paginator. When `total` is above `max-selection`, that button is replaced by "At most 500 results can be selected at once.". Each change fires `selection-changed` with `{ ids, all }`.
+The `bulk-actions` slot turns on row selection and adds a bar above the table, shown while any row is checked: "2 rows selected", a "Clear selection" button and the slot's buttons. With the whole page checked, "Select all 120 results" selects every result the table lists (`selectionAll` becomes `true` and the bar reads "All 120 results selected"); unchecking a row undoes it. `total="true"` takes the total of a `paginate()` paginator. `max-selection` caps the selection: once that many rows are checked, the other rows' checkboxes are turned off (the header checkbox checks only the rows that still fit) and the bar reads "At most 500 results can be selected at once."; when `total` is above it, that message replaces "Select all" too. Each change fires `selection-changed` with `{ ids, all }`.
 
 ### In a flush card
 
@@ -586,7 +586,7 @@ Each customer with an avatar and the order number under the name, the totals ali
 | `idColumn` | bool | `false` | Keeps the `id` column when the columns come from the rows. |
 | `mapRelationsColumn` | bool | `true` | Shows `user_id` as the `user` relation. |
 | `total` | int \| bool | `null` | With a `bulk-actions` slot, the number of results the table lists, for the "Select all :count results" button; `true` takes it from a `paginate()` paginator. |
-| `maxSelection` | int | `null` | The most results "Select all" may select: above it, the button gives way to a message. |
+| `maxSelection` | int | `null` | The most rows the user may select: past it, the unchecked rows can't be checked, and with `total` above it, "Select all :count results" gives way to a message. |
 | `border`, `dense`, `striped`, `hover`, `verticalLines`, `horizontalLines`, `sticky` | bool | | Looks: an outer border, less padding, striped rows, highlighted row on hover, lines between columns, lines between rows (on by default, `false` removes them), a header that sticks to the top of the scroll area: give the area a height for it to stick while the rows scroll (`area:class="max-h-96"`). |
 
 `row_<key>` and `col_<key>` attributes or slots render custom cells and headers.
@@ -679,7 +679,8 @@ A table with selection, expandable rows, column features, a tree or a `toolbar` 
 | `selectedIds` | The ids (`row-key`) of the selected rows, across pages, as strings. |
 | `selectionAll` | Whether every result is selected, by "Select all :count results". |
 | `resetSelection()` | Clears the selection. |
-| `selectAllResults(all = true)` | Selects every result while the whole page is selected; `false` goes back to the rows checked. |
+| `selectAllResults(all = true)` | Selects every result while the whole page is selected; `false` goes back to the rows checked. Does nothing when every result would be more than `maxSelection` (or the `total` is unknown with a `maxSelection`). |
+| `selectionFull` | Whether `maxSelection` rows are selected. |
 | `columnVisibility` | Each column's visibility, `{ name: true \| false }`; writable (`x-model="columnVisibility.email"`) for the columns that can be hidden. |
 | `columnOrder` | The column names in the order the user sees them (hidden ones included). |
 | `isColumnHidden(name)` | Whether the user hid that column. |
@@ -727,7 +728,7 @@ A native `<table>` with `<th scope="col">` headers. Sortable headers are links a
 - A template for a column named `key`, `selection` or `expanded` is written as `row_key` (not `rowKey`), since those camelCase names are the table's own props.
 - The search and the filters of `tk:table.toolbar` are state the app reads (a Livewire property, the query string): the table neither searches nor filters its rows. Inside Livewire, reset the page when they change (`public function updatedSearch(): void { $this->resetPage(); }`).
 - `tk:table.toolbar` can also be used on its own, outside a table, for its search, filters and buttons; only `tk:table.columns-menu` needs the table around it.
-- "Select all :count results" only says that every result is wanted: the app runs the bulk action on its own query when `selectionAll` (or the event's `all`) is `true`, since `selectedIds` holds only the rows checked on the pages seen.
+- "Select all :count results" only says that every result is wanted: the app runs the bulk action on its own query when `selectionAll` (or the event's `all`) is `true`, since `selectedIds` holds only the rows checked on the pages seen. That query must leave out the rows the table shows with a disabled checkbox (the same condition that disables them), or the bulk action reaches rows the user could not select.
 
 ## Related
 

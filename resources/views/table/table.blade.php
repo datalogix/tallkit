@@ -74,6 +74,16 @@
     $hasRowSelection = $rowSelection || Str::contains($slot, 'data-role="row-selection"', true) || $selectAll || $hasBulkActions;
     $colspan = max(1, $cols->count() + ($hasRowSelection ? 1 : 0) + ($hasRowExpanded ? 1 : 0));
 
+    // "Select all :count results" reaches past this page, so only while every result fits under maxSelection.
+    $selectTotal = match (true) {
+        ! $hasBulkActions => null,
+        $total === true => $rows instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator ? $rows->total() : null,
+        is_numeric($total) => (int) $total,
+        default => null,
+    };
+    $maxSelection = $hasRowSelection && is_numeric($maxSelection) ? (int) $maxSelection : null;
+    $allSelectable = $maxSelection === null || ($selectTotal !== null && $selectTotal <= $maxSelection);
+
     $hasPinnedColumns = Str::contains($slot, TALLKit::dataKey('column-sticky'), true) || Str::contains($slot, TALLKit::dataKey('column-pinnable'), true) || $cols->contains(fn ($col) => data_get($col, 'sticky') === 'left');
     $hasColumnFeatures = $draggable || $resizable || $toggleable || $pinnable || $hasPinnedColumns;
 
@@ -86,7 +96,8 @@
             'persist' => $persist,
             'minColumnWidth' => $columnMinWidth,
             'maxMinColumnWidth' => $columnMaxMinWidth,
-        ], fn ($value) => $value !== null && $value !== false)).')']
+            'maxSelection' => $maxSelection,
+        ], fn ($value) => $value !== null && $value !== false) + ($allSelectable ? [] : ['allSelectable' => false])).')']
         : [];
 
     $stackClass = match (TALLKit::tableStacked($stack) ? $stack : null) {
@@ -105,13 +116,12 @@
     };
 
     if ($hasBulkActions) {
-        // "Select all :count results" reaches past this page, up to maxSelection; past it, a message says why it is not there.
-        $selectTotal = match (true) {
-            $total === true => $rows instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator ? $rows->total() : null,
-            is_numeric($total) => (int) $total,
-            default => null,
-        };
-        $canSelectAll = $selectTotal !== null && ($maxSelection === null || $selectTotal <= (int) $maxSelection);
+        $canSelectAll = $selectTotal !== null && $allSelectable;
+        // Past maxSelection, a message says why the rows can't be checked or why "Select all" is not there.
+        $selectionLimitShow = collect([
+            'selectionFull',
+            $selectTotal !== null && ! $allSelectable ? 'selectAllChecked && selectedIds.length < '.Js::from($selectTotal) : null,
+        ])->filter()->implode(' || ');
         $selectionText = ($canSelectAll ? 'selectionAll ? '.TALLKit::jsTranslate('All :count results selected', ['count' => Js::from(TALLKit::formatNumber($selectTotal))]).' : ' : '')
             .'(selectedIds.length === 1 ? '.TALLKit::jsTranslate(':count row selected', ['count' => 'selectedIds.length'])
             .' : '.TALLKit::jsTranslate(':count rows selected', ['count' => 'selectedIds.length']).')';
@@ -193,13 +203,15 @@
                     variant="ghost"
                     size="sm"
                 />
-            @elseif ($selectTotal !== null)
+            @endif
+
+            @if ($maxSelection !== null)
                 <tk:text
-                    x-show="selectAllChecked && selectedIds.length < {{ Js::from($selectTotal) }}"
+                    x-show="{{ $selectionLimitShow }}"
                     variant="subtle"
                     size="sm"
                 >
-                    {{ __('At most :max results can be selected at once.', ['max' => TALLKit::formatNumber((int) $maxSelection)]) }}
+                    {{ __('At most :max results can be selected at once.', ['max' => TALLKit::formatNumber($maxSelection)]) }}
                 </tk:text>
             @endif
 
