@@ -4,7 +4,6 @@ namespace TALLKit\Concerns;
 
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\View\ComponentAttributeBag;
-use TALLKit\View\ClassBuilder;
 
 trait InteractsWithTooltip
 {
@@ -92,23 +91,5 @@ trait InteractsWithTooltip
         $attributes = $attributes->whereDoesntStartWith(['tooltip:'])->merge($tooltip['attributes']);
 
         return $describe ? $this->withDescribedBy($attributes, $tooltip['describedBy']) : $attributes;
-    }
-
-    public function withDescribedBy(ComponentAttributeBag $attributes, ?string ...$ids): ComponentAttributeBag
-    {
-        if (array_filter($ids) === []) {
-            return $attributes;
-        }
-
-        return $attributes->except('aria-describedby')->merge([
-            'aria-describedby' => $this->describedBy($attributes->get('aria-describedby'), ...$ids),
-        ]);
-    }
-
-    public function describedBy(?string ...$ids): ?string
-    {
-        $list = ClassBuilder::normalize(implode(' ', $ids));
-
-        return $list !== '' ? $list : null;
     }
 }

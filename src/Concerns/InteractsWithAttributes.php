@@ -3,8 +3,7 @@
 namespace TALLKit\Concerns;
 
 use Illuminate\View\ComponentAttributeBag;
-use Illuminate\View\ComponentSlot;
-use TALLKit\View\TranslatedText;
+use TALLKit\View\ClassBuilder;
 
 trait InteractsWithAttributes
 {
@@ -57,39 +56,21 @@ trait InteractsWithAttributes
         );
     }
 
-    public function isSlot(mixed $slot): bool
+    public function withDescribedBy(ComponentAttributeBag $attributes, ?string ...$ids): ComponentAttributeBag
     {
-        return $slot instanceof ComponentSlot;
-    }
-
-    public function hasContent(mixed ...$values): bool
-    {
-        foreach ($values as $value) {
-            if ($this->isSlot($value) ? $value->hasActualContent() : $value !== false && filled($value)) {
-                return true;
-            }
+        if (array_filter($ids) === []) {
+            return $attributes;
         }
 
-        return false;
+        return $attributes->except('aria-describedby')->merge([
+            'aria-describedby' => $this->describedBy($attributes->get('aria-describedby'), ...$ids),
+        ]);
     }
 
-    public function stringValue(mixed $value, mixed $default = null): mixed
+    public function describedBy(?string ...$ids): ?string
     {
-        $text = $value instanceof TranslatedText ? $value->toHtml() : $value;
+        $list = ClassBuilder::normalize(implode(' ', $ids));
 
-        return is_string($text) && trim($text) !== '' ? $value : $default;
-    }
-
-    public function plainText(mixed ...$values): string
-    {
-        foreach ($values as $value) {
-            $text = $this->toText($value);
-
-            if (is_string($text) && ($text = trim($text)) !== '') {
-                return $text;
-            }
-        }
-
-        return '';
+        return $list !== '' ? $list : null;
     }
 }

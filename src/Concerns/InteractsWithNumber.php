@@ -43,33 +43,6 @@ trait InteractsWithNumber
         return $this->formatNumber($bytes / 1024 ** $exponent, $exponent === 0 ? 0 : $decimals).' '.$units[$exponent];
     }
 
-    public function toMilliseconds(mixed $value, int|float|null $fallback = 0): int|float|null
-    {
-        // parseFloat(): the number at the start of the text, after any spaces.
-        if (is_int($value) || is_float($value)) {
-            $number = $value;
-        } elseif (is_string($value) && preg_match('/^\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)/i', $value, $matches)) {
-            $number = (float) $matches[1];
-        } else {
-            return $fallback;
-        }
-
-        if (! is_finite($number)) {
-            return $fallback;
-        }
-
-        $number = max(is_string($value) && preg_match('/\d\s*s$/i', trim($value)) ? $number * 1000 : $number, 0);
-
-        return $number == (int) $number ? (int) $number : $number;
-    }
-
-    public function formatElapsed(int|float $seconds): string
-    {
-        $seconds = max(0, (int) floor($seconds));
-
-        return sprintf('%02d:%02d:%02d', intdiv($seconds, 3600), intdiv($seconds % 3600, 60), $seconds % 60);
-    }
-
     /** @return array{code: string, symbol: string, delimiter: string, thousands: string, position: string, placeholder: string, precision: int}|null */
     public function currencyFormat(?string $currency = null): ?array
     {

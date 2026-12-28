@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\HtmlString;
 use Illuminate\View\ComponentAttributeBag;
-use Illuminate\View\ComponentSlot;
 use Livewire\Component;
 use Livewire\Livewire;
 use TALLKit\Facades\TALLKit;
@@ -27,27 +26,6 @@ test('route detect', function () {
     $this->assertSame('http://localhost', route_detect('missing'));
     $this->assertSame('/home', route_detect(null, default: '/home'));
     $this->assertNull(route_detect(['missing'], default: null));
-});
-
-test('has content', function () {
-    $this->assertFalse(TALLKit::hasContent());
-    $this->assertFalse(TALLKit::hasContent(null, '', false, new ComponentSlot('')));
-    $this->assertTrue(TALLKit::hasContent(null, 0));
-    $this->assertTrue(TALLKit::hasContent(new ComponentSlot('x')));
-});
-
-test('string value', function () {
-    $this->assertSame('a', TALLKit::stringValue('a'));
-    $this->assertNull(TALLKit::stringValue(''));
-    $this->assertSame('d', TALLKit::stringValue('', 'd'));
-    $this->assertSame('d', TALLKit::stringValue(1, 'd'));
-    $this->assertNull(TALLKit::stringValue(['a']));
-    $this->assertNull(TALLKit::stringValue('  '));
-    $this->assertSame(' a ', TALLKit::stringValue(' a '));
-    $translated = TALLKit::translated('a');
-    $this->assertSame($translated, TALLKit::stringValue($translated));
-    $this->assertSame('d', TALLKit::stringValue(TALLKit::translated(' '), 'd'));
-    $this->assertNull(TALLKit::stringValue(new ComponentSlot('a')));
 });
 
 test('make model', function () {
@@ -75,13 +53,6 @@ test('make model uses the app namespace', function () {
     } finally {
         (fn () => $this->namespace = null)->call($this->app);
     }
-});
-
-test('has content edge cases', function () {
-    $this->assertFalse(TALLKit::hasContent('  '));
-    $this->assertFalse(TALLKit::hasContent(new HtmlString('')));
-    $this->assertTrue(TALLKit::hasContent('0'));
-    $this->assertTrue(TALLKit::hasContent(0));
 });
 
 test('toast and alert with named arguments', function () {

@@ -8,32 +8,6 @@ test('has intl tells whether the extension is loaded', function () {
     $this->assertSame(extension_loaded('intl'), TALLKit::hasIntl());
 });
 
-test('to milliseconds reads a duration as the script does', function (mixed $value, int|float|null $expected) {
-    $this->assertSame($expected, TALLKit::toMilliseconds($value, null));
-})->with([
-    [300, 300],
-    [1.5, 1.5],
-    ['500', 500],
-    ['500ms', 500],
-    ['5s', 5000],
-    [' 1.5 s ', 1500],
-    ['2S', 2000],
-    ['.5s', 500],
-    ['10m', 10],
-    ['-5s', 0],
-    ['soon', null],
-    ['', null],
-    [null, null],
-    [true, null],
-    [[], null],
-]);
-
-test('to milliseconds falls back without a number', function () {
-    $this->assertSame(0, TALLKit::toMilliseconds(null));
-    $this->assertSame(5000, TALLKit::toMilliseconds('soon', 5000));
-    $this->assertSame(5000, TALLKit::toMilliseconds(INF, 5000));
-});
-
 test('format number writes the number as the locale does', function () {
     app()->setLocale('pt_BR');
 
@@ -121,13 +95,6 @@ test('without intl numbers take the configured separators or the plain ones', fu
     $this->assertSame([',', '.'], TALLKit::numberSeparators());
     $this->assertSame('1.234,57', TALLKit::formatNumber(1234.567, 2));
     $this->assertSame('15,3 MB', TALLKit::formatFileSize(16_000_000));
-});
-
-test('format elapsed as hours, minutes and seconds', function () {
-    $this->assertSame('00:00:00', TALLKit::formatElapsed(-5));
-    $this->assertSame('00:00:59', TALLKit::formatElapsed(59.9));
-    $this->assertSame('01:23:45', TALLKit::formatElapsed(5025));
-    $this->assertSame('26:00:01', TALLKit::formatElapsed(93601));
 });
 
 test('currency format reads the shared table, with the currency of the locale by default', function () {
