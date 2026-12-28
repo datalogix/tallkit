@@ -124,6 +124,10 @@ test('field group takes the errors of its direct children only, also through an 
         $this->assertMatchesRegularExpression($deferred ? '/name="a".*id="b-error"/s' : '/id="b-error".*name="a"/s', $html, $part);
     }
 
+    // A field whose own view or slot holds components still gives the group its error.
+    $html = Blade::render('<tk:field.group><tk:select name="a" id="a" :label="false"><option>1</option><tk:select.option value="2" /></tk:select><tk:input type="checkbox" name="b" id="b" :label="false" /><tk:button>Go</tk:button></tk:field.group>');
+    $this->assertMatchesRegularExpression('/<\/button>.*id="a-error".*id="b-error"/s', $html);
+
     $this->assertSame([], app('tallkit')->state('component-state')->getArrayCopy());
 });
 
