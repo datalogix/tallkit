@@ -103,6 +103,30 @@ test('field group takes the errors of its direct children only', function () {
     $this->assertSame([], app('tallkit')->state('component-state')->getArrayCopy());
 });
 
+test('field group takes the errors of its direct children only, also through an included view or an app component', function () {
+    View::share('errors', (new ViewErrorBag)->put('default', new MessageBag(['a' => ['Bad a'], 'b' => ['Bad b']])));
+    View::addLocation(__DIR__.'/../views');
+    Blade::anonymousComponentPath(__DIR__.'/../views', 'tkviewtest');
+
+    foreach (["@include('field-group-dropdown')", '<x-tkviewtest::field-group-dropdown />'] as $part) {
+        $html = Blade::render('<tk:field.group>'.$part.'<tk:input name="b" id="b" :label="false" /></tk:field.group>');
+
+        // a stays in the dropdown, before b's control; b's error goes under the row.
+        $this->assertMatchesRegularExpression('/id="a-error".*name="b".*id="b-error"/s', $html, $part);
+        $this->assertSame(1, substr_count($html, 'id="a-error"'), $part);
+    }
+
+    foreach (["@include('field-group-input')", '<x-tkviewtest::field-group-input />', '<x-tkviewtest::wrapper><tk:input name="b" id="b" :label="false" /></x-tkviewtest::wrapper>'] as $part) {
+        $html = Blade::render('<tk:field.group>'.$part.'<tk:input name="a" id="a" :label="false" /></tk:field.group>');
+
+        // An included view and the view of a direct child give the group their errors; a component's slot doesn't.
+        $deferred = ! str_contains($part, 'wrapper');
+        $this->assertMatchesRegularExpression($deferred ? '/name="a".*id="b-error"/s' : '/id="b-error".*name="a"/s', $html, $part);
+    }
+
+    $this->assertSame([], app('tallkit')->state('component-state')->getArrayCopy());
+});
+
 test('field group inside a component inside a field group keeps its own scope', function () {
     View::share('errors', (new ViewErrorBag)->put('default', new MessageBag(['a' => ['Bad a'], 'b' => ['Bad b']])));
 

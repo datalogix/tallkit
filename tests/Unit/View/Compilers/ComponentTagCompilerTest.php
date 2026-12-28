@@ -5,16 +5,22 @@ namespace TALLKit\Tests\Unit\View\Compilers;
 use Illuminate\Support\Facades\Blade;
 use TALLKit\View\Compilers\ComponentTagCompiler;
 
+// The PHP ComponentTagCompiler writes at the start and the end of every component slot.
+function slotted(string $content): string
+{
+    return '<?php \\TALLKit\\TALLKit::$slotDepth++; ?>'.$content.'<?php \\TALLKit\\TALLKit::$slotDepth--; ?>';
+}
+
 test('rewrites opening and closing tags', function () {
     $this->assertSame(
-        '<x-tallkit::button type="submit" :disabled="$busy">Save</x-tallkit::button>',
+        '<x-tallkit::button type="submit" :disabled="$busy">'.slotted('Save').'</x-tallkit::button>',
         ComponentTagCompiler::compile('<tk:button type="submit" :disabled="$busy">Save</tk:button>'),
     );
 });
 
 test('rewrites nested names and closing with spaces', function () {
     $this->assertSame(
-        '<x-tallkit::accordion.item>x</x-tallkit::accordion.item>',
+        '<x-tallkit::accordion.item>'.slotted('x').'</x-tallkit::accordion.item>',
         ComponentTagCompiler::compile('<tk:accordion.item>x</ tk:accordion.item >'),
     );
 });
@@ -41,7 +47,7 @@ test('keeps class style attributes echo and short bindings', function () {
 
 test('every prefix compiles to the same tag', function (string $prefix) {
     $this->assertSame(
-        '<x-tallkit::accordion.item a="1">x</x-tallkit::accordion.item><x-tallkit::icon name="check" /><x-slot:x><x-tallkit::icon name="check" /></x-slot:x>',
+        '<x-tallkit::accordion.item a="1">'.slotted('x').'</x-tallkit::accordion.item><x-tallkit::icon name="check" /><x-slot:x><x-tallkit::icon name="check" /></x-slot:x>',
         ComponentTagCompiler::compile("<{$prefix}accordion.item a=\"1\">x</{$prefix}accordion.item><{$prefix}icon name=\"check\" /><{$prefix}icon slot=\"x\" name=\"check\" />"),
     );
 })->with(['tk:', 'tallkit:', 'x-tk::', 'x-tallkit::']);
@@ -79,7 +85,7 @@ test('the four tag prefixes compile to the same component', function () {
 
 test('a stepper and a field group get a scope on their tag, and a stepper its current and items', function () {
     $this->assertSame(
-        '<x-tallkit::stepper current="2" :items="null" :tallkit-stepper="app(\'tallkit\')->nextScope(\'tallkitStepper\')"><x-tallkit::stepper.step /></x-tallkit::stepper>',
+        '<x-tallkit::stepper current="2" :items="null" :tallkit-stepper="app(\'tallkit\')->nextScope(\'tallkitStepper\')">'.slotted('<x-tallkit::stepper.step />').'</x-tallkit::stepper>',
         ComponentTagCompiler::compile('<tk:stepper current="2"><tk:stepper.step /></tk:stepper>'),
     );
     $this->assertSame(
@@ -87,7 +93,7 @@ test('a stepper and a field group get a scope on their tag, and a stepper its cu
         ComponentTagCompiler::compile("<tk:stepper\n    :\$current :items=\"\$steps\" />"),
     );
     $this->assertSame(
-        '<x-tallkit::field.group prefix="$" :tallkit-field-group="app(\'tallkit\')->nextScope(\'tallkitFieldGroup\')">x</x-tallkit::field.group>',
+        '<x-tallkit::field.group prefix="$" :tallkit-field-group="app(\'tallkit\')->nextScope(\'tallkitFieldGroup\')" :tallkit-field-group-depth="\\TALLKit\\TALLKit::$slotDepth">'.slotted('x').'</x-tallkit::field.group>',
         ComponentTagCompiler::compile('<tk:field.group prefix="$">x</tk:field.group>'),
     );
 });
@@ -99,21 +105,19 @@ test('a stepper forwarding attributes keeps their current and items', function (
     );
 });
 
-test('the slot of a component in a field group hides the group from the fields in it', function () {
-    $hide = '<?php app(\'tallkit\')->hideScope(\'tallkitFieldGroup\'); ?>';
-    $show = '<?php app(\'tallkit\')->hideScope(\'tallkitFieldGroup\', false); ?>';
-    $group = ' :tallkit-field-group="app(\'tallkit\')->nextScope(\'tallkitFieldGroup\')"';
+test('the slot of every component counts its depth, a named slot does not', function () {
+    $group = ' :tallkit-field-group="app(\'tallkit\')->nextScope(\'tallkitFieldGroup\')" :tallkit-field-group-depth="\\TALLKit\\TALLKit::$slotDepth"';
 
     $this->assertSame(
-        '<x-tallkit::field.group'.$group.'><x-slot:prefix><x-card>'.$hide.'a'.$show.'</x-card></x-slot><x-tallkit::input name="a" /><x-tallkit::dropdown>'.$hide.'<x-tallkit::input name="b" /><x-tallkit::dropdown>c</x-tallkit::dropdown>'.$show.'</x-tallkit::dropdown>{{-- </tk:field.group> --}}<flux:select>'.$hide.'d'.$show.'</flux:select></x-tallkit::field.group><x-tallkit::dropdown>e</x-tallkit::dropdown>',
-        ComponentTagCompiler::compile('<tk:field.group><x-slot:prefix><x-card>a</x-card></x-slot><tk:input name="a" /><tk:dropdown><tk:input name="b" /><tk:dropdown>c</tk:dropdown></tk:dropdown>{{-- </tk:field.group> --}}<flux:select>d</flux:select></tk:field.group><tk:dropdown>e</tk:dropdown>'),
+        '<x-tallkit::field.group'.$group.'>'.slotted('<x-slot:prefix><x-card>'.slotted('a').'</x-card></x-slot><x-tallkit::input name="a" /><x-tallkit::dropdown>'.slotted('<x-tallkit::input name="b" /><x-tallkit::dropdown>'.slotted('c').'</x-tallkit::dropdown>').'</x-tallkit::dropdown>{{-- </tk:field.group> --}}<flux:select>'.slotted('d').'</flux:select>').'</x-tallkit::field.group>',
+        ComponentTagCompiler::compile('<tk:field.group><x-slot:prefix><x-card>a</x-card></x-slot><tk:input name="a" /><tk:dropdown><tk:input name="b" /><tk:dropdown>c</tk:dropdown></tk:dropdown>{{-- </tk:field.group> --}}<flux:select>d</flux:select></tk:field.group>'),
     );
     $this->assertSame('</x-tallkit::card>', ComponentTagCompiler::compile('</tk:card>'));
 });
 
 test('a nav gets its variant and color on its tag, unless written or forwarded', function () {
     $this->assertSame(
-        '<x-tallkit::nav color="red" :variant="config(\'tallkit.defaults.nav.variant\')"><x-tallkit::nav.item /></x-tallkit::nav>',
+        '<x-tallkit::nav color="red" :variant="config(\'tallkit.defaults.nav.variant\')">'.slotted('<x-tallkit::nav.item />').'</x-tallkit::nav>',
         ComponentTagCompiler::compile('<tk:nav color="red"><tk:nav.item /></tk:nav>'),
     );
     $this->assertSame(

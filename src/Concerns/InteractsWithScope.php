@@ -4,6 +4,9 @@ namespace TALLKit\Concerns;
 
 trait InteractsWithScope
 {
+    // The component slots open at this point of the render (ComponentTagCompiler), on Blade and on Blaze alike.
+    public static int $slotDepth = 0;
+
     public function nextScope(string $scope): int
     {
         return ($this->scopeData($scope)['scope'] ?? 0) + 1;
@@ -31,24 +34,6 @@ trait InteractsWithScope
         }
 
         return ['scope' => null] + $values;
-    }
-
-    public function hideScope(string $scope, bool $hide = true): void
-    {
-        $key = 'hidden|'.$scope.'|'.$this->scopeData($scope)['scope'];
-        $state = $this->state('component-state');
-        $count = ($state[$key] ?? 0) + ($hide ? 1 : -1);
-
-        if ($count > 0) {
-            $state[$key] = $count;
-        } else {
-            unset($state[$key]);
-        }
-    }
-
-    private function scopeHidden(string $scope, ?int $id): bool
-    {
-        return isset($this->state('component-state')['hidden|'.$scope.'|'.$id]);
     }
 
     private function updateScopeState(string $kind, ?int $scope, mixed $default, \Closure $update): mixed

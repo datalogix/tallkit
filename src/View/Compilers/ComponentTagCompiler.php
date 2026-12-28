@@ -18,14 +18,14 @@ class ComponentTagCompiler
                 |
                 \:\$\w+
                 |
-                [\w\-:.@%]+ (?: = (?: "[^"]*" | \'[^\']*\' | [^\'"=<>]+ ) )?
+                [\w\-:.@%]+ (?: = (?: "[^"]*" | \'[^\']*\' | [^\'"=<>\s]+ ) )?
             )
         )*
     ';
 
-    protected const HIDE_GROUP = '<?php app(\'tallkit\')->hideScope(\'tallkitFieldGroup\'); ?>';
+    protected const OPEN_SLOT = '<?php \\TALLKit\\TALLKit::$slotDepth++; ?>';
 
-    protected const SHOW_GROUP = '<?php app(\'tallkit\')->hideScope(\'tallkitFieldGroup\', false); ?>';
+    protected const CLOSE_SLOT = '<?php \\TALLKit\\TALLKit::$slotDepth--; ?>';
 
     public static function compile(string $value): string
     {
@@ -64,9 +64,9 @@ class ComponentTagCompiler
 
     // A stepper and a field group get an id on their tag, and a nav its variant and color, which their children find
     // as @aware would (Blade's stack or Blaze's): the tag's data is set before its slot renders, unlike anything the
-    // component's own view runs. The slot of a component placed in a field group hides the group from the fields in
-    // it, so only its direct children (and the views they render) give it their errors. $open holds the component
-    // tags still open, across the parts.
+    // component's own view runs. The slot of every component counts its depth at runtime, the same on both engines
+    // and across included views, so a field group takes the errors of the fields one slot down only (its direct
+    // children and the views they render). $open holds the component tags still open, across the parts.
     protected static function compileScopes(string $value, array &$open): string
     {
         return \preg_replace_callback('/<\/\s*(?<close>(?:x-|flux:)[\w\-:.]+)\s*>|<(?<name>(?:x-|flux:)[\w\-:.]+)(?<attributes>'.static::ATTRIBUTES.')(?<end>\s*(?<self>\/)?>)/x', function (array $matches) use (&$open) {
@@ -81,11 +81,9 @@ class ComponentTagCompiler
                 return '<'.$matches['name'].$attributes.$matches['end'];
             }
 
-            $parents = \array_filter($open, fn (array $tag) => $tag['kind'] !== 'slot');
-            $hides = $kind !== 'slot' && $kind !== 'field.group' && (\end($parents)['kind'] ?? null) === 'field.group';
-            $open[] = ['name' => $matches['name'], 'kind' => $kind, 'hides' => $hides];
+            $open[] = ['name' => $matches['name'], 'kind' => $kind];
 
-            return '<'.$matches['name'].$attributes.$matches['end'].($hides ? static::HIDE_GROUP : '');
+            return '<'.$matches['name'].$attributes.$matches['end'].($kind !== 'slot' ? static::OPEN_SLOT : '');
         }, $value);
     }
 
@@ -104,10 +102,9 @@ class ComponentTagCompiler
 
         for ($index = \count($open) - 1; $index >= 0; $index--) {
             if ($slot ? $open[$index]['kind'] === 'slot' : $open[$index]['name'] === $name) {
-                $hides = $open[$index]['hides'];
                 \array_splice($open, $index);
 
-                return ($hides ? static::SHOW_GROUP : '').$tag;
+                return ($slot ? '' : static::CLOSE_SLOT).$tag;
             }
         }
 
@@ -134,7 +131,7 @@ class ComponentTagCompiler
 
         return match ($kind) {
             'stepper' => $attributes.' :tallkit-stepper="app(\'tallkit\')->nextScope(\'tallkitStepper\')"',
-            'field.group' => $attributes.' :tallkit-field-group="app(\'tallkit\')->nextScope(\'tallkitFieldGroup\')"',
+            'field.group' => $attributes.' :tallkit-field-group="app(\'tallkit\')->nextScope(\'tallkitFieldGroup\')" :tallkit-field-group-depth="\\TALLKit\\TALLKit::$slotDepth"',
             default => $attributes,
         };
     }
