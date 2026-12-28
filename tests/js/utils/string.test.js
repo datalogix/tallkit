@@ -54,10 +54,25 @@ describe('format', () => {
     expect(format('Remove :name', { name: 'a$&b.pdf' })).toBe('Remove a$&b.pdf')
   })
 
-  it('keeps unknown or empty placeholders and empty texts', () => {
+  it('keeps unknown placeholders and empty texts', () => {
     expect(format('Go to :page', {})).toBe('Go to :page')
-    expect(format('Go to :page', { page: null })).toBe('Go to :page')
     expect(format('Go to :page')).toBe('Go to :page')
     expect(format(null, { page: 1 })).toBe('')
+  })
+
+  // Expected strings computed with Laravel's Translator::get().
+  it.each([
+    ['Slide :n of :total', { n: 2, total: 5 }, 'Slide 2 of 5'],
+    [':name and :name', { name: ':total', total: 9 }, ':total and :total'],
+    [':from-:to', { from: 1, to: 2 }, '1-2'],
+    ['Accept :terms-of-service', { 'terms-of-service': 'the terms', terms: 'X' }, 'Accept the terms'],
+    ['Hello :names', { name: 'john' }, 'Hello johns'],
+    ['Hello :name, :NAME, :Name', { name: 'joão' }, 'Hello joão, JOÃO, João'],
+    [':a :A', { a: 'foo bar' }, 'foo bar FOO BAR'],
+    [':Name :name :NAME', { Name: 'élan' }, 'élan :name ÉLAN'],
+    ['Go to :page', { page: null }, 'Go to '],
+    [':count items, :counter', { count: 3, counter: 'c' }, '3 items, c']
+  ])('replaces %s like Laravel', (text, values, expected) => {
+    expect(format(text, values)).toBe(expected)
   })
 })

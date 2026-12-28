@@ -1763,9 +1763,22 @@ function safeUrl(url) {
 		return null;
 	}
 }
+var ucfirst = (value) => {
+	const [first = "", ...rest] = value;
+	return first.toUpperCase() + rest.join("");
+};
+var escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 function format$1(text, values = {}) {
 	if (text == null) return "";
-	return String(text).replace(/:([\w-]+)/g, (match, key) => Object.hasOwn(values, key) && values[key] != null ? String(values[key]) : match);
+	const replace = {};
+	for (const [key, raw] of Object.entries(values ?? {})) {
+		const value = raw == null ? "" : String(raw);
+		replace[`:${ucfirst(key)}`] = ucfirst(value);
+		replace[`:${key.toUpperCase()}`] = value.toUpperCase();
+		replace[`:${key}`] = value;
+	}
+	const keys = Object.keys(replace).sort((a, b) => b.length - a.length);
+	return keys.length ? String(text).replace(new RegExp(keys.map(escapeRegExp).join("|"), "g"), (match) => replace[match]) : String(text);
 }
 // resources/js/utils/submit.js
 var guarding = false;
