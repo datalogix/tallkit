@@ -4,6 +4,7 @@ namespace TALLKit\Concerns;
 
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\View\ComponentAttributeBag;
+use TALLKit\View\ClassBuilder;
 
 trait InteractsWithTooltip
 {
@@ -106,7 +107,7 @@ trait InteractsWithTooltip
 
     public function describedBy(?string ...$ids): ?string
     {
-        $list = implode(' ', array_unique(preg_split('/\s+/', implode(' ', $ids), -1, PREG_SPLIT_NO_EMPTY)));
+        $list = ClassBuilder::normalize(implode(' ', $ids));
 
         return $list !== '' ? $list : null;
     }

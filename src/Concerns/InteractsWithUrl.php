@@ -46,21 +46,25 @@ trait InteractsWithUrl
 
     public function safeUrl(?string $url): ?string
     {
-        [$url, $scheme] = $this->urlScheme($url);
-
-        return $url === '' || ($scheme !== null && ! in_array($scheme, ['http', 'https'], true)) ? null : $url;
+        return $this->allowedUrl($url, ['http', 'https']);
     }
 
     public function safeHref(mixed $href): ?string
     {
-        if (! is_string($href) && ! $href instanceof \Stringable) {
+        $allowed = array_diff(array_map(strtolower(...), (array) config('tallkit.url.allowed_schemes', ['http', 'https', 'mailto', 'tel', 'sms', 'whatsapp'])), ['javascript', 'vbscript', 'data']);
+
+        return $this->allowedUrl($href, $allowed) === null ? null : (string) $href;
+    }
+
+    private function allowedUrl(mixed $url, array $schemes): ?string
+    {
+        if (! is_string($url) && ! $url instanceof \Stringable) {
             return null;
         }
 
-        [$url, $scheme] = $this->urlScheme((string) $href);
-        $allowed = array_diff(array_map(strtolower(...), (array) config('tallkit.url.allowed_schemes', ['http', 'https', 'mailto', 'tel', 'sms', 'whatsapp'])), ['javascript', 'vbscript', 'data']);
+        [$url, $scheme] = $this->urlScheme((string) $url);
 
-        return $url === '' || ($scheme !== null && ! in_array($scheme, $allowed, true)) ? null : (string) $href;
+        return $url === '' || ($scheme !== null && ! in_array($scheme, $schemes, true)) ? null : $url;
     }
 
     protected function urlScheme(?string $url): array

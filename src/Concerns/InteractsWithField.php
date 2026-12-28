@@ -218,14 +218,12 @@ trait InteractsWithField
             return null;
         }
 
-        $ids = collect([
+        return $this->describedBy(
             $this->hasContent($description) ? "{$id}-description" : null,
             $this->hasContent($help) ? "{$id}-help" : null,
             $this->hasContent($hint) ? "{$id}-hint" : null,
             $invalid && $showError !== false && $this->fieldShowsError($id) ? "{$id}-error" : null,
-        ])->filter();
-
-        return $ids->isNotEmpty() ? $ids->implode(' ') : null;
+        );
     }
 
     public function fieldLabelId(?string $id, mixed $label = true): ?string
