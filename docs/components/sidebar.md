@@ -142,6 +142,15 @@ On large screens a button with a double chevron narrows the sidebar to a 4rem co
 </tk:sidebar>
 ```
 
+```php live
+public array $menu = [
+    ['label' => 'Introduction', 'href' => '/docs', 'icon' => 'mdi:book-open-outline'],
+    ['label' => 'Installation', 'href' => '/docs/installation', 'icon' => 'mdi:download'],
+    ['label' => 'Configuration', 'href' => '/docs/configuration', 'icon' => 'mdi:cog-outline'],
+    ['label' => 'Components', 'href' => '/docs/components', 'icon' => 'mdi:puzzle-outline'],
+];
+```
+
 With `wire:navigate` links, the sidebar stays on screen while the page changes: the menu keeps its scroll, the nav's indicator slides to the new page's link, and on small screens the drawer closes. On the first load the current page's link is scrolled into view. `variant="ghost"` leaves the column without background or border, as in a docs site, and gives the drawer a background.
 
 ### Variants
