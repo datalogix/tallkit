@@ -98,3 +98,14 @@ test('a stepper forwarding attributes keeps their current and items', function (
         ComponentTagCompiler::compile('<tk:stepper :attributes="$attributes" />'),
     );
 });
+
+test('the slot of a component in a field group hides the group from the fields in it', function () {
+    $hide = '<?php app(\'tallkit\')->hideScope(\'tallkitFieldGroup\'); ?>';
+    $show = '<?php app(\'tallkit\')->hideScope(\'tallkitFieldGroup\', false); ?>';
+    $group = ' :tallkit-field-group="app(\'tallkit\')->nextScope(\'tallkitFieldGroup\')"';
+
+    $this->assertSame(
+        '<x-tallkit::field.group'.$group.'><x-slot:prefix><x-card>'.$hide.'a'.$show.'</x-card></x-slot><x-tallkit::input name="a" /><x-tallkit::dropdown>'.$hide.'<x-tallkit::input name="b" /><x-tallkit::dropdown>c</x-tallkit::dropdown>'.$show.'</x-tallkit::dropdown>{{-- </tk:field.group> --}}<flux:select>'.$hide.'d'.$show.'</flux:select></x-tallkit::field.group><x-tallkit::dropdown>e</x-tallkit::dropdown>',
+        ComponentTagCompiler::compile('<tk:field.group><x-slot:prefix><x-card>a</x-card></x-slot><tk:input name="a" /><tk:dropdown><tk:input name="b" /><tk:dropdown>c</tk:dropdown></tk:dropdown>{{-- </tk:field.group> --}}<flux:select>d</flux:select></tk:field.group><tk:dropdown>e</tk:dropdown>'),
+    );
+});

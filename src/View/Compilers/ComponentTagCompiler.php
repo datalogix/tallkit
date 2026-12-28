@@ -23,6 +23,10 @@ class ComponentTagCompiler
         )*
     ';
 
+    protected const HIDE_GROUP = '<?php app(\'tallkit\')->hideScope(\'tallkitFieldGroup\'); ?>';
+
+    protected const SHOW_GROUP = '<?php app(\'tallkit\')->hideScope(\'tallkitFieldGroup\', false); ?>';
+
     public static function compile(string $value): string
     {
         if (! \preg_match('/<\/?\s*'.static::TAG_PREFIX.'/', $value)) {
@@ -31,9 +35,11 @@ class ComponentTagCompiler
 
         $parts = \preg_split('/(\{\{--.*?--\}\}|(?<!@)@verbatim\b.*?@endverbatim\b|(?<!@)@php\b(?!\s*\().*?@endphp\b)/s', $value, -1, PREG_SPLIT_DELIM_CAPTURE);
 
+        $open = [];
+
         foreach ($parts as $index => $part) {
             if ($index % 2 === 0) {
-                $parts[$index] = static::compileTags($part);
+                $parts[$index] = static::compileScopes(static::compileTags($part), $open);
             }
         }
 
@@ -53,30 +59,74 @@ class ComponentTagCompiler
             return '<x-slot:'.$slot[2][0].'><x-tallkit::'.$matches[1].$attributes.' /></x-slot:'.$slot[2][0].'>';
         }, $value);
 
-        $value = \preg_replace(['/<\s*'.static::TAG_PREFIX.'([\w\-:.]*)/', '/<\/\s*'.static::TAG_PREFIX.'([\w\-:.]*)\s*>/'], ['<x-tallkit::$1', '</x-tallkit::$1>'], $value);
-
-        return static::compileScopes($value);
+        return \preg_replace(['/<\s*'.static::TAG_PREFIX.'([\w\-:.]*)/', '/<\/\s*'.static::TAG_PREFIX.'([\w\-:.]*)\s*>/'], ['<x-tallkit::$1', '</x-tallkit::$1>'], $value);
     }
 
     // A stepper and a field group get an id on their tag, which their children find as @aware would (Blade's stack or
-    // Blaze's): the tag's data is set before its slot renders, unlike anything the component's own view runs.
-    protected static function compileScopes(string $value): string
+    // Blaze's): the tag's data is set before its slot renders, unlike anything the component's own view runs. The slot
+    // of a component placed in a field group hides the group from the fields in it, so only its direct children (and
+    // the views they render) give it their errors. $open holds the component tags still open, across the parts.
+    protected static function compileScopes(string $value, array &$open): string
     {
-        return \preg_replace_callback('/<x-tallkit::(stepper|field\.group)(?<attributes>'.static::ATTRIBUTES.')(?=\s*\/?>)/x', function (array $matches) {
-            $attributes = $matches['attributes'];
-            $spread = \preg_match('/(?<=\s)(?::attributes\b|\{\{\s*\$attributes)/', $attributes);
-
-            // A step reads its stepper's current and items as @aware would: with no key on the inner stepper of two
-            // nested ones, it would climb to the outer one.
-            foreach ($matches[1] === 'stepper' && ! $spread ? ['current', 'items'] : [] as $key) {
-                if (! \preg_match('/(?<=\s):{0,2}\$?'.$key.'(?![\w\-:.])/', $attributes)) {
-                    $attributes .= ' :'.$key.'="null"';
-                }
+        return \preg_replace_callback('/<\/\s*(?<close>(?:x-|flux:)[\w\-:.]+)\s*>|<(?<name>(?:x-|flux:)[\w\-:.]+)(?<attributes>'.static::ATTRIBUTES.')(?<end>\s*(?<self>\/)?>)/x', function (array $matches) use (&$open) {
+            if (($matches['close'] ?? '') !== '') {
+                return static::closeTag($matches[0], $matches['close'], $open);
             }
 
-            [$scope, $key] = $matches[1] === 'stepper' ? ['tallkit-stepper', 'tallkitStepper'] : ['tallkit-field-group', 'tallkitFieldGroup'];
+            $kind = static::tagKind($matches['name']);
+            $attributes = $kind === 'component' || $kind === 'slot' ? $matches['attributes'] : static::scopeAttributes($kind, $matches['attributes']);
 
-            return '<x-tallkit::'.$matches[1].$attributes.' :'.$scope.'="app(\'tallkit\')->nextScope(\''.$key.'\')"';
+            if (($matches['self'] ?? '') !== '') {
+                return '<'.$matches['name'].$attributes.$matches['end'];
+            }
+
+            $parents = \array_filter($open, fn (array $tag) => $tag['kind'] !== 'slot');
+            $hides = $kind === 'component' && (\end($parents)['kind'] ?? null) === 'field.group';
+            $open[] = ['name' => $matches['name'], 'kind' => $kind, 'hides' => $hides];
+
+            return '<'.$matches['name'].$attributes.$matches['end'].($hides ? static::HIDE_GROUP : '');
         }, $value);
+    }
+
+    protected static function tagKind(string $name): string
+    {
+        return match (true) {
+            $name === 'x-tallkit::stepper', $name === 'x-tallkit::field.group' => \substr($name, 11),
+            \str_starts_with($name, 'x-slot') => 'slot',
+            default => 'component',
+        };
+    }
+
+    protected static function closeTag(string $tag, string $name, array &$open): string
+    {
+        $slot = static::tagKind($name) === 'slot';
+
+        for ($index = \count($open) - 1; $index >= 0; $index--) {
+            if ($slot ? $open[$index]['kind'] === 'slot' : $open[$index]['name'] === $name) {
+                $hides = $open[$index]['hides'];
+                \array_splice($open, $index);
+
+                return ($hides ? static::SHOW_GROUP : '').$tag;
+            }
+        }
+
+        return $tag;
+    }
+
+    protected static function scopeAttributes(string $kind, string $attributes): string
+    {
+        $spread = \preg_match('/(?<=\s)(?::attributes\b|\{\{\s*\$attributes)/', $attributes);
+
+        // A step reads its stepper's current and items as @aware would: with no key on the inner stepper of two
+        // nested ones, it would climb to the outer one.
+        foreach ($kind === 'stepper' && ! $spread ? ['current', 'items'] : [] as $key) {
+            if (! \preg_match('/(?<=\s):{0,2}\$?'.$key.'(?![\w\-:.])/', $attributes)) {
+                $attributes .= ' :'.$key.'="null"';
+            }
+        }
+
+        [$scope, $key] = $kind === 'stepper' ? ['tallkit-stepper', 'tallkitStepper'] : ['tallkit-field-group', 'tallkitFieldGroup'];
+
+        return $attributes.' :'.$scope.'="app(\'tallkit\')->nextScope(\''.$key.'\')"';
     }
 }

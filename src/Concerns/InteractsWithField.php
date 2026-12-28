@@ -127,7 +127,7 @@ trait InteractsWithField
 
     public function deferFieldGroupError(?string $id, ?string $name, mixed $size, ComponentAttributeBag $attributes): bool
     {
-        if (($scope = $this->scopeData('tallkitFieldGroup')['scope']) === null) {
+        if (($scope = $this->scopeData('tallkitFieldGroup')['scope']) === null || $this->scopeHidden('tallkitFieldGroup', $scope)) {
             return false;
         }
 

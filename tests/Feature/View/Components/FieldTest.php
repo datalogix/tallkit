@@ -83,3 +83,38 @@ test('field group size reaches a button in it', function () {
     preg_match('/<button\s+class="([^"]*)"/', $button, $alone);
     $this->assertSame($alone[1], $inGroup[1]);
 });
+
+test('field group takes the errors of its direct children only', function () {
+    View::share('errors', (new ViewErrorBag)->put('default', new MessageBag(['phone' => ['Bad phone'], 'note' => ['Bad note']])));
+
+    $html = Blade::render(<<<'BLADE'
+        <tk:field.group label="Contact">
+            <tk:input name="phone" id="phone" :label="false" />
+            <tk:dropdown>
+                <tk:input name="note" id="note" :label="false" />
+            </tk:dropdown>
+        </tk:field.group>
+        BLADE);
+
+    $this->assertSame(1, substr_count($html, 'id="note-error"'));
+    // The note's error stays in the dropdown, inside the row; the phone's goes under the row.
+    $this->assertMatchesRegularExpression('/id="note-error".*id="phone-error"/s', $html);
+    $this->assertStringContainsString('aria-describedby="note-error"', $html);
+    $this->assertSame([], app('tallkit')->state('component-state')->getArrayCopy());
+});
+
+test('field group inside a component inside a field group keeps its own scope', function () {
+    View::share('errors', (new ViewErrorBag)->put('default', new MessageBag(['a' => ['Bad a'], 'b' => ['Bad b']])));
+
+    $html = Blade::render(<<<'BLADE'
+        <tk:field.group>
+            <tk:input name="a" id="a" :label="false" />
+            <tk:dropdown>
+                <tk:field.group suffix="!"><tk:input name="b" id="b" :label="false" /></tk:field.group>
+            </tk:dropdown>
+        </tk:field.group>
+        BLADE);
+
+    $this->assertMatchesRegularExpression('/>!<\/span><\/span>\s*<\/div>\s*<div[^>]*id="b-error".*id="a-error"/s', $html);
+    $this->assertSame(1, substr_count($html, 'id="a-error"'));
+});
