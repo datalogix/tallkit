@@ -21,7 +21,7 @@
 >
     @if (trim($before) !== '')
         <tk:text
-            :class="TALLKit::classes(TALLKit::neutralText())"
+            :class="TALLKit::neutralText()"
             :$size
         >{{ trim($before) }}</tk:text>
     @endif
@@ -41,7 +41,7 @@
 
     @if (trim($after) !== '')
         <tk:text
-            :class="TALLKit::classes(TALLKit::neutralText())"
+            :class="TALLKit::neutralText()"
             :$size
         >{{ trim($after) }}</tk:text>
     @endif
