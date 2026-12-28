@@ -82,6 +82,33 @@ describe('table', () => {
     expect(events).toHaveLength(count)
   })
 
+  it('keeps every result selected when another page of rows comes in', () => {
+    const { root, data, events, boxes } = setup()
+
+    boxes.forEach((box) => (box.checked = true))
+    data._syncSelect()
+    data.selectAllResults()
+
+    root.querySelector('tbody').innerHTML = `
+      <tr role="row" data-id="3"><td><input type="checkbox" data-role="row-selection" /></td><td>Caio</td></tr>
+      <tr role="row" data-id="4"><td><input type="checkbox" data-role="row-selection" disabled /></td><td>Dani</td></tr>
+    `
+    data.update()
+
+    const [caio, dani] = root.querySelectorAll('[data-role=row-selection]')
+
+    expect(caio.checked).toBe(true)
+    expect(dani.checked).toBe(false)
+    expect(data.selectionAll).toBe(true)
+    expect(events.at(-1)).toEqual({ ids: ['1', '2', '3'], all: true })
+
+    caio.checked = false
+    data._syncSelect()
+
+    expect(data.selectionAll).toBe(false)
+    expect(data.selectedIds).toEqual(['1', '2'])
+  })
+
   it('selects every result only while the whole page is selected, and resets it with the selection', () => {
     const { data, boxes, events } = setup()
 

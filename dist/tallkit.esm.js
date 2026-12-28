@@ -10196,7 +10196,10 @@ function table({ draggable = false, resizable = false, toggleable = false, pinna
 				return row;
 			});
 			this.rows.forEach((row) => {
-				if (row.selection && row.id !== void 0) setFieldChecked(row.selection, this.selectedIds.includes(row.id));
+				if (row.selection && row.id !== void 0) {
+					const all = this.selectionAll && !row.selection.disabled;
+					setFieldChecked(row.selection, all || this.selectedIds.includes(row.id));
+				}
 				this._updateRowState(row);
 			});
 			this._applyTree();

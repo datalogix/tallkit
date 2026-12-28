@@ -194,7 +194,10 @@ export function table({
 
       this.rows.forEach((row) => {
         if (row.selection && row.id !== undefined) {
-          setFieldChecked(row.selection, this.selectedIds.includes(row.id))
+          // Every result is selected: the rows of another page come in checked too.
+          const all = this.selectionAll && !row.selection.disabled
+
+          setFieldChecked(row.selection, all || this.selectedIds.includes(row.id))
         }
 
         this._updateRowState(row)
