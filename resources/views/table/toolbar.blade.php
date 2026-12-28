@@ -12,7 +12,9 @@
     $searchName = is_string($searchable) && $searchable !== '' ? $searchable : 'search';
     $searchState = $searchable && ! TALLKit::hasContent($search) ? TALLKit::tableSearch($searchName) : null;
     $hasFilters = TALLKit::hasContent($filters);
-    $collapsed = $hasFilters && $collapsible !== false;
+    // collapsible="false" and open="false" written as text are off too.
+    $collapsed = $hasFilters && ($collapsible === null || TALLKit::isAttributeEnabled($collapsible));
+    $open = TALLKit::isAttributeEnabled($open);
     $activeCount = is_numeric($active) ? (int) $active : null;
     // Without an active count the clear button is always there: nothing says whether a filter is on.
     $showClear = $clearable && ($activeCount === null || $activeCount > 0 || ($searchState['value'] ?? '') !== '');
@@ -22,7 +24,7 @@
     $attributes->withDataKey('table-toolbar')
         ->whereDoesntStartWith(['search:', 'search-form:', 'filters:', 'filters-button:', 'clear:', 'actions:', 'start:'])
         ->classes('flex flex-col gap-4')
-        ->merge($collapsed ? ['x-data' => '{ filtersOpen: '.Js::from((bool) $open).' }'] : [], escape: false)
+        ->merge($collapsed ? ['x-data' => '{ filtersOpen: '.Js::from($open).' }'] : [], escape: false)
 }}>
     <div class="flex flex-wrap items-end gap-2 sm:flex-nowrap">
         @if (TALLKit::hasContent($search) || $searchState || ($hasFilters && ! $collapsed))

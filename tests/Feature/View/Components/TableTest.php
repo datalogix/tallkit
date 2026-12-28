@@ -325,6 +325,18 @@ test('toolbar shows inline filters, hides the clear button while nothing is filt
     $this->assertDoesNotMatchRegularExpression('/x-show="filtersOpen"[^>]*x-cloak/', $open);
 });
 
+test('toolbar reads collapsible and open written as text', function () {
+    $html = Blade::render('<tk:table.toolbar collapsible="false" open="false"><x-slot:filters>F</x-slot:filters></tk:table.toolbar>');
+
+    $this->assertStringNotContainsString('filtersOpen', $html);
+    $this->assertStringNotContainsString('Filters', $html);
+
+    $closed = Blade::render('<tk:table.toolbar open="false"><x-slot:filters>F</x-slot:filters></tk:table.toolbar>');
+
+    $this->assertStringContainsString('x-data="{ filtersOpen: false }"', $closed);
+    $this->assertMatchesRegularExpression('/x-show="filtersOpen"[^>]*x-cloak/', $closed);
+});
+
 test('toolbar search binds the livewire property it names', function () {
     Livewire::test(new class extends Component
     {
