@@ -387,7 +387,7 @@ async function loadRemoteModule(src) {
 	return promise;
 }
 var styles = /* @__PURE__ */ new Map();
-function loadStyle(href, { integrity, crossorigin } = {}) {
+async function loadStyle(href, { integrity, crossorigin } = {}) {
 	if (Array.isArray(href)) return Promise.all(href.map((s, i) => loadStyle(s, {
 		integrity: [].concat(integrity)[i],
 		crossorigin
