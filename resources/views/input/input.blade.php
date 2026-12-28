@@ -10,6 +10,7 @@
 ])
 @php
     [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
+    $placeholderText = TALLKit::plainText($placeholder);
     $type ??= TALLKit::fieldType(name: $name);
     $mask = TALLKit::fieldMask(name: $name, mask: $mask, type: $type, autocomplete: $attributes->get('autocomplete'));
     $viewable ??= $type === 'password';
@@ -96,7 +97,7 @@
                             'name' => $name,
                             'id' => $id,
                             'value' => TALLKit::unlessLivewire($value ?? $slot, $attributes, $wireModel),
-                            'placeholder' => TALLKit::hasContent($placeholder) ? TALLKit::toText($placeholder) : null,
+                            'placeholder' => $placeholderText !== '' ? $placeholderText : null,
                             'wire:model' => $wireModel,
                             'x-data' => $mask ? true : null,
                             'x-mask' => $mask,

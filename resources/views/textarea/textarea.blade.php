@@ -10,6 +10,7 @@
 ])
 @php
     [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
+    $placeholderText = TALLKit::plainText($placeholder);
     $value = TALLKit::fieldOldValue($fieldName, $value);
     $hasControl = TALLKit::hasContent($prepend, $icon, $append) || $loading || $iconTrailing || $kbd || $copyable || $attributes->has('class');
     $maxlength = (int) $maxlength;
@@ -56,7 +57,7 @@
                     ->merge([
                         'name' => $name,
                         'id' => $id,
-                        'placeholder' => TALLKit::hasContent($placeholder) ? TALLKit::toText($placeholder) : null,
+                        'placeholder' => $placeholderText !== '' ? $placeholderText : null,
                         'rows' => is_numeric($rows) || $rows === null ? ($rows ?? 3) : null,
                         // Taken as a prop for the counter: put back, or nothing stops typing past it.
                         'maxlength' => $maxlength ?: null,

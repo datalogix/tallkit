@@ -125,13 +125,14 @@ test('translated keeps a translated text as escaped HTML that translate leaves a
 
 test('to text translates a string once and gives the text of an htmlable', function () {
     app('translator')->addLines(['*.A' => 'B', '*.B' => 'TWICE', '*.1' => 'One'], 'en');
+    $toText = fn (mixed $value) => (fn () => $this->toText($value))->call(app('tallkit'));
 
-    $this->assertSame('B', TALLKit::toText('A'));
-    $this->assertSame('One', TALLKit::toText(1));
-    $this->assertSame("Tom's & co", TALLKit::toText(TALLKit::translated("Tom's & co")));
-    $this->assertSame('A b', TALLKit::toText(new HtmlString('A <b>b</b>')));
-    $this->assertNull(TALLKit::toText(null));
-    $this->assertFalse(TALLKit::toText(false));
+    $this->assertSame('B', $toText('A'));
+    $this->assertSame('One', $toText(1));
+    $this->assertSame("Tom's & co", $toText(TALLKit::translated("Tom's & co")));
+    $this->assertSame('A b', $toText(new HtmlString('A <b>b</b>')));
+    $this->assertNull($toText(null));
+    $this->assertFalse($toText(false));
 });
 
 test('untranslated keeps data from being looked up as a key', function () {

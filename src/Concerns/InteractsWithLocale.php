@@ -102,7 +102,7 @@ trait InteractsWithLocale
         return is_string($translated) ? $translated : $text;
     }
 
-    public function toText(mixed $value): mixed
+    protected function toText(mixed $value): mixed
     {
         return match (true) {
             $value instanceof Htmlable => html_entity_decode(strip_tags($value->toHtml()), ENT_QUOTES | ENT_HTML5),
