@@ -34,11 +34,9 @@
         aria-hidden="true"
     >
         @if ($card)
-            {{-- The line down to the marker, which sits level with the card's first line: none above the first item. --}}
             <span class="{{ TALLKit::generateClassBySize(size: $size, name: 'h', values: ['2.5', '3', '3.5', '4', '5', '6', '7']) }} w-px shrink-0 bg-zinc-200 group-first/timeline-item:invisible dark:bg-white/10"></span>
         @endif
         @if (TALLKit::hasContent($avatar))
-            {{-- A person's event: their avatar in place of the marker. A string is the image, anything else the user. --}}
             <tk:avatar
                 :attributes="$attributes->prefixed('avatar:')
                     ->merge(is_string($avatar) ? ['src' => e($avatar)] : ['user' => $avatar], escape: false)
@@ -81,7 +79,6 @@
 
     <div class="{{ $contentClass }}">
         @if (TALLKit::hasContent($author))
-            {{-- Who did it, in bold, then a note such as their role, and what they did, muted: "Ana · team commented". --}}
             <tk:text
                 :attributes="$attributes->prefixed('title:')"
                 :$size

@@ -14,7 +14,6 @@
   @apply dark:border-white/10 dark:bg-white/10 dark:shadow-none;
 }
 
-/* Checkboxes and radios: a shade stronger than the fields' border, as small as they are. */
 @utility tallkit-control-surface-strong {
   @apply border border-zinc-300 bg-white shadow-xs dark:border-white/10 dark:bg-white/10;
 }
@@ -312,7 +311,6 @@
   }
 }
 
-/* Stars up to the checked one are filled; while the pointer is over the stars, those up to it instead. */
 [data-tallkit-rating] {
   & [data-tallkit-rating-star]:has(input:checked),
   & [data-tallkit-rating-star]:has(~ [data-tallkit-rating-star] input:checked) {

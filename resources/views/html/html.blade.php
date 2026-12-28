@@ -192,7 +192,6 @@
         <tk:toast :attributes="$attributes->prefixed('toast:')" />
     @endif
     @if ($confirm)
-        {{-- The dialog tallkit.confirm() asks through. --}}
         <tk:confirm :attributes="$attributes->prefixed('confirm:')" />
     @endif
     {!! TALLKit::scripts(['nonce' => $nonce]) !!}

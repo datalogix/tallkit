@@ -19,7 +19,6 @@
     }
   }
 
-  /* A persisted sidebar (tk:sidebar persist) sits in its x-persist wrapper, with its backdrop. */
   [data-tallkit-sidebar-persist] {
     display: contents;
   }
@@ -48,7 +47,6 @@ html[data-tallkit-modal-gutter]:has(dialog[open]:modal) {
   scrollbar-gutter: stable;
 }
 
-/* A collapsed sidebar (tk:sidebar collapsible) keeps only the icons of its nav items and brand. */
 [data-tallkit-sidebar][data-collapsed] {
   /* Only the icon is left: no side padding, so it sits in the middle of the narrow column. */
   & [data-tallkit-nav-item] {

@@ -2,7 +2,6 @@
     'label' => 'Columns',
     'reset' => null,
 ])
-{{-- Inside tk:table (its toolbar or bulk-actions slot): the items come from the table's columns the user can hide, in their current order. --}}
 <tk:menu.group
     :attributes="$attributes->whereDoesntStartWith(['item:', 'reset:'])->dataKey('table-columns-menu')"
     :label="$label === false ? null : $label"

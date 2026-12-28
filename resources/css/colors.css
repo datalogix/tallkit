@@ -427,7 +427,6 @@
     }
   }
 
-  /* The app's accent theme colors (theme.css), which already change in dark mode. */
   .tallkit-color-accent {
     --tallkit-100: color-mix(in oklab, var(--color-accent) 10%, var(--color-white));
     --tallkit-200: color-mix(in oklab, var(--color-accent) 20%, var(--color-white));
@@ -454,7 +453,6 @@
     }
   }
 
-  /* Dark in light mode, light in dark mode. */
   .tallkit-color-inverse {
     --tallkit-100: var(--color-zinc-100);
     --tallkit-200: var(--color-zinc-200);

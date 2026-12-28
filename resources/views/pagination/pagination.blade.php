@@ -98,7 +98,6 @@
                             @endif
 
                             @if ($total === 'count')
-                                {{-- Only the count, after the page field and the page size: "Page 2 of 3 · 15 · 40 results". --}}
                                 <tk:text
                                     :attributes="$attributes->prefixed('total:')->classes('[overflow-wrap:normal]', $textColors)"
                                     :$size

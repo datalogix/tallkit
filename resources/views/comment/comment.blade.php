@@ -44,7 +44,6 @@
             : null,
         )
 }}>
-    {{-- The photo or the initials: an image URL, the user, or the author's name. Beside the name, it is decorative. --}}
     @if ($avatar !== false && $variant !== 'ghost')
         <tk:avatar
             :attributes="$attributes->prefixed('avatar:')
@@ -86,7 +85,6 @@
             </div>
         @endif
 
-        {{-- The body prop is plain text and keeps its line breaks; the slot is HTML and renders as written. --}}
         @if (TALLKit::hasContent($body) || $slot->hasActualContent())
             <div {{
                 $attributes->prefixed('body:')

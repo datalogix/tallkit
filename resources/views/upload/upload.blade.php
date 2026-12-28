@@ -67,7 +67,6 @@
         default => ($autoHint = TALLKit::uploadHintText($accept, $maxSize, $maxFiles, (bool) $multiple)) !== null ? TALLKit::translated($autoHint) : null,
     };
 @endphp
-{{-- In the document variant the label is the card's title: the field's own stays for screen readers. --}}
 <tk:field.wrapper
     :$name
     :attributes="$attributes->withFieldProps(get_defined_vars())->merge($variant === 'document' ? ['label:sr-only' => true] : [])"
@@ -159,7 +158,6 @@
             :$color
         >
             @if ($variant === 'logo')
-                {{-- Whole on white, as tk:avatar logo square. --}}
                 <template x-if="files.length && files[0].url">
                     <tk:upload.preview
                         :attributes="$attributes->prefixed('preview:')->classes('size-full bg-white border border-zinc-200 dark:border-zinc-700', Str::afterLast(TALLKit::roundedSize(size: $size), ':'))"

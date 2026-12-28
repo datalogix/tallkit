@@ -11,7 +11,6 @@
         ])
         ->classes('min-h-screen')
 }}>
-    {{-- persist: kept across wire:navigate with its scroll position; the nav's indicator travels with it. --}}
     <tk:sidebar
         :attributes="$attributes->prefixed('sidebar:')"
         sticky
