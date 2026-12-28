@@ -87,10 +87,11 @@
 		decimalSeparator: "decimal-separator",
 		thousandsSeparator: "thousands-separator"
 	};
+	var LEGACY_NAMES = { timezone: "data-timezone" };
 	var tagOptions = null;
 	var options = null;
+	var names = (key) => [dataKey(PAGE_OPTIONS[key]), LEGACY_NAMES[key]].filter(Boolean);
 	function read(script) {
-		const value = (name) => script?.getAttribute(dataKey(name)) ?? script?.getAttribute(`data-${name}`) ?? null;
 		let tooltip = null;
 		try {
 			tooltip = script?.dataset.tooltip ? JSON.parse(script.dataset.tooltip) : null;
@@ -100,11 +101,15 @@
 		return {
 			loadAlpine: script?.dataset.loadAlpine !== "false",
 			tooltip,
-			...Object.fromEntries(Object.entries(PAGE_OPTIONS).map(([key, name]) => [key, value(name)]))
+			...Object.fromEntries(Object.keys(PAGE_OPTIONS).map((key) => [key, names(key).map((name) => script?.getAttribute(name)).find((value) => value != null) ?? null]))
 		};
 	}
-	function readPage() {
-		return read(globalThis.document?.querySelector?.(Object.values(PAGE_OPTIONS).flatMap((name) => [`script[${dataKey(name)}]`, `script[data-${name}]`]).join(", ")));
+	function readPage(key) {
+		for (const name of names(key)) {
+			const value = globalThis.document?.querySelector?.(`script[${name}]`)?.getAttribute(name);
+			if (value != null) return value;
+		}
+		return null;
 	}
 	function readScriptOptions(script) {
 		const own = read(script);
@@ -113,12 +118,11 @@
 	}
 	function scriptOptions() {
 		if (options) return options;
-		if (!tagOptions) return options = readPage();
-		const missing = Object.keys(PAGE_OPTIONS).filter((key) => tagOptions[key] === null);
-		const page = missing.length ? readPage() : {};
+		const own = tagOptions ?? read(null);
+		const missing = Object.keys(PAGE_OPTIONS).filter((key) => own[key] === null);
 		return options = {
-			...tagOptions,
-			...Object.fromEntries(missing.map((key) => [key, page[key]]))
+			...own,
+			...Object.fromEntries(missing.map((key) => [key, readPage(key)]))
 		};
 	}
 	// resources/js/utils/number.js

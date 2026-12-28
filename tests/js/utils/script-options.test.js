@@ -63,15 +63,41 @@ describe('script options', () => {
     expect(warn).toHaveBeenCalled()
   })
 
-  it('reads a tag of the layout once without the package tag, also with the unprefixed names', async () => {
+  it('reads the tags of the layout once without the package tag', async () => {
     const { scriptOptions } = await load()
-    document.head.append(tag({ 'data-other': '' }), tag({ 'data-timezone': 'UTC', 'data-decimal-separator': ',' }))
+    document.head.append(tag({ 'data-other': '' }), tag({ 'data-timezone': 'UTC' }))
 
-    expect(scriptOptions()).toMatchObject({ timezone: 'UTC', decimalSeparator: ',', thousandsSeparator: null })
+    expect(scriptOptions()).toMatchObject({ timezone: 'UTC', decimalSeparator: null, thousandsSeparator: null })
 
     document.head.append(tag({ 'data-tallkit-timezone': 'Europe/Lisbon' }))
 
     expect(scriptOptions().timezone).toBe('UTC')
+  })
+
+  it('looks each option up on its own tag of the layout', async () => {
+    const { scriptOptions } = await load()
+    document.head.append(
+      tag({ 'data-tallkit-decimal-separator': ',' }),
+      tag({ 'data-tallkit-thousands-separator': '.' }),
+      tag({ 'data-tallkit-timezone': 'Europe/Lisbon' })
+    )
+
+    expect(scriptOptions()).toMatchObject({ timezone: 'Europe/Lisbon', decimalSeparator: ',', thousandsSeparator: '.' })
+  })
+
+  it('prefers a prefixed tag of the layout to the legacy timezone name', async () => {
+    const { scriptOptions } = await load()
+    document.head.append(tag({ 'data-timezone': 'UTC' }), tag({ 'data-tallkit-timezone': 'Europe/Lisbon' }))
+
+    expect(scriptOptions().timezone).toBe('Europe/Lisbon')
+  })
+
+  it('ignores the unprefixed separators of other scripts', async () => {
+    const { readScriptOptions, scriptOptions } = await load()
+    document.head.append(tag({ 'data-decimal-separator': ',', 'data-thousands-separator': '.' }))
+
+    expect(scriptOptions()).toMatchObject({ decimalSeparator: null, thousandsSeparator: null })
+    expect(readScriptOptions(tag({ 'data-decimal-separator': ',' })).decimalSeparator).toBeNull()
   })
 
   it('prefers the prefixed names', async () => {
@@ -94,7 +120,7 @@ describe('script options', () => {
 
   it('takes from a tag of the layout the options the package tag lacks', async () => {
     const { readScriptOptions, scriptOptions } = await load()
-    document.head.append(tag({ 'data-timezone': 'UTC', 'data-decimal-separator': ',' }))
+    document.head.append(tag({ 'data-timezone': 'UTC', 'data-tallkit-decimal-separator': ',' }))
 
     readScriptOptions(tag({ 'data-load-alpine': 'false', 'data-tallkit-decimal-separator': '.' }))
 
