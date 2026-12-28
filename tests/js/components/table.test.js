@@ -199,6 +199,78 @@ describe('table', () => {
     expect(data.selectionAll).toBe(false)
   })
 
+  it('keeps the state of its own rows through a Livewire morph with one hook', () => {
+    const hooks = []
+    window.Livewire = { hook: (name, handler) => name === 'morph.updating' && hooks.push(handler) }
+
+    try {
+      const { root, boxes } = setup({ maxSelection: 1 })
+      const morph = (el) => {
+        const toEl = el.cloneNode(false)
+        ;[...toEl.attributes].forEach((attribute) => toEl.removeAttribute(attribute.name))
+        hooks.forEach((hook) => hook({ el, toEl }))
+        return toEl
+      }
+
+      expect(hooks).toHaveLength(1)
+
+      const row = root.querySelector('tbody tr')
+      row.dataset.state = 'checked'
+      row.dataset.expanded = 'open'
+
+      expect(morph(row).dataset).toMatchObject({ state: 'checked', expanded: 'open' })
+
+      boxes[1].setAttribute('data-tallkit-selection-capped', '')
+      boxes[1].disabled = true
+
+      expect(morph(boxes[1]).disabled).toBe(true)
+      expect(morph(boxes[0]).disabled).toBe(false)
+
+      const header = root.querySelector('thead tr')
+      header.dataset.state = 'checked'
+
+      expect(morph(header).dataset.state).toBeUndefined()
+    } finally {
+      delete window.Livewire
+    }
+  })
+
+  it('shows the child rows of the open rows only', () => {
+    const root = html(`
+      <div>
+        <table>
+          <tbody>
+            <tr role="row" data-id="1"><td><button data-role="row-tree"></button></td></tr>
+            <tr role="row" data-id="2" data-tallkit-tree-parent="1" hidden><td><button data-role="row-tree"></button></td></tr>
+            <tr role="row" data-id="3" data-tallkit-tree-parent="2" hidden><td></td></tr>
+            <tr role="row" data-id="4"><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+    `)
+    const data = table()
+
+    data.$watch = vi.fn()
+    mount(data, root)
+
+    const rows = [...root.querySelectorAll('tbody tr')]
+    const [first, second] = root.querySelectorAll('[data-role=row-tree]')
+
+    first.click()
+
+    expect(rows.map((row) => row.hidden)).toEqual([false, false, true, false])
+    expect(first.getAttribute('aria-expanded')).toBe('true')
+    expect(first.getAttribute('aria-controls')).toBe(rows[1].id)
+
+    second.click()
+
+    expect(rows.map((row) => row.hidden)).toEqual([false, false, false, false])
+
+    first.click()
+
+    expect(rows.map((row) => row.hidden)).toEqual([false, true, true, false])
+  })
+
   it('selects every result only while the whole page is selected, and resets it with the selection', () => {
     const { data, boxes, events } = setup()
 

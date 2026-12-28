@@ -112,22 +112,24 @@ export function table({
         })
         this.observer.observe(tbody, { childList: true, subtree: true })
 
-        const inBody = (el, selector) => el.matches(selector) && el.closest('tbody') === tbody
-        const stops = [
-          keepAttributesOnMorph(
-            (el) => inBody(el, 'tr[role=row]'),
-            ['data-state', 'data-expanded', dataKey('tree-open')]
-          ),
-          keepAttributesOnMorph((el) => inBody(el, `tr${dataSelector('tree-parent')}`), ['id']),
-          keepAttributesOnMorph(
-            (el) => inBody(el, 'button[data-role=row-expanded]'),
-            ['aria-expanded', 'aria-controls']
-          ),
-          keepAttributesOnMorph((el) => inBody(el, 'tr[data-role=row-expanded]'), ['id']),
-          keepAttributesOnMorph((el) => el.hasAttribute(capped) && el.closest('tbody') === tbody, ['disabled', capped])
-        ]
+        // One hook for the whole table, cheap for the elements of the rest of the page.
+        this._stopMorphHook = keepAttributesOnMorph(
+          (el) => tbody.contains(el) && el.closest('tbody') === tbody,
+          (el) => {
+            if (el.matches('tr[role=row]'))
+              return [
+                'data-state',
+                'data-expanded',
+                dataKey('tree-open'),
+                ...(el.hasAttribute(dataKey('tree-parent')) ? ['id'] : [])
+              ]
+            if (el.matches('tr[data-role=row-expanded]')) return ['id']
+            if (el.matches('button[data-role=row-expanded]')) return ['aria-expanded', 'aria-controls']
+            if (el.hasAttribute(capped)) return ['disabled', capped]
 
-        this._stopMorphHook = () => stops.forEach((stop) => stop())
+            return []
+          }
+        )
       }
 
       this.columnsInit()
@@ -217,36 +219,44 @@ export function table({
     },
 
     _applyTree() {
+      const byId = new Map()
+      const children = new Map()
       const shown = new Map()
+
+      this.rows.forEach((row) => {
+        const parent = row.el.getAttribute(dataKey('tree-parent'))
+
+        byId.set(row.id, row)
+        if (parent === null) return
+        if (!children.has(parent)) children.set(parent, [])
+        children.get(parent).push(row)
+      })
 
       // Parents come before their children, so each child reads its parent's final state.
       this.rows.forEach((row) => {
         const parent = row.el.getAttribute(dataKey('tree-parent'))
 
         if (parent !== null) {
-          const parentRow = this.rows.find((other) => other.id === parent)
-          row.el.hidden = !(shown.get(parent) && parentRow?.el.hasAttribute(dataKey('tree-open')))
+          row.el.hidden = !(shown.get(parent) && byId.get(parent)?.el.hasAttribute(dataKey('tree-open')))
         }
 
         shown.set(row.id, !row.el.hidden)
 
         if (row.tree) {
+          const kids = children.get(row.id) ?? []
+
           row.tree.setAttribute('aria-expanded', String(row.el.hasAttribute(dataKey('tree-open'))))
 
-          const children = this.rows.filter((other) => other.el.getAttribute(dataKey('tree-parent')) === row.id)
-
-          children.forEach((child) => {
+          kids.forEach((child) => {
             if (!child.el.id) child.el.id = randomId('table-row')
           })
-          row.tree.setAttribute('aria-controls', children.map((child) => child.el.id).join(' '))
+          row.tree.setAttribute('aria-controls', kids.map((child) => child.el.id).join(' '))
         }
       })
     },
 
     _pickableRows() {
-      return this.rows.filter(
-        (row) => row.selection && (!row.selection.disabled || row.selection.hasAttribute(capped))
-      )
+      return this.rows.filter((row) => row.selection && (!row.selection.disabled || row.selection.hasAttribute(capped)))
     },
 
     toggleAll() {
