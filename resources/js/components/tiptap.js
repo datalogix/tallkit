@@ -112,14 +112,7 @@ export function tiptap({
 
   let editor = null
 
-  const message = (key, replace = {}) =>
-    Object.entries(replace).reduce(
-      (text, [name, value]) => text.replaceAll(`:${name}`, value),
-      messages[key] ??
-        {
-          linkUrl: 'Link URL'
-        }[key]
-    )
+  const message = (key) => messages[key] ?? { linkUrl: 'Link URL' }[key]
 
   return {
     ..._loadable,

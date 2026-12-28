@@ -9,7 +9,7 @@ export function parseCommaList(value) {
 }
 
 export function escapeHtml(str) {
-  if (str == null) return str
+  if (str == null) return ''
 
   return String(str).replace(
     /[&<>"']/g,
@@ -37,7 +37,7 @@ export function safeUrl(url) {
 }
 
 export function format(text, values = {}) {
-  if (text == null) return text
+  if (text == null) return ''
 
   return String(text).replace(/:([\w-]+)/g, (match, key) =>
     Object.hasOwn(values, key) && values[key] != null ? String(values[key]) : match

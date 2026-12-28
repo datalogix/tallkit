@@ -19,9 +19,9 @@ describe('escapeHtml', () => {
     expect(escapeHtml(`<a href="x">'&'</a>`)).toBe('&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;')
   })
 
-  it('passes null and undefined through', () => {
-    expect(escapeHtml(null)).toBeNull()
-    expect(escapeHtml(undefined)).toBeUndefined()
+  it('returns an empty string for null and undefined', () => {
+    expect(escapeHtml(null)).toBe('')
+    expect(escapeHtml(undefined)).toBe('')
   })
 })
 
@@ -58,6 +58,6 @@ describe('format', () => {
     expect(format('Go to :page', {})).toBe('Go to :page')
     expect(format('Go to :page', { page: null })).toBe('Go to :page')
     expect(format('Go to :page')).toBe('Go to :page')
-    expect(format(null, { page: 1 })).toBe(null)
+    expect(format(null, { page: 1 })).toBe('')
   })
 })

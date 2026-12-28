@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { csrfHeaders } from '../../../resources/js/utils/upload'
+import { csrfHeaders, uploadEditorFile } from '../../../resources/js/utils/upload'
 
 function stubPage({ cookie = '', meta = null } = {}) {
   vi.stubGlobal('window', { location: { href: 'https://app.test/posts', origin: 'https://app.test' } })
@@ -38,5 +38,16 @@ describe('csrfHeaders', () => {
 
     expect(csrfHeaders('https://cdn.example.com/upload')).toEqual({})
     expect(csrfHeaders('//cdn.example.com/upload')).toEqual({})
+  })
+})
+
+describe('uploadEditorFile', () => {
+  const file = { name: 'a.png', size: 4096 }
+  const upload = { url: '/upload', maxSize: { image: 1 } }
+
+  it('fills the replacements of the messages', async () => {
+    await expect(uploadEditorFile(file, 'image', upload, { tooLarge: 'Max :size' })).rejects.toThrow(/^Max 1(\.0)? KB$/)
+    await expect(uploadEditorFile(file, 'image', upload)).rejects.toThrow(/^The file may not be larger than 1/)
+    await expect(uploadEditorFile(file, 'video', upload)).rejects.toThrow('This file type is not allowed.')
   })
 })

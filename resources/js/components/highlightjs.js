@@ -54,7 +54,7 @@ export function highlightjs() {
       try {
         return (language ? window.hljs.highlight(code, { language }) : window.hljs.highlightAuto(code)).value
       } catch (e) {
-        return escapeHtml(code) ?? ''
+        return escapeHtml(code)
       }
     }
   }

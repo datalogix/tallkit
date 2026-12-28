@@ -2,6 +2,7 @@ import { formatFileSize } from './file'
 import { toast } from '../toast'
 import { emit } from './event'
 import { TOAST_CONTAINER_KEY } from './naming'
+import { format } from './string'
 
 function readAsDataURL(file) {
   return new Promise((resolve, reject) => {
@@ -28,17 +29,14 @@ export function csrfHeaders(url) {
   return meta ? { 'X-CSRF-TOKEN': meta } : {}
 }
 
-function text(messages, key, replace = {}) {
-  const fallback = {
-    tooLarge: 'The file may not be larger than :size.',
-    invalidType: 'This file type is not allowed.',
-    failed: 'The file could not be uploaded.'
-  }
+const FALLBACK_MESSAGES = {
+  tooLarge: 'The file may not be larger than :size.',
+  invalidType: 'This file type is not allowed.',
+  failed: 'The file could not be uploaded.'
+}
 
-  return Object.entries(replace).reduce(
-    (result, [name, value]) => result.replaceAll(`:${name}`, value),
-    messages?.[key] ?? fallback[key]
-  )
+function text(messages, key, replace = {}) {
+  return format(messages?.[key] ?? FALLBACK_MESSAGES[key], replace)
 }
 
 export async function uploadEditorFile(file, type, upload, messages = {}, signal = null) {

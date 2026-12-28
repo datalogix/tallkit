@@ -1744,7 +1744,7 @@ function parseCommaList(value) {
 	return String(value).split(",").map((v) => v.trim()).filter(Boolean);
 }
 function escapeHtml(str) {
-	if (str == null) return str;
+	if (str == null) return "";
 	return String(str).replace(/[&<>"']/g, (char) => ({
 		"&": "&amp;",
 		"<": "&lt;",
@@ -1763,7 +1763,7 @@ function safeUrl(url) {
 	}
 }
 function format$1(text, values = {}) {
-	if (text == null) return text;
+	if (text == null) return "";
 	return String(text).replace(/:([\w-]+)/g, (match, key) => Object.hasOwn(values, key) && values[key] != null ? String(values[key]) : match);
 }
 // resources/js/utils/submit.js
@@ -1908,12 +1908,13 @@ function csrfHeaders(url) {
 	const meta = document.querySelector("meta[name=\"csrf-token\"]")?.content;
 	return meta ? { "X-CSRF-TOKEN": meta } : {};
 }
+var FALLBACK_MESSAGES = {
+	tooLarge: "The file may not be larger than :size.",
+	invalidType: "This file type is not allowed.",
+	failed: "The file could not be uploaded."
+};
 function text(messages, key, replace = {}) {
-	return Object.entries(replace).reduce((result, [name, value]) => result.replaceAll(`:${name}`, value), messages?.[key] ?? {
-		tooLarge: "The file may not be larger than :size.",
-		invalidType: "This file type is not allowed.",
-		failed: "The file could not be uploaded."
-	}[key]);
+	return format$1(messages?.[key] ?? FALLBACK_MESSAGES[key], replace);
 }
 async function uploadEditorFile(file, type, upload, messages = {}, signal = null) {
 	if (!upload?.url) return readAsDataURL(file);
@@ -8528,7 +8529,7 @@ function highlightjs() {
 			try {
 				return (language ? window.hljs.highlight(code, { language }) : window.hljs.highlightAuto(code)).value;
 			} catch (e) {
-				return escapeHtml(code) ?? "";
+				return escapeHtml(code);
 			}
 		}
 	};
@@ -9379,7 +9380,7 @@ function prettyPrintJson() {
 				if (typeof data === "string") data = JSON.parse(data);
 				return window.prettyPrintJson.toHtml(data, options || {});
 			} catch (e) {
-				return escapeHtml(typeof data === "string" ? data : JSON.stringify(data, null, 2)) ?? "";
+				return escapeHtml(typeof data === "string" ? data : JSON.stringify(data, null, 2));
 			}
 		}
 	};
@@ -11334,7 +11335,7 @@ function tiptap({ options = {}, scripts = [], styles = [], toolbar = null, uploa
 	const _loadable = loadable();
 	const resolvedVersion = version || DEFAULT_TIPTAP_VERSION;
 	let editor = null;
-	const message = (key, replace = {}) => Object.entries(replace).reduce((text, [name, value]) => text.replaceAll(`:${name}`, value), messages[key] ?? { linkUrl: "Link URL" }[key]);
+	const message = (key) => messages[key] ?? { linkUrl: "Link URL" }[key];
 	return {
 		..._loadable,
 		...dataOptions(),

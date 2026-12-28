@@ -65,7 +65,7 @@ describe('script options', () => {
 
   it('reads a tag of the layout once without the package tag, also with the unprefixed names', async () => {
     const { scriptOptions } = await load()
-    document.head.append(tag({ src: 'other.js' }), tag({ 'data-timezone': 'UTC', 'data-decimal-separator': ',' }))
+    document.head.append(tag({ 'data-other': '' }), tag({ 'data-timezone': 'UTC', 'data-decimal-separator': ',' }))
 
     expect(scriptOptions()).toMatchObject({ timezone: 'UTC', decimalSeparator: ',', thousandsSeparator: null })
 
