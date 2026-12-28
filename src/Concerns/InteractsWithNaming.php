@@ -28,9 +28,9 @@ trait InteractsWithNaming
             : '['.$this->dataKey($name).'="'.addcslashes((string) $value, '"\\').'"]';
     }
 
-    public function storageKey(string ...$parts): string
+    public function storageKey(string ...$parts): ?string
     {
-        return implode('.', [self::PREFIX, ...$parts]);
+        return in_array('', $parts, true) ? null : implode('.', [self::PREFIX, ...$parts]);
     }
 
     public function elementId(?string $prefix, string|int $name, ?string $suffix = null): string

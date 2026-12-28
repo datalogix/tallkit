@@ -28,6 +28,7 @@ test('data selector with and without value', function () {
 test('storage key joins parts', function () {
     $this->assertSame('tallkit', TALLKit::storageKey());
     $this->assertSame('tallkit.table.columns', TALLKit::storageKey('table', 'columns'));
+    $this->assertNull(TALLKit::storageKey('a', ''));
 });
 
 test('element id slugs parts and skips empty ones', function () {
