@@ -1,4 +1,4 @@
-const isPlainObject = (value) =>
+export const isPlainObject = (value) =>
   value !== null && typeof value === 'object' && [Object.prototype, null].includes(Object.getPrototypeOf(value))
 
 export function mergeOptions(base, extra) {

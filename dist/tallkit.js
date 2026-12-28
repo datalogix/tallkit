@@ -586,6 +586,14 @@
 		if (target.matches("textarea, select")) return true;
 		return target.matches("input") && !NON_TEXT_INPUTS.includes(target.type);
 	}
+	// resources/js/utils/object.js
+	var isPlainObject = (value) => value !== null && typeof value === "object" && [Object.prototype, null].includes(Object.getPrototypeOf(value));
+	function mergeOptions(base, extra) {
+		if (!isPlainObject(base) || !isPlainObject(extra)) return extra === void 0 ? base : extra;
+		const merged = { ...base };
+		for (const [key, value] of Object.entries(extra)) merged[key] = key in merged ? mergeOptions(merged[key], value) : value;
+		return merged;
+	}
 	// resources/js/utils/storage.js
 	var STORAGES = {
 		local: "localStorage",
@@ -644,18 +652,18 @@
 		};
 		const getPart = (key, part, fallback = null) => {
 			const stored = get(key);
-			return isPlainObject$1(stored) && part in stored ? stored[part] : fallback;
+			return isPlainObject(stored) && part in stored ? stored[part] : fallback;
 		};
 		const setPart = (key, part, value) => {
 			const stored = get(key);
 			return set(key, {
-				...isPlainObject$1(stored) ? stored : {},
+				...isPlainObject(stored) ? stored : {},
 				[part]: value
 			});
 		};
 		const removePart = (key, part) => {
 			const stored = get(key);
-			if (!isPlainObject$1(stored) || !(part in stored)) return;
+			if (!isPlainObject(stored) || !(part in stored)) return;
 			const { [part]: removed, ...rest } = stored;
 			if (Object.keys(rest).length) set(key, rest);
 			else remove(key);
@@ -681,13 +689,9 @@
 			keys
 		};
 	}
-	function isPlainObject$1(value) {
-		return value !== null && typeof value === "object" && !Array.isArray(value);
-	}
 	var local = browserStorage("local");
 	var getStoredText = local.getText;
 	var setStoredText = local.setText;
-	local.remove;
 	var getStoredPart = local.getPart;
 	var setStoredPart = local.setPart;
 	var removeStoredPart = local.removePart;
@@ -1340,9 +1344,6 @@
 	function findFieldInput(el) {
 		return findInField(el, "input", "field-control");
 	}
-	function allChecked(items, getChecked) {
-		return items.length > 0 && items.every(getChecked);
-	}
 	var labelTargets = /* @__PURE__ */ new Map();
 	function onLabelClick(e) {
 		const label = e.target?.closest?.("label");
@@ -1624,14 +1625,6 @@
 		if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(text)) return null;
 		const number = Number(text);
 		return Number.isFinite(number) ? number : null;
-	}
-	// resources/js/utils/object.js
-	var isPlainObject = (value) => value !== null && typeof value === "object" && [Object.prototype, null].includes(Object.getPrototypeOf(value));
-	function mergeOptions(base, extra) {
-		if (!isPlainObject(base) || !isPlainObject(extra)) return extra === void 0 ? base : extra;
-		const merged = { ...base };
-		for (const [key, value] of Object.entries(extra)) merged[key] = key in merged ? mergeOptions(merged[key], value) : value;
-		return merged;
 	}
 	// resources/js/utils/position.js
 	function placeNextTo(panel, rect, { position = "bottom", align = "end", margin = 4, rtl = false } = {}) {
@@ -6129,7 +6122,7 @@
 			updateState() {
 				if (!this.all) return;
 				const items = this.items();
-				this.all.checked = allChecked(items, (item) => item.checked);
+				this.all.checked = items.length > 0 && items.every((item) => item.checked);
 				if (type === "checkbox") {
 					const checkedCount = items.filter((item) => item.checked).length;
 					this.all.indeterminate = checkedCount > 0 && checkedCount < items.length;
@@ -10279,7 +10272,8 @@
 				const shownIds = this.rows.filter((row) => row.selection && row.id !== void 0).map((row) => row.id);
 				this.selected = this.rows.filter((row) => row.selection?.checked);
 				this.selectedIds = [...this.selectedIds.filter((id) => !shownIds.includes(id)), ...this.selected.map((row) => row.id).filter((id) => id !== void 0)];
-				this.selectAllChecked = allChecked(this._pickableRows(), (row) => row.selection.checked);
+				const rows = this._pickableRows();
+				this.selectAllChecked = rows.length > 0 && rows.every((row) => row.selection.checked);
 				if (!this.selectAllChecked) this.selectionAll = false;
 				this._emitSelection();
 			},

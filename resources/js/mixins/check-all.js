@@ -1,4 +1,4 @@
-import { dataSelector, queryData, allChecked, onFormReset, onLivewireCommit } from '../utils'
+import { dataSelector, queryData, onFormReset, onLivewireCommit } from '../utils'
 
 export function checkAll(type, group) {
   return {
@@ -78,7 +78,7 @@ export function checkAll(type, group) {
 
       const items = this.items()
 
-      this.all.checked = allChecked(items, (item) => item.checked)
+      this.all.checked = items.length > 0 && items.every((item) => item.checked)
 
       if (type === 'checkbox') {
         const checkedCount = items.filter((item) => item.checked).length
