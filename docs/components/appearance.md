@@ -123,7 +123,7 @@ An avatar that opens a menu. The first row is "Theme", with the selector at its 
 </div>
 ```
 
-`$tallkit.appearance` (or `$tk.appearance`) is what the controls use. `apply()` takes `system`, `light` or `dark` and stores it; `mode` is reactive and holds the mode in use (the [initial appearance](#initial-appearance) while nothing is stored); `isDark()` and `isLight()` tell what is on screen, which in `system` mode depends on the operating system.
+`$tallkit.appearance` (or `$tk.appearance`) is what the controls use. `apply()` takes `system`, `light` or `dark` and stores it (`apply('dark', { persist: false })` shows it without storing it); `mode` is reactive and holds the mode in use (the [initial appearance](#initial-appearance) while nothing is stored); `isDark()` and `isLight()` tell what is on screen, which in `system` mode depends on the operating system.
 
 ### Without `tk:html`
 

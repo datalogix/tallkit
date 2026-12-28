@@ -7,6 +7,28 @@ const toMode = (value) => (MODES.includes(value) ? value : null)
 const storedMode = () => toMode(getStoredText(STORAGE_KEY))
 const systemDark = () => window.matchMedia('(prefers-color-scheme: dark)')
 
+let listening = false
+
+function listen() {
+  if (listening) return
+
+  listening = true
+
+  document.addEventListener('livewire:navigated', () => window.tallkit.appearance.show(window.tallkit.appearance.mode))
+
+  window.addEventListener('storage', (event) => {
+    if (event.key === STORAGE_KEY || event.key === null) {
+      window.tallkit.appearance.show(toMode(event.newValue) ?? window.tallkit.appearance.initial)
+    }
+  })
+
+  systemDark().addEventListener('change', () => {
+    if (window.tallkit.appearance.mode === 'system') {
+      window.tallkit.appearance.show('system')
+    }
+  })
+}
+
 export const appearance = {
   initial: 'system',
   mode: storedMode() ?? 'system',
@@ -14,22 +36,7 @@ export const appearance = {
   init(initial) {
     this.initial = toMode(initial) ?? 'system'
     this.show(storedMode() ?? this.initial)
-
-    document.addEventListener('livewire:navigated', () =>
-      window.tallkit.appearance.show(window.tallkit.appearance.mode)
-    )
-
-    window.addEventListener('storage', (event) => {
-      if (event.key === STORAGE_KEY || event.key === null) {
-        window.tallkit.appearance.show(toMode(event.newValue) ?? window.tallkit.appearance.initial)
-      }
-    })
-
-    systemDark().addEventListener('change', () => {
-      if (window.tallkit.appearance.mode === 'system') {
-        window.tallkit.appearance.show('system')
-      }
-    })
+    listen()
   },
 
   isDark() {
@@ -45,33 +52,23 @@ export const appearance = {
     this.mode = mode
   },
 
-  applyDark(persist = true) {
-    this.show('dark')
-    if (persist) setStoredText(STORAGE_KEY, 'dark')
-  },
-
-  applyLight(persist = true) {
-    this.show('light')
-    if (persist) setStoredText(STORAGE_KEY, 'light')
-  },
-
-  apply(mode) {
+  apply(mode, { persist = true } = {}) {
     if (!toMode(mode)) return
 
     this.show(mode)
-    setStoredText(STORAGE_KEY, mode)
+    if (persist) setStoredText(STORAGE_KEY, mode)
   },
 
   toggle(event, options = {}) {
     const canAnimate = typeof document.startViewTransition === 'function' && !prefersReducedMotion()
 
     if (!canAnimate || !event) {
-      return this.isDark() ? this.applyLight() : this.applyDark()
+      return this.apply(this.isDark() ? 'light' : 'dark')
     }
 
     document.documentElement.classList.add('tallkit-appearance-transition')
 
-    const transition = document.startViewTransition(() => (this.isDark() ? this.applyLight() : this.applyDark()))
+    const transition = document.startViewTransition(() => this.apply(this.isDark() ? 'light' : 'dark'))
 
     transition.finished.finally(() => document.documentElement.classList.remove('tallkit-appearance-transition'))
     const rect = event.currentTarget?.getBoundingClientRect?.()

@@ -9038,7 +9038,7 @@
 	// resources/js/components/notification.js
 	var notification_exports = /* @__PURE__ */ __exportAll({ notification: () => notification });
 	var NOTIFICATION_EVENT = ".Illuminate\\Notifications\\Events\\BroadcastNotificationCreated";
-	var listening = /* @__PURE__ */ new Map();
+	var listening$1 = /* @__PURE__ */ new Map();
 	var warned = false;
 	function notification({ channel = null } = {}) {
 		return {
@@ -9070,7 +9070,7 @@
 				}
 				this._onNotification = () => this.$wire.$refresh();
 				window.Echo.private(channel).notification(this._onNotification);
-				listening.set(channel, (listening.get(channel) ?? 0) + 1);
+				listening$1.set(channel, (listening$1.get(channel) ?? 0) + 1);
 			},
 			destroy() {
 				this._unreadObserver?.disconnect();
@@ -9078,10 +9078,10 @@
 				const subscription = window.Echo.private(channel);
 				subscription.stopListeningForNotification ? subscription.stopListeningForNotification(this._onNotification) : subscription.stopListening(NOTIFICATION_EVENT, this._onNotification);
 				this._onNotification = null;
-				const left = (listening.get(channel) ?? 1) - 1;
-				if (left > 0) listening.set(channel, left);
+				const left = (listening$1.get(channel) ?? 1) - 1;
+				if (left > 0) listening$1.set(channel, left);
 				else {
-					listening.delete(channel);
+					listening$1.delete(channel);
 					window.Echo.leave(channel);
 				}
 			}
@@ -12811,19 +12811,25 @@
 	var toMode = (value) => MODES.includes(value) ? value : null;
 	var storedMode = () => toMode(getStoredText(STORAGE_KEY));
 	var systemDark = () => window.matchMedia("(prefers-color-scheme: dark)");
+	var listening = false;
+	function listen() {
+		if (listening) return;
+		listening = true;
+		document.addEventListener("livewire:navigated", () => window.tallkit.appearance.show(window.tallkit.appearance.mode));
+		window.addEventListener("storage", (event) => {
+			if (event.key === STORAGE_KEY || event.key === null) window.tallkit.appearance.show(toMode(event.newValue) ?? window.tallkit.appearance.initial);
+		});
+		systemDark().addEventListener("change", () => {
+			if (window.tallkit.appearance.mode === "system") window.tallkit.appearance.show("system");
+		});
+	}
 	var appearance = {
 		initial: "system",
 		mode: storedMode() ?? "system",
 		init(initial) {
 			this.initial = toMode(initial) ?? "system";
 			this.show(storedMode() ?? this.initial);
-			document.addEventListener("livewire:navigated", () => window.tallkit.appearance.show(window.tallkit.appearance.mode));
-			window.addEventListener("storage", (event) => {
-				if (event.key === STORAGE_KEY || event.key === null) window.tallkit.appearance.show(toMode(event.newValue) ?? window.tallkit.appearance.initial);
-			});
-			systemDark().addEventListener("change", () => {
-				if (window.tallkit.appearance.mode === "system") window.tallkit.appearance.show("system");
-			});
+			listen();
 		},
 		isDark() {
 			return isDarkMode();
@@ -12835,23 +12841,15 @@
 			document.documentElement.classList.toggle("dark", mode === "dark" || mode === "system" && systemDark().matches);
 			this.mode = mode;
 		},
-		applyDark(persist = true) {
-			this.show("dark");
-			if (persist) setStoredText(STORAGE_KEY, "dark");
-		},
-		applyLight(persist = true) {
-			this.show("light");
-			if (persist) setStoredText(STORAGE_KEY, "light");
-		},
-		apply(mode) {
+		apply(mode, { persist = true } = {}) {
 			if (!toMode(mode)) return;
 			this.show(mode);
-			setStoredText(STORAGE_KEY, mode);
+			if (persist) setStoredText(STORAGE_KEY, mode);
 		},
 		toggle(event, options = {}) {
-			if (!(typeof document.startViewTransition === "function" && !prefersReducedMotion()) || !event) return this.isDark() ? this.applyLight() : this.applyDark();
+			if (!(typeof document.startViewTransition === "function" && !prefersReducedMotion()) || !event) return this.apply(this.isDark() ? "light" : "dark");
 			document.documentElement.classList.add("tallkit-appearance-transition");
-			const transition = document.startViewTransition(() => this.isDark() ? this.applyLight() : this.applyDark());
+			const transition = document.startViewTransition(() => this.apply(this.isDark() ? "light" : "dark"));
 			transition.finished.finally(() => document.documentElement.classList.remove("tallkit-appearance-transition"));
 			const rect = event.currentTarget?.getBoundingClientRect?.();
 			const fromKeyboard = !event.clientX && !event.clientY && rect;
