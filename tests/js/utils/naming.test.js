@@ -4,7 +4,8 @@ import {
   dataKey,
   dataSelector,
   eventName,
-  generateId,
+  elementId,
+  randomId,
   globalKey,
   idPart,
   queryAllData,
@@ -31,16 +32,17 @@ describe('naming', () => {
   })
 
   it('generates ids from the given parts', () => {
-    expect(generateId('field', 'name', 'error')).toBe('tallkit-field-name-error')
-    expect(generateId('field', 0)).toBe('tallkit-field-0')
-    expect(generateId('field', 'user.email')).toBe('tallkit-field-user-email')
-    expect(generateId('field', 'items[0]')).toBe('tallkit-field-items-0')
-    expect(generateId('field', null, '')).toMatch(/^tallkit-field-[a-z0-9]{8}$/)
-    expect(generateId('field')).toMatch(/^tallkit-field-[a-z0-9]{8}$/)
+    expect(elementId('field', 'name', 'error')).toBe('tallkit-field-name-error')
+    expect(elementId('field', 0)).toBe('tallkit-field-0')
+    expect(elementId('field', 'user.email')).toBe('tallkit-field-user-email')
+    expect(elementId('field', 'items[0]')).toBe('tallkit-field-items-0')
+    expect(randomId('field', '')).toMatch(/^tallkit-field-[a-z0-9]{8}$/)
+    expect(randomId('field')).toMatch(/^tallkit-field-[a-z0-9]{8}$/)
+    expect(randomId('field', 'trigger')).toMatch(/^tallkit-field-[a-z0-9]{8}-trigger$/)
   })
 
   it('adds a short hash to a name that is not already a slug', () => {
-    expect(generateId('field', 'User Name')).toBe(`tallkit-field-user-name-${shortHash('User Name')}`)
+    expect(elementId('field', 'User Name')).toBe(`tallkit-field-user-name-${shortHash('User Name')}`)
     expect(idPart('a.b')).not.toBe(idPart('ab'))
     expect(idPart('Ab')).not.toBe(idPart('ab'))
     expect(idPart('  Ação Rápida! 2 ')).toBe(`acao-rapida-2-${shortHash('  Ação Rápida! 2 ')}`)

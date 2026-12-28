@@ -2,7 +2,7 @@ import {
   dataSelector,
   queryData,
   eventName,
-  generateId,
+  randomId,
   isRtl,
   onLivewireCommit,
   keepAttributesOnMorph,
@@ -181,7 +181,7 @@ export function popover({
       if (!el || !popoverElement) return
 
       if (!popoverElement.id) {
-        popoverElement.id = this._popoverId ??= generateId('popover')
+        popoverElement.id = this._popoverId ??= randomId('popover')
       }
 
       const set = (name, value) => {

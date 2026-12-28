@@ -1,4 +1,4 @@
-import { bind, dataSelector, generateId, keepAttributesOnMorph, onLivewireMorphUpdating } from '../utils'
+import { bind, dataSelector, randomId, keepAttributesOnMorph, onLivewireMorphUpdating } from '../utils'
 import { toggleable } from '../mixins/toggleable'
 
 export const TRIGGER_SELECTOR = ':scope > button, :scope > [role="heading"] > button'
@@ -17,13 +17,13 @@ export function disclosure() {
       const panel = this.$root.querySelector(':scope > button + *, :scope > [role="heading"] + *')
 
       if (panel && !panel.id) {
-        panel.id = generateId('disclosure')
+        panel.id = randomId('disclosure')
       }
 
       const buttons = Array.from(this.$root.querySelectorAll(TRIGGER_SELECTOR))
 
       buttons.forEach((button) => {
-        if (!button.id) button.id = generateId('disclosure', null, 'trigger')
+        if (!button.id) button.id = randomId('disclosure', 'trigger')
       })
 
       if (panel?.getAttribute('role') === 'region' && buttons[0] && !panel.hasAttribute('aria-labelledby')) {

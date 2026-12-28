@@ -8,7 +8,7 @@ import {
   bind,
   formatFileSize,
   fileType,
-  generateId,
+  randomId,
   findInField,
   isRendered,
   onLivewireCommit,
@@ -54,7 +54,7 @@ export function upload({
   fileTypes = {}
 } = {}) {
   const fromServer = (file) => ({
-    id: file.id ?? generateId('upload-file'),
+    id: file.id ?? randomId('upload-file'),
     raw: null,
     name: file.name ?? '',
     size: file.size ?? 0,
@@ -343,7 +343,7 @@ export function upload({
       const url = previewable && !error ? URL.createObjectURL(raw) : null
 
       return {
-        id: generateId('upload-file'),
+        id: randomId('upload-file'),
         raw,
         name: raw.name,
         size: raw.size,

@@ -42,6 +42,7 @@ test('random id is new on every call', function () {
     $this->assertMatchesRegularExpression('/^tallkit-modal-[a-z0-9]{8}$/', TALLKit::randomId('modal'));
     $this->assertMatchesRegularExpression('/^tallkit-[a-z0-9]{8}$/', TALLKit::randomId());
     $this->assertNotSame(TALLKit::randomId(), TALLKit::randomId());
+    $this->assertMatchesRegularExpression('/^tallkit-disclosure-[a-z0-9]{8}-trigger$/', TALLKit::randomId('disclosure', 'trigger'));
 });
 
 test('id part keeps slugs and hashes anything else', function () {

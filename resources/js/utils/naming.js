@@ -66,13 +66,16 @@ export function idPart(value) {
 
 const randomPart = () => Math.random().toString(36).slice(2, 10).padEnd(8, '0')
 
-export function generateId(prefix, name, suffix) {
-  return [
-    PREFIX,
-    slugPart(String(prefix ?? '')),
-    name == null ? randomPart() : idPart(name),
-    slugPart(String(suffix ?? ''))
-  ]
+function joinId(prefix, name, suffix) {
+  return [PREFIX, slugPart(String(prefix ?? '')), name, slugPart(String(suffix ?? ''))]
     .filter((part) => part !== '')
     .join('-')
+}
+
+export function elementId(prefix, name, suffix) {
+  return joinId(prefix, idPart(name), suffix)
+}
+
+export function randomId(prefix, suffix) {
+  return joinId(prefix, randomPart(), suffix)
 }

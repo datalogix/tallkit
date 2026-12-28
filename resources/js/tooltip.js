@@ -3,7 +3,8 @@ import {
   dataSelector,
   FOCUSABLE,
   shortcutKeys,
-  generateId,
+  elementId,
+  randomId,
   isShortcut,
   isRtl,
   PREFIX,
@@ -311,7 +312,7 @@ function panelFor(trigger) {
     panel = document.createElement('div')
     panel.setAttribute('popover', 'manual')
     panel.setAttribute('role', 'tooltip')
-    panel.id = generateId('tooltip', 'panel')
+    panel.id = randomId('tooltip', 'panel')
     panel.setAttribute(dataKey('tooltip-panel'), '')
     panel.innerHTML =
       `<span ${dataKey('tooltip-panel-arrow')} aria-hidden="true"></span>` +
@@ -581,5 +582,5 @@ function nameOf(control) {
 const normalizeName = (text) => (text ?? '').replace(/\s+/g, ' ').trim().toLowerCase()
 
 function hashId(text) {
-  return generateId('tip-js', shortHash(text))
+  return elementId('tip-js', shortHash(text))
 }

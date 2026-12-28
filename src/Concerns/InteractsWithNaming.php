@@ -38,9 +38,9 @@ trait InteractsWithNaming
         return $this->joinId($prefix, $this->idPart($name), $suffix);
     }
 
-    public function randomId(?string $prefix = null): string
+    public function randomId(?string $prefix = null, ?string $suffix = null): string
     {
-        return $this->joinId($prefix, Str::lower(Str::random(8)));
+        return $this->joinId($prefix, Str::lower(Str::random(8)), $suffix);
     }
 
     private function joinId(?string $prefix, string $name, ?string $suffix = null): string

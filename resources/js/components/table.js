@@ -9,7 +9,7 @@ import {
   setStoredPart,
   removeStoredPart,
   isRtl,
-  generateId,
+  randomId,
   emit,
   clamp,
   prefersReducedMotion,
@@ -224,7 +224,7 @@ export function table({
           const children = this.rows.filter((other) => other.el.getAttribute(dataKey('tree-parent')) === row.id)
 
           children.forEach((child) => {
-            if (!child.el.id) child.el.id = generateId('table-row')
+            if (!child.el.id) child.el.id = randomId('table-row')
           })
           row.tree.setAttribute('aria-controls', children.map((child) => child.el.id).join(' '))
         }
@@ -276,7 +276,7 @@ export function table({
       const first = row.el.querySelector(`td${dataSelector('column-key')}`)
 
       if (first && (row.selection || row.expanded.length || row.tree)) {
-        if (!first.id) first.id = generateId('table-row-name')
+        if (!first.id) first.id = randomId('table-row-name')
 
         ;[row.selection, ...row.expanded, row.tree].forEach((el) => el?.setAttribute('aria-describedby', first.id))
       }
@@ -290,7 +290,7 @@ export function table({
           ? row.el.nextElementSibling
           : null
 
-        if (details && !details.id) details.id = generateId('table-row-details')
+        if (details && !details.id) details.id = randomId('table-row-details')
 
         row.expanded.forEach((el) => {
           el.setAttribute('aria-expanded', String(row.el.dataset.expanded === 'open'))

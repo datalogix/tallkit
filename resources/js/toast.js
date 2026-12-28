@@ -1,4 +1,4 @@
-import { emit, eventName, generateId, globalKey } from './utils'
+import { emit, eventName, randomId, globalKey } from './utils'
 
 export const TOAST_CONTAINER_KEY = globalKey('ToastContainer')
 export const TOAST_READY_KEY = globalKey('ToastReady')
@@ -27,7 +27,7 @@ export function toast(...args) {
   }
 
   const detail = { ...parseArgs(...args) }
-  detail.id ??= generateId('toast')
+  detail.id ??= randomId('toast')
 
   sendToastEvent(eventName('toast'), detail)
 

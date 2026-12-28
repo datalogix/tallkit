@@ -4,7 +4,7 @@ import {
   dataSelector,
   eventName,
   focusTargetOutside,
-  generateId,
+  randomId,
   queryData,
   readingDuration,
   safeUrl,
@@ -397,7 +397,7 @@ function createToast(props, position, manager) {
   return window.Alpine.reactive({
     createdAt: Date.now(),
     ...props,
-    id: props.id ?? generateId('toast'),
+    id: props.id ?? randomId('toast'),
     duration,
     position,
 
