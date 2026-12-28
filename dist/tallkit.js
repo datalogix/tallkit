@@ -192,7 +192,7 @@
 	function prefersReducedMotion() {
 		return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 	}
-	function getTransitionTimeout(element) {
+	function transitionDuration(element) {
 		const style = window.getComputedStyle(element);
 		const durations = style.transitionDuration.split(",");
 		const delays = style.transitionDelay.split(",");
@@ -201,88 +201,69 @@
 			return Math.max(max, toMilliseconds(duration) + toMilliseconds(delay));
 		}, 0);
 	}
-	function afterTransition(el, callback) {
-		let frameId = null;
+	function waitTransitionEnd(el, timeout, margin, callback) {
 		let fallbackId = null;
-		let done = false;
 		const onTransitionEnd = (event) => {
 			if (event.target === el) finish();
 		};
-		const cleanup = () => {
-			if (frameId !== null) cancelAnimationFrame(frameId);
+		const stop = () => {
 			clearTimeout(fallbackId);
 			el.removeEventListener("transitionend", onTransitionEnd);
 		};
 		const finish = () => {
-			if (done) return;
-			done = true;
-			cleanup();
+			stop();
 			callback();
 		};
-		frameId = requestAnimationFrame(() => {
+		el.addEventListener("transitionend", onTransitionEnd);
+		fallbackId = setTimeout(finish, timeout + margin);
+		return stop;
+	}
+	function afterTransition(el, callback) {
+		let stopWaiting = null;
+		let frameId = requestAnimationFrame(() => {
 			frameId = null;
-			const timeout = getTransitionTimeout(el);
-			if (timeout === 0) return finish();
-			el.addEventListener("transitionend", onTransitionEnd);
-			fallbackId = setTimeout(finish, timeout + 50);
+			const timeout = transitionDuration(el);
+			if (timeout === 0) return callback();
+			stopWaiting = waitTransitionEnd(el, timeout, 50, callback);
 		});
 		return () => {
-			done = true;
-			cleanup();
+			if (frameId !== null) cancelAnimationFrame(frameId);
+			stopWaiting?.();
 		};
 	}
 	function runTransition(el, options = {}) {
-		let frameId = null;
-		let fallbackId = null;
-		let onTransitionEnd = null;
-		let finished = false;
-		const cleanup = () => {
-			if (frameId !== null) {
-				cancelAnimationFrame(frameId);
-				frameId = null;
-			}
-			if (fallbackId !== null) {
-				clearTimeout(fallbackId);
-				fallbackId = null;
-			}
-			if (onTransitionEnd) {
-				el.removeEventListener("transitionend", onTransitionEnd);
-				onTransitionEnd = null;
-			}
-		};
-		const finish = () => {
-			if (finished) return;
-			finished = true;
-			cleanup();
-			options.onDone?.();
-		};
 		const applyClasses = (remove = [], add = []) => {
 			if (remove.length) el.classList.remove(...remove);
 			if (add.length) el.classList.add(...add);
 		};
-		const timeout = getTransitionTimeout(el);
+		const timeout = transitionDuration(el);
 		if (prefersReducedMotion() || timeout === 0) {
 			applyClasses(options.from, options.to);
 			options.start?.();
 			options.finish?.();
-			finish();
+			options.onDone?.();
 			return () => {};
 		}
 		applyClasses(options.to, options.from);
 		options.start?.();
-		frameId = requestAnimationFrame(() => {
+		let frameId = requestAnimationFrame(() => {
 			frameId = null;
 			el.offsetHeight;
 			applyClasses(options.from, options.to);
 			options.finish?.();
 		});
-		onTransitionEnd = (event) => {
-			if (event.target !== el) return;
-			finish();
+		const cancelFrame = () => {
+			if (frameId !== null) cancelAnimationFrame(frameId);
+			frameId = null;
 		};
-		el.addEventListener("transitionend", onTransitionEnd);
-		fallbackId = window.setTimeout(finish, timeout + Math.max(timeout * .1, 50));
-		return cleanup;
+		const stopWaiting = waitTransitionEnd(el, timeout, Math.max(timeout * .1, 50), () => {
+			cancelFrame();
+			options.onDone?.();
+		});
+		return () => {
+			cancelFrame();
+			stopWaiting();
+		};
 	}
 	function fadeOut(el, options = {}) {
 		return runTransition(el, {
@@ -2275,7 +2256,7 @@
 				this._dismissTimeout = setTimeout(() => {
 					this.isDismissing = false;
 					this._dismissTimeout = null;
-				}, Math.max(getTransitionTimeout(this.$root) * 1.5, 500));
+				}, Math.max(transitionDuration(this.$root) * 1.5, 500));
 			},
 			destroy() {
 				this.cancelDismiss?.();
@@ -9043,7 +9024,7 @@
 						this._visibilityTimeout = setTimeout(() => {
 							indicator.style.visibility = "visible";
 							this._visibilityTimeout = null;
-						}, getTransitionTimeout(indicator));
+						}, transitionDuration(indicator));
 					}
 					if (mode === "line-left" || mode === "line-right") {
 						indicator.style.height = `${linkRect.height}px`;

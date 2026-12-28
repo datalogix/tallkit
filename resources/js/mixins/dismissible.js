@@ -4,7 +4,7 @@ import {
   bind,
   fadeOut,
   collapse,
-  getTransitionTimeout,
+  transitionDuration,
   keepDismissed,
   hasLivewire,
   focusTargetOutside,
@@ -102,7 +102,7 @@ export function dismissible(animation) {
           this.isDismissing = false
           this._dismissTimeout = null
         },
-        Math.max(getTransitionTimeout(this.$root) * 1.5, 500)
+        Math.max(transitionDuration(this.$root) * 1.5, 500)
       )
     },
 

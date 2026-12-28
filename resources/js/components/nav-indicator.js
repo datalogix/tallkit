@@ -1,4 +1,4 @@
-import { dataSelector, getTransitionTimeout } from '../utils'
+import { dataSelector, transitionDuration } from '../utils'
 
 export function navIndicator({ mode = null } = {}) {
   return {
@@ -144,7 +144,7 @@ export function navIndicator({ mode = null } = {}) {
           this._visibilityTimeout = setTimeout(() => {
             indicator.style.visibility = 'visible'
             this._visibilityTimeout = null
-          }, getTransitionTimeout(indicator))
+          }, transitionDuration(indicator))
         }
 
         if (mode === 'line-left' || mode === 'line-right') {
