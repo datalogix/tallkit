@@ -1431,7 +1431,7 @@ function syncIgnoredFieldState() {
 	});
 }
 // resources/js/utils/model.js
-function getWireModelInfo(element) {
+function wireModel(element) {
 	if (!element) return null;
 	for (const attr of element.attributes) if (attr.name.startsWith("wire:model")) {
 		const modifier = attr.name.includes(".") ? attr.name.split(".").slice(1).join(".") : "";
@@ -1442,16 +1442,34 @@ function getWireModelInfo(element) {
 	}
 	return null;
 }
+function modelModifiers(modifier) {
+	const mods = String(modifier ?? "").split(".").filter(Boolean);
+	const liveAt = mods.indexOf("live");
+	const live = liveAt !== -1;
+	const lazy = !live && mods.includes("lazy");
+	const local = live ? mods.slice(0, liveAt) : mods;
+	const network = live ? mods.slice(liveAt + 1) : lazy ? ["change"] : [];
+	const debounceAt = network.indexOf("debounce");
+	return {
+		live,
+		lazy,
+		syncOn: local.includes("blur") ? "blur" : local.includes("change") || local.includes("lazy") ? "change" : "input",
+		commitOn: network.includes("blur") ? "blur" : network.includes("change") ? "change" : null,
+		debounce: debounceAt === -1 ? 150 : toMilliseconds(network[debounceAt + 1], 150)
+	};
+}
 function hasBlurModel(field) {
 	return !!field && [...field.attributes].some((attr) => /^(wire:model|x-model)\b/.test(attr.name) && /\.blur\b/.test(attr.name));
 }
 function blurOnFocusLeave(root, field, onBlur = () => field.dispatchEvent(new Event("blur"))) {
-	if (!root || !field) return;
-	root.addEventListener("focusout", (e) => {
+	if (!root || !field) return () => {};
+	const onFocusOut = (e) => {
 		if (e.target === field) return;
 		if (e.relatedTarget && root.contains(e.relatedTarget)) return;
 		onBlur();
-	});
+	};
+	root.addEventListener("focusout", onFocusOut);
+	return () => root.removeEventListener("focusout", onFocusOut);
 }
 var currencies_default = {
 	currencies: {
@@ -5080,7 +5098,8 @@ function bindableField({ key, property = "value", serialize = function() {
 		init() {
 			this.field = queryData(this.$root, key);
 			if (!this.field) return;
-			const prop = this.$wire ? getWireModelInfo(this.field) : null;
+			const prop = this.$wire ? wireModel(this.field) : null;
+			const modifiers = modelModifiers(prop?.modifier);
 			if (prop) {
 				this[property] = deserialize.call(this, this.$wire.get(prop.name) ?? null);
 				this.$wire.$watch(prop.name, (value) => {
@@ -5116,15 +5135,13 @@ function bindableField({ key, property = "value", serialize = function() {
 				});
 			}
 			if (hasBlurModel(this.field)) blurOnFocusLeave(this.$root, this.field, prop && toWire ? () => {
-				if (/\blive\b/.test(prop.modifier)) this.$wire.$commit();
+				if (modifiers.live) this.$wire.$commit();
 			} : void 0);
 			this.$watch(property, () => {
 				if (prop && toWire) {
 					const next = toWire.call(this);
 					if (JSON.stringify(next) === JSON.stringify(this.$wire.get(prop.name) ?? null)) return;
-					const mods = String(prop.modifier).split(".");
-					const live = mods.includes("live") && !mods.slice(mods.indexOf("live") + 1).includes("blur") || mods.includes("lazy");
-					this.$wire.set(prop.name, next, live);
+					this.$wire.set(prop.name, next, modifiers.lazy || modifiers.live && modifiers.commitOn !== "blur");
 					return;
 				}
 				const value = serialize.call(this);
@@ -7950,8 +7967,9 @@ function editorField() {
 		_lastSynced: null,
 		initField() {
 			this.input = queryData(this.$root, "control");
-			if (hasBlurModel(this.input)) blurOnFocusLeave(this.$root, this.input);
-			const prop = getWireModelInfo(this.input);
+			this._stopBlur?.();
+			this._stopBlur = hasBlurModel(this.input) ? blurOnFocusLeave(this.$root, this.input) : null;
+			const prop = wireModel(this.input);
 			if (!prop) onFormReset(this.$root, this.input?.form, () => {
 				if (this.isCompleted()) this.applyExternalValue(this.input.value);
 			});
@@ -7997,6 +8015,8 @@ function editorField() {
 			});
 		},
 		stopFollowingField() {
+			this._stopBlur?.();
+			this._stopBlur = null;
 			this._lockObserver?.disconnect();
 			this._lockObserver = null;
 			this._ariaObserver?.disconnect();
@@ -8905,19 +8925,12 @@ function money({ delimiter = ",", thousands = ".", precision = 2, as = "decimal"
 		this.$wire.$watch(model, (value) => {
 			if (!same(toValue(input.value), value)) input.value = fromValue(value);
 		});
-		const mods = String(modifiers).split(".").filter(Boolean);
-		const liveAt = mods.indexOf("live");
-		const lazy = liveAt === -1 && mods.includes("lazy");
-		const local = liveAt === -1 ? mods : mods.slice(0, liveAt);
-		const network = liveAt === -1 ? lazy ? ["change"] : [] : mods.slice(liveAt + 1);
-		const syncOn = local.includes("blur") ? "blur" : local.includes("change") || local.includes("lazy") ? "change" : "input";
-		const commitOn = network.includes("blur") ? "blur" : network.includes("change") ? "change" : null;
-		const wait = Number(/^(\d+)ms$/.exec(network[network.indexOf("debounce") + 1] ?? "")?.[1] ?? 150);
+		const { live, lazy, syncOn, commitOn, debounce: wait } = modelModifiers(modifiers);
 		input.addEventListener(syncOn, () => {
 			const value = toValue(input.value);
 			if (!same(value, this.$wire.get(model))) this.$wire.set(model, value, false);
 		});
-		if (liveAt !== -1 || lazy) {
+		if (live || lazy) {
 			const commit = () => this.$wire.$commit();
 			input.addEventListener(commitOn ?? syncOn, commitOn ? commit : debounce(commit, wait));
 		}
@@ -9792,7 +9805,7 @@ function slider() {
 			this.input = queryData(this.$root, "control");
 			this.$nextTick(() => this.updateRange());
 			if (this.$wire) {
-				const prop = getWireModelInfo(this.input);
+				const prop = wireModel(this.input);
 				if (prop) this.$wire.$watch(prop.name, () => this.updateRange());
 			}
 			this._stopMorphHooks = [

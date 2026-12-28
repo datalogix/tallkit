@@ -1,12 +1,4 @@
-import {
-  dataKey,
-  queryData,
-  getWireModelInfo,
-  setFieldValue,
-  hasBlurModel,
-  blurOnFocusLeave,
-  onFormReset
-} from '../utils'
+import { dataKey, queryData, wireModel, setFieldValue, hasBlurModel, blurOnFocusLeave, onFormReset } from '../utils'
 
 export const EDITOR_GROUP_ORDER = [
   'text',
@@ -53,9 +45,10 @@ export function editorField() {
     initField() {
       this.input = queryData(this.$root, 'control')
 
-      if (hasBlurModel(this.input)) blurOnFocusLeave(this.$root, this.input)
+      this._stopBlur?.()
+      this._stopBlur = hasBlurModel(this.input) ? blurOnFocusLeave(this.$root, this.input) : null
 
-      const prop = getWireModelInfo(this.input)
+      const prop = wireModel(this.input)
 
       if (!prop)
         onFormReset(this.$root, this.input?.form, () => {
@@ -118,6 +111,8 @@ export function editorField() {
     },
 
     stopFollowingField() {
+      this._stopBlur?.()
+      this._stopBlur = null
       this._lockObserver?.disconnect()
       this._lockObserver = null
       this._ariaObserver?.disconnect()

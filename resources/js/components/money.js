@@ -1,4 +1,4 @@
-import { debounce, listenWhileConnected, moneyFormat } from '../utils'
+import { debounce, listenWhileConnected, modelModifiers, moneyFormat } from '../utils'
 
 export function money({
   delimiter = ',',
@@ -29,18 +29,7 @@ export function money({
         if (!same(toValue(input.value), value)) input.value = fromValue(value)
       })
 
-      const mods = String(modifiers).split('.').filter(Boolean)
-      const liveAt = mods.indexOf('live')
-      const lazy = liveAt === -1 && mods.includes('lazy')
-      const local = liveAt === -1 ? mods : mods.slice(0, liveAt)
-      const network = liveAt === -1 ? (lazy ? ['change'] : []) : mods.slice(liveAt + 1)
-      const syncOn = local.includes('blur')
-        ? 'blur'
-        : local.includes('change') || local.includes('lazy')
-          ? 'change'
-          : 'input'
-      const commitOn = network.includes('blur') ? 'blur' : network.includes('change') ? 'change' : null
-      const wait = Number(/^(\d+)ms$/.exec(network[network.indexOf('debounce') + 1] ?? '')?.[1] ?? 150)
+      const { live, lazy, syncOn, commitOn, debounce: wait } = modelModifiers(modifiers)
 
       input.addEventListener(syncOn, () => {
         const value = toValue(input.value)
@@ -48,7 +37,7 @@ export function money({
         if (!same(value, this.$wire.get(model))) this.$wire.set(model, value, false)
       })
 
-      if (liveAt !== -1 || lazy) {
+      if (live || lazy) {
         const commit = () => this.$wire.$commit()
 
         input.addEventListener(commitOn ?? syncOn, commitOn ? commit : debounce(commit, wait))
