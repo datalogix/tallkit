@@ -678,3 +678,15 @@ test('file type by the kind, the mime type or the name extension', function () {
     $this->assertSame('ph:file-xls', TALLKit::fileTypeIcon('xls'));
     $this->assertSame('ph:file', TALLKit::fileTypeIcon('unknown'));
 });
+
+test('the extension types are built once per request and follow the config', function () {
+    $this->assertSame('unknown', TALLKit::uploadTypeOfExtension('stl'));
+    $types = TALLKit::state('upload-types')['types'];
+
+    TALLKit::uploadTypeOfExtension('png');
+    $this->assertSame($types, TALLKit::state('upload-types')['types']);
+
+    config(['tallkit.upload.file_types' => ['model' => ['stl']]]);
+
+    $this->assertSame('model', TALLKit::uploadTypeOfExtension('stl'));
+});

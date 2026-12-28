@@ -28,7 +28,15 @@ trait InteractsWithErrorBags
 
     public function errorKey(string $name): string
     {
-        return static::$errorKeys[$name] ??= Str::replace(
+        if (isset(static::$errorKeys[$name])) {
+            return static::$errorKeys[$name];
+        }
+
+        if (count(static::$errorKeys) >= 1000) {
+            static::$errorKeys = [];
+        }
+
+        return static::$errorKeys[$name] = Str::replace(
             ['[', ']'],
             ['.', ''],
             Str::replace('[]', '[*]', Str::beforeLast(Str::finish($name, '[]'), '[]')),

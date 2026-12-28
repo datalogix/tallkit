@@ -342,6 +342,13 @@ trait InteractsWithUpload
 
     protected function uploadExtensionTypes(): array
     {
+        $memo = $this->state('upload-types');
+        $config = config('tallkit.upload.file_types');
+
+        if ($memo->offsetExists('types') && $memo['config'] === $config) {
+            return $memo['types'];
+        }
+
         $types = [];
 
         foreach ($this->uploadFileTypes() as $type => $extensions) {
@@ -350,7 +357,9 @@ trait InteractsWithUpload
             }
         }
 
-        return $types;
+        $memo['config'] = $config;
+
+        return $memo['types'] = $types;
     }
 
     public function uploadTypeOfFile(?UploadedFile $file): string

@@ -89,3 +89,17 @@ test('error message', function () {
     $this->assertSame($slot, TALLKit::errorMessage(slot: $slot));
     $this->assertNull(TALLKit::errorMessage());
 });
+
+test('error keys stay a bounded cache', function () {
+    $keys = fn () => (fn () => static::$errorKeys)->call(app('tallkit'));
+    (fn () => static::$errorKeys = [])->call(app('tallkit'));
+
+    for ($i = 0; $i < 1001; $i++) {
+        TALLKit::errorKey("rows[{$i}][name]");
+    }
+
+    $this->assertCount(1, $keys());
+    $this->assertSame('rows.1000.name', TALLKit::errorKey('rows[1000][name]'));
+    $this->assertSame('rows.0.name', TALLKit::errorKey('rows[0][name]'));
+    $this->assertCount(2, $keys());
+});
