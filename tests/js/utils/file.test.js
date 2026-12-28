@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { detectFileType, formatFileSize } from '../../../resources/js/utils/file'
+import { fileType, formatFileSize } from '../../../resources/js/utils/file'
 
 describe('formatFileSize', () => {
   afterEach(() => {
@@ -26,16 +26,16 @@ describe('formatFileSize', () => {
   })
 })
 
-describe('detectFileType', () => {
+describe('fileType', () => {
   it('reads the media type first', () => {
-    expect(detectFileType('image/png', 'photo.pdf', { document: ['pdf'] })).toBe('image')
-    expect(detectFileType('video/mp4', 'clip')).toBe('video')
-    expect(detectFileType('audio/mpeg', 'song')).toBe('audio')
+    expect(fileType('photo.pdf', 'image/png', { document: ['pdf'] })).toBe('image')
+    expect(fileType('clip', 'video/mp4')).toBe('video')
+    expect(fileType('song', 'audio/mpeg')).toBe('audio')
   })
 
   it('falls back to the extension of the name', () => {
-    expect(detectFileType('', 'Report.PDF', { document: ['pdf', 'docx'] })).toBe('document')
-    expect(detectFileType(null, 'archive.zip', { document: ['pdf'] })).toBe('unknown')
-    expect(detectFileType(null, 'README', { document: ['pdf'] })).toBe('unknown')
+    expect(fileType('Report.PDF', '', { document: ['pdf', 'docx'] })).toBe('document')
+    expect(fileType('archive.zip', null, { document: ['pdf'] })).toBe('unknown')
+    expect(fileType('README', null, { document: ['pdf'] })).toBe('unknown')
   })
 })

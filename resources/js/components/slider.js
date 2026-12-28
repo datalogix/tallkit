@@ -4,7 +4,7 @@ import {
   bind,
   clamp,
   dataKey,
-  getWireModelInfo,
+  wireModel,
   keepAttributesOnMorph,
   onLivewireMorphed,
   setFieldValue,
@@ -22,7 +22,7 @@ export function slider() {
       this.$nextTick(() => this.updateRange())
 
       if (this.$wire) {
-        const prop = getWireModelInfo(this.input)
+        const prop = wireModel(this.input)
 
         if (prop) {
           this.$wire.$watch(prop.name, () => this.updateRange())

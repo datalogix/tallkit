@@ -1,6 +1,8 @@
 import { dataKey } from './naming'
 
 const regions = {}
+const pending = {}
+const timers = {}
 
 export function announce(text, priority = 'polite') {
   if (!text || typeof document === 'undefined') return
@@ -19,14 +21,14 @@ export function announce(text, priority = 'polite') {
 
   if (region.parentNode !== host) host.appendChild(region)
 
-  region._tallkitPending = [...(region._tallkitPending ?? []), String(text)]
+  pending[priority] = [...(pending[priority] ?? []), String(text)]
   region.textContent = ''
-  clearTimeout(region._tallkitTimer)
-  region._tallkitTimer = setTimeout(() => {
-    const pending = region._tallkitPending
+  clearTimeout(timers[priority])
+  timers[priority] = setTimeout(() => {
+    const parts = pending[priority]
 
     region.textContent =
-      pending.length > 1 ? pending.map((part) => (/[.!?…]$/.test(part) ? part : `${part}.`)).join(' ') : pending[0]
-    region._tallkitPending = []
+      parts.length > 1 ? parts.map((part) => (/[.!?…]$/.test(part) ? part : `${part}.`)).join(' ') : parts[0]
+    pending[priority] = []
   }, 50)
 }

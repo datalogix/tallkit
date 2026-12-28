@@ -20,6 +20,83 @@ function canonical(locale) {
 function resolveLocale(locale = null) {
 	return locale && canonical(locale) || typeof document !== "undefined" && document.documentElement.lang && canonical(document.documentElement.lang) || typeof navigator !== "undefined" && navigator.language && canonical(navigator.language) || "en-US";
 }
+// resources/js/utils/naming.js
+var PREFIX = "tallkit";
+function eventName(name) {
+	return `${PREFIX}:${name}`;
+}
+function storageKey(...parts) {
+	return parts.every((part) => part !== null && part !== void 0 && part !== "") ? [PREFIX, ...parts].join(".") : null;
+}
+function globalKey(name) {
+	return `__${PREFIX}${name}`;
+}
+function dataKey(name) {
+	return `data-${PREFIX}-${name}`;
+}
+function dataSelector(name, value) {
+	return value !== null && value !== void 0 && value !== "" ? `[${dataKey(name)}="${CSS.escape(String(value))}"]` : `[${dataKey(name)}]`;
+}
+function queryData(root, name, value) {
+	return root?.querySelector(dataSelector(name, value)) ?? null;
+}
+function queryAllData(root, name, value) {
+	return Array.from(root?.querySelectorAll(dataSelector(name, value)) ?? []);
+}
+function shortHash(value) {
+	let hash = 0x811c9dc5;
+	for (let i = 0; i < value.length; i++) {
+		hash ^= value.charCodeAt(i);
+		hash = Math.imul(hash, 16777619);
+	}
+	return (hash >>> 0).toString(36);
+}
+function slug(str) {
+	if (str == null) return "";
+	return String(str).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/_/g, "-").replace(/[^a-z0-9\s-]/gi, "").replace(/[\s-]+/g, "-").replace(/^-|-$/g, "").toLowerCase();
+}
+var slugPart = (value) => value === "" || /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) ? value : slug(value);
+function idPart(value) {
+	const text = String(value);
+	const dashed = text.replace(/[.[\]]+/g, "-").replace(/^-|-$/g, "");
+	const part = slugPart(dashed);
+	return part !== "" && part === dashed ? part : [part, shortHash(text)].filter((piece) => piece !== "").join("-");
+}
+var randomPart = () => Math.random().toString(36).slice(2, 10).padEnd(8, "0");
+function generateId(prefix, name, suffix) {
+	return [
+		PREFIX,
+		slugPart(String(prefix ?? "")),
+		name == null ? randomPart() : idPart(name),
+		slugPart(String(suffix ?? ""))
+	].filter((part) => part !== "").join("-");
+}
+// resources/js/utils/script-options.js
+var PAGE_OPTIONS = [
+	"timezone",
+	"decimal-separator",
+	"thousands-separator"
+];
+var options = null;
+function read(script) {
+	const value = (name) => script?.getAttribute(dataKey(name)) ?? script?.getAttribute(`data-${name}`) ?? null;
+	let tooltip = null;
+	try {
+		tooltip = script?.dataset.tooltip ? JSON.parse(script.dataset.tooltip) : null;
+	} catch {
+		console.warn("[tallkit] The tooltip defaults on the script tag are not valid JSON.");
+	}
+	return {
+		loadAlpine: script?.dataset.loadAlpine !== "false",
+		tooltip,
+		timezone: value("timezone"),
+		decimalSeparator: value("decimal-separator"),
+		thousandsSeparator: value("thousands-separator")
+	};
+}
+function scriptOptions() {
+	return options ??= read(globalThis.document?.querySelector?.(PAGE_OPTIONS.flatMap((name) => [`script[${dataKey(name)}]`, `script[data-${name}]`]).join(", ")));
+}
 // resources/js/utils/number.js
 function toNumber(value, fallback = null) {
 	const parsed = Number.parseFloat(value);
@@ -29,10 +106,10 @@ function clamp(value, min, max) {
 	return Math.max(min, Math.min(value, max));
 }
 function configuredNumberSeparators() {
-	const dataset = globalThis.document?.querySelector?.("script[data-decimal-separator], script[data-thousands-separator]")?.dataset;
+	const { decimalSeparator, thousandsSeparator } = scriptOptions();
 	return {
-		decimal: dataset?.decimalSeparator ?? null,
-		thousands: dataset?.thousandsSeparator ?? null
+		decimal: decimalSeparator,
+		thousands: thousandsSeparator
 	};
 }
 function numberSeparators(locale = resolveLocale()) {
@@ -43,10 +120,16 @@ function numberSeparators(locale = resolveLocale()) {
 		thousands: thousands ?? own.thousands
 	};
 }
+var numberFormatters = /* @__PURE__ */ new Map();
+function numberFormatter(locale, options = {}) {
+	const key = `${locale ?? ""}|${JSON.stringify(options)}`;
+	if (!numberFormatters.has(key)) numberFormatters.set(key, new Intl.NumberFormat(locale ?? void 0, options));
+	return numberFormatters.get(key);
+}
 var separators = /* @__PURE__ */ new Map();
 function localeSeparators(locale) {
 	if (!separators.has(locale)) {
-		const parts = new Intl.NumberFormat(locale).formatToParts(1000.1);
+		const parts = numberFormatter(locale).formatToParts(1000.1);
 		separators.set(locale, {
 			decimal: parts.find((part) => part.type === "decimal")?.value ?? ".",
 			thousands: parts.find((part) => part.type === "group")?.value ?? ","
@@ -55,7 +138,7 @@ function localeSeparators(locale) {
 	return separators.get(locale);
 }
 function formatNumber(value, options = {}) {
-	const format = new Intl.NumberFormat(resolveLocale(), options);
+	const format = numberFormatter(resolveLocale(), options);
 	const { decimal, thousands } = configuredNumberSeparators();
 	if (decimal === null && thousands === null) return format.format(value);
 	return format.formatToParts(value).map((part) => part.type === "decimal" && decimal !== null ? decimal : part.type === "group" && thousands !== null ? thousands : part.value).join("");
@@ -99,7 +182,7 @@ function readingDuration(title = "", message = "") {
 function prefersReducedMotion() {
 	return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 }
-function getTransitionTimeout(element) {
+function transitionDuration(element) {
 	const style = window.getComputedStyle(element);
 	const durations = style.transitionDuration.split(",");
 	const delays = style.transitionDelay.split(",");
@@ -108,88 +191,69 @@ function getTransitionTimeout(element) {
 		return Math.max(max, toMilliseconds(duration) + toMilliseconds(delay));
 	}, 0);
 }
-function afterTransition(el, callback) {
-	let frameId = null;
+function waitTransitionEnd(el, timeout, margin, callback) {
 	let fallbackId = null;
-	let done = false;
 	const onTransitionEnd = (event) => {
 		if (event.target === el) finish();
 	};
-	const cleanup = () => {
-		if (frameId !== null) cancelAnimationFrame(frameId);
+	const stop = () => {
 		clearTimeout(fallbackId);
 		el.removeEventListener("transitionend", onTransitionEnd);
 	};
 	const finish = () => {
-		if (done) return;
-		done = true;
-		cleanup();
+		stop();
 		callback();
 	};
-	frameId = requestAnimationFrame(() => {
+	el.addEventListener("transitionend", onTransitionEnd);
+	fallbackId = setTimeout(finish, timeout + margin);
+	return stop;
+}
+function afterTransition(el, callback) {
+	let stopWaiting = null;
+	let frameId = requestAnimationFrame(() => {
 		frameId = null;
-		const timeout = getTransitionTimeout(el);
-		if (timeout === 0) return finish();
-		el.addEventListener("transitionend", onTransitionEnd);
-		fallbackId = setTimeout(finish, timeout + 50);
+		const timeout = transitionDuration(el);
+		if (timeout === 0) return callback();
+		stopWaiting = waitTransitionEnd(el, timeout, 50, callback);
 	});
 	return () => {
-		done = true;
-		cleanup();
+		if (frameId !== null) cancelAnimationFrame(frameId);
+		stopWaiting?.();
 	};
 }
 function runTransition(el, options = {}) {
-	let frameId = null;
-	let fallbackId = null;
-	let onTransitionEnd = null;
-	let finished = false;
-	const cleanup = () => {
-		if (frameId !== null) {
-			cancelAnimationFrame(frameId);
-			frameId = null;
-		}
-		if (fallbackId !== null) {
-			clearTimeout(fallbackId);
-			fallbackId = null;
-		}
-		if (onTransitionEnd) {
-			el.removeEventListener("transitionend", onTransitionEnd);
-			onTransitionEnd = null;
-		}
-	};
-	const finish = () => {
-		if (finished) return;
-		finished = true;
-		cleanup();
-		options.onDone?.();
-	};
 	const applyClasses = (remove = [], add = []) => {
 		if (remove.length) el.classList.remove(...remove);
 		if (add.length) el.classList.add(...add);
 	};
-	const timeout = getTransitionTimeout(el);
+	const timeout = transitionDuration(el);
 	if (prefersReducedMotion() || timeout === 0) {
 		applyClasses(options.from, options.to);
 		options.start?.();
 		options.finish?.();
-		finish();
+		options.onDone?.();
 		return () => {};
 	}
 	applyClasses(options.to, options.from);
 	options.start?.();
-	frameId = requestAnimationFrame(() => {
+	let frameId = requestAnimationFrame(() => {
 		frameId = null;
 		el.offsetHeight;
 		applyClasses(options.from, options.to);
 		options.finish?.();
 	});
-	onTransitionEnd = (event) => {
-		if (event.target !== el) return;
-		finish();
+	const cancelFrame = () => {
+		if (frameId !== null) cancelAnimationFrame(frameId);
+		frameId = null;
 	};
-	el.addEventListener("transitionend", onTransitionEnd);
-	fallbackId = window.setTimeout(finish, timeout + Math.max(timeout * .1, 50));
-	return cleanup;
+	const stopWaiting = waitTransitionEnd(el, timeout, Math.max(timeout * .1, 50), () => {
+		cancelFrame();
+		options.onDone?.();
+	});
+	return () => {
+		cancelFrame();
+		stopWaiting();
+	};
 }
 function fadeOut(el, options = {}) {
 	return runTransition(el, {
@@ -241,74 +305,10 @@ function collapse(el, options = {}) {
 		}
 	});
 }
-// resources/js/utils/string.js
-function parseCommaList(value) {
-	if (!value) return [];
-	if (Array.isArray(value)) return value.filter(Boolean);
-	return String(value).split(",").map((v) => v.trim()).filter(Boolean);
-}
-function escapeHtml(str) {
-	if (str == null) return str;
-	return String(str).replace(/[&<>"']/g, (char) => ({
-		"&": "&amp;",
-		"<": "&lt;",
-		">": "&gt;",
-		"\"": "&quot;",
-		"'": "&#39;"
-	})[char]);
-}
-function slug(str) {
-	return str && str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s-]/gi, "").trim().replace(/\s+/g, "-").toLowerCase();
-}
-function safeUrl(url) {
-	if (url === null || url === void 0 || String(url).trim() === "") return null;
-	try {
-		const { protocol } = new URL(String(url), window.location.href);
-		return protocol === "http:" || protocol === "https:" ? String(url) : null;
-	} catch {
-		return null;
-	}
-}
-function format$1(text, values = {}) {
-	if (text == null) return text;
-	return String(text).replace(/:([\w-]+)/g, (match, key) => Object.hasOwn(values, key) && values[key] != null ? String(values[key]) : match);
-}
-// resources/js/utils/naming.js
-var PREFIX = "tallkit";
-function eventName(name) {
-	return `${PREFIX}:${name}`;
-}
-function storageKey(...parts) {
-	return parts.every((part) => part !== null && part !== void 0 && part !== "") ? [PREFIX, ...parts].join(".") : null;
-}
-function globalKey(name) {
-	return `__${PREFIX}${name}`;
-}
-var TOAST_CONTAINER_KEY = globalKey("ToastContainer");
-var TOAST_READY_KEY = globalKey("ToastReady");
-var TOAST_QUEUE_KEY = globalKey("ToastQueue");
-function dataKey(name) {
-	return `data-${PREFIX}-${name}`;
-}
-function dataSelector(name, value) {
-	return value !== null && value !== void 0 && value !== "" ? `[${dataKey(name)}="${CSS.escape(String(value))}"]` : `[${dataKey(name)}]`;
-}
-function queryData(root, name, value) {
-	return root?.querySelector(dataSelector(name, value)) ?? null;
-}
-function queryAllData(root, name, value) {
-	return Array.from(root?.querySelectorAll(dataSelector(name, value)) ?? []);
-}
-function generateId(prefix, name, suffix) {
-	return slug([
-		"tallkit",
-		prefix,
-		name ?? Math.random().toString(36).slice(2, 9),
-		suffix
-	].filter(Boolean).join("-")) ?? "";
-}
 // resources/js/utils/announce.js
 var regions = {};
+var pending$1 = {};
+var timers = {};
 function announce(text, priority = "polite") {
 	if (!text || typeof document === "undefined") return;
 	let region = regions[priority];
@@ -321,13 +321,13 @@ function announce(text, priority = "polite") {
 		region.style.cssText = "position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0";
 	}
 	if (region.parentNode !== host) host.appendChild(region);
-	region._tallkitPending = [...region._tallkitPending ?? [], String(text)];
+	pending$1[priority] = [...pending$1[priority] ?? [], String(text)];
 	region.textContent = "";
-	clearTimeout(region._tallkitTimer);
-	region._tallkitTimer = setTimeout(() => {
-		const pending = region._tallkitPending;
-		region.textContent = pending.length > 1 ? pending.map((part) => /[.!?…]$/.test(part) ? part : `${part}.`).join(" ") : pending[0];
-		region._tallkitPending = [];
+	clearTimeout(timers[priority]);
+	timers[priority] = setTimeout(() => {
+		const parts = pending$1[priority];
+		region.textContent = parts.length > 1 ? parts.map((part) => /[.!?…]$/.test(part) ? part : `${part}.`).join(" ") : parts[0];
+		pending$1[priority] = [];
 	}, 50);
 }
 // resources/js/utils/assets.js
@@ -387,7 +387,7 @@ async function loadRemoteModule(src) {
 	return promise;
 }
 var styles = /* @__PURE__ */ new Map();
-function loadStyle(href, { integrity, crossorigin } = {}) {
+async function loadStyle(href, { integrity, crossorigin } = {}) {
 	if (Array.isArray(href)) return Promise.all(href.map((s, i) => loadStyle(s, {
 		integrity: [].concat(integrity)[i],
 		crossorigin
@@ -444,89 +444,6 @@ function waitForExisting(el, resolve, reject) {
 	el.addEventListener("error", fail);
 	window.addEventListener("load", done);
 }
-// resources/js/utils/shortcut.js
-var SYSTEM_MODIFIERS = [
-	"mod",
-	"ctrl",
-	"cmd",
-	"super",
-	"meta",
-	"alt"
-];
-function isApplePlatform(navigator = window.navigator) {
-	const platform = navigator?.userAgentData?.platform || navigator?.platform || navigator?.userAgent || "";
-	return /mac|iphone|ipad|ipod/i.test(platform);
-}
-function resolveShortcut(shortcut, apple = isApplePlatform()) {
-	return String(shortcut ?? "").split(".").map((key) => key === "mod" ? apple ? "meta" : "ctrl" : key).join(".");
-}
-function hasSystemModifier(shortcut) {
-	return String(shortcut ?? "").split(".").some((key) => SYSTEM_MODIFIERS.includes(key));
-}
-function markPlatform(root = document.documentElement) {
-	root?.setAttribute(dataKey("platform"), isApplePlatform() ? "apple" : "other");
-}
-function isShortcut(value) {
-	return typeof value === "string" && /^(?:(?:mod|ctrl|cmd|super|meta|alt|shift)\.)+[a-z0-9-]+$/.test(value);
-}
-var APPLE_KEYS = {
-	enter: "↩",
-	tab: "⇥",
-	backspace: "⌫",
-	delete: "⌦"
-};
-var OTHER_KEYS = {
-	enter: "Enter",
-	tab: "Tab",
-	backspace: "Backspace",
-	delete: "Del"
-};
-var KEYS = {
-	slash: "/",
-	period: ".",
-	comma: ",",
-	equal: "=",
-	minus: "-",
-	underscore: "_",
-	space: "Space",
-	spacebar: "Space",
-	esc: "Esc",
-	escape: "Esc",
-	up: "↑",
-	"arrow-up": "↑",
-	down: "↓",
-	"arrow-down": "↓",
-	left: "←",
-	"arrow-left": "←",
-	right: "→",
-	"arrow-right": "→"
-};
-function shortcutKeys(shortcut, apple = isApplePlatform()) {
-	const modifiers = /* @__PURE__ */ new Set();
-	const keys = [];
-	for (let key of String(shortcut ?? "").toLowerCase().split(".")) {
-		key = key === "mod" ? apple ? "meta" : "ctrl" : key === "cmd" || key === "super" ? "meta" : key;
-		if ([
-			"ctrl",
-			"alt",
-			"shift",
-			"meta"
-		].includes(key)) modifiers.add(key);
-		else if (key !== "") keys.push((apple ? APPLE_KEYS : OTHER_KEYS)[key] ?? KEYS[key] ?? (key.length === 1 ? key.toUpperCase() : key.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())));
-	}
-	const names = apple ? {
-		ctrl: "⌃",
-		alt: "⌥",
-		shift: "⇧",
-		meta: "⌘"
-	} : {
-		ctrl: "Ctrl",
-		alt: "Alt",
-		shift: "Shift",
-		meta: "Meta"
-	};
-	return [...Object.keys(names).filter((key) => modifiers.has(key)).map((key) => names[key]), ...keys].join(apple ? "" : " ");
-}
 // resources/js/utils/bind.js
 function bind(el, bindings) {
 	const elements = el instanceof Element ? [el] : el;
@@ -534,30 +451,13 @@ function bind(el, bindings) {
 		window.Alpine.bind(element, typeof bindings === "function" ? bindings(element, index) : bindings);
 	});
 }
-function bindShortcut(el, shortcut, callback) {
-	const typable = !hasSystemModifier(shortcut);
-	bind(el, { [`@keydown.${resolveShortcut(shortcut)}.document`](event) {
-		if (typable && isTypingIn(event.target)) return;
-		if (callback(event) === false) return;
-		event.preventDefault();
-	} });
-}
-var NON_TEXT_INPUTS = [
-	"checkbox",
-	"radio",
-	"button",
-	"submit",
-	"reset",
-	"range",
-	"color",
-	"file",
-	"image"
-];
-function isTypingIn(target) {
-	if (!(target instanceof Element)) return false;
-	if (target.isContentEditable || target.closest("[contenteditable]:not([contenteditable=\"false\"])")) return true;
-	if (target.matches("textarea, select")) return true;
-	return target.matches("input") && !NON_TEXT_INPUTS.includes(target.type);
+// resources/js/utils/object.js
+var isPlainObject = (value) => value !== null && typeof value === "object" && [Object.prototype, null].includes(Object.getPrototypeOf(value));
+function mergeOptions(base, extra) {
+	if (!isPlainObject(base) || !isPlainObject(extra)) return extra === void 0 ? base : extra;
+	const merged = { ...base };
+	for (const [key, value] of Object.entries(extra)) merged[key] = key in merged ? mergeOptions(merged[key], value) : value;
+	return merged;
 }
 // resources/js/utils/storage.js
 var STORAGES = {
@@ -617,18 +517,18 @@ function browserStorage(type = "local") {
 	};
 	const getPart = (key, part, fallback = null) => {
 		const stored = get(key);
-		return isPlainObject$1(stored) && part in stored ? stored[part] : fallback;
+		return isPlainObject(stored) && part in stored ? stored[part] : fallback;
 	};
 	const setPart = (key, part, value) => {
 		const stored = get(key);
 		return set(key, {
-			...isPlainObject$1(stored) ? stored : {},
+			...isPlainObject(stored) ? stored : {},
 			[part]: value
 		});
 	};
 	const removePart = (key, part) => {
 		const stored = get(key);
-		if (!isPlainObject$1(stored) || !(part in stored)) return;
+		if (!isPlainObject(stored) || !(part in stored)) return;
 		const { [part]: removed, ...rest } = stored;
 		if (Object.keys(rest).length) set(key, rest);
 		else remove(key);
@@ -654,13 +554,9 @@ function browserStorage(type = "local") {
 		keys
 	};
 }
-function isPlainObject$1(value) {
-	return value !== null && typeof value === "object" && !Array.isArray(value);
-}
 var local = browserStorage("local");
-var getStoredText = local.getText;
+var storedText = local.getText;
 var setStoredText = local.setText;
-local.remove;
 var getStoredPart = local.getPart;
 var setStoredPart = local.setPart;
 var removeStoredPart = local.removePart;
@@ -957,7 +853,8 @@ function dateTimeFormatter(locale, options = {}, fallbackOptions = options) {
 		let formatter;
 		try {
 			formatter = new Intl.DateTimeFormat(locale ?? void 0, options);
-		} catch {
+		} catch (error) {
+			if (fallbackOptions === null) throw error;
 			formatter = new Intl.DateTimeFormat(void 0, fallbackOptions);
 		}
 		dateTimeFormatters.set(key, formatter);
@@ -973,13 +870,13 @@ function formatIsoDate(date) {
 function inAppTimeZone(value) {
 	const text = String(value ?? "").trim();
 	if (!/^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}.*(z|[+-]\d{2}:?\d{2})$/i.test(text)) return text;
-	const timeZone = document.querySelector("script[data-timezone]")?.dataset.timezone;
+	const timeZone = scriptOptions().timezone;
 	if (!timeZone) return text;
 	const date = new Date(text.replace(" ", "T").replace(/(\.\d{3})\d+/, "$1"));
 	if (Number.isNaN(date.getTime())) return text;
 	let parts;
 	try {
-		parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+		parts = Object.fromEntries(dateTimeFormatter("en-CA", {
 			timeZone,
 			year: "numeric",
 			month: "2-digit",
@@ -987,7 +884,7 @@ function inAppTimeZone(value) {
 			hour: "2-digit",
 			minute: "2-digit",
 			hourCycle: "h23"
-		}).formatToParts(date).map((part) => [part.type, part.value]));
+		}, null).formatToParts(date).map((part) => [part.type, part.value]));
 	} catch {
 		return text;
 	}
@@ -1068,25 +965,29 @@ var EDITABLE_DATE = {
 	calendar: "gregory",
 	numberingSystem: "latn"
 };
+var dateOrders = /* @__PURE__ */ new Map();
 function localeDateOrder(locale) {
-	try {
-		const order = new Intl.DateTimeFormat(locale, EDITABLE_DATE).formatToParts(new Date(2e3, 0, 2)).filter((part) => [
-			"day",
-			"month",
-			"year"
-		].includes(part.type)).map((part) => part.type);
-		if (order.length === 3) return order;
-	} catch {}
-	return [
+	if (dateOrders.has(locale)) return dateOrders.get(locale);
+	let order = [
 		"month",
 		"day",
 		"year"
 	];
+	try {
+		const types = dateTimeFormatter(locale, EDITABLE_DATE, null).formatToParts(new Date(2e3, 0, 2)).filter((part) => [
+			"day",
+			"month",
+			"year"
+		].includes(part.type)).map((part) => part.type);
+		if (types.length === 3) order = types;
+	} catch {}
+	dateOrders.set(locale, order);
+	return order;
 }
 function formatTypedDate(iso, locale) {
 	const date = parseIsoDate(iso);
 	if (!date) return "";
-	return new Intl.DateTimeFormat(locale, EDITABLE_DATE).format(date);
+	return dateTimeFormatter(locale, EDITABLE_DATE).format(date);
 }
 function parseTypedDate(text, locale) {
 	if (!text) return null;
@@ -1248,6 +1149,17 @@ async function fetchWithRetry(fn, { retries = 1, delay = 500, signal = null } = 
 		});
 	}
 }
+function getCsrfToken() {
+	const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
+	return match ? decodeURIComponent(match[1]) : null;
+}
+function csrfHeaders(url) {
+	if (new URL(url, window.location.href).origin !== window.location.origin) return {};
+	const token = getCsrfToken();
+	if (token) return { "X-XSRF-TOKEN": token };
+	const meta = document.querySelector("meta[name=\"csrf-token\"]")?.content;
+	return meta ? { "X-CSRF-TOKEN": meta } : {};
+}
 // resources/js/utils/file.js
 function formatFileSize(bytes, decimals = 1) {
 	const units = [
@@ -1261,7 +1173,7 @@ function formatFileSize(bytes, decimals = 1) {
 	if (exponent < units.length - 1 && Number((bytes / 1024 ** exponent).toFixed(exponent ? decimals : 0)) >= 1024) exponent++;
 	return `${formatNumber(bytes > 0 ? bytes / Math.pow(1024, exponent) : 0, { maximumFractionDigits: exponent === 0 ? 0 : decimals })} ${units[exponent]}`;
 }
-function detectFileType(type, name, fileTypes = {}) {
+function fileType(name, type, fileTypes = {}) {
 	if (type?.startsWith("image/")) return "image";
 	if (type?.startsWith("video/")) return "video";
 	if (type?.startsWith("audio/")) return "audio";
@@ -1308,9 +1220,6 @@ function findInField(el, childKey, ancestorKey = "field") {
 function findFieldInput(el) {
 	return findInField(el, "input", "field-control");
 }
-function allChecked(items, getChecked) {
-	return items.length > 0 && items.every(getChecked);
-}
 var labelTargets = /* @__PURE__ */ new Map();
 function onLabelClick(e) {
 	const label = e.target?.closest?.("label");
@@ -1329,6 +1238,114 @@ function focusOnLabelClick(target, focus) {
 		if (labelTargets.size === 0) document.removeEventListener("click", onLabelClick);
 	};
 }
+// resources/js/utils/shortcut.js
+var SYSTEM_MODIFIERS = [
+	"mod",
+	"ctrl",
+	"cmd",
+	"super",
+	"meta",
+	"alt"
+];
+function isApplePlatform(navigator = window.navigator) {
+	const platform = navigator?.userAgentData?.platform || navigator?.platform || navigator?.userAgent || "";
+	return /mac|iphone|ipad|ipod/i.test(platform);
+}
+function resolveShortcut(shortcut, apple = isApplePlatform()) {
+	return String(shortcut ?? "").split(".").map((key) => key === "mod" ? apple ? "meta" : "ctrl" : key).join(".");
+}
+function hasSystemModifier(shortcut) {
+	return String(shortcut ?? "").split(".").some((key) => SYSTEM_MODIFIERS.includes(key));
+}
+function markPlatform(root = document.documentElement) {
+	root?.setAttribute(dataKey("platform"), isApplePlatform() ? "apple" : "other");
+}
+function isShortcut(value) {
+	return typeof value === "string" && /^(?:(?:mod|ctrl|cmd|super|meta|alt|shift)\.)+[a-z0-9-]+$/.test(value);
+}
+var APPLE_KEYS = {
+	enter: "↩",
+	tab: "⇥",
+	backspace: "⌫",
+	delete: "⌦"
+};
+var OTHER_KEYS = {
+	enter: "Enter",
+	tab: "Tab",
+	backspace: "Backspace",
+	delete: "Del"
+};
+var KEYS = {
+	slash: "/",
+	period: ".",
+	comma: ",",
+	equal: "=",
+	minus: "-",
+	underscore: "_",
+	space: "Space",
+	spacebar: "Space",
+	esc: "Esc",
+	escape: "Esc",
+	up: "↑",
+	"arrow-up": "↑",
+	down: "↓",
+	"arrow-down": "↓",
+	left: "←",
+	"arrow-left": "←",
+	right: "→",
+	"arrow-right": "→"
+};
+function shortcutKeys(shortcut, apple = isApplePlatform()) {
+	const modifiers = /* @__PURE__ */ new Set();
+	const keys = [];
+	for (let key of String(shortcut ?? "").toLowerCase().split(".")) {
+		key = key === "mod" ? apple ? "meta" : "ctrl" : key === "cmd" || key === "super" ? "meta" : key;
+		if ([
+			"ctrl",
+			"alt",
+			"shift",
+			"meta"
+		].includes(key)) modifiers.add(key);
+		else if (key !== "") keys.push((apple ? APPLE_KEYS : OTHER_KEYS)[key] ?? KEYS[key] ?? (key.length === 1 ? key.toUpperCase() : key.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())));
+	}
+	const names = apple ? {
+		ctrl: "⌃",
+		alt: "⌥",
+		shift: "⇧",
+		meta: "⌘"
+	} : {
+		ctrl: "Ctrl",
+		alt: "Alt",
+		shift: "Shift",
+		meta: "Meta"
+	};
+	return [...Object.keys(names).filter((key) => modifiers.has(key)).map((key) => names[key]), ...keys].join(apple ? "" : " ");
+}
+function bindShortcut(el, shortcut, callback) {
+	const typable = !hasSystemModifier(shortcut);
+	bind(el, { [`@keydown.${resolveShortcut(shortcut)}.document`](event) {
+		if (typable && isTypingIn(event.target)) return;
+		if (callback(event) === false) return;
+		event.preventDefault();
+	} });
+}
+var NON_TEXT_INPUTS = [
+	"checkbox",
+	"radio",
+	"button",
+	"submit",
+	"reset",
+	"range",
+	"color",
+	"file",
+	"image"
+];
+function isTypingIn(target) {
+	if (!(target instanceof Element)) return false;
+	if (target.isContentEditable || target.closest("[contenteditable]:not([contenteditable=\"false\"])")) return true;
+	if (target.matches("textarea, select")) return true;
+	return target.matches("input") && !NON_TEXT_INPUTS.includes(target.type);
+}
 // resources/js/utils/link.js
 function followLink(el, newTab = false) {
 	if (!el?.href) return;
@@ -1346,18 +1363,19 @@ function linkTarget(e, apple = isApplePlatform()) {
 function hasLivewire() {
 	return !!window.Livewire;
 }
-function onLivewireCommit(handler) {
-	const off = window.Livewire?.hook("commit", handler);
+function onLivewireHook(name, handler) {
+	const off = window.Livewire?.hook(name, handler);
 	return typeof off === "function" ? off : () => {};
 }
-function onLivewireMorphed(handler) {
-	const off = window.Livewire?.hook("morphed", handler);
-	return typeof off === "function" ? off : () => {};
+var onLivewireCommit = (handler) => onLivewireHook("commit", handler);
+var onLivewireMorphed = (handler) => onLivewireHook("morphed", handler);
+var onLivewireMorphUpdating = (handler) => onLivewireHook("morph.updating", handler);
+function onDocument(type, callback) {
+	document.addEventListener(type, callback);
+	return () => document.removeEventListener(type, callback);
 }
-function onLivewireMorphUpdating(handler) {
-	const off = window.Livewire?.hook("morph.updating", handler);
-	return typeof off === "function" ? off : () => {};
-}
+var onLivewireNavigating = (callback) => onDocument("livewire:navigating", callback);
+var onLivewireNavigated = (callback) => onDocument("livewire:navigated", callback);
 function keepAttributesOnMorph(match, names) {
 	return onLivewireMorphUpdating(({ el, toEl }) => {
 		if (!toEl?.setAttribute || !el?.getAttribute || !match(el)) return;
@@ -1367,32 +1385,8 @@ function keepAttributesOnMorph(match, names) {
 		}
 	});
 }
-var DISMISSED_TEXT = Symbol(`${PREFIX}DismissedText`);
-var DISMISSED_HTML = Symbol(`${PREFIX}DismissedHtml`);
-var skippingDismissed = false;
-function keepDismissed(el) {
-	el.hidden = true;
-	el.setAttribute(dataKey("dismissed"), "");
-	el[DISMISSED_TEXT] = el.textContent;
-	if (skippingDismissed || !window.Livewire) return;
-	skippingDismissed = true;
-	window.Livewire.hook("morph.updating", ({ el: target, toEl, skip }) => {
-		if (!target?.hasAttribute?.(dataKey("dismissed"))) return;
-		const html = toEl?.outerHTML ?? null;
-		if (target[DISMISSED_HTML] === void 0 && toEl?.textContent === target[DISMISSED_TEXT]) target[DISMISSED_HTML] = html;
-		if (html !== null && html !== target[DISMISSED_HTML]) {
-			target.removeAttribute(dataKey("dismissed"));
-			target.hidden = false;
-			delete target[DISMISSED_HTML];
-			delete target[DISMISSED_TEXT];
-			emit(target, "restored");
-			return;
-		}
-		skip();
-	});
-}
 var syncingIgnoredFields = false;
-function syncIgnoredFieldState() {
+function installIgnoredFieldSync() {
 	if (syncingIgnoredFields || !window.Livewire) return;
 	syncingIgnoredFields = true;
 	const attributes = [
@@ -1402,7 +1396,7 @@ function syncIgnoredFieldState() {
 		"disabled",
 		"readonly"
 	];
-	window.Livewire.hook("morph.updating", ({ el, toEl }) => {
+	onLivewireMorphUpdating(({ el, toEl }) => {
 		if (!toEl?.querySelectorAll) return;
 		const self = !el?.hasAttribute?.("wire:ignore");
 		if (self && !(el?.hasAttribute?.("wire:ignore.self") && el.hasAttribute(dataKey("control")))) return;
@@ -1423,7 +1417,7 @@ function syncIgnoredFieldState() {
 	});
 }
 // resources/js/utils/model.js
-function getWireModelInfo(element) {
+function wireModel(element) {
 	if (!element) return null;
 	for (const attr of element.attributes) if (attr.name.startsWith("wire:model")) {
 		const modifier = attr.name.includes(".") ? attr.name.split(".").slice(1).join(".") : "";
@@ -1434,16 +1428,34 @@ function getWireModelInfo(element) {
 	}
 	return null;
 }
+function modelModifiers(modifier) {
+	const mods = String(modifier ?? "").split(".").filter(Boolean);
+	const liveAt = mods.indexOf("live");
+	const live = liveAt !== -1;
+	const lazy = !live && mods.includes("lazy");
+	const local = live ? mods.slice(0, liveAt) : mods;
+	const network = live ? mods.slice(liveAt + 1) : lazy ? ["change"] : [];
+	const debounceAt = network.indexOf("debounce");
+	return {
+		live,
+		lazy,
+		syncOn: local.includes("blur") ? "blur" : local.includes("change") || local.includes("lazy") ? "change" : "input",
+		commitOn: network.includes("blur") ? "blur" : network.includes("change") ? "change" : null,
+		debounce: debounceAt === -1 ? 150 : toMilliseconds(network[debounceAt + 1], 150)
+	};
+}
 function hasBlurModel(field) {
 	return !!field && [...field.attributes].some((attr) => /^(wire:model|x-model)\b/.test(attr.name) && /\.blur\b/.test(attr.name));
 }
 function blurOnFocusLeave(root, field, onBlur = () => field.dispatchEvent(new Event("blur"))) {
-	if (!root || !field) return;
-	root.addEventListener("focusout", (e) => {
+	if (!root || !field) return () => {};
+	const onFocusOut = (e) => {
 		if (e.target === field) return;
 		if (e.relatedTarget && root.contains(e.relatedTarget)) return;
 		onBlur();
-	});
+	};
+	root.addEventListener("focusout", onFocusOut);
+	return () => root.removeEventListener("focusout", onFocusOut);
 }
 var currencies_default = {
 	currencies: {
@@ -1504,7 +1516,7 @@ var currencies_default = {
 	"default": "EUR"
 };
 // resources/js/utils/money.js
-function moneyFormat({ delimiter = ",", thousands = ".", precision = 2, as = "decimal" } = {}) {
+function moneyCodec({ delimiter = ",", thousands = ".", precision = 2, as = "decimal" } = {}) {
 	const toDecimal = (text) => {
 		let value = String(text ?? "").trim();
 		if (thousands) value = value.split(thousands).join("");
@@ -1573,7 +1585,7 @@ function formatMoney(amount, options = {}) {
 		position: "prepend",
 		precision: 2
 	};
-	const text = moneyFormat({
+	const text = moneyCodec({
 		delimiter: format.delimiter || ".",
 		thousands: format.thousands,
 		precision: format.precision,
@@ -1592,14 +1604,6 @@ function moneyAmount(amount) {
 	if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(text)) return null;
 	const number = Number(text);
 	return Number.isFinite(number) ? number : null;
-}
-// resources/js/utils/object.js
-var isPlainObject = (value) => value !== null && typeof value === "object" && [Object.prototype, null].includes(Object.getPrototypeOf(value));
-function mergeOptions(base, extra) {
-	if (!isPlainObject(base) || !isPlainObject(extra)) return extra === void 0 ? base : extra;
-	const merged = { ...base };
-	for (const [key, value] of Object.entries(extra)) merged[key] = key in merged ? mergeOptions(merged[key], value) : value;
-	return merged;
 }
 // resources/js/utils/position.js
 function placeNextTo(panel, rect, { position = "bottom", align = "end", margin = 4, rtl = false } = {}) {
@@ -1719,9 +1723,38 @@ function placeNextTo(panel, rect, { position = "bottom", align = "end", margin =
 	panel.dataset.align = computedAlign === "center" ? "center" : resolveAlign(computedAlign, computedPosition);
 	return true;
 }
+// resources/js/utils/string.js
+function parseCommaList(value) {
+	if (!value) return [];
+	if (Array.isArray(value)) return value.filter(Boolean);
+	return String(value).split(",").map((v) => v.trim()).filter(Boolean);
+}
+function escapeHtml(str) {
+	if (str == null) return "";
+	return String(str).replace(/[&<>"']/g, (char) => ({
+		"&": "&amp;",
+		"<": "&lt;",
+		">": "&gt;",
+		"\"": "&quot;",
+		"'": "&#39;"
+	})[char]);
+}
+function safeUrl(url) {
+	if (url === null || url === void 0 || String(url).trim() === "") return null;
+	try {
+		const { protocol } = new URL(String(url), window.location.href);
+		return protocol === "http:" || protocol === "https:" ? String(url) : null;
+	} catch {
+		return null;
+	}
+}
+function format$1(text, values = {}) {
+	if (text == null) return "";
+	return String(text).replace(/:([\w-]+)/g, (match, key) => Object.hasOwn(values, key) && values[key] != null ? String(values[key]) : match);
+}
 // resources/js/utils/submit.js
 var guarding = false;
-function guardFormResubmit() {
+function installSubmitGuard() {
 	if (guarding) return;
 	guarding = true;
 	document.addEventListener("submit", (event) => {
@@ -1753,7 +1786,7 @@ function guardFormResubmit() {
 	});
 }
 var guardingLoading = false;
-function guardLoadingButtons() {
+function installClickGuards() {
 	if (guardingLoading) return;
 	guardingLoading = true;
 	document.addEventListener("click", (event) => {
@@ -1771,142 +1804,6 @@ function guardLoadingButtons() {
 		event.preventDefault();
 		event.stopImmediatePropagation();
 	}, true);
-}
-// resources/js/toast.js
-function toast$1(...args) {
-	if (args.length === 0) return {
-		success: (...props) => toast$1({
-			...parseArgs(...props),
-			type: "success"
-		}),
-		error: (...props) => toast$1({
-			...parseArgs(...props),
-			type: "error"
-		}),
-		info: (...props) => toast$1({
-			...parseArgs(...props),
-			type: "info"
-		}),
-		warning: (...props) => toast$1({
-			...parseArgs(...props),
-			type: "warning"
-		}),
-		loading: (...props) => toast$1({
-			duration: false,
-			progress: false,
-			swipe: false,
-			...parseArgs(...props),
-			type: "loading"
-		}),
-		promise: (promise, messages = {}) => {
-			const target = findContainer();
-			if (target) return target.promise(promise, messages);
-			(window[TOAST_QUEUE_KEY] ??= []).push({
-				promise,
-				messages
-			});
-			return promise;
-		},
-		close: (id) => sendToastEvent(eventName("toast-close"), { id })
-	};
-	const detail = { ...parseArgs(...args) };
-	detail.id ??= generateId("toast");
-	sendToastEvent(eventName("toast"), detail);
-	return detail.id;
-}
-var findContainer = () => {
-	const el = window[TOAST_READY_KEY] ? window[TOAST_CONTAINER_KEY] : null;
-	return el?.isConnected && window.Alpine ? window.Alpine.$data(el) : null;
-};
-function sendToastEvent(event, detail) {
-	if (window[TOAST_READY_KEY]) emit(document, event, detail);
-	else (window[TOAST_QUEUE_KEY] ??= []).push({
-		event,
-		detail
-	});
-}
-var parseArgs = (...args) => {
-	if (typeof args[0] === "object" && args[0] !== null && !Array.isArray(args[0])) return args[0];
-	const [message, title, type, duration, position, progress, size, invert, actions, id] = args;
-	return Object.fromEntries(Object.entries({
-		message,
-		title,
-		type,
-		duration,
-		position,
-		progress,
-		size,
-		invert,
-		actions,
-		id
-	}).filter(([, value]) => value !== null && value !== void 0));
-};
-// resources/js/utils/upload.js
-function readAsDataURL(file) {
-	return new Promise((resolve, reject) => {
-		const reader = new FileReader();
-		reader.onload = () => resolve(reader.result);
-		reader.onerror = () => reject(reader.error);
-		reader.readAsDataURL(file);
-	});
-}
-function getCsrfToken() {
-	const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
-	return match ? decodeURIComponent(match[1]) : null;
-}
-function csrfHeaders(url) {
-	if (new URL(url, window.location.href).origin !== window.location.origin) return {};
-	const token = getCsrfToken();
-	if (token) return { "X-XSRF-TOKEN": token };
-	const meta = document.querySelector("meta[name=\"csrf-token\"]")?.content;
-	return meta ? { "X-CSRF-TOKEN": meta } : {};
-}
-function text(messages, key, replace = {}) {
-	return Object.entries(replace).reduce((result, [name, value]) => result.replaceAll(`:${name}`, value), messages?.[key] ?? {
-		tooLarge: "The file may not be larger than :size.",
-		invalidType: "This file type is not allowed.",
-		failed: "The file could not be uploaded."
-	}[key]);
-}
-async function uploadEditorFile(file, type, upload, messages = {}, signal = null) {
-	if (!upload?.url) return readAsDataURL(file);
-	if (upload.maxSize && !(type in upload.maxSize)) throw new Error(text(messages, "invalidType"));
-	const limit = upload.maxSize?.[type];
-	if (limit && file.size > limit * 1024) throw new Error(text(messages, "tooLarge", { size: formatFileSize(limit * 1024) }));
-	const body = new FormData();
-	body.append("file", file, file.name);
-	if (limit) body.append("max_size", String(limit));
-	const response = await fetch(upload.url, {
-		method: "POST",
-		credentials: "same-origin",
-		headers: {
-			Accept: "application/json",
-			...csrfHeaders(upload.url)
-		},
-		body,
-		signal
-	}).catch((e) => {
-		throw new Error(text(messages, "failed"), { cause: e });
-	});
-	const result = await response.json().catch(() => ({}));
-	if (!response.ok || !result.url) throw new Error(result.message || text(messages, "failed"));
-	return result.url;
-}
-function reportUploadFailed(el, error, file, type, messages = {}, notify = true) {
-	console.error("[tallkit] An upload failed.", error);
-	const message = error instanceof Error && error.message ? error.message : text(messages, "failed");
-	if (emit(el, "upload-failed", {
-		error,
-		file,
-		type,
-		message
-	}, {
-		bubbles: true,
-		cancelable: true
-	})?.defaultPrevented || !notify) return message;
-	if (window[TOAST_CONTAINER_KEY]?.isConnected) toast$1().error({ message });
-	else window.alert(message);
-	return message;
 }
 // resources/js/components/address-form.js
 var address_form_exports = /* @__PURE__ */ __exportAll({ addressForm: () => addressForm });
@@ -2168,6 +2065,30 @@ function addressForm({ timeout = 5e3, url = null, messages = {}, ...options } = 
 	};
 }
 // resources/js/mixins/dismissible.js
+var DISMISSED_TEXT = Symbol(`${PREFIX}DismissedText`);
+var DISMISSED_HTML = Symbol(`${PREFIX}DismissedHtml`);
+var skippingDismissed = false;
+function keepDismissed(el) {
+	el.hidden = true;
+	el.setAttribute(dataKey("dismissed"), "");
+	el[DISMISSED_TEXT] = el.textContent;
+	if (skippingDismissed || !window.Livewire) return;
+	skippingDismissed = true;
+	onLivewireMorphUpdating(({ el: target, toEl, skip }) => {
+		if (!target?.hasAttribute?.(dataKey("dismissed"))) return;
+		const html = toEl?.outerHTML ?? null;
+		if (target[DISMISSED_HTML] === void 0 && toEl?.textContent === target[DISMISSED_TEXT]) target[DISMISSED_HTML] = html;
+		if (html !== null && html !== target[DISMISSED_HTML]) {
+			target.removeAttribute(dataKey("dismissed"));
+			target.hidden = false;
+			delete target[DISMISSED_HTML];
+			delete target[DISMISSED_TEXT];
+			emit(target, "restored");
+			return;
+		}
+		skip();
+	});
+}
 var DISMISSIBLE_KEY = globalKey("Dismissible");
 function closestDismissible(el) {
 	for (let node = el; node; node = node.parentElement) if (node[DISMISSIBLE_KEY]) return node;
@@ -2220,7 +2141,7 @@ function dismissible(animation) {
 			this._dismissTimeout = setTimeout(() => {
 				this.isDismissing = false;
 				this._dismissTimeout = null;
-			}, Math.max(getTransitionTimeout(this.$root) * 1.5, 500));
+			}, Math.max(transitionDuration(this.$root) * 1.5, 500));
 		},
 		destroy() {
 			this.cancelDismiss?.();
@@ -2236,8 +2157,8 @@ function dismissible(animation) {
 // resources/js/components/alert-component.js
 var alert_component_exports = /* @__PURE__ */ __exportAll({ alertComponent: () => alertComponent });
 var navigating = false;
-document.addEventListener("livewire:navigating", () => navigating = true);
-document.addEventListener("livewire:navigated", () => navigating = false);
+onLivewireNavigating(() => navigating = true);
+onLivewireNavigated(() => navigating = false);
 function alertComponent({ duration: given = 0, pauseOnHover = false } = {}) {
 	const _dismissible = dismissible("collapse");
 	let duration = 0;
@@ -2657,7 +2578,7 @@ function popover({ mode = "hover", position = "bottom", align = "end", matchTrig
 		ariaTrigger: null,
 		resizeObserver: null,
 		mutationObserver: null,
-		livewireCommitCleanup: null,
+		_stopPopoverCommits: null,
 		_syncObserver: null,
 		_onBeforeToggle: null,
 		_popoverId: null,
@@ -2683,7 +2604,7 @@ function popover({ mode = "hover", position = "bottom", align = "end", matchTrig
 				});
 			};
 			this.refreshPopover();
-			this.livewireCommitCleanup = onLivewireCommit(({ succeed }) => {
+			this._stopPopoverCommits = onLivewireCommit(({ succeed }) => {
 				succeed(() => {
 					if (!this.popoverElement?.matches(":popover-open")) return;
 					if (!this.$root?.isConnected) return;
@@ -2961,7 +2882,7 @@ function popover({ mode = "hover", position = "bottom", align = "end", matchTrig
 			this.onClose();
 			this.stopOutsideClick();
 			this.unbindPopoverTrigger();
-			this.livewireCommitCleanup?.();
+			this._stopPopoverCommits?.();
 			this._syncObserver?.disconnect();
 			this.popoverElement?.removeEventListener("beforetoggle", this._onBeforeToggle);
 		},
@@ -4662,7 +4583,7 @@ function listbox({ hideEmpty = false, clearOnSelect = false, autoHighlight = tru
 		fuse: null,
 		lastInteraction: null,
 		debouncedSearch: null,
-		listboxCommitCleanup: null,
+		_stopListboxCommits: null,
 		_itemsByElement: null,
 		_typed: false,
 		init() {
@@ -4670,7 +4591,7 @@ function listbox({ hideEmpty = false, clearOnSelect = false, autoHighlight = tru
 			this.list = this.$root.querySelector("[role=listbox]");
 			this.noRecords = queryData(this.$root, "listbox-no-records");
 			this.refreshItems();
-			this.listboxCommitCleanup = onLivewireCommit(({ component, succeed }) => {
+			this._stopListboxCommits = onLivewireCommit(({ component, succeed }) => {
 				succeed(() => {
 					if (!this.$root?.isConnected) return;
 					if (component?.el && !component.el.contains(this.$root)) return;
@@ -4783,7 +4704,7 @@ function listbox({ hideEmpty = false, clearOnSelect = false, autoHighlight = tru
 			});
 		},
 		destroy() {
-			this.listboxCommitCleanup?.();
+			this._stopListboxCommits?.();
 		},
 		refreshItems() {
 			const items = Array.from(this.list.querySelectorAll("[role=option]")).map((item) => {
@@ -5050,7 +4971,8 @@ function bindableField({ key, property = "value", serialize = function() {
 		init() {
 			this.field = queryData(this.$root, key);
 			if (!this.field) return;
-			const prop = this.$wire ? getWireModelInfo(this.field) : null;
+			const prop = this.$wire ? wireModel(this.field) : null;
+			const modifiers = modelModifiers(prop?.modifier);
 			if (prop) {
 				this[property] = deserialize.call(this, this.$wire.get(prop.name) ?? null);
 				this.$wire.$watch(prop.name, (value) => {
@@ -5086,15 +5008,13 @@ function bindableField({ key, property = "value", serialize = function() {
 				});
 			}
 			if (hasBlurModel(this.field)) blurOnFocusLeave(this.$root, this.field, prop && toWire ? () => {
-				if (/\blive\b/.test(prop.modifier)) this.$wire.$commit();
+				if (modifiers.live) this.$wire.$commit();
 			} : void 0);
 			this.$watch(property, () => {
 				if (prop && toWire) {
 					const next = toWire.call(this);
 					if (JSON.stringify(next) === JSON.stringify(this.$wire.get(prop.name) ?? null)) return;
-					const mods = String(prop.modifier).split(".");
-					const live = mods.includes("live") && !mods.slice(mods.indexOf("live") + 1).includes("blur") || mods.includes("lazy");
-					this.$wire.set(prop.name, next, live);
+					this.$wire.set(prop.name, next, modifiers.lazy || modifiers.live && modifiers.commitOn !== "blur");
 					return;
 				}
 				const value = serialize.call(this);
@@ -6055,11 +5975,7 @@ function checkAll(type, group) {
 			const checked = !!this.all?.checked;
 			this._toggling = true;
 			try {
-				this.items().forEach((item) => {
-					if (item.checked === checked) return;
-					item.checked = checked;
-					item.dispatchEvent(new Event("change", { bubbles: true }));
-				});
+				this.items().forEach((item) => setFieldChecked(item, checked));
 			} finally {
 				this._toggling = false;
 			}
@@ -6068,7 +5984,7 @@ function checkAll(type, group) {
 		updateState() {
 			if (!this.all) return;
 			const items = this.items();
-			this.all.checked = allChecked(items, (item) => item.checked);
+			this.all.checked = items.length > 0 && items.every((item) => item.checked);
 			if (type === "checkbox") {
 				const checkedCount = items.filter((item) => item.checked).length;
 				this.all.indeterminate = checkedCount > 0 && checkedCount < items.length;
@@ -6646,7 +6562,7 @@ var HOLD = {
 };
 var TRIGGER = dataSelector("tooltip");
 var CSS_VARIABLES = ["--tallkit-tooltip-max-width", "--tallkit-tooltip-duration"];
-var SCRIPT_TIP_PREFIX = `${generateId("tip-js", "")}-`;
+var SCRIPT_TIP_PREFIX = `${PREFIX}-tip-js-`;
 var config = { ...DEFAULTS };
 var installed$1 = false;
 var panel = null;
@@ -6683,8 +6599,8 @@ function installTooltips() {
 		describeAll();
 		refresh();
 	}));
-	document.addEventListener("livewire:navigating", () => hide());
-	document.addEventListener("livewire:navigated", () => describeAll());
+	onLivewireNavigating(() => hide());
+	onLivewireNavigated(() => describeAll());
 	if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => describeAll(), { once: true });
 	else describeAll();
 }
@@ -7038,12 +6954,7 @@ function nameOf(control) {
 }
 var normalizeName = (text) => (text ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 function hashId(text) {
-	let hash = 0x811c9dc5;
-	for (let i = 0; i < text.length; i++) {
-		hash ^= text.charCodeAt(i);
-		hash = Math.imul(hash, 16777619);
-	}
-	return generateId("tip-js", (hash >>> 0).toString(36));
+	return generateId("tip-js", shortHash(text));
 }
 // resources/js/components/copyable.js
 var copyable_exports = /* @__PURE__ */ __exportAll({ copyable: () => copyable });
@@ -7896,6 +7807,78 @@ function echarts() {
 		}
 	};
 }
+// resources/js/toast.js
+var TOAST_CONTAINER_KEY = globalKey("ToastContainer");
+var TOAST_READY_KEY = globalKey("ToastReady");
+var TOAST_QUEUE_KEY = globalKey("ToastQueue");
+function toast$1(...args) {
+	if (args.length === 0) return {
+		success: (...props) => toast$1({
+			...parseArgs(...props),
+			type: "success"
+		}),
+		error: (...props) => toast$1({
+			...parseArgs(...props),
+			type: "error"
+		}),
+		info: (...props) => toast$1({
+			...parseArgs(...props),
+			type: "info"
+		}),
+		warning: (...props) => toast$1({
+			...parseArgs(...props),
+			type: "warning"
+		}),
+		loading: (...props) => toast$1({
+			duration: false,
+			progress: false,
+			swipe: false,
+			...parseArgs(...props),
+			type: "loading"
+		}),
+		promise: (promise, messages = {}) => {
+			const target = findContainer();
+			if (target) return target.promise(promise, messages);
+			(window[TOAST_QUEUE_KEY] ??= []).push({
+				promise,
+				messages
+			});
+			return promise;
+		},
+		close: (id) => sendToastEvent(eventName("toast-close"), { id })
+	};
+	const detail = { ...parseArgs(...args) };
+	detail.id ??= generateId("toast");
+	sendToastEvent(eventName("toast"), detail);
+	return detail.id;
+}
+var findContainer = () => {
+	const el = window[TOAST_READY_KEY] ? window[TOAST_CONTAINER_KEY] : null;
+	return el?.isConnected && window.Alpine ? window.Alpine.$data(el) : null;
+};
+function sendToastEvent(event, detail) {
+	if (window[TOAST_READY_KEY]) emit(document, event, detail);
+	else (window[TOAST_QUEUE_KEY] ??= []).push({
+		event,
+		detail
+	});
+}
+var parseArgs = (...args) => {
+	if (typeof args[0] === "object" && args[0] !== null && !Array.isArray(args[0])) return args[0];
+	const [message, title, type, duration, position, progress, size, invert, actions, id] = args;
+	return Object.fromEntries(Object.entries({
+		message,
+		title,
+		type,
+		duration,
+		position,
+		progress,
+		size,
+		invert,
+		actions,
+		id
+	}).filter(([, value]) => value !== null && value !== void 0));
+};
 // resources/js/mixins/editor.js
 var EDITOR_GROUP_ORDER = [
 	"text",
@@ -7925,8 +7908,9 @@ function editorField() {
 		_lastSynced: null,
 		initField() {
 			this.input = queryData(this.$root, "control");
-			if (hasBlurModel(this.input)) blurOnFocusLeave(this.$root, this.input);
-			const prop = getWireModelInfo(this.input);
+			this._stopBlur?.();
+			this._stopBlur = hasBlurModel(this.input) ? blurOnFocusLeave(this.$root, this.input) : null;
+			const prop = wireModel(this.input);
 			if (!prop) onFormReset(this.$root, this.input?.form, () => {
 				if (this.isCompleted()) this.applyExternalValue(this.input.value);
 			});
@@ -7972,6 +7956,8 @@ function editorField() {
 			});
 		},
 		stopFollowingField() {
+			this._stopBlur?.();
+			this._stopBlur = null;
 			this._lockObserver?.disconnect();
 			this._lockObserver = null;
 			this._ariaObserver?.disconnect();
@@ -7998,6 +7984,62 @@ function editorField() {
 			});
 		}
 	};
+}
+function readAsDataURL(file) {
+	return new Promise((resolve, reject) => {
+		const reader = new FileReader();
+		reader.onload = () => resolve(reader.result);
+		reader.onerror = () => reject(reader.error);
+		reader.readAsDataURL(file);
+	});
+}
+var FALLBACK_MESSAGES = {
+	tooLarge: "The file may not be larger than :size.",
+	invalidType: "This file type is not allowed.",
+	failed: "The file could not be uploaded."
+};
+function uploadMessage(messages, key, replace = {}) {
+	return format$1(messages?.[key] ?? FALLBACK_MESSAGES[key], replace);
+}
+async function uploadEditorFile(file, { type, upload, messages = {}, signal = null } = {}) {
+	if (!upload?.url) return readAsDataURL(file);
+	if (upload.maxSize && !(type in upload.maxSize)) throw new Error(uploadMessage(messages, "invalidType"));
+	const limit = upload.maxSize?.[type];
+	if (limit && file.size > limit * 1024) throw new Error(uploadMessage(messages, "tooLarge", { size: formatFileSize(limit * 1024) }));
+	const body = new FormData();
+	body.append("file", file, file.name);
+	if (limit) body.append("max_size", String(limit));
+	const response = await fetch(upload.url, {
+		method: "POST",
+		credentials: "same-origin",
+		headers: {
+			Accept: "application/json",
+			...csrfHeaders(upload.url)
+		},
+		body,
+		signal
+	}).catch((e) => {
+		throw new Error(uploadMessage(messages, "failed"), { cause: e });
+	});
+	const result = await response.json().catch(() => ({}));
+	if (!response.ok || !result.url) throw new Error(result.message || uploadMessage(messages, "failed"));
+	return result.url;
+}
+function reportUploadFailed(el, error, { file, type, messages = {}, notify = true } = {}) {
+	console.error("[tallkit] An upload failed.", error);
+	const message = error instanceof Error && error.message ? error.message : uploadMessage(messages, "failed");
+	if (emit(el, "upload-failed", {
+		error,
+		file,
+		type,
+		message
+	}, {
+		bubbles: true,
+		cancelable: true
+	})?.defaultPrevented || !notify) return message;
+	if (window[TOAST_CONTAINER_KEY]?.isConnected) toast$1().error({ message });
+	else window.alert(message);
+	return message;
 }
 // resources/js/components/editorjs.js
 var editorjs_exports = /* @__PURE__ */ __exportAll({ editorjs: () => editorjs });
@@ -8258,13 +8300,13 @@ function formActions() {
 var form_exports = /* @__PURE__ */ __exportAll({ form: () => form });
 function form({ action = null, focusError = null, clearErrorsOnSubmit = null, toast = null, errorMessage = null, successMessage = null } = {}) {
 	return {
-		livewireCommitCleanup: null,
+		_stopCommits: null,
 		init() {
 			if (hasLivewire() && this.$el.closest("[wire\\:id]")) this.watchLivewireCommits();
 			else if (focusError) this.focusFirstInvalidField();
 		},
 		watchLivewireCommits() {
-			this.livewireCommitCleanup = onLivewireCommit(({ component, commit, succeed }) => {
+			this._stopCommits = onLivewireCommit(({ component, commit, succeed }) => {
 				if (component?.el !== this.$el && !component?.el?.contains(this.$el)) return;
 				if (!action || !(commit?.calls ?? []).some((call) => call.method === action)) return;
 				if (clearErrorsOnSubmit) this.clearErrors();
@@ -8311,7 +8353,7 @@ function form({ action = null, focusError = null, clearErrorsOnSubmit = null, to
 			field.focus({ preventScroll: true });
 		},
 		destroy() {
-			this.livewireCommitCleanup?.();
+			this._stopCommits?.();
 		}
 	};
 }
@@ -8486,7 +8528,7 @@ function highlightjs() {
 			try {
 				return (language ? window.hljs.highlight(code, { language }) : window.hljs.highlightAuto(code)).value;
 			} catch (e) {
-				return escapeHtml(code) ?? "";
+				return escapeHtml(code);
 			}
 		}
 	};
@@ -8863,7 +8905,7 @@ function modal({ name = null, dismissible = null, persist = null, shortcut = nul
 // resources/js/components/money.js
 var money_exports = /* @__PURE__ */ __exportAll({ money: () => money });
 function money({ delimiter = ",", thousands = ".", precision = 2, as = "decimal", model = null, modifiers = "" } = {}) {
-	const { toValue, fromValue } = moneyFormat({
+	const { toValue, fromValue } = moneyCodec({
 		delimiter,
 		thousands,
 		precision,
@@ -8880,19 +8922,12 @@ function money({ delimiter = ",", thousands = ".", precision = 2, as = "decimal"
 		this.$wire.$watch(model, (value) => {
 			if (!same(toValue(input.value), value)) input.value = fromValue(value);
 		});
-		const mods = String(modifiers).split(".").filter(Boolean);
-		const liveAt = mods.indexOf("live");
-		const lazy = liveAt === -1 && mods.includes("lazy");
-		const local = liveAt === -1 ? mods : mods.slice(0, liveAt);
-		const network = liveAt === -1 ? lazy ? ["change"] : [] : mods.slice(liveAt + 1);
-		const syncOn = local.includes("blur") ? "blur" : local.includes("change") || local.includes("lazy") ? "change" : "input";
-		const commitOn = network.includes("blur") ? "blur" : network.includes("change") ? "change" : null;
-		const wait = Number(/^(\d+)ms$/.exec(network[network.indexOf("debounce") + 1] ?? "")?.[1] ?? 150);
+		const { live, lazy, syncOn, commitOn, debounce: wait } = modelModifiers(modifiers);
 		input.addEventListener(syncOn, () => {
 			const value = toValue(input.value);
 			if (!same(value, this.$wire.get(model))) this.$wire.set(model, value, false);
 		});
-		if (liveAt !== -1 || lazy) {
+		if (live || lazy) {
 			const commit = () => this.$wire.$commit();
 			input.addEventListener(commitOn ?? syncOn, commitOn ? commit : debounce(commit, wait));
 		}
@@ -8906,18 +8941,17 @@ function navIndicator({ mode = null } = {}) {
 		_frame: null,
 		_nav: null,
 		_onMove: null,
-		_onNavigated: null,
+		_stopNavigated: null,
 		_resizeObserver: null,
 		_mutationObserver: null,
 		_link: null,
 		init() {
 			this.unnestPersist();
 			this._onMove = this.move.bind(this);
-			this._onNavigated = () => {
+			this._stopNavigated = onLivewireNavigated(() => {
 				this.observe();
 				this.move();
-			};
-			document.addEventListener("livewire:navigated", this._onNavigated);
+			});
 			window.addEventListener("resize", this._onMove);
 			this.observe();
 			this.$nextTick(() => this.move());
@@ -8949,7 +8983,7 @@ function navIndicator({ mode = null } = {}) {
 			this._nav?.removeEventListener("scroll", this._onMove);
 		},
 		destroy() {
-			document.removeEventListener("livewire:navigated", this._onNavigated);
+			this._stopNavigated?.();
 			window.removeEventListener("resize", this._onMove);
 			this.unobserve();
 			cancelAnimationFrame(this._frame);
@@ -8993,7 +9027,7 @@ function navIndicator({ mode = null } = {}) {
 					this._visibilityTimeout = setTimeout(() => {
 						indicator.style.visibility = "visible";
 						this._visibilityTimeout = null;
-					}, getTransitionTimeout(indicator));
+					}, transitionDuration(indicator));
 				}
 				if (mode === "line-left" || mode === "line-right") {
 					indicator.style.height = `${linkRect.height}px`;
@@ -9022,7 +9056,7 @@ function notificationItem() {
 // resources/js/components/notification.js
 var notification_exports = /* @__PURE__ */ __exportAll({ notification: () => notification });
 var NOTIFICATION_EVENT = ".Illuminate\\Notifications\\Events\\BroadcastNotificationCreated";
-var listening = /* @__PURE__ */ new Map();
+var listening$1 = /* @__PURE__ */ new Map();
 var warned = false;
 function notification({ channel = null } = {}) {
 	return {
@@ -9054,7 +9088,7 @@ function notification({ channel = null } = {}) {
 			}
 			this._onNotification = () => this.$wire.$refresh();
 			window.Echo.private(channel).notification(this._onNotification);
-			listening.set(channel, (listening.get(channel) ?? 0) + 1);
+			listening$1.set(channel, (listening$1.get(channel) ?? 0) + 1);
 		},
 		destroy() {
 			this._unreadObserver?.disconnect();
@@ -9062,10 +9096,10 @@ function notification({ channel = null } = {}) {
 			const subscription = window.Echo.private(channel);
 			subscription.stopListeningForNotification ? subscription.stopListeningForNotification(this._onNotification) : subscription.stopListening(NOTIFICATION_EVENT, this._onNotification);
 			this._onNotification = null;
-			const left = (listening.get(channel) ?? 1) - 1;
-			if (left > 0) listening.set(channel, left);
+			const left = (listening$1.get(channel) ?? 1) - 1;
+			if (left > 0) listening$1.set(channel, left);
 			else {
-				listening.delete(channel);
+				listening$1.delete(channel);
 				window.Echo.leave(channel);
 			}
 		}
@@ -9337,7 +9371,7 @@ function prettyPrintJson() {
 				if (typeof data === "string") data = JSON.parse(data);
 				return window.prettyPrintJson.toHtml(data, options || {});
 			} catch (e) {
-				return escapeHtml(typeof data === "string" ? data : JSON.stringify(data, null, 2)) ?? "";
+				return escapeHtml(typeof data === "string" ? data : JSON.stringify(data, null, 2));
 			}
 		}
 	};
@@ -9511,12 +9545,20 @@ function quill({ options = {}, scripts = [], styles = [], toolbar = null, upload
 		async uploadImages(range, files) {
 			let index = range?.index ?? editor.getLength();
 			for (const file of files) try {
-				const url = await uploadEditorFile(file, "image", upload, messages);
+				const url = await uploadEditorFile(file, {
+					type: "image",
+					upload,
+					messages
+				});
 				if (!editor) return;
 				editor.insertEmbed(index, "image", url, "user");
 				editor.setSelection(++index, 0, "silent");
 			} catch (e) {
-				reportUploadFailed(this.input ?? this.$root, e, file, "image", messages);
+				reportUploadFailed(this.input ?? this.$root, e, {
+					file,
+					type: "image",
+					messages
+				});
 			}
 		},
 		destroy() {
@@ -9533,16 +9575,16 @@ function range({ message = "" } = {}) {
 	return {
 		invalid: false,
 		message,
-		stopMorphed: null,
+		_stopMorphed: null,
 		init() {
 			this.$root.addEventListener("input", () => this.check());
-			this.stopMorphed = onLivewireMorphed(({ component }) => {
+			this._stopMorphed = onLivewireMorphed(({ component }) => {
 				if (component?.el?.contains(this.$root)) this.$nextTick(() => this.check());
 			});
 			this.check();
 		},
 		destroy() {
-			this.stopMorphed?.();
+			this._stopMorphed?.();
 		},
 		check() {
 			const [from, to] = this.$root.querySelectorAll("input:is([type=number],[type=date],[type=datetime-local],[type=time],[type=month],[type=week])");
@@ -9590,7 +9632,7 @@ function sidebar({ name = null, sticky = false, stashable = false, collapsible =
 	return {
 		..._toggleable,
 		..._sticky,
-		_onNavigating: null,
+		_stopNavigating: null,
 		_returnFocus: null,
 		collapsed: false,
 		wide: false,
@@ -9598,13 +9640,10 @@ function sidebar({ name = null, sticky = false, stashable = false, collapsible =
 			_toggleable.init.call(this);
 			if (sticky) _sticky.init.call(this);
 			if (scrollToCurrent) this.$nextTick(() => this.scrollToCurrent());
-			if (this.$el.parentElement?.closest("[x-persist]")) {
-				this._onNavigating = (event) => {
-					const saved = this._saveScroll();
-					event.detail?.onSwap?.(() => this._restoreScroll(saved));
-				};
-				document.addEventListener("livewire:navigating", this._onNavigating);
-			}
+			if (this.$el.parentElement?.closest("[x-persist]")) this._stopNavigating = onLivewireNavigating((event) => {
+				const saved = this._saveScroll();
+				event.detail?.onSwap?.(() => this._restoreScroll(saved));
+			});
 			if (collapsible) this._initCollapse();
 			if (stashable) {
 				this.$el.removeAttribute("data-mobile-cloak");
@@ -9657,7 +9696,7 @@ function sidebar({ name = null, sticky = false, stashable = false, collapsible =
 		},
 		_initCollapse() {
 			const key = storageKey("sidebar-collapsed", name ?? "main");
-			this.collapsed = getStoredText(key) === "1";
+			this.collapsed = storedText(key) === "1";
 			this.wide = window.innerWidth >= 1024;
 			bind(this.$el, {
 				[":data-collapsed"]() {
@@ -9757,7 +9796,7 @@ function sidebar({ name = null, sticky = false, stashable = false, collapsible =
 		},
 		destroy() {
 			if (sticky) _sticky.destroy.call(this);
-			document.removeEventListener("livewire:navigating", this._onNavigating);
+			this._stopNavigating?.();
 		}
 	};
 }
@@ -9771,7 +9810,7 @@ function slider() {
 			this.input = queryData(this.$root, "control");
 			this.$nextTick(() => this.updateRange());
 			if (this.$wire) {
-				const prop = getWireModelInfo(this.input);
+				const prop = wireModel(this.input);
 				if (prop) this.$wire.$watch(prop.name, () => this.updateRange());
 			}
 			this._stopMorphHooks = [
@@ -10223,7 +10262,8 @@ function table({ draggable = false, resizable = false, toggleable = false, pinna
 			const shownIds = this.rows.filter((row) => row.selection && row.id !== void 0).map((row) => row.id);
 			this.selected = this.rows.filter((row) => row.selection?.checked);
 			this.selectedIds = [...this.selectedIds.filter((id) => !shownIds.includes(id)), ...this.selected.map((row) => row.id).filter((id) => id !== void 0)];
-			this.selectAllChecked = allChecked(this._pickableRows(), (row) => row.selection.checked);
+			const rows = this._pickableRows();
+			this.selectAllChecked = rows.length > 0 && rows.every((row) => row.selection.checked);
 			if (!this.selectAllChecked) this.selectionAll = false;
 			this._emitSelection();
 		},
@@ -11200,10 +11240,19 @@ function tinymce({ options = {}, scripts = [], styles = [], toolbar = null, uplo
 			const blob = blobInfo.blob();
 			const file = new File([blob], blobInfo.filename(), { type: blob.type });
 			try {
-				return await uploadEditorFile(file, "image", upload, messages);
+				return await uploadEditorFile(file, {
+					type: "image",
+					upload,
+					messages
+				});
 			} catch (e) {
 				throw {
-					message: reportUploadFailed(this.input ?? this.$root, e, file, "image", messages, false),
+					message: reportUploadFailed(this.input ?? this.$root, e, {
+						file,
+						type: "image",
+						messages,
+						notify: false
+					}),
 					remove: true
 				};
 			}
@@ -11291,7 +11340,7 @@ function tiptap({ options = {}, scripts = [], styles = [], toolbar = null, uploa
 	const _loadable = loadable();
 	const resolvedVersion = version || DEFAULT_TIPTAP_VERSION;
 	let editor = null;
-	const message = (key, replace = {}) => Object.entries(replace).reduce((text, [name, value]) => text.replaceAll(`:${name}`, value), messages[key] ?? { linkUrl: "Link URL" }[key]);
+	const message = (key) => messages[key] ?? { linkUrl: "Link URL" }[key];
 	return {
 		..._loadable,
 		...dataOptions(),
@@ -11348,7 +11397,11 @@ function tiptap({ options = {}, scripts = [], styles = [], toolbar = null, uploa
 			chain.run();
 		},
 		handleUpload(file, type) {
-			return uploadEditorFile(file, type, upload, messages);
+			return uploadEditorFile(file, {
+				type,
+				upload,
+				messages
+			});
 		},
 		async insertImage(event) {
 			const input = event.target;
@@ -11380,7 +11433,11 @@ function tiptap({ options = {}, scripts = [], styles = [], toolbar = null, uploa
 			}
 		},
 		uploadFailed(error, file, type) {
-			reportUploadFailed(this.input ?? this.$root, error, file, type, messages);
+			reportUploadFailed(this.input ?? this.$root, error, {
+				file,
+				type,
+				messages
+			});
 		},
 		textStyle(attr) {
 			this.tick;
@@ -11990,11 +12047,10 @@ function toc({ target = "main", levels = [2, 3] } = {}) {
 		_observer: null,
 		_onScroll: null,
 		_onScrollEnd: null,
-		_onNavigated: null,
+		_stopNavigated: null,
 		init() {
 			this._onScroll = () => this.schedule();
 			this._onScrollEnd = () => this.unlock();
-			this._onNavigated = () => this.build();
 			document.addEventListener("scroll", this._onScroll, {
 				capture: true,
 				passive: true
@@ -12003,14 +12059,14 @@ function toc({ target = "main", levels = [2, 3] } = {}) {
 				capture: true,
 				passive: true
 			});
-			document.addEventListener("livewire:navigated", this._onNavigated);
+			this._stopNavigated = onLivewireNavigated(() => this.build());
 			window.addEventListener("resize", this._onScroll, { passive: true });
 			this.build();
 		},
 		destroy() {
 			document.removeEventListener("scroll", this._onScroll, { capture: true });
 			document.removeEventListener("scrollend", this._onScrollEnd, { capture: true });
-			document.removeEventListener("livewire:navigated", this._onNavigated);
+			this._stopNavigated?.();
 			window.removeEventListener("resize", this._onScroll);
 			this._observer?.disconnect();
 			cancelAnimationFrame(this._frame);
@@ -12145,7 +12201,7 @@ function toggle({ action = null, model = null, delay = null, minDuration = null 
 		busyShownAt: null,
 		delayTimeout: null,
 		minDurationTimeout: null,
-		livewireCommitCleanup: null,
+		_stopCommits: null,
 		init() {
 			const input = this.$root.querySelector("input[type=\"checkbox\"]");
 			if (hasLivewire()) this.watchLivewireCommits();
@@ -12158,7 +12214,7 @@ function toggle({ action = null, model = null, delay = null, minDuration = null 
 			});
 		},
 		watchLivewireCommits() {
-			this.livewireCommitCleanup = onLivewireCommit(({ component, commit, succeed, fail }) => {
+			this._stopCommits = onLivewireCommit(({ component, commit, succeed, fail }) => {
 				if (component?.el !== this.$el && !component?.el?.contains(this.$el)) return;
 				const matchesAction = action && commit?.calls?.some((call) => call.method === action);
 				const matchesModel = model && Object.prototype.hasOwnProperty.call(commit?.updates ?? {}, model);
@@ -12187,7 +12243,7 @@ function toggle({ action = null, model = null, delay = null, minDuration = null 
 		destroy() {
 			clearTimeout(this.delayTimeout);
 			clearTimeout(this.minDurationTimeout);
-			this.livewireCommitCleanup?.();
+			this._stopCommits?.();
 		}
 	};
 }
@@ -12406,7 +12462,7 @@ function upload({ wireModel = false, multiple = false, droppable = true, maxSize
 			this.syncFieldError();
 		},
 		createFileEntry(raw, error = this.validate(raw)) {
-			const type = detectFileType(raw.type, raw.name, fileTypes);
+			const type = fileType(raw.name, raw.type, fileTypes);
 			const url = PREVIEWABLE_TYPES.includes(type) && !error ? URL.createObjectURL(raw) : null;
 			return {
 				id: generateId("upload-file"),
@@ -12426,7 +12482,7 @@ function upload({ wireModel = false, multiple = false, droppable = true, maxSize
 			};
 		},
 		validate(file) {
-			const limit = maxSizes[detectFileType(file.type, file.name, fileTypes)] ?? maxSizes.default ?? maxSize;
+			const limit = maxSizes[fileType(file.name, file.type, fileTypes)] ?? maxSizes.default ?? maxSize;
 			if (limit && file.size > limit * 1024) return format$1(tooLargeMessage, { size: formatFileSize(limit * 1024) });
 			if (this.accept() && !this.matchesAccept(file, this.accept())) return invalidTypeMessage;
 			return null;
@@ -12655,9 +12711,9 @@ function install(Alpine, tallkit) {
 	installed.add(Alpine);
 	window.Alpine ??= Alpine;
 	registerAlpineComponents(Alpine);
-	syncIgnoredFieldState();
-	guardFormResubmit();
-	guardLoadingButtons();
+	installIgnoredFieldSync();
+	installSubmitGuard();
+	installClickGuards();
 	installTooltips();
 	tooltipDirective(Alpine);
 	tallkit.appearance = Alpine.reactive(tallkit.appearance);
@@ -12748,21 +12804,27 @@ var MODES = [
 	"dark"
 ];
 var toMode = (value) => MODES.includes(value) ? value : null;
-var storedMode = () => toMode(getStoredText(STORAGE_KEY));
+var storedMode = () => toMode(storedText(STORAGE_KEY));
 var systemDark = () => window.matchMedia("(prefers-color-scheme: dark)");
+var listening = false;
+function listen() {
+	if (listening) return;
+	listening = true;
+	onLivewireNavigated(() => window.tallkit.appearance.show(window.tallkit.appearance.mode));
+	window.addEventListener("storage", (event) => {
+		if (event.key === STORAGE_KEY || event.key === null) window.tallkit.appearance.show(toMode(event.newValue) ?? window.tallkit.appearance.initial);
+	});
+	systemDark().addEventListener("change", () => {
+		if (window.tallkit.appearance.mode === "system") window.tallkit.appearance.show("system");
+	});
+}
 var appearance = {
 	initial: "system",
 	mode: storedMode() ?? "system",
 	init(initial) {
 		this.initial = toMode(initial) ?? "system";
 		this.show(storedMode() ?? this.initial);
-		document.addEventListener("livewire:navigated", () => window.tallkit.appearance.show(window.tallkit.appearance.mode));
-		window.addEventListener("storage", (event) => {
-			if (event.key === STORAGE_KEY || event.key === null) window.tallkit.appearance.show(toMode(event.newValue) ?? window.tallkit.appearance.initial);
-		});
-		systemDark().addEventListener("change", () => {
-			if (window.tallkit.appearance.mode === "system") window.tallkit.appearance.show("system");
-		});
+		listen();
 	},
 	isDark() {
 		return isDarkMode();
@@ -12774,23 +12836,15 @@ var appearance = {
 		document.documentElement.classList.toggle("dark", mode === "dark" || mode === "system" && systemDark().matches);
 		this.mode = mode;
 	},
-	applyDark(persist = true) {
-		this.show("dark");
-		if (persist) setStoredText(STORAGE_KEY, "dark");
-	},
-	applyLight(persist = true) {
-		this.show("light");
-		if (persist) setStoredText(STORAGE_KEY, "light");
-	},
-	apply(mode) {
+	apply(mode, { persist = true } = {}) {
 		if (!toMode(mode)) return;
 		this.show(mode);
-		setStoredText(STORAGE_KEY, mode);
+		if (persist) setStoredText(STORAGE_KEY, mode);
 	},
 	toggle(event, options = {}) {
-		if (!(typeof document.startViewTransition === "function" && !prefersReducedMotion()) || !event) return this.isDark() ? this.applyLight() : this.applyDark();
+		if (!(typeof document.startViewTransition === "function" && !prefersReducedMotion()) || !event) return this.apply(this.isDark() ? "light" : "dark");
 		document.documentElement.classList.add("tallkit-appearance-transition");
-		const transition = document.startViewTransition(() => this.isDark() ? this.applyLight() : this.applyDark());
+		const transition = document.startViewTransition(() => this.apply(this.isDark() ? "light" : "dark"));
 		transition.finished.finally(() => document.documentElement.classList.remove("tallkit-appearance-transition"));
 		const rect = event.currentTarget?.getBoundingClientRect?.();
 		const fromKeyboard = !event.clientX && !event.clientY && rect;
@@ -12827,7 +12881,7 @@ var SIGNALS = {
 var CATEGORIES = Object.keys(SIGNALS);
 var normalize = (value) => value === "granted" ? "granted" : "denied";
 function readCategories() {
-	const text = getStoredText(storageKey("consent"));
+	const text = storedText(storageKey("consent"));
 	if (text === "granted" || text === "denied") return Object.fromEntries(CATEGORIES.map((category) => [category, text]));
 	let stored = null;
 	try {
@@ -12909,7 +12963,7 @@ function exposeGlobals() {
 	if (window.tallkit) return;
 	window.TALLKit = window.tallkit = tallkit;
 	markPlatform();
-	document.addEventListener("livewire:navigated", () => markPlatform());
+	onLivewireNavigated(() => markPlatform());
 	emit(document, eventName("init"));
 }
 function plugin(Alpine) {

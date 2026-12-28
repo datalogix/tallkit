@@ -1,20 +1,17 @@
 import { bootAlpine } from './alpine'
 import { tallkit, exposeGlobals } from './core'
+import { readScriptOptions } from './utils'
 
-const script = document.currentScript
-const load = script?.dataset.loadAlpine !== 'false'
 const isFirstCopy = !window.tallkit
 
 exposeGlobals()
 
 if (isFirstCopy) {
-  try {
-    if (script?.dataset.tooltip) tallkit.tooltip.configure(JSON.parse(script.dataset.tooltip))
-  } catch {
-    console.warn('[tallkit] The tooltip defaults on the script tag are not valid JSON.')
-  }
+  const { loadAlpine, tooltip } = readScriptOptions(document.currentScript)
 
-  bootAlpine(tallkit, { load })
+  if (tooltip) tallkit.tooltip.configure(tooltip)
+
+  bootAlpine(tallkit, { load: loadAlpine })
 }
 
 export { tallkit }

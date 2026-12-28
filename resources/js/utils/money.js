@@ -2,7 +2,7 @@ import currencies from './currencies.json'
 import { resolveLocale } from './locale'
 import { numberSeparators } from './number'
 
-export function moneyFormat({ delimiter = ',', thousands = '.', precision = 2, as = 'decimal' } = {}) {
+export function moneyCodec({ delimiter = ',', thousands = '.', precision = 2, as = 'decimal' } = {}) {
   const toDecimal = (text) => {
     let value = String(text ?? '').trim()
 
@@ -104,7 +104,7 @@ export function formatMoney(amount, options = {}) {
     precision: 2
   }
 
-  const text = moneyFormat({
+  const text = moneyCodec({
     delimiter: format.delimiter || '.',
     thousands: format.thousands,
     precision: format.precision,

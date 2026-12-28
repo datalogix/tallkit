@@ -30,3 +30,19 @@ export async function fetchWithRetry(fn, { retries = 1, delay = 500, signal = nu
     }
   }
 }
+
+function getCsrfToken() {
+  const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)
+  return match ? decodeURIComponent(match[1]) : null
+}
+
+export function csrfHeaders(url) {
+  if (new URL(url, window.location.href).origin !== window.location.origin) return {}
+
+  const token = getCsrfToken()
+  if (token) return { 'X-XSRF-TOKEN': token }
+
+  const meta = document.querySelector('meta[name="csrf-token"]')?.content
+
+  return meta ? { 'X-CSRF-TOKEN': meta } : {}
+}

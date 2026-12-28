@@ -1,4 +1,5 @@
 import { resolveLocale } from './locale'
+import { scriptOptions } from './script-options'
 
 export function toNumber(value, fallback = null) {
   const parsed = Number.parseFloat(value)
@@ -10,12 +11,10 @@ export function clamp(value, min, max) {
   return Math.max(min, Math.min(value, max))
 }
 
-export function configuredNumberSeparators() {
-  const dataset = globalThis.document?.querySelector?.(
-    'script[data-decimal-separator], script[data-thousands-separator]'
-  )?.dataset
+function configuredNumberSeparators() {
+  const { decimalSeparator, thousandsSeparator } = scriptOptions()
 
-  return { decimal: dataset?.decimalSeparator ?? null, thousands: dataset?.thousandsSeparator ?? null }
+  return { decimal: decimalSeparator, thousands: thousandsSeparator }
 }
 
 export function numberSeparators(locale = resolveLocale()) {
@@ -25,12 +24,21 @@ export function numberSeparators(locale = resolveLocale()) {
   return { decimal: decimal ?? own.decimal, thousands: thousands ?? own.thousands }
 }
 
-// The locale's own separators: made once per locale.
+const numberFormatters = new Map()
+
+export function numberFormatter(locale, options = {}) {
+  const key = `${locale ?? ''}|${JSON.stringify(options)}`
+
+  if (!numberFormatters.has(key)) numberFormatters.set(key, new Intl.NumberFormat(locale ?? undefined, options))
+
+  return numberFormatters.get(key)
+}
+
 const separators = new Map()
 
 function localeSeparators(locale) {
   if (!separators.has(locale)) {
-    const parts = new Intl.NumberFormat(locale).formatToParts(1000.1)
+    const parts = numberFormatter(locale).formatToParts(1000.1)
 
     separators.set(locale, {
       decimal: parts.find((part) => part.type === 'decimal')?.value ?? '.',
@@ -42,7 +50,7 @@ function localeSeparators(locale) {
 }
 
 export function formatNumber(value, options = {}) {
-  const format = new Intl.NumberFormat(resolveLocale(), options)
+  const format = numberFormatter(resolveLocale(), options)
   const { decimal, thousands } = configuredNumberSeparators()
 
   if (decimal === null && thousands === null) return format.format(value)

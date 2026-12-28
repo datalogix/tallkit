@@ -2,7 +2,15 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { formatFileSize } from '../../../resources/js/utils/file'
 import { formatMoney } from '../../../resources/js/utils/money'
-import { clamp, formatElapsed, formatNumber, numberSeparators, toNumber } from '../../../resources/js/utils/number'
+import { readScriptOptions } from '../../../resources/js/utils/script-options'
+import {
+  clamp,
+  formatElapsed,
+  formatNumber,
+  numberFormatter,
+  numberSeparators,
+  toNumber
+} from '../../../resources/js/utils/number'
 
 describe('toNumber', () => {
   it('parses numeric strings', () => {
@@ -41,14 +49,14 @@ describe('number separators', () => {
   const setSeparators = (decimal, thousands) => {
     const script = document.createElement('script')
 
-    if (decimal !== null) script.dataset.decimalSeparator = decimal
-    if (thousands !== null) script.dataset.thousandsSeparator = thousands
+    if (decimal !== null) script.setAttribute('data-tallkit-decimal-separator', decimal)
+    if (thousands !== null) script.setAttribute('data-tallkit-thousands-separator', thousands)
 
-    document.head.append(script)
+    readScriptOptions(script)
   }
 
   afterEach(() => {
-    document.head.querySelectorAll('script').forEach((script) => script.remove())
+    readScriptOptions(null)
   })
 
   it('uses the locale separators without the script tag options', () => {
@@ -75,5 +83,15 @@ describe('number separators', () => {
 
     expect(numberSeparators()).toEqual({ decimal: '.', thousands: '' })
     expect(formatNumber(1234.5, { maximumFractionDigits: 1 })).toBe('1234.5')
+  })
+})
+
+describe('numberFormatter', () => {
+  it('makes one formatter per locale and options', () => {
+    const formatter = numberFormatter('en-US', { maximumFractionDigits: 1 })
+
+    expect(numberFormatter('en-US', { maximumFractionDigits: 1 })).toBe(formatter)
+    expect(numberFormatter('pt-BR', { maximumFractionDigits: 1 })).not.toBe(formatter)
+    expect(formatter.format(1234.56)).toBe('1,234.6')
   })
 })

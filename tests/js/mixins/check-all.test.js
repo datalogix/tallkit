@@ -36,8 +36,10 @@ describe('checkAll', () => {
   it('checks and unchecks every item', () => {
     const { all, items } = setup(THREE)
     const changes = vi.fn()
+    const inputs = vi.fn()
 
     items[0].addEventListener('change', changes)
+    items[0].addEventListener('input', inputs)
     change(items[0], true)
     changes.mockClear()
 
@@ -48,6 +50,7 @@ describe('checkAll', () => {
     change(all, false)
     expect(items.some((item) => item.checked)).toBe(false)
     expect(changes).toHaveBeenCalledOnce()
+    expect(inputs).toHaveBeenCalledOnce()
   })
 
   it('follows the items: all, some or none checked', () => {

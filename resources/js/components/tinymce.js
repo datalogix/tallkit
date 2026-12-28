@@ -1,15 +1,6 @@
-import {
-  loadRemoteAssets,
-  loadScript,
-  uploadEditorFile,
-  reportUploadFailed,
-  emit,
-  isDarkMode,
-  onColorSchemeChange,
-  mergeOptions
-} from '../utils'
+import { loadRemoteAssets, loadScript, emit, isDarkMode, onColorSchemeChange, mergeOptions } from '../utils'
 import { dataOptions } from '../mixins/data-options'
-import { EDITOR_GROUP_ORDER, editorField, parseToolbar } from '../mixins/editor'
+import { EDITOR_GROUP_ORDER, editorField, parseToolbar, reportUploadFailed, uploadEditorFile } from '../mixins/editor'
 import { loadable } from './loadable'
 
 const GROUPS = {
@@ -215,9 +206,12 @@ export function tinymce({
       const file = new File([blob], blobInfo.filename(), { type: blob.type })
 
       try {
-        return await uploadEditorFile(file, 'image', upload, messages)
+        return await uploadEditorFile(file, { type: 'image', upload, messages })
       } catch (e) {
-        throw { message: reportUploadFailed(this.input ?? this.$root, e, file, 'image', messages, false), remove: true }
+        throw {
+          message: reportUploadFailed(this.input ?? this.$root, e, { file, type: 'image', messages, notify: false }),
+          remove: true
+        }
       }
     },
 

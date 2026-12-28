@@ -4,7 +4,6 @@ import {
   dataSelector,
   eventName,
   setFieldChecked,
-  allChecked,
   storageKey,
   getStoredPart,
   setStoredPart,
@@ -308,7 +307,8 @@ export function table({
         ...this.selectedIds.filter((id) => !shownIds.includes(id)),
         ...this.selected.map((row) => row.id).filter((id) => id !== undefined)
       ]
-      this.selectAllChecked = allChecked(this._pickableRows(), (row) => row.selection.checked)
+      const rows = this._pickableRows()
+      this.selectAllChecked = rows.length > 0 && rows.every((row) => row.selection.checked)
 
       if (!this.selectAllChecked) this.selectionAll = false
 

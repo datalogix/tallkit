@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
 import { beforeAll, describe, expect, it } from 'vitest'
-import { syncIgnoredFieldState } from '../../../resources/js/utils/livewire'
+import { installIgnoredFieldSync } from '../../../resources/js/utils/livewire'
 import { dataKey } from '../../../resources/js/utils/naming'
 
 const hooks = []
 
 beforeAll(() => {
   window.Livewire = { hook: (name, handler) => name === 'morph.updating' && hooks.push(handler) }
-  syncIgnoredFieldState()
+  installIgnoredFieldSync()
 })
 
 const html = (markup) => {
@@ -18,7 +18,7 @@ const html = (markup) => {
 
 const morph = (el, toEl) => hooks.forEach((hook) => hook({ el, toEl }))
 
-describe('syncIgnoredFieldState', () => {
+describe('installIgnoredFieldSync', () => {
   it('syncs an ignored element and its descendants with an id', () => {
     const el = html('<div wire:ignore><input id="a"></div>')
     const toEl = html('<div wire:ignore data-invalid><input id="a" aria-invalid="true" disabled></div>')

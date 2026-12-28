@@ -5,10 +5,10 @@ import {
   hasSystemModifier,
   isApplePlatform,
   isShortcut,
+  bindShortcut,
   markPlatform,
   resolveShortcut
 } from '../../../resources/js/utils/shortcut'
-import { bindShortcut } from '../../../resources/js/utils/bind'
 import { fakeAlpine, html } from '../alpine'
 
 const mac = { userAgentData: { platform: 'macOS' } }

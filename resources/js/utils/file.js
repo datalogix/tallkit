@@ -12,7 +12,7 @@ export function formatFileSize(bytes, decimals = 1) {
   return `${formatNumber(value, { maximumFractionDigits: exponent === 0 ? 0 : decimals })} ${units[exponent]}`
 }
 
-export function detectFileType(type, name, fileTypes = {}) {
+export function fileType(name, type, fileTypes = {}) {
   if (type?.startsWith('image/')) return 'image'
   if (type?.startsWith('video/')) return 'video'
   if (type?.startsWith('audio/')) return 'audio'

@@ -24,10 +24,6 @@ export function findFieldInput(el) {
   return findInField(el, 'input', 'field-control')
 }
 
-export function allChecked(items, getChecked) {
-  return items.length > 0 && items.every(getChecked)
-}
-
 const labelTargets = new Map()
 
 function onLabelClick(e) {

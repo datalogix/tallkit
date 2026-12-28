@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { readScriptOptions } from '../../../resources/js/utils/script-options'
 import {
   addDays,
   dateTimeFormatter,
@@ -38,12 +39,13 @@ describe('normalizeIsoDate', () => {
 
 describe('instants in the app timezone', () => {
   const stubTimeZone = (timezone) =>
-    vi.stubGlobal('document', {
-      querySelector: (selector) => (selector === 'script[data-timezone]' ? { dataset: { timezone } } : null)
+    readScriptOptions({
+      dataset: {},
+      getAttribute: (name) => (name === 'data-tallkit-timezone' ? timezone : null)
     })
 
   afterEach(() => {
-    vi.unstubAllGlobals()
+    readScriptOptions(null)
   })
 
   it('reads an instant in the app timezone', () => {
@@ -216,5 +218,9 @@ describe('dateTimeFormatter', () => {
     const formatter = dateTimeFormatter('en-US', { dateStyle: 'huge' }, { dateStyle: 'short' })
 
     expect(formatter.resolvedOptions().dateStyle).toBe('short')
+  })
+
+  it('throws for refused options when the fallback is null', () => {
+    expect(() => dateTimeFormatter('en-US', { timeZone: 'Nowhere/Never' }, null)).toThrow()
   })
 })

@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest'
-import { currencyFormat, formatMoney, moneyFormat } from '../../../resources/js/utils/money'
+import { currencyFormat, formatMoney, moneyCodec } from '../../../resources/js/utils/money'
 
-describe('moneyFormat decimal', () => {
-  const brl = moneyFormat({ delimiter: ',', thousands: '.', precision: 2 })
+describe('moneyCodec decimal', () => {
+  const brl = moneyCodec({ delimiter: ',', thousands: '.', precision: 2 })
 
   it('reads the typed text as a decimal amount', () => {
     expect(brl.toValue('1.234,56')).toBe('1234.56')
@@ -22,15 +22,15 @@ describe('moneyFormat decimal', () => {
   })
 
   it('handles currencies without decimals', () => {
-    const jpy = moneyFormat({ delimiter: '.', thousands: ',', precision: 0 })
+    const jpy = moneyCodec({ delimiter: '.', thousands: ',', precision: 0 })
 
     expect(jpy.toValue('1,234')).toBe('1234')
     expect(jpy.fromValue(1234)).toBe('1,234')
   })
 })
 
-describe('moneyFormat cents', () => {
-  const usd = moneyFormat({ delimiter: '.', thousands: ',', precision: 2, as: 'cents' })
+describe('moneyCodec cents', () => {
+  const usd = moneyCodec({ delimiter: '.', thousands: ',', precision: 2, as: 'cents' })
 
   it('sends integer cents', () => {
     expect(usd.toValue('1,234.56')).toBe(123456)

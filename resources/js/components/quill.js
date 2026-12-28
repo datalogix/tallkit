@@ -1,15 +1,6 @@
-import {
-  dataKey,
-  dataSelector,
-  loadRemoteAssets,
-  uploadEditorFile,
-  reportUploadFailed,
-  emit,
-  mergeOptions,
-  pageNonce
-} from '../utils'
+import { dataKey, dataSelector, loadRemoteAssets, emit, mergeOptions, pageNonce } from '../utils'
 import { dataOptions } from '../mixins/data-options'
-import { EDITOR_GROUP_ORDER, editorField, parseToolbar } from '../mixins/editor'
+import { EDITOR_GROUP_ORDER, editorField, parseToolbar, reportUploadFailed, uploadEditorFile } from '../mixins/editor'
 import { loadable } from './loadable'
 
 const GROUPS = {
@@ -189,14 +180,14 @@ export function quill({
 
       for (const file of files) {
         try {
-          const url = await uploadEditorFile(file, 'image', upload, messages)
+          const url = await uploadEditorFile(file, { type: 'image', upload, messages })
 
           if (!editor) return
 
           editor.insertEmbed(index, 'image', url, 'user')
           editor.setSelection(++index, 0, 'silent')
         } catch (e) {
-          reportUploadFailed(this.input ?? this.$root, e, file, 'image', messages)
+          reportUploadFailed(this.input ?? this.$root, e, { file, type: 'image', messages })
         }
       }
     },

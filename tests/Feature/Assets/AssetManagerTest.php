@@ -26,7 +26,7 @@ test('scripts renders the script tag', function () {
     config(['tallkit.tooltip' => []]);
 
     $this->assertSame(
-        '<script src="/tallkit/tallkit.js?id='.versionHash().'" data-navigate-once data-timezone="UTC"></script>',
+        '<script src="/tallkit/tallkit.js?id='.versionHash().'" data-navigate-once data-tallkit-timezone="UTC"></script>',
         AssetManager::scripts(),
     );
     $this->assertTrue(app('tallkit')->state('assets')['scripts']);
@@ -127,9 +127,9 @@ test('scripts pass the number separators that are set', function () {
     $this->assertStringNotContainsString('separator', AssetManager::scripts());
 
     config(['tallkit.number' => ['decimal_separator' => ',', 'thousands_separator' => null]]);
-    $this->assertStringContainsString(' data-decimal-separator=","', AssetManager::scripts());
+    $this->assertStringContainsString(' data-tallkit-decimal-separator=","', AssetManager::scripts());
     $this->assertStringNotContainsString('data-thousands-separator', AssetManager::scripts());
 
     config(['tallkit.number' => ['decimal_separator' => null, 'thousands_separator' => '']]);
-    $this->assertStringContainsString(' data-thousands-separator=""', AssetManager::scripts());
+    $this->assertStringContainsString(' data-tallkit-thousands-separator=""', AssetManager::scripts());
 });

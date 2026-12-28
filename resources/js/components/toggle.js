@@ -7,7 +7,7 @@ export function toggle({ action = null, model = null, delay = null, minDuration 
     busyShownAt: null,
     delayTimeout: null,
     minDurationTimeout: null,
-    livewireCommitCleanup: null,
+    _stopCommits: null,
 
     init() {
       const input = this.$root.querySelector('input[type="checkbox"]')
@@ -26,7 +26,7 @@ export function toggle({ action = null, model = null, delay = null, minDuration 
     },
 
     watchLivewireCommits() {
-      this.livewireCommitCleanup = onLivewireCommit(({ component, commit, succeed, fail }) => {
+      this._stopCommits = onLivewireCommit(({ component, commit, succeed, fail }) => {
         if (component?.el !== this.$el && !component?.el?.contains(this.$el)) return
 
         const matchesAction = action && commit?.calls?.some((call) => call.method === action)
@@ -73,7 +73,7 @@ export function toggle({ action = null, model = null, delay = null, minDuration 
     destroy() {
       clearTimeout(this.delayTimeout)
       clearTimeout(this.minDurationTimeout)
-      this.livewireCommitCleanup?.()
+      this._stopCommits?.()
     }
   }
 }

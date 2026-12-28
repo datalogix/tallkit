@@ -36,7 +36,7 @@ export function prettyPrintJson() {
 
         return window.prettyPrintJson.toHtml(data, options || {})
       } catch (e) {
-        return escapeHtml(typeof data === 'string' ? data : JSON.stringify(data, null, 2)) ?? ''
+        return escapeHtml(typeof data === 'string' ? data : JSON.stringify(data, null, 2))
       }
     }
   }

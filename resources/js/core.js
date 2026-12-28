@@ -4,7 +4,17 @@ import { confirm } from './confirm'
 import { consent } from './consent'
 import { toast } from './toast'
 import { tooltip } from './tooltip'
-import { announce, copyText, emit, eventName, formatMoney, loadScript, loadStyle, markPlatform } from './utils'
+import {
+  announce,
+  copyText,
+  emit,
+  eventName,
+  formatMoney,
+  loadScript,
+  loadStyle,
+  markPlatform,
+  onLivewireNavigated
+} from './utils'
 
 export const tallkit = {
   announce,
@@ -47,7 +57,7 @@ export function exposeGlobals() {
   window.TALLKit = window.tallkit = tallkit
 
   markPlatform()
-  document.addEventListener('livewire:navigated', () => markPlatform())
+  onLivewireNavigated(() => markPlatform())
 
   emit(document, eventName('init'))
 }

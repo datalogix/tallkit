@@ -6,7 +6,11 @@ import {
   generateId,
   isShortcut,
   isRtl,
+  PREFIX,
+  shortHash,
   onLivewireCommit,
+  onLivewireNavigated,
+  onLivewireNavigating,
   placeNextTo,
   pushEscapeLayer,
   toMilliseconds,
@@ -24,7 +28,7 @@ const INTERACTIVE = 'a[href], button, input, select, textarea, summary, [role=bu
 const HOLD = { hover: 0, touch: 1, click: 1, focus: 2, manual: 3 }
 const TRIGGER = dataSelector('tooltip')
 const CSS_VARIABLES = ['--tallkit-tooltip-max-width', '--tallkit-tooltip-duration']
-const SCRIPT_TIP_PREFIX = `${generateId('tip-js', '')}-`
+const SCRIPT_TIP_PREFIX = `${PREFIX}-tip-js-`
 
 const config = { ...DEFAULTS }
 
@@ -65,8 +69,8 @@ export function installTooltips() {
     })
   )
 
-  document.addEventListener('livewire:navigating', () => hide())
-  document.addEventListener('livewire:navigated', () => describeAll())
+  onLivewireNavigating(() => hide())
+  onLivewireNavigated(() => describeAll())
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => describeAll(), { once: true })
@@ -577,12 +581,5 @@ function nameOf(control) {
 const normalizeName = (text) => (text ?? '').replace(/\s+/g, ' ').trim().toLowerCase()
 
 function hashId(text) {
-  let hash = 0x811c9dc5
-
-  for (let i = 0; i < text.length; i++) {
-    hash ^= text.charCodeAt(i)
-    hash = Math.imul(hash, 0x01000193)
-  }
-
-  return generateId('tip-js', (hash >>> 0).toString(36))
+  return generateId('tip-js', shortHash(text))
 }

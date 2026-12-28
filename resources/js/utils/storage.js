@@ -1,3 +1,5 @@
+import { isPlainObject } from './object'
+
 const STORAGES = { local: 'localStorage', session: 'sessionStorage' }
 
 function getBrowserStorage(type = 'local') {
@@ -105,15 +107,10 @@ export function browserStorage(type = 'local') {
   return { getText, setText, remove, get, set, getPart, setPart, removePart, keys }
 }
 
-function isPlainObject(value) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-}
-
 const local = browserStorage('local')
 
-export const getStoredText = local.getText
+export const storedText = local.getText
 export const setStoredText = local.setText
-export const removeStored = local.remove
 export const getStoredPart = local.getPart
 export const setStoredPart = local.setPart
 export const removeStoredPart = local.removePart

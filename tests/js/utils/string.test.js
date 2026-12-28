@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { escapeHtml, format, parseCommaList, safeUrl, slug } from '../../../resources/js/utils/string'
+import { escapeHtml, format, parseCommaList, safeUrl } from '../../../resources/js/utils/string'
 
 describe('parseCommaList', () => {
   it('splits, trims and drops empty items', () => {
@@ -19,20 +19,9 @@ describe('escapeHtml', () => {
     expect(escapeHtml(`<a href="x">'&'</a>`)).toBe('&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;')
   })
 
-  it('passes null and undefined through', () => {
-    expect(escapeHtml(null)).toBeNull()
-    expect(escapeHtml(undefined)).toBeUndefined()
-  })
-})
-
-describe('slug', () => {
-  it('removes accents and symbols and joins words with dashes', () => {
-    expect(slug('  Ação Rápida! 2 ')).toBe('acao-rapida-2')
-  })
-
-  it('returns empty values as they are', () => {
-    expect(slug('')).toBe('')
-    expect(slug(null)).toBeNull()
+  it('returns an empty string for null and undefined', () => {
+    expect(escapeHtml(null)).toBe('')
+    expect(escapeHtml(undefined)).toBe('')
   })
 })
 
@@ -69,6 +58,6 @@ describe('format', () => {
     expect(format('Go to :page', {})).toBe('Go to :page')
     expect(format('Go to :page', { page: null })).toBe('Go to :page')
     expect(format('Go to :page')).toBe('Go to :page')
-    expect(format(null, { page: 1 })).toBe(null)
+    expect(format(null, { page: 1 })).toBe('')
   })
 })
