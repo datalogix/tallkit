@@ -1,4 +1,5 @@
 import { resolveLocale } from './locale'
+import { scriptOptions } from './script-options'
 
 // Intl.DateTimeFormat by locale and options, made once each (making one costs many times what formatting does).
 const dateTimeFormatters = new Map()
@@ -36,7 +37,7 @@ function inAppTimeZone(value) {
 
   if (!/^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}.*(z|[+-]\d{2}:?\d{2})$/i.test(text)) return text
 
-  const timeZone = document.querySelector('script[data-timezone]')?.dataset.timezone
+  const timeZone = scriptOptions().timezone
 
   if (!timeZone) return text
 

@@ -1,4 +1,5 @@
 import { resolveLocale } from './locale'
+import { scriptOptions } from './script-options'
 
 export function toNumber(value, fallback = null) {
   const parsed = Number.parseFloat(value)
@@ -10,12 +11,10 @@ export function clamp(value, min, max) {
   return Math.max(min, Math.min(value, max))
 }
 
-export function configuredNumberSeparators() {
-  const dataset = globalThis.document?.querySelector?.(
-    'script[data-decimal-separator], script[data-thousands-separator]'
-  )?.dataset
+function configuredNumberSeparators() {
+  const { decimalSeparator, thousandsSeparator } = scriptOptions()
 
-  return { decimal: dataset?.decimalSeparator ?? null, thousands: dataset?.thousandsSeparator ?? null }
+  return { decimal: decimalSeparator, thousands: thousandsSeparator }
 }
 
 export function numberSeparators(locale = resolveLocale()) {

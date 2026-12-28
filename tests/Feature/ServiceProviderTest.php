@@ -347,13 +347,13 @@ test('asset route and scripts', function () {
 
     $script = TALLKitFacade::scripts();
 
-    $this->assertMatchesRegularExpression('#^<script src="/tallkit/tallkit\.js\?id=[^"]*" data-navigate-once data-tooltip=\'[^\']+\' data-timezone="UTC"></script>$#', $script);
+    $this->assertMatchesRegularExpression('#^<script src="/tallkit/tallkit\.js\?id=[^"]*" data-navigate-once data-tooltip=\'[^\']+\' data-tallkit-timezone="UTC"></script>$#', $script);
     $this->assertStringContainsString(e(json_encode(array_filter(config('tallkit.tooltip'), fn ($value) => $value !== null && $value !== ''))), $script);
 
     config(['tallkit.load_alpine' => false, 'tallkit.tooltip' => []]);
 
     $this->assertMatchesRegularExpression(
-        '#^<script src="[^"]+" data-navigate-once data-load-alpine="false" data-timezone="UTC" nonce="a&quot;b"></script>$#',
+        '#^<script src="[^"]+" data-navigate-once data-load-alpine="false" data-tallkit-timezone="UTC" nonce="a&quot;b"></script>$#',
         TALLKitFacade::scripts(['nonce' => 'a"b']),
     );
 });

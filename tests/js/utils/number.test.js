@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { formatFileSize } from '../../../resources/js/utils/file'
 import { formatMoney } from '../../../resources/js/utils/money'
+import { readScriptOptions } from '../../../resources/js/utils/script-options'
 import {
   clamp,
   formatElapsed,
@@ -48,14 +49,14 @@ describe('number separators', () => {
   const setSeparators = (decimal, thousands) => {
     const script = document.createElement('script')
 
-    if (decimal !== null) script.dataset.decimalSeparator = decimal
-    if (thousands !== null) script.dataset.thousandsSeparator = thousands
+    if (decimal !== null) script.setAttribute('data-tallkit-decimal-separator', decimal)
+    if (thousands !== null) script.setAttribute('data-tallkit-thousands-separator', thousands)
 
-    document.head.append(script)
+    readScriptOptions(script)
   }
 
   afterEach(() => {
-    document.head.querySelectorAll('script').forEach((script) => script.remove())
+    readScriptOptions(null)
   })
 
   it('uses the locale separators without the script tag options', () => {

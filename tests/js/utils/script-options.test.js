@@ -1,0 +1,84 @@
+// @vitest-environment happy-dom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+const load = async () => {
+  vi.resetModules()
+
+  return import('../../../resources/js/utils/script-options')
+}
+
+const tag = (attributes) => {
+  const script = document.createElement('script')
+
+  for (const [name, value] of Object.entries(attributes)) script.setAttribute(name, value)
+
+  return script
+}
+
+afterEach(() => {
+  document.head.querySelectorAll('script').forEach((script) => script.remove())
+  vi.restoreAllMocks()
+})
+
+describe('script options', () => {
+  it('reads the options of the package script tag', async () => {
+    const { readScriptOptions, scriptOptions } = await load()
+
+    readScriptOptions(
+      tag({
+        'data-load-alpine': 'false',
+        'data-tooltip': '{"delay":100}',
+        'data-tallkit-timezone': 'America/Sao_Paulo',
+        'data-tallkit-decimal-separator': ',',
+        'data-tallkit-thousands-separator': ''
+      })
+    )
+
+    expect(scriptOptions()).toEqual({
+      loadAlpine: false,
+      tooltip: { delay: 100 },
+      timezone: 'America/Sao_Paulo',
+      decimalSeparator: ',',
+      thousandsSeparator: ''
+    })
+  })
+
+  it('has defaults without a tag', async () => {
+    const { readScriptOptions } = await load()
+
+    expect(readScriptOptions(null)).toEqual({
+      loadAlpine: true,
+      tooltip: null,
+      timezone: null,
+      decimalSeparator: null,
+      thousandsSeparator: null
+    })
+  })
+
+  it('warns about tooltip defaults that are not JSON', async () => {
+    const { readScriptOptions } = await load()
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    expect(readScriptOptions(tag({ 'data-tooltip': '{' })).tooltip).toBeNull()
+    expect(warn).toHaveBeenCalled()
+  })
+
+  it('reads a tag of the layout once without the package tag, also with the unprefixed names', async () => {
+    const { scriptOptions } = await load()
+    document.head.append(tag({ src: 'other.js' }), tag({ 'data-timezone': 'UTC', 'data-decimal-separator': ',' }))
+
+    expect(scriptOptions()).toMatchObject({ timezone: 'UTC', decimalSeparator: ',', thousandsSeparator: null })
+
+    document.head.append(tag({ 'data-tallkit-timezone': 'Europe/Lisbon' }))
+
+    expect(scriptOptions().timezone).toBe('UTC')
+  })
+
+  it('prefers the prefixed names', async () => {
+    const { readScriptOptions } = await load()
+
+    expect(readScriptOptions(tag({ 'data-timezone': 'UTC', 'data-tallkit-timezone': 'Europe/Lisbon' })).timezone).toBe(
+      'Europe/Lisbon'
+    )
+  })
+})

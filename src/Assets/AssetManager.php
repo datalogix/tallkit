@@ -27,13 +27,13 @@ class AssetManager
 
         $tooltip = array_filter((array) config('tallkit.tooltip', []), fn ($value) => $value !== null && $value !== '');
         $tooltip = $tooltip ? " data-tooltip='".e(json_encode($tooltip))."'" : '';
-        $timezone = ' data-timezone="'.e(config('app.timezone', 'UTC')).'"';
+        $timezone = ' '.app('tallkit')->dataKey('timezone').'="'.e(config('app.timezone', 'UTC')).'"';
 
         // tallkit.number, so the script writes numbers with the separators PHP uses (formatNumber(), formatFileSize()).
         $separators = '';
 
         foreach (['decimal' => config('tallkit.number.decimal_separator'), 'thousands' => config('tallkit.number.thousands_separator')] as $key => $separator) {
-            $separators .= $separator === null ? '' : ' data-'.$key.'-separator="'.e((string) $separator).'"';
+            $separators .= $separator === null ? '' : ' '.app('tallkit')->dataKey($key.'-separator').'="'.e((string) $separator).'"';
         }
 
         // Relative (no stale host behind a proxy or a page cache); route() without the host also drops the base path.

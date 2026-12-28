@@ -24,6 +24,89 @@
 	function resolveLocale(locale = null) {
 		return locale && canonical(locale) || typeof document !== "undefined" && document.documentElement.lang && canonical(document.documentElement.lang) || typeof navigator !== "undefined" && navigator.language && canonical(navigator.language) || "en-US";
 	}
+	// resources/js/utils/naming.js
+	var PREFIX = "tallkit";
+	function eventName(name) {
+		return `${PREFIX}:${name}`;
+	}
+	function storageKey(...parts) {
+		return parts.every((part) => part !== null && part !== void 0 && part !== "") ? [PREFIX, ...parts].join(".") : null;
+	}
+	function globalKey(name) {
+		return `__${PREFIX}${name}`;
+	}
+	var TOAST_CONTAINER_KEY = globalKey("ToastContainer");
+	var TOAST_READY_KEY = globalKey("ToastReady");
+	var TOAST_QUEUE_KEY = globalKey("ToastQueue");
+	function dataKey(name) {
+		return `data-${PREFIX}-${name}`;
+	}
+	function dataSelector(name, value) {
+		return value !== null && value !== void 0 && value !== "" ? `[${dataKey(name)}="${CSS.escape(String(value))}"]` : `[${dataKey(name)}]`;
+	}
+	function queryData(root, name, value) {
+		return root?.querySelector(dataSelector(name, value)) ?? null;
+	}
+	function queryAllData(root, name, value) {
+		return Array.from(root?.querySelectorAll(dataSelector(name, value)) ?? []);
+	}
+	function shortHash(value) {
+		let hash = 0x811c9dc5;
+		for (let i = 0; i < value.length; i++) {
+			hash ^= value.charCodeAt(i);
+			hash = Math.imul(hash, 16777619);
+		}
+		return (hash >>> 0).toString(36);
+	}
+	function slug(str) {
+		if (str == null) return "";
+		return String(str).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/_/g, "-").replace(/[^a-z0-9\s-]/gi, "").replace(/[\s-]+/g, "-").replace(/^-|-$/g, "").toLowerCase();
+	}
+	var slugPart = (value) => value === "" || /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) ? value : slug(value);
+	function idPart(value) {
+		const text = String(value);
+		const dashed = text.replace(/[.[\]]+/g, "-").replace(/^-|-$/g, "");
+		const part = slugPart(dashed);
+		return part !== "" && part === dashed ? part : [part, shortHash(text)].filter((piece) => piece !== "").join("-");
+	}
+	var randomPart = () => Math.random().toString(36).slice(2, 10).padEnd(8, "0");
+	function generateId(prefix, name, suffix) {
+		return [
+			PREFIX,
+			slugPart(String(prefix ?? "")),
+			name == null ? randomPart() : idPart(name),
+			slugPart(String(suffix ?? ""))
+		].filter((part) => part !== "").join("-");
+	}
+	// resources/js/utils/script-options.js
+	var PAGE_OPTIONS = [
+		"timezone",
+		"decimal-separator",
+		"thousands-separator"
+	];
+	var options = null;
+	function read(script) {
+		const value = (name) => script?.getAttribute(dataKey(name)) ?? script?.getAttribute(`data-${name}`) ?? null;
+		let tooltip = null;
+		try {
+			tooltip = script?.dataset.tooltip ? JSON.parse(script.dataset.tooltip) : null;
+		} catch {
+			console.warn("[tallkit] The tooltip defaults on the script tag are not valid JSON.");
+		}
+		return {
+			loadAlpine: script?.dataset.loadAlpine !== "false",
+			tooltip,
+			timezone: value("timezone"),
+			decimalSeparator: value("decimal-separator"),
+			thousandsSeparator: value("thousands-separator")
+		};
+	}
+	function readScriptOptions(script) {
+		return options = read(script);
+	}
+	function scriptOptions() {
+		return options ??= read(globalThis.document?.querySelector?.(PAGE_OPTIONS.flatMap((name) => [`script[${dataKey(name)}]`, `script[data-${name}]`]).join(", ")));
+	}
 	// resources/js/utils/number.js
 	function toNumber(value, fallback = null) {
 		const parsed = Number.parseFloat(value);
@@ -33,10 +116,10 @@
 		return Math.max(min, Math.min(value, max));
 	}
 	function configuredNumberSeparators() {
-		const dataset = globalThis.document?.querySelector?.("script[data-decimal-separator], script[data-thousands-separator]")?.dataset;
+		const { decimalSeparator, thousandsSeparator } = scriptOptions();
 		return {
-			decimal: dataset?.decimalSeparator ?? null,
-			thousands: dataset?.thousandsSeparator ?? null
+			decimal: decimalSeparator,
+			thousands: thousandsSeparator
 		};
 	}
 	function numberSeparators(locale = resolveLocale()) {
@@ -250,60 +333,6 @@
 				options.onDone?.();
 			}
 		});
-	}
-	// resources/js/utils/naming.js
-	var PREFIX = "tallkit";
-	function eventName(name) {
-		return `${PREFIX}:${name}`;
-	}
-	function storageKey(...parts) {
-		return parts.every((part) => part !== null && part !== void 0 && part !== "") ? [PREFIX, ...parts].join(".") : null;
-	}
-	function globalKey(name) {
-		return `__${PREFIX}${name}`;
-	}
-	var TOAST_CONTAINER_KEY = globalKey("ToastContainer");
-	var TOAST_READY_KEY = globalKey("ToastReady");
-	var TOAST_QUEUE_KEY = globalKey("ToastQueue");
-	function dataKey(name) {
-		return `data-${PREFIX}-${name}`;
-	}
-	function dataSelector(name, value) {
-		return value !== null && value !== void 0 && value !== "" ? `[${dataKey(name)}="${CSS.escape(String(value))}"]` : `[${dataKey(name)}]`;
-	}
-	function queryData(root, name, value) {
-		return root?.querySelector(dataSelector(name, value)) ?? null;
-	}
-	function queryAllData(root, name, value) {
-		return Array.from(root?.querySelectorAll(dataSelector(name, value)) ?? []);
-	}
-	function shortHash(value) {
-		let hash = 0x811c9dc5;
-		for (let i = 0; i < value.length; i++) {
-			hash ^= value.charCodeAt(i);
-			hash = Math.imul(hash, 16777619);
-		}
-		return (hash >>> 0).toString(36);
-	}
-	function slug(str) {
-		if (str == null) return "";
-		return String(str).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/_/g, "-").replace(/[^a-z0-9\s-]/gi, "").replace(/[\s-]+/g, "-").replace(/^-|-$/g, "").toLowerCase();
-	}
-	var slugPart = (value) => value === "" || /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) ? value : slug(value);
-	function idPart(value) {
-		const text = String(value);
-		const dashed = text.replace(/[.[\]]+/g, "-").replace(/^-|-$/g, "");
-		const part = slugPart(dashed);
-		return part !== "" && part === dashed ? part : [part, shortHash(text)].filter((piece) => piece !== "").join("-");
-	}
-	var randomPart = () => Math.random().toString(36).slice(2, 10).padEnd(8, "0");
-	function generateId(prefix, name, suffix) {
-		return [
-			PREFIX,
-			slugPart(String(prefix ?? "")),
-			name == null ? randomPart() : idPart(name),
-			slugPart(String(suffix ?? ""))
-		].filter((part) => part !== "").join("-");
 	}
 	// resources/js/utils/announce.js
 	var regions = {};
@@ -972,7 +1001,7 @@
 	function inAppTimeZone(value) {
 		const text = String(value ?? "").trim();
 		if (!/^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}.*(z|[+-]\d{2}:?\d{2})$/i.test(text)) return text;
-		const timeZone = document.querySelector("script[data-timezone]")?.dataset.timezone;
+		const timeZone = scriptOptions().timezone;
 		if (!timeZone) return text;
 		const date = new Date(text.replace(" ", "T").replace(/(\.\d{3})\d+/, "$1"));
 		if (Number.isNaN(date.getTime())) return text;
@@ -12988,17 +13017,12 @@
 		install(Alpine, tallkit);
 	}
 	// resources/js/tallkit.js
-	var script = document.currentScript;
-	var load = script?.dataset.loadAlpine !== "false";
 	var isFirstCopy = !window.tallkit;
 	exposeGlobals();
 	if (isFirstCopy) {
-		try {
-			if (script?.dataset.tooltip) tallkit.tooltip.configure(JSON.parse(script.dataset.tooltip));
-		} catch {
-			console.warn("[tallkit] The tooltip defaults on the script tag are not valid JSON.");
-		}
-		bootAlpine(tallkit, { load });
+		const { loadAlpine, tooltip } = readScriptOptions(document.currentScript);
+		if (tooltip) tallkit.tooltip.configure(tooltip);
+		bootAlpine(tallkit, { load: loadAlpine });
 	}
 	exports.tallkit = tallkit;
 });
