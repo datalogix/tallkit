@@ -30,6 +30,10 @@ trait InteractsWithUpload
 
     public function uploadsInUseOf(array $paths, string $disk): array
     {
+        if ($this->uploadsInUse === null) {
+            throw new \LogicException('No uploads in use resolver: register one with TALLKit::resolveUploadsInUseUsing().');
+        }
+
         $used = ($this->uploadsInUse)($paths, $disk);
 
         // A callback that forgot to return would say nothing is in use, and the prune would delete everything.

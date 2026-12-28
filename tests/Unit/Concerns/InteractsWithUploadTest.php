@@ -52,6 +52,10 @@ test('uploads in use callback', function () {
     $this->assertSame(['a.png@public'], TALLKit::uploadsInUseOf(['a.png'], 'public'));
 });
 
+test('uploads in use without a resolver is a logic error', function () {
+    TALLKit::uploadsInUseOf(['a.png'], 'public');
+})->throws(\LogicException::class, 'resolveUploadsInUseUsing');
+
 test('upload disk and directory', function () {
     $this->assertSame('public', TALLKit::uploadDisk());
     $this->assertSame('public', TALLKit::uploadDisk(''));

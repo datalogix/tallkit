@@ -6,7 +6,7 @@
 ])
 @php
     // The query is left out by default: a link that keeps the open tab (?tab=...) still marks the current record.
-    $current ??= TALLKit::isCurrentHref(TALLKit::safeHref($href), $exact, $matchQuery ?? false);
+    $current ??= TALLKit::isCurrentHref(TALLKit::safeHref($href), (bool) $exact, ($matchQuery ?? false) !== false);
 @endphp
 <tk:listbox.item
     :attributes="$attributes->merge(array_filter([

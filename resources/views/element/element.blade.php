@@ -37,7 +37,7 @@
         : $ariaLabel;
     // Translated once: the content, the aria-label and the tooltip's name reuse the result.
     [$label, $ariaLabel] = array_map(fn ($text) => is_string($text) && $text !== '' ? TALLKit::translated(TALLKit::translate($text)) : $text, [$label, $ariaLabel]);
-    $current ??= TALLKit::isCurrentHref($href, $exact, $matchQuery);
+    $current ??= TALLKit::isCurrentHref($href, (bool) $exact, $matchQuery !== false);
 
     if ($href) {
         $as = 'a';

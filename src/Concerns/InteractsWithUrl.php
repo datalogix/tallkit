@@ -121,7 +121,7 @@ trait InteractsWithUrl
         return $query;
     }
 
-    public function isCurrentHref(?string $href = null, ?bool $exact = null, ?bool $query = null): bool
+    public function isCurrentHref(?string $href = null, bool $exact = false, bool $query = true): bool
     {
         $path = $this->hrefPath($href);
 
@@ -131,7 +131,7 @@ trait InteractsWithUrl
 
         $pattern = $exact || $path === '/' ? $path : [$path, "$path/*"];
 
-        if ($query !== false) {
+        if ($query) {
             parse_str((string) parse_url((string) $href, PHP_URL_QUERY), $wanted);
 
             $current = $wanted ? $this->currentQuery() : [];
