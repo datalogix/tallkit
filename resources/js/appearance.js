@@ -1,17 +1,10 @@
-import {
-  onLivewireNavigated,
-  storageKey,
-  getStoredText,
-  setStoredText,
-  prefersReducedMotion,
-  isDarkMode
-} from './utils'
+import { onLivewireNavigated, storageKey, storedText, setStoredText, prefersReducedMotion, isDarkMode } from './utils'
 
 const STORAGE_KEY = storageKey('appearance')
 const MODES = ['system', 'light', 'dark']
 
 const toMode = (value) => (MODES.includes(value) ? value : null)
-const storedMode = () => toMode(getStoredText(STORAGE_KEY))
+const storedMode = () => toMode(storedText(STORAGE_KEY))
 const systemDark = () => window.matchMedia('(prefers-color-scheme: dark)')
 
 let listening = false

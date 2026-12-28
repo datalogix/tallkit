@@ -44,7 +44,7 @@ export function popover({
 
     resizeObserver: null,
     mutationObserver: null,
-    livewireCommitCleanup: null,
+    _stopPopoverCommits: null,
     _syncObserver: null,
     _onBeforeToggle: null,
     _popoverId: null,
@@ -79,7 +79,7 @@ export function popover({
 
       this.refreshPopover()
 
-      this.livewireCommitCleanup = onLivewireCommit(({ succeed }) => {
+      this._stopPopoverCommits = onLivewireCommit(({ succeed }) => {
         succeed(() => {
           if (!this.popoverElement?.matches(':popover-open')) return
           if (!this.$root?.isConnected) return
@@ -474,7 +474,7 @@ export function popover({
       this.onClose()
       this.stopOutsideClick()
       this.unbindPopoverTrigger()
-      this.livewireCommitCleanup?.()
+      this._stopPopoverCommits?.()
       this._syncObserver?.disconnect()
       this.popoverElement?.removeEventListener('beforetoggle', this._onBeforeToggle)
     },

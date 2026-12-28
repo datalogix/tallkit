@@ -673,7 +673,7 @@
 		};
 	}
 	var local = browserStorage("local");
-	var getStoredText = local.getText;
+	var storedText = local.getText;
 	var setStoredText = local.setText;
 	var getStoredPart = local.getPart;
 	var setStoredPart = local.setPart;
@@ -1280,7 +1280,7 @@
 		if (exponent < units.length - 1 && Number((bytes / 1024 ** exponent).toFixed(exponent ? decimals : 0)) >= 1024) exponent++;
 		return `${formatNumber(bytes > 0 ? bytes / Math.pow(1024, exponent) : 0, { maximumFractionDigits: exponent === 0 ? 0 : decimals })} ${units[exponent]}`;
 	}
-	function detectFileType(type, name, fileTypes = {}) {
+	function fileType(name, type, fileTypes = {}) {
 		if (type?.startsWith("image/")) return "image";
 		if (type?.startsWith("video/")) return "video";
 		if (type?.startsWith("audio/")) return "audio";
@@ -1409,7 +1409,7 @@
 		});
 	}
 	var syncingIgnoredFields = false;
-	function syncIgnoredFieldState() {
+	function installIgnoredFieldSync() {
 		if (syncingIgnoredFields || !window.Livewire) return;
 		syncingIgnoredFields = true;
 		const attributes = [
@@ -1539,7 +1539,7 @@
 		"default": "EUR"
 	};
 	// resources/js/utils/money.js
-	function moneyFormat({ delimiter = ",", thousands = ".", precision = 2, as = "decimal" } = {}) {
+	function moneyCodec({ delimiter = ",", thousands = ".", precision = 2, as = "decimal" } = {}) {
 		const toDecimal = (text) => {
 			let value = String(text ?? "").trim();
 			if (thousands) value = value.split(thousands).join("");
@@ -1608,7 +1608,7 @@
 			position: "prepend",
 			precision: 2
 		};
-		const text = moneyFormat({
+		const text = moneyCodec({
 			delimiter: format.delimiter || ".",
 			thousands: format.thousands,
 			precision: format.precision,
@@ -1777,7 +1777,7 @@
 	}
 	// resources/js/utils/submit.js
 	var guarding = false;
-	function guardFormResubmit() {
+	function installSubmitGuard() {
 		if (guarding) return;
 		guarding = true;
 		document.addEventListener("submit", (event) => {
@@ -1809,7 +1809,7 @@
 		});
 	}
 	var guardingLoading = false;
-	function guardLoadingButtons() {
+	function installClickGuards() {
 		if (guardingLoading) return;
 		guardingLoading = true;
 		document.addEventListener("click", (event) => {
@@ -2714,7 +2714,7 @@
 			ariaTrigger: null,
 			resizeObserver: null,
 			mutationObserver: null,
-			livewireCommitCleanup: null,
+			_stopPopoverCommits: null,
 			_syncObserver: null,
 			_onBeforeToggle: null,
 			_popoverId: null,
@@ -2740,7 +2740,7 @@
 					});
 				};
 				this.refreshPopover();
-				this.livewireCommitCleanup = onLivewireCommit(({ succeed }) => {
+				this._stopPopoverCommits = onLivewireCommit(({ succeed }) => {
 					succeed(() => {
 						if (!this.popoverElement?.matches(":popover-open")) return;
 						if (!this.$root?.isConnected) return;
@@ -3018,7 +3018,7 @@
 				this.onClose();
 				this.stopOutsideClick();
 				this.unbindPopoverTrigger();
-				this.livewireCommitCleanup?.();
+				this._stopPopoverCommits?.();
 				this._syncObserver?.disconnect();
 				this.popoverElement?.removeEventListener("beforetoggle", this._onBeforeToggle);
 			},
@@ -4719,7 +4719,7 @@
 			fuse: null,
 			lastInteraction: null,
 			debouncedSearch: null,
-			listboxCommitCleanup: null,
+			_stopListboxCommits: null,
 			_itemsByElement: null,
 			_typed: false,
 			init() {
@@ -4727,7 +4727,7 @@
 				this.list = this.$root.querySelector("[role=listbox]");
 				this.noRecords = queryData(this.$root, "listbox-no-records");
 				this.refreshItems();
-				this.listboxCommitCleanup = onLivewireCommit(({ component, succeed }) => {
+				this._stopListboxCommits = onLivewireCommit(({ component, succeed }) => {
 					succeed(() => {
 						if (!this.$root?.isConnected) return;
 						if (component?.el && !component.el.contains(this.$root)) return;
@@ -4840,7 +4840,7 @@
 				});
 			},
 			destroy() {
-				this.listboxCommitCleanup?.();
+				this._stopListboxCommits?.();
 			},
 			refreshItems() {
 				const items = Array.from(this.list.querySelectorAll("[role=option]")).map((item) => {
@@ -8308,13 +8308,13 @@
 	var form_exports = /* @__PURE__ */ __exportAll({ form: () => form });
 	function form({ action = null, focusError = null, clearErrorsOnSubmit = null, toast = null, errorMessage = null, successMessage = null } = {}) {
 		return {
-			livewireCommitCleanup: null,
+			_stopCommits: null,
 			init() {
 				if (hasLivewire() && this.$el.closest("[wire\\:id]")) this.watchLivewireCommits();
 				else if (focusError) this.focusFirstInvalidField();
 			},
 			watchLivewireCommits() {
-				this.livewireCommitCleanup = onLivewireCommit(({ component, commit, succeed }) => {
+				this._stopCommits = onLivewireCommit(({ component, commit, succeed }) => {
 					if (component?.el !== this.$el && !component?.el?.contains(this.$el)) return;
 					if (!action || !(commit?.calls ?? []).some((call) => call.method === action)) return;
 					if (clearErrorsOnSubmit) this.clearErrors();
@@ -8361,7 +8361,7 @@
 				field.focus({ preventScroll: true });
 			},
 			destroy() {
-				this.livewireCommitCleanup?.();
+				this._stopCommits?.();
 			}
 		};
 	}
@@ -8913,7 +8913,7 @@
 	// resources/js/components/money.js
 	var money_exports = /* @__PURE__ */ __exportAll({ money: () => money });
 	function money({ delimiter = ",", thousands = ".", precision = 2, as = "decimal", model = null, modifiers = "" } = {}) {
-		const { toValue, fromValue } = moneyFormat({
+		const { toValue, fromValue } = moneyCodec({
 			delimiter,
 			thousands,
 			precision,
@@ -9575,16 +9575,16 @@
 		return {
 			invalid: false,
 			message,
-			stopMorphed: null,
+			_stopMorphed: null,
 			init() {
 				this.$root.addEventListener("input", () => this.check());
-				this.stopMorphed = onLivewireMorphed(({ component }) => {
+				this._stopMorphed = onLivewireMorphed(({ component }) => {
 					if (component?.el?.contains(this.$root)) this.$nextTick(() => this.check());
 				});
 				this.check();
 			},
 			destroy() {
-				this.stopMorphed?.();
+				this._stopMorphed?.();
 			},
 			check() {
 				const [from, to] = this.$root.querySelectorAll("input:is([type=number],[type=date],[type=datetime-local],[type=time],[type=month],[type=week])");
@@ -9696,7 +9696,7 @@
 			},
 			_initCollapse() {
 				const key = storageKey("sidebar-collapsed", name ?? "main");
-				this.collapsed = getStoredText(key) === "1";
+				this.collapsed = storedText(key) === "1";
 				this.wide = window.innerWidth >= 1024;
 				bind(this.$el, {
 					[":data-collapsed"]() {
@@ -12184,7 +12184,7 @@
 			busyShownAt: null,
 			delayTimeout: null,
 			minDurationTimeout: null,
-			livewireCommitCleanup: null,
+			_stopCommits: null,
 			init() {
 				const input = this.$root.querySelector("input[type=\"checkbox\"]");
 				if (hasLivewire()) this.watchLivewireCommits();
@@ -12197,7 +12197,7 @@
 				});
 			},
 			watchLivewireCommits() {
-				this.livewireCommitCleanup = onLivewireCommit(({ component, commit, succeed, fail }) => {
+				this._stopCommits = onLivewireCommit(({ component, commit, succeed, fail }) => {
 					if (component?.el !== this.$el && !component?.el?.contains(this.$el)) return;
 					const matchesAction = action && commit?.calls?.some((call) => call.method === action);
 					const matchesModel = model && Object.prototype.hasOwnProperty.call(commit?.updates ?? {}, model);
@@ -12226,7 +12226,7 @@
 			destroy() {
 				clearTimeout(this.delayTimeout);
 				clearTimeout(this.minDurationTimeout);
-				this.livewireCommitCleanup?.();
+				this._stopCommits?.();
 			}
 		};
 	}
@@ -12445,7 +12445,7 @@
 				this.syncFieldError();
 			},
 			createFileEntry(raw, error = this.validate(raw)) {
-				const type = detectFileType(raw.type, raw.name, fileTypes);
+				const type = fileType(raw.name, raw.type, fileTypes);
 				const url = PREVIEWABLE_TYPES.includes(type) && !error ? URL.createObjectURL(raw) : null;
 				return {
 					id: generateId("upload-file"),
@@ -12465,7 +12465,7 @@
 				};
 			},
 			validate(file) {
-				const limit = maxSizes[detectFileType(file.type, file.name, fileTypes)] ?? maxSizes.default ?? maxSize;
+				const limit = maxSizes[fileType(file.name, file.type, fileTypes)] ?? maxSizes.default ?? maxSize;
 				if (limit && file.size > limit * 1024) return format$1(tooLargeMessage, { size: formatFileSize(limit * 1024) });
 				if (this.accept() && !this.matchesAccept(file, this.accept())) return invalidTypeMessage;
 				return null;
@@ -12708,9 +12708,9 @@
 		installed.add(Alpine);
 		window.Alpine ??= Alpine;
 		registerAlpineComponents(Alpine);
-		syncIgnoredFieldState();
-		guardFormResubmit();
-		guardLoadingButtons();
+		installIgnoredFieldSync();
+		installSubmitGuard();
+		installClickGuards();
 		installTooltips();
 		tooltipDirective(Alpine);
 		tallkit.appearance = Alpine.reactive(tallkit.appearance);
@@ -12832,7 +12832,7 @@
 		"dark"
 	];
 	var toMode = (value) => MODES.includes(value) ? value : null;
-	var storedMode = () => toMode(getStoredText(STORAGE_KEY));
+	var storedMode = () => toMode(storedText(STORAGE_KEY));
 	var systemDark = () => window.matchMedia("(prefers-color-scheme: dark)");
 	var listening = false;
 	function listen() {
@@ -12909,7 +12909,7 @@
 	var CATEGORIES = Object.keys(SIGNALS);
 	var normalize = (value) => value === "granted" ? "granted" : "denied";
 	function readCategories() {
-		const text = getStoredText(storageKey("consent"));
+		const text = storedText(storageKey("consent"));
 		if (text === "granted" || text === "denied") return Object.fromEntries(CATEGORIES.map((category) => [category, text]));
 		let stored = null;
 		try {

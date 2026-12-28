@@ -7,7 +7,7 @@ import {
   eventName,
   bind,
   formatFileSize,
-  detectFileType,
+  fileType,
   generateId,
   findInField,
   isRendered,
@@ -338,7 +338,7 @@ export function upload({
     },
 
     createFileEntry(raw, error = this.validate(raw)) {
-      const type = detectFileType(raw.type, raw.name, fileTypes)
+      const type = fileType(raw.name, raw.type, fileTypes)
       const previewable = PREVIEWABLE_TYPES.includes(type)
       const url = previewable && !error ? URL.createObjectURL(raw) : null
 
@@ -361,7 +361,7 @@ export function upload({
     },
 
     validate(file) {
-      const kind = detectFileType(file.type, file.name, fileTypes)
+      const kind = fileType(file.name, file.type, fileTypes)
       const limit = maxSizes[kind] ?? maxSizes.default ?? maxSize
 
       if (limit && file.size > limit * 1024) {

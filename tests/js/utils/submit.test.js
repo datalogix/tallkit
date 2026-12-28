@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { guardLoadingButtons } from '../../../resources/js/utils/submit'
+import { installClickGuards } from '../../../resources/js/utils/submit'
 
-beforeAll(() => guardLoadingButtons())
+beforeAll(() => installClickGuards())
 
 const render = (markup) => {
   document.body.innerHTML = markup

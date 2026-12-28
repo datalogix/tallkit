@@ -34,7 +34,7 @@ export function listbox({
     fuse: null,
     lastInteraction: null,
     debouncedSearch: null,
-    listboxCommitCleanup: null,
+    _stopListboxCommits: null,
     _itemsByElement: null,
     _typed: false,
 
@@ -45,7 +45,7 @@ export function listbox({
 
       this.refreshItems()
 
-      this.listboxCommitCleanup = onLivewireCommit(({ component, succeed }) => {
+      this._stopListboxCommits = onLivewireCommit(({ component, succeed }) => {
         succeed(() => {
           if (!this.$root?.isConnected) return
 
@@ -209,7 +209,7 @@ export function listbox({
     },
 
     destroy() {
-      this.listboxCommitCleanup?.()
+      this._stopListboxCommits?.()
     },
 
     refreshItems() {

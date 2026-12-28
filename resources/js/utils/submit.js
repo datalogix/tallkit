@@ -2,7 +2,7 @@ import { dataKey, dataSelector, queryAllData } from './naming'
 
 let guarding = false
 
-export function guardFormResubmit() {
+export function installSubmitGuard() {
   if (guarding) return
 
   guarding = true
@@ -53,7 +53,7 @@ export function guardFormResubmit() {
 
 let guardingLoading = false
 
-export function guardLoadingButtons() {
+export function installClickGuards() {
   if (guardingLoading) return
 
   guardingLoading = true

@@ -1,4 +1,4 @@
-import { PREFIX, loadScript, syncIgnoredFieldState, guardFormResubmit, guardLoadingButtons } from './utils'
+import { PREFIX, loadScript, installIgnoredFieldSync, installSubmitGuard, installClickGuards } from './utils'
 import { installTooltips, tooltipDirective } from './tooltip'
 
 const ALPINE_VERSION = '3'
@@ -30,11 +30,11 @@ export function install(Alpine, tallkit) {
 
   registerAlpineComponents(Alpine)
 
-  syncIgnoredFieldState()
+  installIgnoredFieldSync()
 
-  guardFormResubmit()
+  installSubmitGuard()
 
-  guardLoadingButtons()
+  installClickGuards()
 
   installTooltips()
   tooltipDirective(Alpine)

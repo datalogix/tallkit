@@ -9,7 +9,7 @@ import {
   FOCUSABLE,
   isRendered,
   storageKey,
-  getStoredText,
+  storedText,
   setStoredText
 } from '../utils'
 import { toggleable } from '../mixins/toggleable'
@@ -142,7 +142,7 @@ export function sidebar({
     _initCollapse() {
       const key = storageKey('sidebar-collapsed', name ?? 'main')
 
-      this.collapsed = getStoredText(key) === '1'
+      this.collapsed = storedText(key) === '1'
       this.wide = window.innerWidth >= 1024
 
       bind(this.$el, {

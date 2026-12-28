@@ -1,4 +1,4 @@
-import { debounce, listenWhileConnected, modelModifiers, moneyFormat } from '../utils'
+import { debounce, listenWhileConnected, modelModifiers, moneyCodec } from '../utils'
 
 export function money({
   delimiter = ',',
@@ -8,7 +8,7 @@ export function money({
   model = null,
   modifiers = ''
 } = {}) {
-  const { toValue, fromValue } = moneyFormat({ delimiter, thousands, precision, as })
+  const { toValue, fromValue } = moneyCodec({ delimiter, thousands, precision, as })
 
   const same = (a, b) =>
     a === null || a === '' || a === undefined ? b === null || b === '' || b === undefined : Number(a) === Number(b)

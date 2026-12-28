@@ -109,7 +109,7 @@ export function browserStorage(type = 'local') {
 
 const local = browserStorage('local')
 
-export const getStoredText = local.getText
+export const storedText = local.getText
 export const setStoredText = local.setText
 export const getStoredPart = local.getPart
 export const setStoredPart = local.setPart

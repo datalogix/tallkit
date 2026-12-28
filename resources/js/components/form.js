@@ -9,7 +9,7 @@ export function form({
   successMessage = null
 } = {}) {
   return {
-    livewireCommitCleanup: null,
+    _stopCommits: null,
 
     init() {
       if (hasLivewire() && this.$el.closest('[wire\\:id]')) {
@@ -20,7 +20,7 @@ export function form({
     },
 
     watchLivewireCommits() {
-      this.livewireCommitCleanup = onLivewireCommit(({ component, commit, succeed }) => {
+      this._stopCommits = onLivewireCommit(({ component, commit, succeed }) => {
         if (component?.el !== this.$el && !component?.el?.contains(this.$el)) return
 
         if (!action || !(commit?.calls ?? []).some((call) => call.method === action)) return
@@ -89,7 +89,7 @@ export function form({
     },
 
     destroy() {
-      this.livewireCommitCleanup?.()
+      this._stopCommits?.()
     }
   }
 }

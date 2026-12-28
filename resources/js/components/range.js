@@ -4,12 +4,12 @@ export function range({ message = '' } = {}) {
   return {
     invalid: false,
     message,
-    stopMorphed: null,
+    _stopMorphed: null,
 
     init() {
       this.$root.addEventListener('input', () => this.check())
       // A Livewire update sets the values without an input event, and drops the marks the server doesn't render.
-      this.stopMorphed = onLivewireMorphed(({ component }) => {
+      this._stopMorphed = onLivewireMorphed(({ component }) => {
         // The bound values are written after the morph: check on the next tick.
         if (component?.el?.contains(this.$root)) this.$nextTick(() => this.check())
       })
@@ -17,7 +17,7 @@ export function range({ message = '' } = {}) {
     },
 
     destroy() {
-      this.stopMorphed?.()
+      this._stopMorphed?.()
     },
 
     // Only number, date and time inputs: tk:money keeps its amount in its own script, so its range is left to the

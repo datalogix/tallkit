@@ -76,7 +76,7 @@ export function keepDismissed(el) {
 
 let syncingIgnoredFields = false
 
-export function syncIgnoredFieldState() {
+export function installIgnoredFieldSync() {
   if (syncingIgnoredFields || !window.Livewire) return
 
   syncingIgnoredFields = true
