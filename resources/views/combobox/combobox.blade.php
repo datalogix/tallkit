@@ -301,7 +301,7 @@
 
                     @if ($multiple)
                         <span
-                            {{ $attributes->prefixed('selected-label:')->classes('truncate', TALLKit::neutralText(variant: 'muted')) }}
+                            {{ $attributes->prefixed('selected-label:')->classes('truncate', TALLKit::neutralText(variant: 'subtle')) }}
                             x-show="selectedValues().length === 0"
                             x-text="{{ Js::from($placeholderText) }}"
                         ></span>
@@ -337,7 +337,7 @@
                             <span
                                 {{ $attributes->prefixed('selected-label:')->classes('truncate flex-1') }}
                                 x-text="selectedLabel() ?? {{ Js::from($placeholderText) }}"
-                                :class="{ '{{ TALLKit::neutralText(variant: 'muted') }}': ! selectedLabel() }"
+                                :class="{ '{{ TALLKit::neutralText(variant: 'subtle') }}': ! selectedLabel() }"
                             ></span>
 
                             <tk:button

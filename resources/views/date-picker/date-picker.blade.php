@@ -205,7 +205,7 @@
                         x-show="! formatted()"
                         {{
                             $attributes->prefixed('placeholder:')
-                                ->classes(TALLKit::neutralText(variant: 'muted'))
+                                ->classes(TALLKit::neutralText(variant: 'subtle'))
                         }}
                     >{{ $placeholderText }}</span>
                     <span
@@ -299,7 +299,7 @@
                                     aria-hidden="true"
                                     {{
                                         $attributes->prefixed('divider:')
-                                            ->classes(TALLKit::neutralText(variant: 'muted'))
+                                            ->classes(TALLKit::neutralText(variant: 'subtle'))
                                     }}
                                 >&ndash;</span>
                                 <input

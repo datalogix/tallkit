@@ -256,7 +256,7 @@
                         $attributes->prefixed('weekdays:')
                             ->classes(
                                 'grid text-center',
-                                TALLKit::neutralText(variant: 'muted'),
+                                TALLKit::neutralText(variant: 'subtle'),
                                 $weekNumbers ? 'grid-cols-8' : 'grid-cols-7',
                                 TALLKit::fontSize(size: $size, mode: 'small'),
                             )
@@ -299,7 +299,7 @@
                                     $attributes->prefixed('week-number:')
                                         ->classes([
                                             'flex items-center justify-center',
-                                            TALLKit::neutralText(variant: 'muted'),
+                                            TALLKit::neutralText(variant: 'subtle'),
                                             TALLKit::fontSize(size: $size, mode: 'smallest'),
                                         ])
                                 }}

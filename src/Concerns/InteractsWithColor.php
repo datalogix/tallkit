@@ -99,11 +99,6 @@ trait InteractsWithColor
         return $this->colorClass($color, "{$prefix}text-(--tallkit-text)");
     }
 
-    public function textStrong(?string $color): ?string
-    {
-        return $this->colorClass($color, 'text-(--tallkit-solid)');
-    }
-
     protected function frameBackground(?string $color): ?string
     {
         return $this->colorClass($color, 'tallkit-frame bg-(--tallkit-frame) text-(--tallkit-on-frame)');
@@ -152,7 +147,6 @@ trait InteractsWithColor
             'emphasis' => 'text-zinc-900 dark:text-white',
             'strong' => 'text-zinc-800 dark:text-white',
             'subtle' => 'text-zinc-500 dark:text-zinc-400',
-            'muted' => 'text-zinc-500 dark:text-zinc-400',
             default => 'text-zinc-700 dark:text-white/80',
         };
 
@@ -170,17 +164,13 @@ trait InteractsWithColor
         return $prefix ? str_replace('bg-', "{$prefix}bg-", $value) : $value;
     }
 
-    public function interactiveBackground(?string $color): ?string
+    public function solidBackground(?string $color, string $as = 'button', bool $interactive = false): ?string
     {
-        return $this->colorClass($color, '
-            bg-(--tallkit-solid) text-(--tallkit-on-solid)
-            hover:bg-(--tallkit-solid-hover) [&[data-active]]:bg-(--tallkit-solid-hover)
-        ');
-    }
+        $hover = $interactive
+            ? 'hover:bg-(--tallkit-solid-hover) [&[data-active]]:bg-(--tallkit-solid-hover)'
+            : "[&:is({$as})]:hover:bg-(--tallkit-solid-hover)";
 
-    public function solidBackground(?string $color, string $as = 'button'): ?string
-    {
-        return $this->colorClass($color, "bg-(--tallkit-solid) text-(--tallkit-on-solid) [&:is({$as})]:hover:bg-(--tallkit-solid-hover)");
+        return $this->colorClass($color, "bg-(--tallkit-solid) text-(--tallkit-on-solid) {$hover}");
     }
 
     public function pastelBackground(?string $color): ?string

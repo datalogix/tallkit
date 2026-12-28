@@ -50,7 +50,7 @@
         {{ $icon }}
     @elseif (TALLKit::hasContent($icon))
         <tk:icon
-            :attributes="$attributes->prefixed('icon:')->classes('shrink-0', TALLKit::neutralText(variant: 'muted'))"
+            :attributes="$attributes->prefixed('icon:')->classes('shrink-0', TALLKit::neutralText(variant: 'subtle'))"
             :$icon
             :$size
         />
@@ -62,7 +62,7 @@
     >{{ $name }}</span>
 
     @if (is_numeric($bytes))
-        <span {{ $attributes->prefixed('bytes:')->classes('shrink-0 tabular-nums', TALLKit::neutralText(variant: 'muted')) }}>{{ TALLKit::formatFileSize((int) $bytes) }}</span>
+        <span {{ $attributes->prefixed('bytes:')->classes('shrink-0 tabular-nums', TALLKit::neutralText(variant: 'subtle')) }}>{{ TALLKit::formatFileSize((int) $bytes) }}</span>
     @endif
 
     @if ($external)
@@ -71,7 +71,7 @@
 
     @if ($actionIcon)
         <tk:icon
-            :attributes="$attributes->prefixed('action-icon:')->classes('shrink-0', TALLKit::neutralText(variant: 'muted'))"
+            :attributes="$attributes->prefixed('action-icon:')->classes('shrink-0', TALLKit::neutralText(variant: 'subtle'))"
             :icon="$actionIcon"
             :$size
         />

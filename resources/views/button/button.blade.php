@@ -134,7 +134,7 @@
                     [:where(&)]:bg-transparent
                     [:where(&:not(:disabled,[aria-disabled=true]))]:hover:bg-(--tallkit-faint) [:where(&)]:[&[data-active]]:bg-(--tallkit-faint)
                 ',
-                $solidColor !== null => TALLKit::interactiveBackground(color: $solidColor),
+                $solidColor !== null => TALLKit::solidBackground(color: $solidColor, interactive: true),
                 $variant === 'primary' => '
                     [:where(&)]:bg-[var(--color-accent)]
                     [:where(&:not(:disabled,[aria-disabled=true]))]:hover:bg-[color-mix(in_oklab,_var(--color-accent),_transparent_30%)]

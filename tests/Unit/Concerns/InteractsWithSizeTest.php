@@ -114,7 +114,6 @@ test('spacing scale utilities', function () {
     $this->assertSame('[:where(&)]:mb-1.5', TALLKit::marginBottom('md', 'small'));
     $this->assertSame('[:where(&)]:gap-0', TALLKit::gap('none'));
     $this->assertSame('[:where(&)]:gap-y-2.5', TALLKit::gapBlock('lg'));
-    $this->assertSame('[:where(&)]:gap-x-1.5', TALLKit::gapInline('sm'));
     $this->assertSame('space-y-3.5', TALLKit::spaceBlock('2xl'));
     $this->assertSame('space-x-3.5', TALLKit::spaceInline('3xl', 'small'));
 });
@@ -169,7 +168,7 @@ test('the sizes css safelist is exactly what the php builds', function () {
             $classes[] = TALLKit::roundedSize($size, $mode);
 
             foreach (['width', 'height', 'widthHeight', 'iconSize', 'padding', 'paddingInline', 'paddingBlock', 'paddingStart', 'paddingEnd',
-                'marginTop', 'marginBottom', 'gap', 'gapBlock', 'gapInline', 'spaceBlock', 'spaceInline'] as $method) {
+                'marginTop', 'marginBottom', 'gap', 'gapBlock', 'spaceBlock', 'spaceInline'] as $method) {
                 $classes[] = TALLKit::$method($size, $mode);
             }
         }

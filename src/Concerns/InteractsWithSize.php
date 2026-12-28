@@ -292,13 +292,6 @@ trait InteractsWithSize
         return $this->scaledClass('gap-y', $this->spacingScale(), $size, $mode);
     }
 
-    public function gapInline(
-        ?string $size = null,
-        ?string $mode = null,
-    ): string {
-        return $this->scaledClass('gap-x', $this->spacingScale(), $size, $mode);
-    }
-
     public function spaceBlock(
         ?string $size = null,
         ?string $mode = null,

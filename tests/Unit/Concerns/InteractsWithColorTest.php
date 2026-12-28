@@ -21,12 +21,12 @@ dataset('colorMethods', fn () => [
     ['border', [], 'border-(--tallkit-fill)'],
     ['text', [], 'text-(--tallkit-text)'],
     ['text', ['hover:'], 'hover:text-(--tallkit-text)'],
-    ['textStrong', [], 'text-(--tallkit-solid)'],
     ['mutedBackground', [], 'bg-(--tallkit-soft) [&:is(a)]:hover:bg-(--tallkit-soft-hover)'],
     ['mutedBackground', ['button'], 'bg-(--tallkit-soft) [&:is(button)]:hover:bg-(--tallkit-soft-hover)'],
     ['mutedText', [], 'text-(--tallkit-on-soft)'],
     ['solidBackground', [], 'bg-(--tallkit-solid) text-(--tallkit-on-solid) [&:is(button)]:hover:bg-(--tallkit-solid-hover)'],
     ['solidBackground', ['a'], 'bg-(--tallkit-solid) text-(--tallkit-on-solid) [&:is(a)]:hover:bg-(--tallkit-solid-hover)'],
+    ['solidBackground', ['button', true], 'bg-(--tallkit-solid) text-(--tallkit-on-solid) hover:bg-(--tallkit-solid-hover) [&[data-active]]:bg-(--tallkit-solid-hover)'],
     ['pastelBackground', [], 'bg-(--tallkit-pastel) text-(--tallkit-on-pastel)'],
 ]);
 
@@ -79,14 +79,6 @@ test('color methods', function (string $method, array $arguments, string $expect
 })->with('colorMethods');
 
 test('multiline color methods', function () {
-    $interactive = preg_split('/\s+/', trim(TALLKit::interactiveBackground('red')));
-
-    $this->assertSame([
-        'tallkit-color-red', 'bg-(--tallkit-solid)', 'text-(--tallkit-on-solid)',
-        'hover:bg-(--tallkit-solid-hover)', '[&[data-active]]:bg-(--tallkit-solid-hover)',
-    ], $interactive);
-    $this->assertNull(TALLKit::interactiveBackground('brand'));
-
     $slider = preg_split('/\s+/', trim(TALLKit::sliderFocusRing('red')));
 
     $this->assertSame([
@@ -113,7 +105,7 @@ test('text neutral', function () {
     $this->assertSame('text-zinc-900 dark:text-white', TALLKit::neutralText('emphasis'));
     $this->assertSame('text-zinc-800 dark:text-white', TALLKit::neutralText('strong'));
     $this->assertSame('text-zinc-500 dark:text-zinc-400', TALLKit::neutralText('subtle'));
-    $this->assertSame('text-zinc-500 dark:text-zinc-400', TALLKit::neutralText('muted'));
+    $this->assertSame('text-zinc-700 dark:text-white/80', TALLKit::neutralText('muted'));
     $this->assertSame('text-zinc-700 dark:text-white/80', TALLKit::neutralText());
     $this->assertSame('hover:text-zinc-900 dark:hover:text-white', TALLKit::neutralText('emphasis', 'hover:'));
 });
@@ -154,9 +146,9 @@ test('every generated class reaches the tailwind build', function () {
         TALLKit::controlFocusRingNested('red'), TALLKit::controlFocusRingNested('red', true),
         TALLKit::ring('red'), TALLKit::faintBackground('red'), TALLKit::ringBorder('red'),
         TALLKit::checkedBackground('red'), TALLKit::checkedBackground('red', true), TALLKit::checkedForeground('red'), TALLKit::checkedDot('red'),
-        TALLKit::background('red'), TALLKit::border('red'), TALLKit::text('red'), TALLKit::text('red', '[:where(&)]:'), TALLKit::textStrong('red'),
+        TALLKit::background('red'), TALLKit::border('red'), TALLKit::text('red'), TALLKit::text('red', '[:where(&)]:'),
         TALLKit::frameClasses('red'), TALLKit::mutedBackground('red'), TALLKit::mutedBackground('red', 'button'), TALLKit::mutedBackground('red', $as),
-        TALLKit::mutedText('red'), TALLKit::interactiveBackground('red'), TALLKit::solidBackground('red'), TALLKit::solidBackground('red', $as),
+        TALLKit::mutedText('red'), TALLKit::solidBackground('red', interactive: true), TALLKit::solidBackground('red'), TALLKit::solidBackground('red', $as),
         TALLKit::pastelBackground('red'), TALLKit::sliderFocusRing('red'),
     ];
 
@@ -165,7 +157,7 @@ test('every generated class reaches the tailwind build', function () {
     }
 
     foreach ([
-        [null, null], [null, '[:where(&)]:'], [null, 'hover:[:where(&)]:'], ['emphasis', '[:where(&)]:'], ['muted', null], ['muted', '*:[data-tallkit-icon]:'],
+        [null, null], [null, '[:where(&)]:'], [null, 'hover:[:where(&)]:'], ['emphasis', '[:where(&)]:'], ['subtle', null], ['subtle', '*:[data-tallkit-icon]:'],
         ['strong', null], ['strong', '[:where(&)]:'], ['strong', '[&:is(a,button)]:hover:'], ['strong', '*:'], ['strong', 'data-active:'],
         ['strong', 'data-current:'], ['strong', 'has-[input:checked]:'], ['subtle', null], ['subtle', '[:where(&)]:'],
     ] as [$variant, $prefix]) {

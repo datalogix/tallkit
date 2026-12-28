@@ -26,7 +26,7 @@
 
             [&[data-active]_[data-tallkit-icon]]:text-current
         ',
-        TALLKit::neutralText(variant: 'muted', prefix: '*:[data-tallkit-icon]:'),
+        TALLKit::neutralText(variant: 'subtle', prefix: '*:[data-tallkit-icon]:'),
         TALLKit::roundedSize(size: $size),
         TALLKit::paddingBlock(size: $size, mode: 'large'),
         TALLKit::paddingInline(size: $size, mode: 'largest'),
