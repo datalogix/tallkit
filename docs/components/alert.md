@@ -225,7 +225,7 @@ public function save(): void
 |------|------|---------|-------------|
 | `type` | string | neutral | `info`, `success`, `warning` or `danger` (`error` is an alias). Sets the color, the default icon and how the alert is announced. |
 | `color` | string | `null` | A palette name (`purple`, `teal`...) that takes the place of the type's color; the icon and the announcement still follow `type`. |
-| `variant` | string | `soft` | `soft` fills the box with the type color, `outline` keeps it transparent with a colored border, `subtle` uses a neutral background with a colored icon, `solid` fills it with the strong color and light text. |
+| `variant` | string | `soft` | `soft` fills the box with the type color, `outline` keeps it transparent with a colored border, `subtle` uses a neutral background with a colored icon, `solid` fills it with the strong color and light text. Named as in the [variant vocabulary](../guides/colors.md#variants). |
 | `title` | string \| slot | `null` | The heading above the message. |
 | `message` | string \| array \| slot | `null` | The text. An array renders as a list. |
 | `icon` | string \| bool | by type | An icon name, or `false` for no icon. |

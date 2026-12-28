@@ -12,6 +12,27 @@ The components take their colors from CSS variables, so a `color` prop needs no 
 
 Two more palettes are not hues: `accent`, the app's [accent color](#the-accent-color) (`tallkit-color-accent`, which reads `--color-accent`, `--color-accent-content` and `--color-accent-foreground`), and `inverse`, dark in light mode and light in dark mode (`tallkit-color-inverse`, zinc). Every component with a `color` prop takes them, as `color="accent"` and `color="inverse"`. Where an older `variant="accent"` or `variant="inverse"` gives the same look (button, nav, header, footer, sidebar, aside), it stays as an alias. `TALLKit::colors()` lists the hues only (the ones `tk:avatar`'s `color="auto"` picks from); `TALLKit::isColor()` is true for `accent` and `inverse` too.
 
+## Variants
+
+`color` picks the palette; `variant` picks how much of it a component shows. Components that draw a surface (a badge, an alert, a status tile, a card, an avatar) share one set of names, from the strongest to the quietest:
+
+| Variant | Look | Taken by |
+|---------|------|----------|
+| `solid` | Filled with the strong color (`--tallkit-solid`), light text on it (`--tallkit-on-solid`); a gray without a color. | badge, alert, status |
+| `soft` | A tint of the color as the background (`--tallkit-soft`), a light gray without one. | badge, alert and status (their default), card |
+| `subtle` | A faint neutral gray background whatever the color, which goes on the text (a badge, an avatar) or the icon (an alert) only. | badge, alert, avatar |
+| `outline` | A border or ring, no background. | badge, alert, status, card, avatar |
+| `ghost` | No background and no border. | status, card, avatar |
+
+`soft` colors the background and `subtle` keeps it neutral, so `<tk:badge color="red" variant="subtle">` is red text on a gray pill. A component without a `variant` uses the default listed above; a card without one is a white panel with a border and a shadow, and a status tile takes the same look with `variant="card"`. `accent` and `inverse` are palettes, not variants, and go in `color`.
+
+Two families keep names of their own:
+
+- **Buttons and toggles**, whose names come from before this vocabulary: `primary` and a color name are solid, `filled` is soft (a gray or tinted background), `outline` a border on a white background, `ghost` transparent with a background on hover, and `subtle` a ghost with muted text and a fainter hover. A button at rest has no faint surface to show, so its `subtle` is the quietest button rather than a gray one. See [button](../components/button.md#variants-and-colors).
+- **Layout frames** (header, footer, sidebar, aside), which fill a whole region of the page: left out, a light gray panel (an aside: no background, a border); `subtle` a white one (the quieter frame, against a gray page); `strong` a darker gray; `ghost` transparent; `none` no classes; and a color name, `accent` or `inverse` a filled frame (`--tallkit-frame`, `--tallkit-on-frame`). See [header](../components/header.md).
+
+Variants that change a layout rather than a surface (`cards` and `segmented` on a checkbox or radio group, `bubble` on a comment, `flyout` on a modal...) are described on each component's page.
+
 ## A palette of your own
 
 Add the name to `colors` in `config/tallkit.php`, so the components accept it, and define its class in your stylesheet, after the package import. The class sets seven shades, `--tallkit-100` to `--tallkit-800` (no 600), and the package derives most variables from them; it also sets the solid and fill colors, the ones that depend on how dark the color is:

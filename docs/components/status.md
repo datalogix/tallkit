@@ -304,7 +304,7 @@ The trend's color comes from its sign: "+8%" is green with an upward arrow, "-2%
 | `icon` | string \| slot | `null` | An icon before the texts. |
 | `color` | string | gray | A color name for the background and the value (`green`, `red`, `blue`...); with `card`, for the value only; with `outline`, for the border and the value; with `ghost`, for the value and the hover; with `solid`, for the background only. |
 | `href` | string | `null` | Makes the tile a link. |
-| `variant` | string | `null` | The tile's look: `soft` (the default, a gray or tinted background), `card` (white, with a border and a shadow, like `tk:card`), `outline` (a border only), `ghost` (nothing around the content) or `solid` (a strong background). Inherited from the group. |
+| `variant` | string | `null` | The tile's look: `soft` (the default, a gray or tinted background), `card` (white, with a border and a shadow, like `tk:card`), `outline` (a border only), `ghost` (nothing around the content) or `solid` (a strong background). Inherited from the group. Named as in the [variant vocabulary](../guides/colors.md#variants). |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets the value size and the padding. Inherited from the group. |
 | `prepend`, `append`, `actions` | slot | `null` | Content before the value, after the texts, and actions. |
 

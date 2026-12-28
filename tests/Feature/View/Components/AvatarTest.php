@@ -88,14 +88,21 @@ test('avatar name and email are data, never translated', function () {
 });
 
 test('avatar looks are a variant, and the old color values are its aliases', function () {
-    foreach (['filled' => 'bg-zinc-800/5', 'outline' => 'after:inset-ring-zinc-300', 'ghost' => 'bg-transparent', 'subtle' => 'text-zinc-500'] as $look => $class) {
-        $html = Blade::render('<tk:avatar variant="'.$look.'" name="Ana Lima" />');
-
-        $this->assertStringContainsString($class, $html, $look);
-        $this->assertSame($html, Blade::render('<tk:avatar color="'.$look.'" name="Ana Lima" />'), $look);
+    foreach (['subtle' => 'bg-zinc-800/5', 'outline' => 'after:inset-ring-zinc-300', 'ghost' => 'bg-transparent'] as $look => $class) {
+        $this->assertStringContainsString($class, Blade::render('<tk:avatar variant="'.$look.'" name="Ana Lima" />'), $look);
     }
 
-    $this->assertStringNotContainsString('bg-transparent', Blade::render('<tk:avatar variant="unknown" name="Ana Lima" />'));
+    $render = fn ($attributes) => Blade::render('<tk:avatar '.$attributes.' name="Ana Lima" />');
+
+    foreach (['filled' => 'subtle', 'outline' => 'outline', 'ghost' => 'ghost'] as $color => $variant) {
+        $this->assertSame($render('variant="'.$variant.'"'), $render('color="'.$color.'"'), $color);
+    }
+
+    $this->assertStringContainsString('bg-transparent text-zinc-500', $render('color="subtle"'));
+    $this->assertStringNotContainsString('text-zinc-500', $render('variant="ghost"'));
+    $this->assertStringNotContainsString('text-zinc-500', $render('color="subtle" variant="ghost"'));
+    $this->assertStringNotContainsString('bg-transparent', $render('variant="unknown"'));
+    $this->assertStringNotContainsString('bg-zinc-800/5', $render('variant="filled"'));
 });
 
 test('avatar takes a palette with a look, and accent and inverse as palettes', function () {
@@ -106,5 +113,5 @@ test('avatar takes a palette with a look, and accent and inverse as palettes', f
     $this->assertStringContainsString('text-(--tallkit-text)', $html);
     $this->assertStringContainsString('bg-[var(--color-accent)]', Blade::render('<tk:avatar color="accent" name="Ana Lima" />'));
     $this->assertStringContainsString('bg-zinc-800', Blade::render('<tk:avatar color="inverse" name="Ana Lima" />'));
-    $this->assertStringContainsString('tallkit-color-', Blade::render('<tk:avatar color="auto" variant="filled" name="Ana Lima" />'));
+    $this->assertStringContainsString('tallkit-color-', Blade::render('<tk:avatar color="auto" variant="subtle" name="Ana Lima" />'));
 });

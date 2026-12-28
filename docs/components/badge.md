@@ -317,7 +317,7 @@ One badge per item, up to `max`, then a "+N" badge for the rest. Screen readers 
 |------|------|---------|-------------|
 | `label` | string \| slot | `null` | The text, translated. The default slot does the same without translating. |
 | `color` | string | neutral gray | A palette color (`red`, `orange`, `amber`, `yellow`, `lime`, `green`, `emerald`, `teal`, `cyan`, `sky`, `blue`, `indigo`, `violet`, `purple`, `fuchsia`, `pink`, `rose`, `slate`, `gray`, `zinc`, `stone`, plus the ones in `tallkit.colors`), `accent` or `inverse`. |
-| `variant` | string | `soft` | The look: `soft` (a soft background in the color), `solid` (the full color, light text), `outline` (a border and text in the color, no background) or `subtle` (a faint gray background, text in the color). |
+| `variant` | string | `soft` | The look: `soft` (a soft background in the color), `solid` (the full color, light text), `outline` (a border and text in the color, no background) or `subtle` (a faint gray background, text in the color). Named as in the [variant vocabulary](../guides/colors.md#variants). |
 | `value` | enum \| object \| string | `null` | Gives the label, color and icon from the value's `label()`, `color()` and `icon()` methods; an enum without `label()` shows its name, a string shows as is. The props written on the tag win. |
 | `solid` | bool | `false` | Deprecated: the same as `variant="solid"`, which wins when both are given. |
 | `border` | bool \| string | `false` | Draws a border: `true`, `solid`, `dashed` or `dotted`. |

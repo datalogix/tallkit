@@ -124,7 +124,7 @@ trait InteractsWithColor
         return match ($variant) {
             'outline' => $this->colorClass($color, 'border border-(--tallkit-border)')
                 ?? 'border border-zinc-200 dark:border-white/10',
-            'filled' => $this->colorClass($color, 'bg-(--tallkit-soft)') ?? 'bg-zinc-50 dark:bg-white/5',
+            'soft' => $this->colorClass($color, 'bg-(--tallkit-soft)') ?? 'bg-zinc-50 dark:bg-white/5',
             'ghost' => '',
             default => $this->colorClass($color, 'border border-(--tallkit-border) bg-(--tallkit-soft)')
                 ?? '[:where(&)]:bg-white dark:[:where(&)]:bg-zinc-800 border border-zinc-100 dark:border-white/10 shadow-sm',
