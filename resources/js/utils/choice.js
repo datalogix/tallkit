@@ -16,11 +16,25 @@ function matches(range, number) {
   return range !== '' && Number(range) === number
 }
 
-function pluralIndex(number, locale) {
-  const rules = new Intl.PluralRules(resolveLocale(locale))
-  const used = rules.resolvedOptions().pluralCategories
+const plurals = new Map()
 
-  return categories.filter((category) => used.includes(category)).indexOf(rules.select(Math.abs(number)))
+function pluralRules(locale) {
+  const key = resolveLocale(locale)
+
+  if (!plurals.has(key)) {
+    const rules = new Intl.PluralRules(key)
+    const used = rules.resolvedOptions().pluralCategories
+
+    plurals.set(key, { rules, order: categories.filter((category) => used.includes(category)) })
+  }
+
+  return plurals.get(key)
+}
+
+function pluralIndex(number, locale) {
+  const { rules, order } = pluralRules(locale)
+
+  return order.indexOf(rules.select(Math.abs(number)))
 }
 
 export function choice(text, count, values = {}, locale = null) {

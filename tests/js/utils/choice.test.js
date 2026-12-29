@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { choice } from '../../../resources/js/utils/choice'
 
 describe('choice', () => {
@@ -34,5 +34,18 @@ describe('choice', () => {
     expect(choice(':count item', 3, {}, 'en')).toBe('3 item')
     expect(choice(':count item|:count items', 3, { count: '3,0' }, 'en')).toBe('3,0 items')
     expect(choice(null, 1)).toBe('')
+  })
+
+  it('builds the plural rules of a locale once', () => {
+    const spy = vi.spyOn(Intl, 'PluralRules')
+
+    try {
+      expect(choice('a|b', 2, {}, 'fr')).toBe('b')
+      expect(choice('a|b', 1, {}, 'fr')).toBe('a')
+      expect(choice('a|b', 1, {}, 'de')).toBe('a')
+      expect(spy).toHaveBeenCalledTimes(2)
+    } finally {
+      spy.mockRestore()
+    }
   })
 })

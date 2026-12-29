@@ -700,10 +700,22 @@
 		}
 		return range !== "" && Number(range) === number;
 	}
+	var plurals = /* @__PURE__ */ new Map();
+	function pluralRules(locale) {
+		const key = resolveLocale(locale);
+		if (!plurals.has(key)) {
+			const rules = new Intl.PluralRules(key);
+			const used = rules.resolvedOptions().pluralCategories;
+			plurals.set(key, {
+				rules,
+				order: categories.filter((category) => used.includes(category))
+			});
+		}
+		return plurals.get(key);
+	}
 	function pluralIndex(number, locale) {
-		const rules = new Intl.PluralRules(resolveLocale(locale));
-		const used = rules.resolvedOptions().pluralCategories;
-		return categories.filter((category) => used.includes(category)).indexOf(rules.select(Math.abs(number)));
+		const { rules, order } = pluralRules(locale);
+		return order.indexOf(rules.select(Math.abs(number)));
 	}
 	function choice(text, count, values = {}, locale = null) {
 		if (text == null) return "";
