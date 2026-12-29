@@ -199,7 +199,7 @@ test('a tree table keeps its first column from being hidden', function () {
     $rows = [['id' => 1, 'name' => 'A', 'v' => 2]];
     $html = Blade::render('<tk:table tree toggleable :rows="$rows" />', ['rows' => $rows]);
 
-    $this->assertSame(substr_count(Blade::render('<tk:table toggleable :rows="$rows" />', ['rows' => $rows]), 'aria-label="Hide column"') - 1, substr_count($html, 'aria-label="Hide column"'));
+    $this->assertSame(substr_count(Blade::render('<tk:table toggleable :rows="$rows" />', ['rows' => $rows]), 'data-tallkit-column-hide') - 1, substr_count($html, 'data-tallkit-column-hide'));
 });
 
 test('a details row is shown only under a visible row', function () {
@@ -210,8 +210,8 @@ test('a column can be kept from being hidden', function () {
     $rows = [['id' => 1, 'name' => 'A', 'v' => 2]];
     $html = Blade::render('<tk:table toggleable :rows="$rows" column-name:toggleable="0" cell-name:toggleable="0" />', ['rows' => $rows]);
 
-    $this->assertDoesNotMatchRegularExpression('/<th[^>]*data-tallkit-column-key="name"(?:(?!<\/th>).)*Hide column/s', $html);
-    $this->assertMatchesRegularExpression('/<th[^>]*data-tallkit-column-key="v"(?:(?!<\/th>).)*Hide column/s', $html);
+    $this->assertDoesNotMatchRegularExpression('/<th[^>]*data-tallkit-column-key="name"(?:(?!<\/th>).)*data-tallkit-column-hide/s', $html);
+    $this->assertMatchesRegularExpression('/<th[^>]*data-tallkit-column-key="v"(?:(?!<\/th>).)*data-tallkit-column-hide/s', $html);
     $this->assertDoesNotMatchRegularExpression('/<td[^>]*data-tallkit-column-key="name"[^>]*x-bind:hidden/', $html);
 });
 
@@ -652,4 +652,17 @@ test('toolbar active filter links are never the current page', function () {
     $this->assertStringContainsString('data-tallkit-refocus="filter"', $html);
     $this->assertStringNotContainsString('aria-current', $html);
     $this->assertStringNotContainsString('data-current', $html);
+});
+
+test('column header buttons are named after their column and use the package focus outline', function () {
+    $html = Blade::render('<tk:table toggleable resizable pinnable :rows="$rows" :cols="[\'email\' => \'E-mail\', \'created_at\']" />', ['rows' => [['email' => 'a@b.c', 'created_at' => 'x']]]);
+
+    $this->assertStringContainsString('aria-label="Hide E-mail column"', $html);
+    $this->assertStringContainsString('aria-label="Resize E-mail column"', $html);
+    $this->assertStringContainsString('aria-label="Hide Created At column"', $html);
+    $this->assertMatchesRegularExpression('/<button[^>]*x-on:click="columnHide[^>]*class="[^"]*focus-visible:tallkit-focus-outline[^"]*focus-visible:opacity-100/', $html);
+    $this->assertMatchesRegularExpression('/<button[^>]*x-on:click="columnTogglePin[^>]*class="[^"]*focus-visible:tallkit-focus-outline/', $html);
+
+    app()->setLocale('pt_BR');
+    $this->assertStringContainsString('aria-label="Ocultar coluna E-mail"', Blade::render('<tk:table toggleable :rows="$rows" :cols="[\'email\' => \'E-mail\']" />', ['rows' => [['email' => 'a@b.c']]]));
 });
