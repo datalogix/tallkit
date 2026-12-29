@@ -3,6 +3,7 @@ import {
   loadScript,
   installCurrentLinkSync,
   installIgnoredFieldSync,
+  installRefocus,
   installSubmitGuard,
   installClickGuards
 } from './utils'
@@ -40,6 +41,8 @@ export function install(Alpine, tallkit) {
   installIgnoredFieldSync()
 
   installCurrentLinkSync()
+
+  installRefocus()
 
   installSubmitGuard()
 

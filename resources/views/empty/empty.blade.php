@@ -58,7 +58,11 @@
                 {{ $actions }}
 
                 <tk:button
-                    :attributes="$attributes->prefixed('clear-search:')->merge($clearSearch)"
+                    :attributes="$attributes->prefixed('clear-search:')->merge([
+                        ...$clearSearch,
+                        TALLKit::dataKey('refocus') => 'search',
+                        TALLKit::dataKey('refocus-search') => $searchName,
+                    ])"
                     icon="mdi:close"
                     label="Clear search"
                     :$size

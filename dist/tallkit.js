@@ -1866,6 +1866,97 @@
 		panel.dataset.align = computedAlign === "center" ? "center" : resolveAlign(computedAlign, computedPosition);
 		return true;
 	}
+	// resources/js/utils/refocus.js
+	var STORE_KEY = storageKey("refocus");
+	var LIFETIME = 3e3;
+	var RELOAD_LIFETIME = 1e4;
+	var intent = null;
+	var installed$2 = false;
+	var usable = (el) => !!el?.isConnected && !el.closest(`[hidden], [inert], ${dataSelector("dismissed")}`) && isRendered(el);
+	var toolbars = () => Array.from(document.querySelectorAll(dataSelector("table-toolbar")));
+	function filtersOf(toolbar) {
+		return Array.from(toolbar?.querySelectorAll(dataSelector("refocus", "filter")) ?? []);
+	}
+	function searchBox(name) {
+		return document.querySelector(dataSelector("table-toolbar-search", name))?.querySelector("input[type=search]") ?? document.querySelector(`input[type=search][name="${CSS.escape(name)}"]`);
+	}
+	function target({ kind, toolbar: toolbarIndex, index, search, removed }) {
+		if (kind === "search") return searchBox(search);
+		const toolbar = toolbars()[toolbarIndex];
+		const left = filtersOf(toolbar).filter((el) => el !== removed && !removed?.contains(el) && usable(el));
+		return [
+			left[index],
+			left[index - 1],
+			toolbar?.querySelector(dataSelector("table-toolbar-filters")),
+			toolbar?.querySelector("input[type=search]")
+		].find(usable);
+	}
+	function focusLost() {
+		const active = document.activeElement;
+		return !active || active === document.body || !usable(active) || !!intent.removed?.contains(active);
+	}
+	function refocus() {
+		if (!intent) return;
+		if (Date.now() > intent.until) {
+			intent = null;
+			return;
+		}
+		if (focusLost()) target(intent)?.focus();
+	}
+	function remember(event) {
+		if (event.type === "keydown" && (!["Enter", " "].includes(event.key) || event.ctrlKey || event.metaKey || event.altKey)) return;
+		const el = event.target.closest?.(dataSelector("refocus"));
+		if (!el) return;
+		const kind = el.getAttribute(dataKey("refocus"));
+		const toolbar = el.closest(dataSelector("table-toolbar"));
+		const usableFilters = filtersOf(toolbar).filter(usable);
+		intent = {
+			kind,
+			toolbar: toolbars().indexOf(toolbar),
+			index: Math.max(usableFilters.indexOf(el), 0),
+			search: el.getAttribute(dataKey("refocus-search")),
+			removed: el.closest(dataSelector("badge")) ?? el,
+			until: Date.now() + LIFETIME
+		};
+		const href = el.closest("a[href]")?.href;
+		if (href) {
+			const { removed, until, ...stored } = intent;
+			browserStorage("session").setText(STORE_KEY, JSON.stringify({
+				...stored,
+				href,
+				at: Date.now()
+			}));
+		}
+	}
+	function restoreRefocus() {
+		const session = browserStorage("session");
+		const text = session.getText(STORE_KEY);
+		if (!text) return;
+		session.remove(STORE_KEY);
+		try {
+			const { href, at, ...stored } = JSON.parse(text);
+			if (href !== window.location.href || Date.now() - at > RELOAD_LIFETIME) return;
+			intent = {
+				...stored,
+				removed: null,
+				until: Date.now() + LIFETIME
+			};
+			refocus();
+		} catch {}
+	}
+	function installRefocus() {
+		if (installed$2) return;
+		installed$2 = true;
+		for (const type of [
+			"pointerdown",
+			"keydown",
+			"click"
+		]) document.addEventListener(type, remember, true);
+		onLivewireMorphed(() => queueMicrotask(refocus));
+		onLivewireNavigated(() => queueMicrotask(restoreRefocus));
+		if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", restoreRefocus, { once: true });
+		else restoreRefocus();
+	}
 	// resources/js/utils/submit.js
 	var guarding = false;
 	function installSubmitGuard() {
@@ -2236,7 +2327,8 @@
 				if (emit(this.$root, "before-dismiss", { reason }, { cancelable: true })?.defaultPrevented) return;
 				this.isDismissing = true;
 				this.beforeDismiss();
-				const focusTarget = this.$root.contains(document.activeElement) ? focusTargetOutside(this.$root) : null;
+				const refocusing = this.$root.querySelector(dataSelector("refocus")) !== null;
+				const focusTarget = !refocusing && this.$root.contains(document.activeElement) ? focusTargetOutside(this.$root) : null;
 				this.cancelDismiss?.();
 				this.cancelDismiss = null;
 				const onDone = () => {
@@ -2247,6 +2339,7 @@
 					if (!this.$root.isConnected) return;
 					if (hasLivewire() && this.$root.closest("[wire\\:id]")) keepDismissed(this.$root);
 					else this.$root.remove();
+					if (refocusing) refocus();
 				};
 				if (animation === "fade") this.cancelDismiss = fadeOut(this.$root, { onDone });
 				else if (animation === "collapse") this.cancelDismiss = collapse(this.$root, { onDone });
@@ -12881,6 +12974,7 @@
 		registerAlpineComponents(Alpine);
 		installIgnoredFieldSync();
 		installCurrentLinkSync();
+		installRefocus();
 		installSubmitGuard();
 		installClickGuards();
 		installTooltips();
