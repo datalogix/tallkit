@@ -128,9 +128,11 @@
             @foreach ($activeFilters as $filterName => $filterLabel)
                 @php
                     $removal = TALLKit::tableFilterRemoval($filterName);
+                    // Keyed: the badge the user closed is hidden at once, and the morph must not pass that on to another one.
                 @endphp
                 <tk:badge
                     :attributes="$attributes->prefixed('active-filter:')
+                        ->merge(['wire:key' => 'tallkit-active-filter-'.$filterName])
                         ->merge(collect($removal)->mapWithKeys(fn ($value, $key) => ['close:'.$key => $value])->all())
                         ->merge(isset($removal['href']) ? ['x-on:dismissed' => 'window.location.assign('.Js::from($removal['href']).')'] : [])"
                     closable

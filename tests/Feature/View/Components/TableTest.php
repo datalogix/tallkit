@@ -397,6 +397,7 @@ test('toolbar active filter badges reset the livewire property they name', funct
         ->assertSeeHtml('wire:click="$set(&#039;filters.city&#039;, null)"')
         ->assertSeeHtml('wire:click="$set(&#039;untyped&#039;, null)"')
         ->assertSeeHtml('wire:click="$set(&#039;form.role&#039;, &#039;any&#039;)"')
+        ->assertSeeHtml('wire:key="tallkit-active-filter-role"')
         ->assertSeeHtml('href="'.url('/'));
 });
 
