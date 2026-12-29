@@ -12,6 +12,8 @@
     'color' => null,
 ])
 @php
+    // soft is the surface vocabulary's name for the tinted look buttons call filled.
+    $variant = $variant === 'soft' ? 'filled' : $variant;
     [$variant, $color] = match (true) {
         (bool) $variant => [$variant, $color],
         in_array($color, ['accent', 'inverse'], true) => [$color, null],
@@ -77,8 +79,6 @@
             },
             $isColored ? 'tallkit-color-'.$color : null,
             ! $isColored && in_array($variant, ['ghost', 'subtle', 'none'], true) ? 'tallkit-plain' : null,
-            ($variant === 'primary' && $solidColor === null) || $variant === 'accent' ? 'tallkit-primary' : null,
-            ! $isColored && $variant === 'outline' ? 'tallkit-outline' : null,
             match (true) {
                 $isColored && in_array($variant, ['filled', 'outline']) => '[:where(&)]:text-(--tallkit-on-soft)',
                 $isColored && in_array($variant, ['ghost', 'subtle']) => '

@@ -119,6 +119,7 @@ Others keep only their open or selected state on purpose (`wire:ignore.self`): a
 
 - **A light flash before a dark page**: the dark mode script is missing from the `<head>`. [`tk:html`](../guides/html.md) includes it; a layout of your own needs `<tk:appearance />` in the `<head>`, before the stylesheets ([Appearance](../components/appearance.md#without-tkhtml)). With `:appearance="false"` on `tk:html`, nothing sets the mode.
 - **The toggle changes nothing**: the components switch on the `dark` class of `<html>`, through the `@custom-variant dark` the stylesheet declares. A `@custom-variant dark` of your own that reads `prefers-color-scheme` instead of the class makes your pages follow the system only. Keep the package's variant, or declare yours after the import with the same class selector.
+- **Fields or tables inside an inverse card or header have the page's colors**: a `@custom-variant dark` of your own leaves out the scheme classes the panels use. Copy the one in [Media-based dark mode](../guides/colors.md#media-based-dark-mode), or add the scheme selectors of `resources/css/theme.css` to yours.
 - **Your own markup stays light**: give it `dark:` classes; the package's colors switch by themselves.
 
 ## Texts are not translated

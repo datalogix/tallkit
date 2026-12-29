@@ -66,3 +66,15 @@ html[data-tallkit-modal-gutter]:has(dialog[open]:modal) {
     @apply hidden;
   }
 }
+
+/* A card with href: its content lies over the stretched link and lets clicks through, but for its own controls. */
+@layer components {
+  [data-tallkit-card]:has(> [data-tallkit-card-link]) > :not([data-tallkit-card-link]) {
+    position: relative;
+    pointer-events: none;
+
+    & :is(a[href], button, input, select, textarea, label, summary, [tabindex], [role='button'], [contenteditable]) {
+      pointer-events: auto;
+    }
+  }
+}

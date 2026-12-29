@@ -115,3 +115,47 @@ test('avatar takes a palette with a look, and accent and inverse as palettes', f
     $this->assertStringContainsString('bg-zinc-800', Blade::render('<tk:avatar color="inverse" name="Ana Lima" />'));
     $this->assertStringContainsString('tallkit-color-', Blade::render('<tk:avatar color="auto" variant="subtle" name="Ana Lima" />'));
 });
+
+test('avatar status adds a dot announced with the name', function () {
+    $dot = fn (string $html) => preg_match('/<span\b(?:(?!<span\b).)*?data-tallkit-avatar-status.*?<\/span>/s', $html, $m) ? $m[0] : '';
+
+    $html = Blade::render('<tk:avatar name="Ana Lima" status="away" />');
+    $this->assertStringContainsString('aria-label="Ana Lima, Away"', $html);
+    $this->assertStringContainsString('aria-hidden="true"', $dot($html));
+    $this->assertStringContainsString('bg-amber-400', $dot($html));
+    $this->assertStringContainsString('bottom-0 end-0', $dot($html));
+    $this->assertStringContainsString('[:where(&)]:size-2.5', $dot($html));
+
+    app()->setLocale('pt_BR');
+    $this->assertStringContainsString('aria-label="Ana Lima, Ocupado"', Blade::render('<tk:avatar name="Ana Lima" status="busy" />'));
+    app()->setLocale('en');
+
+    $this->assertStringContainsString('bg-green-500', $dot(Blade::render('<tk:avatar name="A" status="online" size="xl" />')));
+    $this->assertStringContainsString('[:where(&)]:size-3.5', $dot(Blade::render('<tk:avatar name="A" status="online" size="xl" />')));
+    $this->assertStringContainsString('bg-zinc-400', $dot(Blade::render('<tk:avatar name="A" status="offline" />')));
+    $this->assertStringContainsString('-bottom-0.5 -end-0.5', $dot(Blade::render('<tk:avatar name="A" status="busy" square />')));
+
+    $custom = Blade::render('<tk:avatar name="Eva" status="violet" status:label="In a meeting" status:class="ring-0" />');
+    $this->assertStringContainsString('aria-label="Eva, In a meeting"', $custom);
+    $this->assertStringContainsString('tallkit-color-violet bg-(--tallkit-fill)', $dot($custom));
+    $this->assertStringContainsString('ring-0', $dot($custom));
+    $this->assertStringNotContainsString('label=', $dot($custom));
+    $this->assertStringContainsString('aria-label="Eva"', Blade::render('<tk:avatar name="Eva" status="violet" />'));
+
+    $alone = $dot(Blade::render('<tk:avatar status="online" />'));
+    $this->assertStringContainsString('role="img"', $alone);
+    $this->assertStringContainsString('aria-label="Online"', $alone);
+    $this->assertStringContainsString('aria-hidden="true"', $dot(Blade::render('<tk:avatar status="teal" />')));
+    $this->assertStringContainsString('aria-hidden="true"', $dot(Blade::render('<tk:avatar name="A" alt="" status="online" />')));
+    $this->assertStringNotContainsString('Online', Blade::render('<tk:avatar name="A" alt="" status="online" />'));
+
+    $this->assertStringNotContainsString('data-tallkit-avatar-status', Blade::render('<tk:avatar name="A" status="unknown" />'));
+    $this->assertStringNotContainsString('data-tallkit-avatar-status', Blade::render('<tk:avatar name="A" />'));
+});
+
+test('avatar group moves the status dot to the start corner', function () {
+    $html = Blade::render('<tk:avatar.group :items="[[\'name\' => \'Ana\', \'status\' => \'online\']]" />');
+
+    $this->assertStringContainsString('data-tallkit-avatar-group', $html);
+    $this->assertStringContainsString('[[data-tallkit-avatar-group]>*>&]:start-0', $html);
+});

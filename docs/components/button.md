@@ -37,7 +37,7 @@ A `<button type="button">` with a white background and a thin border (the `outli
 </tk:button>
 ```
 
-`primary` is the solid button for the main action of the page, in the accent color. `danger` is solid red, here with an icon before the text. `ghost` has no background until hovered. `color` tints the lighter variants: Approve has a soft green background with green text.
+`primary` is the solid button for the main action of the page, in the accent color. `danger` is solid red, here with an icon before the text. `ghost` has no background until hovered. `color` tints the lighter variants: Approve has a soft green background with green text. `soft` is another name for `filled`, as the [variant vocabulary](../guides/colors.md#variants) of the other components calls that look.
 
 ### Livewire actions and forms
 
@@ -344,7 +344,7 @@ public function publish(): void
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `label` | string \| slot | `null` | The text, translated. The default slot does the same without translating. |
-| `variant` | string | `outline` | `outline`, `filled`, `ghost`, `subtle`, `primary`, `accent`, `inverse`, `info`, `success`, `danger`, `warning` or `none`. `none` drops the height, padding, corners and background, for a button styled by your own classes. `accent` and `inverse` are aliases of `color="accent"` and `color="inverse"` without a variant. Named as in the [variant vocabulary](../guides/colors.md#variants). |
+| `variant` | string | `outline` | `outline`, `filled` (or its alias `soft`), `ghost`, `subtle`, `primary`, `accent`, `inverse`, `info`, `success`, `danger`, `warning` or `none`. `none` drops the height, padding, corners and background, for a button styled by your own classes. `accent` and `inverse` are aliases of `color="accent"` and `color="inverse"` without a variant. Named as in the [variant vocabulary](../guides/colors.md#variants). |
 | `color` | string | `null` | A palette color (`red`, `orange`, `amber`, `yellow`, `lime`, `green`, `emerald`, `teal`, `cyan`, `sky`, `blue`, `indigo`, `violet`, `purple`, `fuchsia`, `pink`, `rose`, plus the ones in `tallkit.colors`), `accent` or `inverse`. Tints the `filled`, `outline`, `ghost` and `subtle` variants and replaces the accent color of `primary`. `accent` or `inverse` without a `variant` is the solid accent or inverse button (as `variant="accent"` and `variant="inverse"`). |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets height, padding, font size and the size of the icons. |
 | `type` | string | `button` | The `type` of the `<button>`: `button`, `submit` or `reset`. |

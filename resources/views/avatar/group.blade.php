@@ -5,7 +5,7 @@
     'square' => null,
 ])
 <div {{
-    $attributes->merge(['role' => 'group'])->classes(
+    $attributes->withDataKey('avatar-group')->merge(['role' => 'group'])->classes(
         'flex isolate [&>*]:ring-2 [&>*]:ring-white dark:[&>*]:ring-zinc-900',
         match ($size) {
             'xs' => '-space-x-1.5',

@@ -32,3 +32,11 @@ test('footer takes its frame palette as color, with the same frame as variant', 
     $this->assertSame(Blade::render('<tk:footer variant="blue">A</tk:footer>'), Blade::render('<tk:footer variant="subtle" color="blue">A</tk:footer>'));
     $this->assertSame(Blade::render('<tk:footer variant="subtle">A</tk:footer>'), Blade::render('<tk:footer variant="subtle" color="unknown">A</tk:footer>'));
 });
+
+test('footer scheme forces the color scheme of its content', function () {
+    $this->assertStringContainsString('tallkit-scheme-dark', Blade::render('<tk:footer scheme="dark">A</tk:footer>'));
+    $html = Blade::render('<tk:footer variant="accent" scheme="light">A</tk:footer>');
+    $this->assertStringContainsString('tallkit-frame-accent tallkit-scheme-light', $html);
+    $this->assertStringNotContainsString('tallkit-scheme-inverse', $html);
+    $this->assertStringContainsString('tallkit-scheme-inverse', Blade::render('<tk:footer variant="inverse" scheme="light">A</tk:footer>'));
+});

@@ -71,7 +71,7 @@ test('sidebar variants take the frame background, the neutral ones keeping the b
     foreach (['inverse' => 'bg-zinc-800', 'accent' => 'bg-[var(--color-accent)]', 'blue' => 'tallkit-color-blue'] as $variant => $class) {
         $html = $classOf(Blade::render('<tk:sidebar :$variant>A</tk:sidebar>', ['variant' => $variant]));
         $this->assertStringContainsString($class, $html);
-        $this->assertStringContainsString('tallkit-frame', $html);
+        $this->assertMatchesRegularExpression('/tallkit-(frame|scheme-inverse)/', $html);
         $this->assertStringNotContainsString('border-e', $html);
     }
 });
@@ -80,7 +80,7 @@ test('sidebar takes its frame palette as color, with the same frame as variant',
     foreach (['accent', 'inverse', 'blue'] as $value) {
         $html = Blade::render('<tk:sidebar color="'.$value.'">A</tk:sidebar>');
 
-        $this->assertStringContainsString('tallkit-frame', $html);
+        $this->assertMatchesRegularExpression('/tallkit-(frame|scheme-inverse)/', $html);
         $this->assertSame(Blade::render('<tk:sidebar variant="'.$value.'">A</tk:sidebar>'), $html);
     }
 });
@@ -90,4 +90,12 @@ test('the current nav item of a sidebar frame takes the frame text color', funct
 
     $this->assertStringContainsString('[.tallkit-frame_&]:bg-current/20', $html);
     $this->assertStringContainsString('[.tallkit-frame_&:is(a,button):not([data-current])]:hover:bg-current/10', $html);
+});
+
+test('sidebar scheme forces the color scheme of its content, whatever the variant', function () {
+    foreach ([null, 'ghost', 'subtle', 'blue'] as $variant) {
+        $this->assertSame(1, substr_count(Blade::render('<tk:sidebar :$variant scheme="dark">A</tk:sidebar>', ['variant' => $variant]), 'tallkit-scheme-dark'), (string) $variant);
+    }
+
+    $this->assertStringNotContainsString('tallkit-scheme-dark', Blade::render('<tk:sidebar variant="inverse" scheme="dark">A</tk:sidebar>'));
 });

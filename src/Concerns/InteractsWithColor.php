@@ -104,14 +104,24 @@ trait InteractsWithColor
         return $this->colorClass($color, 'tallkit-frame bg-(--tallkit-frame) text-(--tallkit-on-frame)');
     }
 
-    public function frameClasses(?string $variant): string
+    public function schemeClass(?string $scheme): ?string
     {
+        return in_array($scheme, ['dark', 'light'], true) ? "tallkit-scheme-{$scheme}" : null;
+    }
+
+    public function frameClasses(?string $variant, ?string $scheme = null): string
+    {
+        // An inverse frame is the page's opposite by definition: a forced scheme would invert its own background too.
+        if ($variant !== 'inverse' && $forced = $this->schemeClass($scheme)) {
+            return trim(str_replace('tallkit-scheme-inverse', $forced, $this->frameClasses($variant)).($variant === 'accent' ? '' : ' '.$forced));
+        }
+
         return match ($variant) {
             'none' => '',
             // tallkit-frame: nav, text and plain buttons inside take the frame's text color,
-            // and focus uses it (colors.css).
-            'accent' => 'tallkit-frame tallkit-frame-accent bg-[var(--color-accent)] text-[var(--color-accent-foreground)]',
-            'inverse' => 'tallkit-frame tallkit-frame-inverse bg-zinc-800 dark:bg-zinc-100 [:where(&)]:text-white/85 dark:[:where(&)]:text-zinc-900',
+            // and focus uses it (colors.css). The default accent is the page's inverse, so is its content's scheme.
+            'accent' => 'tallkit-frame tallkit-frame-accent tallkit-scheme-inverse bg-[var(--color-accent)] text-[var(--color-accent-foreground)]',
+            'inverse' => 'tallkit-scheme-inverse bg-zinc-800 dark:bg-zinc-100 [:where(&)]:text-white/85 dark:[:where(&)]:text-zinc-900',
             'strong' => 'bg-zinc-200 dark:bg-zinc-950 [:where(&)]:text-zinc-900 dark:[:where(&)]:text-white',
             'subtle' => 'bg-white dark:bg-zinc-900 [:where(&)]:text-zinc-700/70 dark:[:where(&)]:text-white/70',
             'ghost' => 'bg-transparent [:where(&)]:text-zinc-800/85 dark:[:where(&)]:text-white/85',
@@ -119,17 +129,17 @@ trait InteractsWithColor
         };
     }
 
-    // A tint of inverse would be a plain gray: its soft surfaces are inverted instead, as its frames are.
+    // A tint of inverse would be a plain gray: its soft surfaces are inverted instead, as its frames are, content included.
     public function inverseSurface(string $as = 'a'): string
     {
-        return "tallkit-frame tallkit-color-inverse bg-(--tallkit-frame) text-(--tallkit-on-frame) [&:is({$as})]:hover:bg-(--tallkit-solid) tallkit-frame-inverse";
+        return "tallkit-scheme-inverse tallkit-color-inverse bg-(--tallkit-frame) text-(--tallkit-on-frame) [&:is({$as})]:hover:bg-(--tallkit-solid)";
     }
 
-    public function cardClasses(?string $color = null, ?string $variant = null): string
+    public function cardClasses(?string $color = null, ?string $variant = null, ?string $scheme = null): string
     {
         return match (true) {
             $color === 'inverse' && ! in_array($variant, ['outline', 'ghost'], true) => $this->inverseSurface(),
-            default => $this->boxClasses($color, $variant),
+            default => trim($this->boxClasses($color, $variant).' '.$this->schemeClass($scheme)),
         };
     }
 
@@ -141,7 +151,8 @@ trait InteractsWithColor
             'soft' => $this->colorClass($color, 'bg-(--tallkit-soft)') ?? 'bg-zinc-50 dark:bg-white/5',
             'ghost' => '',
             default => $this->colorClass($color, 'border border-(--tallkit-border) bg-(--tallkit-soft)')
-                ?? '[:where(&)]:bg-white dark:[:where(&)]:bg-zinc-800 border border-zinc-100 dark:border-white/10 shadow-sm',
+                // Its own text color: inside a frame it would inherit the frame's light text.
+                ?? '[:where(&)]:bg-white dark:[:where(&)]:bg-zinc-800 [:where(&)]:text-zinc-700 dark:[:where(&)]:text-white/70 border border-zinc-100 dark:border-white/10 shadow-sm',
         };
     }
 

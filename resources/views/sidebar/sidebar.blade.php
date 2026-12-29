@@ -7,6 +7,7 @@
     'scrollToCurrent' => true,
     'variant' => null,
     'color' => null,
+    'scheme' => null,
     'ariaLabel' => null,
 ])
 @php
@@ -64,13 +65,14 @@
                 match (true) {
                     // Without a background of its own, the drawer gets the page's.
                     in_array($variant, ['ghost', 'none'], true) => 'data-stashed:bg-white dark:data-stashed:bg-zinc-900',
-                    in_array($variant, ['subtle', 'strong'], true) => TALLKit::frameClasses($variant).' [:where(&)]:border-e [:where(&)]:border-zinc-300 dark:[:where(&)]:border-zinc-700',
-                    TALLKit::isColor($variant) => TALLKit::frameClasses($variant),
+                    in_array($variant, ['subtle', 'strong'], true) => TALLKit::frameClasses($variant, $scheme).' [:where(&)]:border-e [:where(&)]:border-zinc-300 dark:[:where(&)]:border-zinc-700',
+                    TALLKit::isColor($variant) => TALLKit::frameClasses($variant, $scheme),
                     default => '
                         [:where(&)]:bg-zinc-50 dark:[:where(&)]:bg-zinc-800
                         [:where(&)]:border-e [:where(&)]:border-zinc-300 dark:[:where(&)]:border-zinc-700
                     ',
                 },
+                in_array($variant, ['subtle', 'strong'], true) || TALLKit::isColor($variant) ? null : TALLKit::schemeClass($scheme),
             )
             ->when($sticky, fn ($attrs) => $attrs->classes('overflow-y-auto overscroll-contain'))
             ->when($stashable, fn ($attrs) => $attrs->classes(
