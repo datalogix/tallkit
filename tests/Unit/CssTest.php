@@ -24,18 +24,24 @@ test('the dark variant follows the scheme panels, as the media-based variant of 
     preg_match('/@custom-variant dark \((.*?)\);\n/s', $theme, $variant);
     $selectors = preg_replace('/\s+/', ' ', $variant[1]);
 
-    foreach (['tallkit-scheme-dark', 'tallkit-scheme-light', 'tallkit-scheme-inverse', '.dark, .dark *'] as $selector) {
+    foreach (['tallkit-scheme-dark', 'tallkit-scheme-light', 'tallkit-scheme-inverse', ':where(.dark,.dark *)'] as $selector) {
         $this->assertStringContainsString($selector, $selectors);
     }
 
+    $normalize = fn ($css) => str_replace(['( ', ' )', ', '], ['(', ')', ','], preg_replace('/\s+/', ' ', $css));
+
     foreach ([
-        ':where(.tallkit-scheme-dark, .tallkit-scheme-dark *):not(:where(.tallkit-scheme-dark :is(.tallkit-scheme-light, .tallkit-scheme-inverse), .tallkit-scheme-dark :is(.tallkit-scheme-light, .tallkit-scheme-inverse) *))',
-        ':not(:where(.tallkit-scheme-light, .tallkit-scheme-light *, .tallkit-scheme-inverse *))',
-        '.tallkit-scheme-inverse :is(.tallkit-scheme-dark, .tallkit-scheme-light, .tallkit-scheme-inverse), .tallkit-scheme-inverse :is(.tallkit-scheme-dark, .tallkit-scheme-light) *',
+        ':not(.tallkit-scheme-light):is(.tallkit-scheme-dark *:not(.tallkit-scheme-dark :is(.tallkit-scheme-light,.tallkit-scheme-inverse) *:not(.tallkit-scheme-dark [class*=tallkit-scheme-] .tallkit-scheme-dark *))',
+        '.tallkit-scheme-inverse *:not(.tallkit-scheme-inverse [class*=tallkit-scheme-] *',
+        '.tallkit-scheme-inverse *:not(.tallkit-scheme-light .tallkit-scheme-inverse *)',
+        ':not([class*=tallkit-scheme-] *),.tallkit-scheme-inverse .tallkit-scheme-inverse *',
     ] as $part) {
-        $this->assertStringContainsString($part, str_replace(['( ', ' )'], ['(', ')'], $selectors));
-        $this->assertStringContainsString($part, $docs);
+        $this->assertStringContainsString($part, $normalize($selectors));
+        $this->assertStringContainsString($part, $normalize($docs));
     }
+
+    // Repeated for every dark: utility, so its length weighs on the whole stylesheet.
+    $this->assertLessThan(600, strlen($normalize($selectors)));
 });
 
 test('frame rules stop at nested surfaces and leave the button colors to variables', function () {

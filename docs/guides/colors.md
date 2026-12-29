@@ -112,7 +112,7 @@ The `dark:` classes, the package's and yours, follow the page's mode, and inside
 |-------|----------------------|
 | `tallkit-scheme-dark` | As in dark mode, whatever the page's mode. The panel itself too. |
 | `tallkit-scheme-light` | As in light mode, whatever the page's mode. The panel itself too. |
-| `tallkit-scheme-inverse` | In the opposite of the page's mode. The panel itself keeps the page's mode, so its own `dark:` classes give it the inverted background. |
+| `tallkit-scheme-inverse` | In the opposite of the scheme around it: the page's mode, or the scheme of the panel it sits in. The panel itself keeps the scheme around it, so its own `dark:` classes give it the inverted background. |
 
 An inverse card, alert or status tile and an `inverse` or `accent` header, footer, sidebar or aside add `tallkit-scheme-inverse` themselves. To force a scheme, give a card, header, footer, sidebar or aside `scheme="dark"` or `scheme="light"`, or put the class on your own markup:
 
@@ -139,9 +139,9 @@ An inverse card, alert or status tile and an `inverse` or `accent` header, foote
 </div>
 ```
 
-A dark sidebar in a light app is `<tk:sidebar scheme="dark">`. The prop is on the panels that draw a region of their own; an alert or a status tile already takes its colors from its palette, and `color="inverse"` covers the inverted look. `inverse` ignores `scheme`, being the page's opposite by definition; on an `accent` frame, `scheme` replaces the inverse scheme its content takes by default. The nearest panel wins, up to two panels nested in each other: a `tallkit-scheme-light` box inside a `tallkit-scheme-dark` sidebar is light again. A panel sets `color-scheme` too, so the browser's own scrollbars and controls follow it, and a forced (`dark` or `light`) panel sets the base text color, as the page's body does.
+A dark sidebar in a light app is `<tk:sidebar scheme="dark">`. The prop is on the panels that draw a region of their own; an alert or a status tile already takes its colors from its palette, and `color="inverse"` covers the inverted look. `inverse` ignores `scheme`, being the opposite of its surroundings by definition; on an `accent` frame, `scheme` replaces the inverse scheme its content takes by default. The nearest panel wins: a `tallkit-scheme-light` box inside a `tallkit-scheme-dark` sidebar is light again, and a dark box inside that one dark. A panel sets `color-scheme` too, so the browser's own scrollbars and controls follow it, and a forced (`dark` or `light`) panel sets the base text color, as the page's body does.
 
-`inverse` is always the opposite of the page, not of the panel around it: an inverse card inside an inverse header looks like the header. A popover, dropdown or modal opened from inside a panel takes the panel's scheme; place a modal outside the panel to keep the page's.
+`inverse` is the opposite of the panel around it: an inverse card is light inside a dark sidebar and dark inside a light one, and inside an inverse header it is drawn as the page. Any two panels nested in each other, and forced panels up to three deep, get their scheme right; deeper chains that mix inverse and forced panels (an inverse box in an inverse card in a dark sidebar) may not, since the `dark` variant is repeated for every `dark:` class and is kept short. A popover, dropdown or modal opened from inside a panel takes the panel's scheme; place a modal outside the panel to keep the page's.
 
 An `accent` frame's content takes the inverse scheme because the default accent is the page's inverse (dark in light mode, white in dark mode). With an accent of your own that stays dark (or light) in both modes, give the frame `scheme="dark"` (or `scheme="light"`) so its content matches it. Which one fits is up to the accent's lightness, which CSS cannot read.
 
@@ -151,19 +151,18 @@ The package's `dark` variant reads the `dark` class (what [`tk:html`](html.md) a
 
 ```css
 @custom-variant dark {
-    &:where(.tallkit-scheme-dark, .tallkit-scheme-dark *):not(:where(.tallkit-scheme-dark :is(.tallkit-scheme-light, .tallkit-scheme-inverse), .tallkit-scheme-dark :is(.tallkit-scheme-light, .tallkit-scheme-inverse) *)) {
+    &:where(.tallkit-scheme-dark, :not(.tallkit-scheme-light):is(.tallkit-scheme-dark *:not(.tallkit-scheme-dark :is(.tallkit-scheme-light, .tallkit-scheme-inverse) *:not(.tallkit-scheme-dark [class*=tallkit-scheme-] .tallkit-scheme-dark *)))) {
         @slot;
     }
 
     @media (prefers-color-scheme: dark) {
-        &:not(:where(.tallkit-scheme-light, .tallkit-scheme-light *, .tallkit-scheme-inverse *)),
-        &:where(.tallkit-scheme-inverse) {
+        &:where(:not(.tallkit-scheme-light):is(.tallkit-scheme-light .tallkit-scheme-inverse *:not(.tallkit-scheme-inverse [class*=tallkit-scheme-] *), :not([class*=tallkit-scheme-] *), .tallkit-scheme-inverse .tallkit-scheme-inverse *)) {
             @slot;
         }
     }
 
     @media not (prefers-color-scheme: dark) {
-        &:where(.tallkit-scheme-inverse *):not(:where(.tallkit-scheme-inverse :is(.tallkit-scheme-dark, .tallkit-scheme-light, .tallkit-scheme-inverse), .tallkit-scheme-inverse :is(.tallkit-scheme-dark, .tallkit-scheme-light) *)) {
+        &:where(:not(.tallkit-scheme-light):is(.tallkit-scheme-inverse *:not(.tallkit-scheme-inverse [class*=tallkit-scheme-] *, :is(.tallkit-scheme-dark, .tallkit-scheme-inverse) .tallkit-scheme-inverse *:not(.tallkit-scheme-light .tallkit-scheme-inverse *)))) {
             @slot;
         }
     }
