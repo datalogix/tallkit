@@ -117,7 +117,7 @@ test('avatar takes a palette with a look, and accent and inverse as palettes', f
 });
 
 test('avatar status adds a dot announced with the name', function () {
-    $dot = fn (string $html) => preg_match('/<span [^\n]*data-tallkit-avatar-status[^\n]*/', $html, $m) ? $m[0] : '';
+    $dot = fn (string $html) => preg_match('/<span\b(?:(?!<span\b).)*?data-tallkit-avatar-status.*?<\/span>/s', $html, $m) ? $m[0] : '';
 
     $html = Blade::render('<tk:avatar name="Ana Lima" status="away" />');
     $this->assertStringContainsString('aria-label="Ana Lima, Away"', $html);
