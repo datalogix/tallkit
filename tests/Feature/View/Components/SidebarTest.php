@@ -91,3 +91,11 @@ test('the current nav item of a sidebar frame takes the frame text color', funct
     $this->assertStringContainsString('[.tallkit-frame_&]:bg-current/20', $html);
     $this->assertStringContainsString('[.tallkit-frame_&:is(a,button):not([data-current])]:hover:bg-current/10', $html);
 });
+
+test('sidebar scheme forces the color scheme of its content, whatever the variant', function () {
+    foreach ([null, 'ghost', 'subtle', 'blue'] as $variant) {
+        $this->assertSame(1, substr_count(Blade::render('<tk:sidebar :$variant scheme="dark">A</tk:sidebar>', ['variant' => $variant]), 'tallkit-scheme-dark'), (string) $variant);
+    }
+
+    $this->assertStringNotContainsString('tallkit-scheme-dark', Blade::render('<tk:sidebar variant="inverse" scheme="dark">A</tk:sidebar>'));
+});

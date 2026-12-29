@@ -270,6 +270,23 @@ The body spaces its children by the size (`space-y-6` at `md`). A `space-y-*` cl
 
 `variant` changes the box: `outline` keeps the border and drops the shadow and the white background, `soft` gives a light gray background (`white/5` in dark mode) without border or shadow, and `ghost` drops the box and keeps the padding, for a card inside another panel. `color` tints the box with the palette's border and soft background; with `outline` it colors the border only, with `soft` the background only. `inverse` (the default box or `soft`) is an inverted panel instead of a gray tint: dark in light mode and light in dark mode, and everything inside (fields, tables, buttons, badges, texts) drawn in the opposite [color scheme](../guides/colors.md#color-schemes). The names follow the [variant vocabulary](../guides/colors.md#variants).
 
+### Color scheme
+
+```blade
+<tk:card
+    scheme="dark"
+    title="Deploy"
+    subtitle="Always drawn as in dark mode."
+>
+    <tk:select
+        label="Environment"
+        :options="['production' => 'Production', 'staging' => 'Staging']"
+    />
+</tk:card>
+```
+
+`scheme="dark"` or `scheme="light"` draws the card and its content in that [color scheme](../guides/colors.md#color-schemes), whatever the page's mode: the select, its label and the title above take their dark colors here.
+
 ### Sizes
 
 ```blade
@@ -354,6 +371,7 @@ One card per plan. `features` is an array, so the subtitle becomes a bulleted li
 | `footer` | slot | `null` | Content after the padded area, edge to edge. |
 | `variant` | string | `null` | The box: left out, a white panel with a faint border and a soft shadow; `outline` (a border only), `soft` (a gray or tinted background, no border) or `ghost` (no box, the padding kept). |
 | `color` | string | `null` | A color name (`blue`, `red`...) tinting the border and background; with `outline`, the border only; with `soft`, the background only. `inverse` makes the box (default or `soft`) an inverted panel. |
+| `scheme` | string | `null` | `dark` or `light`: draws the card and everything inside in that [color scheme](../guides/colors.md#color-schemes) whatever the page's mode. Not with an `inverse` box, which already inverts its content. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets the font size, padding, spacing and corner radius, and is passed to the title, texts, icon and badge. |
 
 `icon` and `badge` are not props of the card but are passed to the title: `icon="mdi:folder"` puts an icon before it and `badge="New"` a badge after it.

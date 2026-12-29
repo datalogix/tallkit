@@ -104,8 +104,18 @@ trait InteractsWithColor
         return $this->colorClass($color, 'tallkit-frame bg-(--tallkit-frame) text-(--tallkit-on-frame)');
     }
 
-    public function frameClasses(?string $variant): string
+    public function schemeClass(?string $scheme): ?string
     {
+        return in_array($scheme, ['dark', 'light'], true) ? "tallkit-scheme-{$scheme}" : null;
+    }
+
+    public function frameClasses(?string $variant, ?string $scheme = null): string
+    {
+        // An inverse frame is the page's opposite by definition: a forced scheme would invert its own background too.
+        if ($variant !== 'inverse' && $forced = $this->schemeClass($scheme)) {
+            return trim(str_replace('tallkit-scheme-inverse', $forced, $this->frameClasses($variant)).($variant === 'accent' ? '' : ' '.$forced));
+        }
+
         return match ($variant) {
             'none' => '',
             // tallkit-frame: nav, text and plain buttons inside take the frame's text color,
@@ -125,11 +135,11 @@ trait InteractsWithColor
         return "tallkit-scheme-inverse tallkit-color-inverse bg-(--tallkit-frame) text-(--tallkit-on-frame) [&:is({$as})]:hover:bg-(--tallkit-solid)";
     }
 
-    public function cardClasses(?string $color = null, ?string $variant = null): string
+    public function cardClasses(?string $color = null, ?string $variant = null, ?string $scheme = null): string
     {
         return match (true) {
             $color === 'inverse' && ! in_array($variant, ['outline', 'ghost'], true) => $this->inverseSurface(),
-            default => $this->boxClasses($color, $variant),
+            default => trim($this->boxClasses($color, $variant).' '.$this->schemeClass($scheme)),
         };
     }
 

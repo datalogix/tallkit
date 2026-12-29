@@ -83,3 +83,10 @@ test('inverse card is an inverted surface, and its outline and ghost stay a bord
     $this->assertStringNotContainsString('tallkit-scheme', $box(Blade::render('<tk:card color="inverse" variant="ghost">B</tk:card>')));
     $this->assertStringContainsString('tallkit-color-accent border border-(--tallkit-border) bg-(--tallkit-soft)', $box(Blade::render('<tk:card color="accent">B</tk:card>')));
 });
+
+test('card scheme forces the color scheme of the card and its content', function () {
+    $this->assertStringContainsString('tallkit-scheme-dark', Blade::render('<tk:card scheme="dark">B</tk:card>'));
+    $this->assertStringContainsString('tallkit-scheme-light', Blade::render('<tk:card scheme="light" variant="soft">B</tk:card>'));
+    $this->assertStringNotContainsString('tallkit-scheme-', Blade::render('<tk:card scheme="other">B</tk:card>'));
+    $this->assertStringNotContainsString('scheme=', Blade::render('<tk:card scheme="dark">B</tk:card>'));
+});

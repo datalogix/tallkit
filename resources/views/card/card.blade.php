@@ -2,6 +2,7 @@
     'size' => null,
     'variant' => null,
     'color' => null,
+    'scheme' => null,
     'image' => null,
     'alt' => null,
     'header' => null,
@@ -25,7 +26,7 @@
             'icon', 'badge', 'container:', 'list:', 'title:', 'subtitle:', 'separator:', 'content:', 'actions:',
         ])
         ->classes(
-            TALLKit::cardClasses(color: $color, variant: $variant),
+            TALLKit::cardClasses(color: $color, variant: $variant, scheme: $scheme),
             'overflow-hidden',
             TALLKit::fontSize(size: $size),
             TALLKit::roundedSize(size: $size, mode: 'large'),

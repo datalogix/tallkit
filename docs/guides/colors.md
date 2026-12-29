@@ -114,11 +114,36 @@ The `dark:` classes, the package's and yours, follow the page's mode, and inside
 | `tallkit-scheme-light` | As in light mode, whatever the page's mode. The panel itself too. |
 | `tallkit-scheme-inverse` | In the opposite of the page's mode. The panel itself keeps the page's mode, so its own `dark:` classes give it the inverted background. |
 
-An inverse card, alert or status tile and an `inverse` or `accent` header, footer, sidebar or aside add `tallkit-scheme-inverse` themselves. The nearest panel wins, up to two panels nested in each other: a `tallkit-scheme-light` box inside a `tallkit-scheme-dark` sidebar is light again. A panel sets `color-scheme` too, so the browser's own scrollbars and controls follow it, and a forced (`dark` or `light`) panel sets the base text color, as the page's body does.
+An inverse card, alert or status tile and an `inverse` or `accent` header, footer, sidebar or aside add `tallkit-scheme-inverse` themselves. To force a scheme, give a card, header, footer, sidebar or aside `scheme="dark"` or `scheme="light"`, or put the class on your own markup:
+
+```blade
+<div class="grid gap-4 sm:grid-cols-2">
+    <tk:card
+        scheme="dark"
+        title="Always dark"
+    >
+        <tk:input
+            label="Name"
+            placeholder="Ana Souza"
+        />
+    </tk:card>
+    <tk:card
+        scheme="light"
+        title="Always light"
+    >
+        <tk:input
+            label="Name"
+            placeholder="Ana Souza"
+        />
+    </tk:card>
+</div>
+```
+
+A dark sidebar in a light app is `<tk:sidebar scheme="dark">`. The prop is on the panels that draw a region of their own; an alert or a status tile already takes its colors from its palette, and `color="inverse"` covers the inverted look. `inverse` ignores `scheme`, being the page's opposite by definition; on an `accent` frame, `scheme` replaces the inverse scheme its content takes by default. The nearest panel wins, up to two panels nested in each other: a `tallkit-scheme-light` box inside a `tallkit-scheme-dark` sidebar is light again. A panel sets `color-scheme` too, so the browser's own scrollbars and controls follow it, and a forced (`dark` or `light`) panel sets the base text color, as the page's body does.
 
 `inverse` is always the opposite of the page, not of the panel around it: an inverse card inside an inverse header looks like the header. A popover, dropdown or modal opened from inside a panel takes the panel's scheme; place a modal outside the panel to keep the page's.
 
-An `accent` frame's content takes the inverse scheme because the default accent is the page's inverse (dark in light mode, white in dark mode). With an accent of your own that stays dark (or light) in both modes, give the frame `class="tallkit-scheme-dark"` (or `tallkit-scheme-light`) so its content matches it. Which one fits is up to the accent's lightness, which CSS cannot read.
+An `accent` frame's content takes the inverse scheme because the default accent is the page's inverse (dark in light mode, white in dark mode). With an accent of your own that stays dark (or light) in both modes, give the frame `scheme="dark"` (or `scheme="light"`) so its content matches it. Which one fits is up to the accent's lightness, which CSS cannot read.
 
 ### Media-based dark mode
 
@@ -157,7 +182,7 @@ The accent is three Tailwind theme colors, defined in `resources/css/theme.css`:
 | `--color-accent-content` | `zinc-800` | `white` | Accent text on the page background. |
 | `--color-accent-foreground` | `white` | `zinc-800` | Text on an accent background. |
 
-Being theme colors, they also give you utilities such as `bg-accent` and `text-accent-foreground`. To change them, redefine them after the package import, in both modes. List the [scheme panels](#color-schemes) next to `:root`, with the light values too, so the content of a panel whose scheme differs from the page's gets your accent in that scheme:
+Being theme colors, they also give you utilities such as `bg-accent` and `text-accent-foreground`. To change them, redefine them after the package import, in both modes. List the content of the [scheme panels](#color-schemes) next to `:root`, with the light values too, so inside a panel whose scheme differs from the page's your accent takes that scheme's values:
 
 ```css
 @theme {
@@ -168,8 +193,8 @@ Being theme colors, they also give you utilities such as `bg-accent` and `text-a
 
 @layer theme {
     :root,
-    .tallkit-scheme-dark,
-    .tallkit-scheme-light,
+    .tallkit-scheme-dark > *,
+    .tallkit-scheme-light > *,
     .tallkit-scheme-inverse > * {
         --color-accent: var(--color-blue-600);
         --color-accent-content: var(--color-blue-600);

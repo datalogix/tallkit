@@ -232,3 +232,20 @@ test('is color reads the configured colors once per request', function () {
     $this->assertTrue(TALLKit::isColor('other'));
     $this->assertFalse(TALLKit::isColor(null));
 });
+
+test('scheme class forces a panel scheme, and frames take it in place of the accent inverse scheme', function () {
+    $this->assertSame('tallkit-scheme-dark', TALLKit::schemeClass('dark'));
+    $this->assertSame('tallkit-scheme-light', TALLKit::schemeClass('light'));
+    $this->assertNull(TALLKit::schemeClass('inverse'));
+    $this->assertNull(TALLKit::schemeClass(null));
+
+    $this->assertSame(TALLKit::frameClasses(null).' tallkit-scheme-dark', TALLKit::frameClasses(null, 'dark'));
+    $this->assertSame('tallkit-scheme-light', TALLKit::frameClasses('none', 'light'));
+    $this->assertSame(str_replace('tallkit-scheme-inverse', 'tallkit-scheme-light', TALLKit::frameClasses('accent')), TALLKit::frameClasses('accent', 'light'));
+    $this->assertSame(TALLKit::frameClasses('inverse'), TALLKit::frameClasses('inverse', 'light'));
+    $this->assertSame(TALLKit::frameClasses('blue'), TALLKit::frameClasses('blue', 'other'));
+
+    $this->assertStringEndsWith(' tallkit-scheme-dark', TALLKit::cardClasses(scheme: 'dark'));
+    $this->assertSame(TALLKit::cardClasses('inverse'), TALLKit::cardClasses('inverse', scheme: 'dark'));
+    $this->assertStringEndsWith(' tallkit-scheme-dark', TALLKit::cardClasses('inverse', 'outline', 'dark'));
+});

@@ -193,6 +193,7 @@ With `wire:navigate` links, the sidebar stays on screen while the page changes: 
 | `scrollToCurrent` | bool | `true` | Scrolls the current page's link (`data-current` or `aria-current="page"`) to the middle when it is out of view, on page load and when the drawer opens. It scrolls the sidebar, or the nav inside it when that is what scrolls, never the page. |
 | `variant` | string | light gray panel | The background: `subtle`, `strong` (both with the border), `inverse`, `accent`, a color name (`blue`, `green`...), or `ghost`/`none` (no background nor border, a background only on the drawer). An unknown value gives the default panel. `inverse`, `accent` and the color names are aliases of `color`. Named as in the [variant vocabulary](../guides/colors.md#variants). |
 | `color` | string | `null` | A frame in a palette: `accent`, `inverse` or a color name (`blue`, `green`...). Takes precedence over `variant`. The current nav item and its indicator take the frame's text color. |
+| `scheme` | string | `null` | `dark` or `light`: draws the sidebar and its content in that [color scheme](../guides/colors.md#color-schemes) whatever the page's mode. With `accent`, use the scheme that matches your accent; `inverse` ignores it. |
 | `ariaLabel` | string | `null` | Names the sidebar as a `region` landmark, translated. |
 
 ### `tk:sidebar.collapse`
