@@ -114,7 +114,7 @@
                 type="button"
                 x-on:click="columnTogglePin({{ Js::from($key) }})"
                 x-bind:aria-pressed="isColumnPinned({{ Js::from($key) }})"
-                x-bind:aria-label="isColumnPinned({{ Js::from($key) }}) ? {{ Js::from(__('Unpin column')) }} : {{ Js::from(__('Pin column')) }}"
+                x-bind:aria-label="isColumnPinned({{ Js::from($key) }}) ? {{ Js::from(__('Unpin :name column', ['name' => $columnName])) }} : {{ Js::from(__('Pin :name column', ['name' => $columnName])) }}"
                 class="focus-visible:tallkit-focus-outline cursor-pointer rounded-sm opacity-60 hover:opacity-100 focus-visible:opacity-100 aria-pressed:opacity-100"
             >
                 <span

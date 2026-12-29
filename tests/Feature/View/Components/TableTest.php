@@ -689,11 +689,14 @@ test('column header buttons are named after their column and use the package foc
     $this->assertStringContainsString('aria-label="Hide E-mail column"', $html);
     $this->assertStringContainsString('aria-label="Resize E-mail column"', $html);
     $this->assertStringContainsString('aria-label="Hide Created At column"', $html);
+    $this->assertStringContainsString("? 'Unpin E-mail column' : 'Pin E-mail column'", $html);
     $this->assertMatchesRegularExpression('/<button[^>]*x-on:click="columnHide[^>]*class="[^"]*focus-visible:tallkit-focus-outline[^"]*focus-visible:opacity-100/', $html);
     $this->assertMatchesRegularExpression('/<button[^>]*x-on:click="columnTogglePin[^>]*class="[^"]*focus-visible:tallkit-focus-outline/', $html);
 
     app()->setLocale('pt_BR');
-    $this->assertStringContainsString('aria-label="Ocultar coluna E-mail"', Blade::render('<tk:table toggleable :rows="$rows" :cols="[\'email\' => \'E-mail\']" />', ['rows' => [['email' => 'a@b.c']]]));
+    $pt = Blade::render('<tk:table toggleable pinnable :rows="$rows" :cols="[\'email\' => \'E-mail\']" />', ['rows' => [['email' => 'a@b.c']]]);
+    $this->assertStringContainsString('aria-label="Ocultar coluna E-mail"', $pt);
+    $this->assertStringContainsString("? 'Desafixar coluna E-mail' : 'Fixar coluna E-mail'", $pt);
 });
 
 function tableFilterDropExpression(string $name, string $value): string
