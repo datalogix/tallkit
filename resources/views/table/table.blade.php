@@ -260,7 +260,10 @@
 
             <tk:button
                 :attributes="$attributes->prefixed('clear-selection:')"
-                x-on:click="resetSelection(); $nextTick(() => $root.querySelector('tbody [data-role=row-selection]:not(:disabled)')?.focus())"
+                x-on:click="
+                    resetSelection();
+                    $nextTick(() => $root.querySelector('tbody [data-role=row-selection]:not(:disabled)')?.focus());
+                "
                 label="Clear selection"
                 variant="ghost"
                 size="sm"
