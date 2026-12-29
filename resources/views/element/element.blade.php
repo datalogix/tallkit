@@ -37,6 +37,7 @@
         : $ariaLabel;
     // Translated once: the content, the aria-label and the tooltip's name reuse the result.
     [$label, $ariaLabel] = array_map(fn ($text) => is_string($text) && $text !== '' ? TALLKit::translated(TALLKit::translate($text)) : $text, [$label, $ariaLabel]);
+    $currentMatch = $current === null ? TALLKit::currentHrefMatch($href, (bool) $exact, $matchQuery !== false) : null;
     $current ??= TALLKit::isCurrentHref($href, (bool) $exact, $matchQuery !== false);
 
     if ($href) {
@@ -62,6 +63,9 @@
         [$action, $navigable] = [null, false];
     }
 
+    // Livewire would mark its wire:navigate links current by their exact path on every page: the link keeps the server's
+    // state, and a persisted one follows the URL by the same rule (installCurrentLinkSync).
+    $ownsCurrent = $navigable && $as === 'a' && ! $isDisabledLink && $attributes->whereStartsWith('wire:current')->isEmpty();
     $hasIcon = TALLKit::hasContent($icon);
     $iconDotLabel = (is_string($iconDot) || is_int($iconDot)) && strlen((string) $iconDot) <= 2 ? (string) $iconDot : null;
     $hasInfo = TALLKit::hasContent($info);
@@ -226,6 +230,7 @@
                 'wire:navigate' => $navigable,
                 'href' => $href,
             ]))
+            ->when($ownsCurrent, fn ($attrs) => $attrs->merge(['wire:current.ignore' => true])->dataKey($currentMatch ? 'current' : null, $currentMatch))
             ->when($as === 'button', fn ($attrs) => $attrs->merge([
                 'type' => $type ?? 'button',
                 'wire:click' => $action,

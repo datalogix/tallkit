@@ -1516,6 +1516,31 @@
 		if (e.button !== 0 || apple && e.ctrlKey) return null;
 		return e.ctrlKey || e.metaKey || e.shiftKey ? "_blank" : "_self";
 	}
+	function trimPath(path) {
+		return decodeURIComponent(path).replace(/^\/+|\/+$/g, "") || "/";
+	}
+	function queryValues(params) {
+		const values = {};
+		for (const [key, value] of params) values[key] = key.endsWith("]") ? [...values[key] ?? [], value] : [value];
+		return values;
+	}
+	function isCurrentHref(href, exact = false, query = true, current = window.location.href) {
+		if (!href || href.startsWith("#")) return false;
+		let wanted, actual;
+		try {
+			actual = new URL(current);
+			wanted = new URL(href, actual);
+		} catch {
+			return false;
+		}
+		if (wanted.host.toLowerCase() !== actual.host.toLowerCase()) return false;
+		const path = trimPath(wanted.pathname);
+		const now = trimPath(actual.pathname);
+		if (!(now === path || !exact && path !== "/" && now.startsWith(`${path}/`))) return false;
+		if (query === false) return true;
+		const actualValues = queryValues(actual.searchParams);
+		return Object.entries(queryValues(wanted.searchParams)).every(([key, values]) => (actualValues[key] ?? []).join("\0") === values.join("\0"));
+	}
 	// resources/js/utils/livewire.js
 	function hasLivewire() {
 		return !!window.Livewire;
@@ -1546,10 +1571,21 @@
 	function installCurrentLinkSync() {
 		if (syncingCurrentLinks) return;
 		syncingCurrentLinks = true;
-		onLivewireNavigated(() => queueMicrotask(() => {
-			for (const link of document.querySelectorAll("[x-persist] a[href]:is([data-current], [aria-current])")) if (!link.hasAttribute("data-current")) link.removeAttribute("aria-current");
-			else if (!link.hasAttribute("aria-current")) link.setAttribute("aria-current", "page");
-		}));
+		let navigating = false;
+		onLivewireNavigating(() => navigating = true);
+		onLivewireNavigated(() => {
+			if (!navigating) return;
+			for (const link of document.querySelectorAll(`[x-persist] a[href]${dataSelector("current")}`)) {
+				const match = link.getAttribute(dataKey("current")).split(" ");
+				if (isCurrentHref(link.getAttribute("href"), match.includes("exact"), !match.includes("path"))) {
+					link.setAttribute("data-current", "");
+					link.setAttribute("aria-current", "page");
+				} else {
+					link.removeAttribute("data-current");
+					link.removeAttribute("aria-current");
+				}
+			}
+		});
 	}
 	var syncingIgnoredFields = false;
 	function installIgnoredFieldSync() {

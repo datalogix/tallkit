@@ -201,3 +201,15 @@ test('is current href on livewire request', function () {
     $this->assertFalse(TALLKit::isCurrentHref('/café/menu?tab=b'));
     $this->assertFalse(TALLKit::isCurrentHref('/livewire/update'));
 });
+
+test('current href match gives the rule a persisted link follows in the browser', function () {
+    config(['app.url' => 'https://app.test/sub']);
+    withUrlRequest('http://localhost/sub/users', '/sub');
+
+    $this->assertSame('prefix', TALLKit::currentHrefMatch('/sub/users'));
+    $this->assertSame('exact', TALLKit::currentHrefMatch('/sub/users', true));
+    $this->assertSame('exact', TALLKit::currentHrefMatch('/sub'));
+    $this->assertSame('prefix path', TALLKit::currentHrefMatch('/sub/users?tab=a', query: false));
+    $this->assertNull(TALLKit::currentHrefMatch('#top'));
+    $this->assertNull(TALLKit::currentHrefMatch('https://other.test/users'));
+});

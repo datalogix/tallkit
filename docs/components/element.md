@@ -246,6 +246,7 @@ A link is a real `<a>` and an action a real `<button>`, so neither needs a role.
 - A `label` with line breaks keeps them, as `<br>`.
 - On a link or a button, a text `label` also becomes the `aria-label`, so the badge, the suffix and the keyboard hint are not read as part of the name.
 - `aria-current` is not set on a `<span>` or a `<p>`, even when `current` is true.
+- A `wire:navigate` link gets `wire:current.ignore`, so Livewire doesn't replace its current state with its own exact-path rule (a link to a section stays current on the pages under it). A link inside a persisted element (`@persist`, a persisted sidebar) isn't rendered again on `wire:navigate`: when its current state comes from the URL, `data-current` and `aria-current="page"` follow the new URL by the same rule (`exact`, `matchQuery`); a `current` written on the tag stays as it is. A `wire:current` of your own on the tag leaves the link to Livewire.
 
 ## Related
 
