@@ -483,35 +483,26 @@
   }
 }
 
-/* The accent fill would match an accent frame: primary buttons there take the frame's opposite colors. */
-.tallkit-frame-accent {
-  --tallkit-contrast: var(--color-accent-foreground);
-  --tallkit-on-contrast: var(--color-accent);
-}
+/* The accent fill would match an accent frame: inside it, accent and its foreground swap, as variables,
+   so a class on a button still wins. */
+@layer base {
+  .tallkit-frame-accent {
+    --tallkit-frame-accent: var(--color-accent);
+    --tallkit-frame-accent-foreground: var(--color-accent-foreground);
+  }
 
-.tallkit-frame-accent [data-tallkit-button].tallkit-primary {
-  background-color: var(--tallkit-contrast);
-  color: var(--tallkit-on-contrast);
-
-  &:not(:disabled, [aria-disabled='true']):hover,
-  &[data-active] {
-    background-color: color-mix(in oklab, var(--tallkit-contrast), transparent 15%);
+  .tallkit-frame-accent > * {
+    --color-accent: var(--tallkit-frame-accent-foreground);
+    --color-accent-content: var(--tallkit-frame-accent-foreground);
+    --color-accent-foreground: var(--tallkit-frame-accent);
   }
 }
 
-/* A white outline button would look like the inverted primary one: it turns see-through there. */
-.tallkit-frame-accent [data-tallkit-button].tallkit-outline {
-  background-color: transparent;
-  color: inherit;
-  border-color: color-mix(in oklab, currentcolor 35%, transparent);
-
-  &:not(:disabled, [aria-disabled='true']):hover,
-  &[data-active] {
-    background-color: color-mix(in oklab, currentcolor 12%, transparent);
-  }
-}
-
-.tallkit-frame
+/*
+  Outside the layers, to win over the components' own text colors; :where() keeps them at the specificity of the
+  element they reach, and a popover, dialog or card opened inside a frame keeps its own colors.
+*/
+:where(.tallkit-frame)
   :is(
     [data-tallkit-nav],
     [data-tallkit-nav-item],
@@ -521,12 +512,13 @@
     [data-tallkit-link],
     [data-tallkit-avatar],
     [data-tallkit-button].tallkit-plain
-  ) {
+  ):not(:where(.tallkit-frame :is([popover], dialog, [data-tallkit-card]) *)) {
   color: inherit;
 }
 
 /* A neutral badge's gray would sink into the frame: it takes a tint of the frame's text instead. */
-.tallkit-frame [data-tallkit-badge].tallkit-color-zinc {
+:where(.tallkit-frame)
+  [data-tallkit-badge].tallkit-color-zinc:not(:where(.tallkit-frame :is([popover], dialog, [data-tallkit-card]) *)) {
   --tallkit-soft: color-mix(in oklab, currentcolor 15%, transparent);
   --tallkit-soft-hover: color-mix(in oklab, currentcolor 25%, transparent);
   --tallkit-on-soft: currentcolor;
@@ -534,7 +526,7 @@
   --tallkit-border: color-mix(in oklab, currentcolor 30%, transparent);
 }
 
-.tallkit-frame :focus-visible {
+:where(.tallkit-frame) :focus-visible:not(:where(.tallkit-frame :is([popover], dialog, [data-tallkit-card]) *)) {
   outline-color: currentColor;
 }
 

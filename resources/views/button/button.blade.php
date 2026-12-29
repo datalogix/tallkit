@@ -77,8 +77,6 @@
             },
             $isColored ? 'tallkit-color-'.$color : null,
             ! $isColored && in_array($variant, ['ghost', 'subtle', 'none'], true) ? 'tallkit-plain' : null,
-            ($variant === 'primary' && $solidColor === null) || $variant === 'accent' ? 'tallkit-primary' : null,
-            ! $isColored && $variant === 'outline' ? 'tallkit-outline' : null,
             match (true) {
                 $isColored && in_array($variant, ['filled', 'outline']) => '[:where(&)]:text-(--tallkit-on-soft)',
                 $isColored && in_array($variant, ['ghost', 'subtle']) => '

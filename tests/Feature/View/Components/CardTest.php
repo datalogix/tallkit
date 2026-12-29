@@ -47,7 +47,7 @@ test('card variants change the box: outline, soft, ghost and a color', function 
     $box = fn (string $html) => preg_match('/<div[^>]*data-tallkit-card[^>]*>/', $html, $m) ? $m[0] : '';
 
     $default = $box(Blade::render('<tk:card>B</tk:card>'));
-    $this->assertStringContainsString('[:where(&)]:bg-white dark:[:where(&)]:bg-zinc-800 border border-zinc-100 dark:border-white/10 shadow-sm overflow-hidden', $default);
+    $this->assertStringContainsString('[:where(&)]:bg-white dark:[:where(&)]:bg-zinc-800 [:where(&)]:text-zinc-700 dark:[:where(&)]:text-white/70 border border-zinc-100 dark:border-white/10 shadow-sm overflow-hidden', $default);
 
     $outline = $box(Blade::render('<tk:card variant="outline">B</tk:card>'));
     $this->assertStringContainsString('border border-zinc-200 dark:border-white/10', $outline);

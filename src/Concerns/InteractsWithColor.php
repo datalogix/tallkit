@@ -141,7 +141,8 @@ trait InteractsWithColor
             'soft' => $this->colorClass($color, 'bg-(--tallkit-soft)') ?? 'bg-zinc-50 dark:bg-white/5',
             'ghost' => '',
             default => $this->colorClass($color, 'border border-(--tallkit-border) bg-(--tallkit-soft)')
-                ?? '[:where(&)]:bg-white dark:[:where(&)]:bg-zinc-800 border border-zinc-100 dark:border-white/10 shadow-sm',
+                // Its own text color: inside a frame it would inherit the frame's light text.
+                ?? '[:where(&)]:bg-white dark:[:where(&)]:bg-zinc-800 [:where(&)]:text-zinc-700 dark:[:where(&)]:text-white/70 border border-zinc-100 dark:border-white/10 shadow-sm',
         };
     }
 

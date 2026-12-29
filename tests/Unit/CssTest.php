@@ -37,3 +37,13 @@ test('the dark variant follows the scheme panels, as the media-based variant of 
         $this->assertStringContainsString($part, $docs);
     }
 });
+
+test('frame rules stop at nested surfaces and leave the button colors to variables', function () {
+    $css = File::get(__DIR__.'/../../resources/css/colors.css');
+
+    $this->assertSame(3, substr_count($css, ':not(:where(.tallkit-frame :is([popover], dialog, [data-tallkit-card]) *))'));
+    $this->assertStringNotContainsString('tallkit-primary', $css);
+    $this->assertStringNotContainsString('tallkit-outline', $css);
+    $this->assertStringNotContainsString('tallkit-frame-inverse', $css);
+    $this->assertMatchesRegularExpression('/\.tallkit-frame-accent > \* \{\s*--color-accent: var\(--tallkit-frame-accent-foreground\);/', $css);
+});

@@ -121,12 +121,9 @@ test('color accent or inverse with a variant is that variant in the palette', fu
     $this->assertStringNotContainsString('tallkit-color-', Blade::render('<tk:button variant="accent" color="accent">Go</tk:button>'));
 });
 
-test('primary and accent buttons are marked to take an accent frame\'s opposite colors', function () {
-    expect(Blade::render('<tk:button variant="primary" label="Save" />'))->toContain('tallkit-primary')
-        ->and(Blade::render('<tk:button variant="accent" label="Save" />'))->toContain('tallkit-primary')
-        ->and(Blade::render('<tk:button variant="primary" color="red" label="Save" />'))->not->toContain('tallkit-primary')
-        ->and(Blade::render('<tk:button variant="outline" label="Save" />'))->not->toContain('tallkit-primary')->toContain('tallkit-outline')
-        ->and(Blade::render('<tk:button variant="outline" color="blue" label="Save" />'))->not->toContain('tallkit-outline')
+test('inverse surfaces flip the scheme of their content instead of restyling the buttons inside', function () {
+    expect(Blade::render('<tk:button variant="primary" label="Save" />'))->not->toContain('tallkit-primary')
+        ->and(Blade::render('<tk:button variant="outline" label="Save" />'))->not->toContain('tallkit-outline')
         ->and(Blade::render('<tk:card color="inverse">x</tk:card>'))->toContain('tallkit-scheme-inverse')->not->toMatch('/[\s"]tallkit-frame[\s"]/')
         ->and(Blade::render('<tk:header variant="accent">x</tk:header>'))->toContain('tallkit-frame-accent tallkit-scheme-inverse');
 });
