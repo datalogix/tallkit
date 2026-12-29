@@ -10248,6 +10248,7 @@
 	// resources/js/components/sortable-list.js
 	var sortable_list_exports = /* @__PURE__ */ __exportAll({ sortableList: () => sortableList });
 	var isMarker = (node, text) => node?.nodeType === Node.COMMENT_NODE && node.textContent.trim() === text;
+	var keyOf = (row) => row.getAttribute(dataKey("sortable-item"));
 	var isBlank = (node) => node.nodeType === Node.TEXT_NODE && !node.textContent.trim();
 	function span(nodes, index) {
 		let [from, to] = [index, index];
@@ -10297,14 +10298,14 @@
 				this._stopMorph = onLivewireHook("morph", ({ el }) => {
 					if (!el?.contains(this.$root)) return;
 					const row = document.activeElement?.closest(dataSelector("sortable-handle"))?.closest(dataSelector("sortable-item"));
-					this._refocus = row?.parentElement === this.$root ? this.key(row) : null;
+					this._refocus = row?.parentElement === this.$root ? keyOf(row) : null;
 				});
 				this._stopMorphed = onLivewireMorphed(({ el }) => {
 					if (!el?.contains(this.$root) || this._refocus === null) return;
 					const key = this._refocus;
 					this._refocus = null;
 					if (document.activeElement && document.activeElement !== document.body) return;
-					const row = this.rows().find((other) => this.key(other) === key);
+					const row = this.rows().find((other) => keyOf(other) === key);
 					if (row) this.handle(row)?.focus();
 				});
 			},
@@ -10315,17 +10316,14 @@
 			rows() {
 				return Array.from(this.$root.querySelectorAll(`:scope > ${dataSelector("sortable-item")}`));
 			},
-			key(row) {
-				return row.getAttribute(dataKey("sortable-item"));
-			},
 			order() {
-				return this.rows().map((row) => this.key(row));
+				return this.rows().map((row) => keyOf(row));
 			},
 			handle(row) {
 				return row.querySelector(dataSelector("sortable-handle"));
 			},
 			label(row) {
-				return row.getAttribute(dataKey("sortable-name")) || this.key(row);
+				return row.getAttribute(dataKey("sortable-name")) || keyOf(row);
 			},
 			say(text, row) {
 				const rows = this.rows();
@@ -10340,12 +10338,12 @@
 				const order = this.order();
 				this._nodes = null;
 				if (nodes) queueMicrotask(() => this.arrange(order, nodes));
-				this.commit(this.rows().find((row) => this.key(row) === String(key)));
+				this.commit(this.rows().find((row) => keyOf(row) === String(key)));
 			},
 			commit(row) {
 				if (!row) return;
 				const order = this.order();
-				const item = this.key(row);
+				const item = keyOf(row);
 				this.value = order;
 				emit(this.$root, "sorted", {
 					item,
@@ -10356,7 +10354,7 @@
 			arrange(order, nodes = [...this.$root.childNodes]) {
 				nodes = nodes.filter((node) => node.parentNode === this.$root);
 				const slots = nodes.flatMap((node, index) => node.nodeType === Node.ELEMENT_NODE && node.hasAttribute(dataKey("sortable-item")) ? [{
-					key: this.key(node),
+					key: keyOf(node),
 					range: span(nodes, index)
 				}] : []);
 				const ranges = new Map(slots.map(({ key, range }) => [key, range]));
@@ -10383,7 +10381,7 @@
 			},
 			move(row, step) {
 				const order = this.order();
-				const from = order.indexOf(this.key(row));
+				const from = order.indexOf(keyOf(row));
 				const to = from + step;
 				if (to < 0 || to >= order.length) return false;
 				[order[from], order[to]] = [order[to], order[from]];
@@ -10406,8 +10404,8 @@
 			cancel() {
 				const row = this.grabbed;
 				if (!row) return;
-				const order = this.order().filter((key) => key !== this.key(row));
-				order.splice(this._origin, 0, this.key(row));
+				const order = this.order().filter((key) => key !== keyOf(row));
+				order.splice(this._origin, 0, keyOf(row));
 				this.arrange(order);
 				this.release();
 				this.say(texts.cancelled, row);
