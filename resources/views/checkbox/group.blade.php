@@ -10,7 +10,7 @@
     'value' => null,
 ])
 @php
-    $variant = in_array($variant, ['cards'], true) ? $variant : null;
+    $variant = in_array($variant, ['cards', 'segmented'], true) ? $variant : null;
     [$name, $fieldName, $label, , $invalid, , $groupId] = $attributes->fieldContext(label: $label);
 
     $optionId = fn ($value) => $groupId.'-'.TALLKit::idPart($value);
