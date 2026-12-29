@@ -145,3 +145,32 @@ test('tree binds to a livewire property', function () {
         $this->assertStringContainsString('aria-label="Permissions"', $html);
     });
 });
+
+test('tree keys the items it renders from data inside livewire', function () {
+    Livewire::test(new class extends Component
+    {
+        public array $groups = [
+            ['id' => 'users', 'label' => 'Users', 'children' => [['id' => 'users.view', 'label' => 'View users']]],
+            ['id' => 'settings', 'label' => 'Settings'],
+        ];
+
+        public function render()
+        {
+            return <<<'BLADE'
+                <div>
+                    <tk:tree id="perms" :items="$groups" />
+                    <tk:tree.item label="Docs" :items="[['id' => 'a', 'label' => 'A']]" />
+                </div>
+            BLADE;
+        }
+    })->tap(function ($test) {
+        $html = $test->html();
+
+        $this->assertMatchesRegularExpression('/data-tallkit-tree-item="users" wire:key="perms-users"/', $html);
+        $this->assertMatchesRegularExpression('/data-tallkit-tree-item="users.view" wire:key="perms-users-users.view"/', $html);
+        $this->assertMatchesRegularExpression('/data-tallkit-tree-item="settings" wire:key="perms-settings"/', $html);
+        $this->assertMatchesRegularExpression('/data-tallkit-tree-item="a" wire:key="Docs-a"/', $html);
+    });
+
+    $this->assertStringNotContainsString('wire:key', Blade::render('<tk:tree :items="[[\'id\' => \'a\', \'label\' => \'A\']]" />'));
+});

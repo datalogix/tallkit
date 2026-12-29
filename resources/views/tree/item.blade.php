@@ -103,6 +103,7 @@
 
             @foreach ($children as $child)
                 <tk:tree.item
+                    :attributes="$attributes->only([])->wireKey(($attributes->get('wire:key') ?? $value).'-'.($child['id'] ?? $child['value'] ?? $loop->index))"
                     :value="$child['id'] ?? $child['value'] ?? null"
                     :label="$child['label'] ?? null"
                     :icon="$child['icon'] ?? null"

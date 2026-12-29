@@ -81,7 +81,7 @@
 
             @foreach (collect($items) as $item)
                 <tk:tree.item
-                    :attributes="$attributes->prefixed('item:')"
+                    :attributes="$attributes->prefixed('item:')->wireKey($id.'-'.($item['id'] ?? $item['value'] ?? $loop->index))"
                     :value="$item['id'] ?? $item['value'] ?? null"
                     :label="$item['label'] ?? null"
                     :icon="$item['icon'] ?? null"

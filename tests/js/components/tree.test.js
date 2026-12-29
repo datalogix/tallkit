@@ -197,4 +197,31 @@ describe('tree', () => {
 
     expect(el('sales').getAttribute('aria-expanded')).toBe('true')
   })
+
+  it('keeps state through a Livewire morph, but not aria-expanded on an item that lost its children', () => {
+    const hooks = []
+    window.Livewire = { hook: (name, handler) => name === 'morph.updating' && hooks.push(handler) }
+
+    try {
+      const { el, key } = setup({ checkable: true })
+      const morph = (from, attributes = {}) => {
+        const toEl = from.cloneNode(false)
+        ;[...toEl.attributes].forEach((attribute) => toEl.removeAttribute(attribute.name))
+        toEl.setAttribute('role', 'treeitem')
+        Object.entries(attributes).forEach(([name, value]) => toEl.setAttribute(name, value))
+        hooks.forEach((hook) => hook({ el: from, toEl }))
+        return toEl
+      }
+
+      key(el('users'), 'ArrowRight')
+
+      expect(morph(el('users'), { 'aria-expanded': 'false' }).getAttribute('aria-expanded')).toBe('true')
+
+      const leaf = morph(el('users'))
+      expect(leaf.hasAttribute('aria-expanded')).toBe(false)
+      expect(leaf.getAttribute('aria-checked')).toBe('false')
+    } finally {
+      delete window.Livewire
+    }
+  })
 })

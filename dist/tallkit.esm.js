@@ -12793,8 +12793,8 @@ function tree({ value = null, checkable = false, selectable = false, expanded = 
 			this.sync();
 			this.$watch("value", () => this.sync());
 			const own = (el) => el?.closest?.("[role=tree]") === this.tree;
-			this._stopMorphHook = [keepAttributesOnMorph((el) => el.getAttribute?.("role") === "treeitem" && own(el), [
-				"aria-expanded",
+			this._stopMorphHook = [keepAttributesOnMorph((el) => el.getAttribute?.("role") === "treeitem" && own(el), (el, toEl) => [
+				...toEl.hasAttribute("aria-expanded") ? ["aria-expanded"] : [],
 				"aria-checked",
 				"aria-selected",
 				"tabindex"
