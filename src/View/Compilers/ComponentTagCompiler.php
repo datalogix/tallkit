@@ -48,6 +48,7 @@ class ComponentTagCompiler
         'stepper' => ['current', 'items', 'size', 'vertical'],
         'tab.group' => ['size', 'variant', 'color', 'orientation'],
         'timeline' => ['size', 'variant'],
+        'tree' => ['size', 'checkable'],
     ];
 
     // The keys a parent nested in one of its kind takes from the outer one when not written (documented: a nested

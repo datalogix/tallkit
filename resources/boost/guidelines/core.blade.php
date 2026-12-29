@@ -133,6 +133,7 @@ Before writing markup, Alpine or JavaScript for any interface (a form, a field, 
   - brand
   - appearance (light/dark switch)
   - transition
+  - tree (expandable hierarchy from `items` or nested `tree.item`; `selectable` binds one value, `checkable` binds the checked leaf values with tri-state branches)
 
 ### Setup and behavior
 
