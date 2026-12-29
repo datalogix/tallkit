@@ -127,3 +127,13 @@ test('inverse surfaces flip the scheme of their content instead of restyling the
         ->and(Blade::render('<tk:card color="inverse">x</tk:card>'))->toContain('tallkit-scheme-inverse')->not->toMatch('/[\s"]tallkit-frame[\s"]/')
         ->and(Blade::render('<tk:header variant="accent">x</tk:header>'))->toContain('tallkit-frame-accent tallkit-scheme-inverse');
 });
+
+test('soft button is the filled one', function () {
+    foreach (['', ' color="teal"', ' href="/x"', ' color="inverse"'] as $extra) {
+        $this->assertSame(
+            Blade::render('<tk:button variant="filled" label="Save"'.$extra.' />'),
+            Blade::render('<tk:button variant="soft" label="Save"'.$extra.' />'),
+            $extra,
+        );
+    }
+});

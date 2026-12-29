@@ -12,6 +12,8 @@
     'color' => null,
 ])
 @php
+    // soft is the surface vocabulary's name for the tinted look buttons call filled.
+    $variant = $variant === 'soft' ? 'filled' : $variant;
     [$variant, $color] = match (true) {
         (bool) $variant => [$variant, $color],
         in_array($color, ['accent', 'inverse'], true) => [$color, null],

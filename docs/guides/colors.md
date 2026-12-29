@@ -51,7 +51,7 @@ A tint of `inverse` would be a plain gray, so its soft surfaces are inverted ins
 
 Two families keep names of their own:
 
-- **Buttons and toggles**, whose names come from before this vocabulary: `primary` and a color name are solid, `filled` is soft (a gray or tinted background), `outline` a border on a white background, `ghost` transparent with a background on hover, and `subtle` a ghost with muted text and a fainter hover. A button at rest has no faint surface to show, so its `subtle` is the quietest button rather than a gray one. See [button](../components/button.md#variants-and-colors).
+- **Buttons and toggles**, whose names come from before this vocabulary: `primary` and a color name are solid, `filled` is soft (a gray or tinted background; a button also takes `soft`, as its alias), `outline` a border on a white background, `ghost` transparent with a background on hover, and `subtle` a ghost with muted text and a fainter hover. A button at rest has no faint surface to show, so its `subtle` is the quietest button rather than a gray one. See [button](../components/button.md#variants-and-colors).
 - **Layout frames** (header, footer, sidebar, aside), which fill a whole region of the page: left out, a light gray panel (an aside: no background, a border); `subtle` a white one (the quieter frame, against a gray page); `strong` a darker gray; `ghost` transparent; `none` no classes; and a color name, `accent` or `inverse` a filled frame (`--tallkit-frame`, `--tallkit-on-frame`). See [header](../components/header.md).
 
 Variants that change a layout rather than a surface (`cards` and `segmented` on a checkbox or radio group, `bubble` on a comment, `flyout` on a modal...) are described on each component's page.
