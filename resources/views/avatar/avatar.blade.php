@@ -52,7 +52,7 @@
 
     $avatarName = $alt ?? TALLKit::untranslated($name) ?? TALLKit::stringOr($tooltip) ?? TALLKit::untranslated($email) ?? TALLKit::untranslated($username);
 
-    $hasStatus = in_array($status, ['online', 'away', 'busy', 'offline'], true) || TALLKit::isColor($status) ? $status : null;
+    $hasStatus = in_array($status, ['online', 'away', 'busy', 'offline'], true) || TALLKit::isColor($status);
     $statusLabel = $hasStatus ? $attributes->plainText('status:label', match ($status) {
         'online' => __('Online'),
         'away' => __('Away'),
