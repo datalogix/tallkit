@@ -1230,8 +1230,13 @@
 		if (event.key !== "Escape" || event.isComposing) return;
 		while (layers.length && layers[layers.length - 1].popoverElement?.isConnected === false) layers.pop();
 		if (!layers.length) window.removeEventListener("keydown", onEscape, true);
-		const top = layers[layers.length - 1];
+		let top = layers[layers.length - 1];
 		if (!top) return;
+		const below = layers[layers.length - 2];
+		if (top.transient && top.ariaTrigger && below?.popoverElement?.contains(top.ariaTrigger)) {
+			top.close();
+			top = below;
+		}
 		handled.set(event, {
 			transient: !!top.transient,
 			trigger: top.ariaTrigger ?? null
@@ -9218,8 +9223,10 @@
 						}
 						handleCloseAttempt(event);
 					},
-					["@keydown.escape.prevent"](event) {
-						if (fromInnerModal(event) || isEscapeHandled(event)) return;
+					["@keydown.escape"](event) {
+						if (event.defaultPrevented) return;
+						event.preventDefault();
+						if (fromInnerModal(event) || isEscapeHandled(event, dialog)) return;
 						handleCloseAttempt(event, false);
 					},
 					["@cancel"](event) {

@@ -18,9 +18,17 @@ function onEscape(event) {
 
   if (!layers.length) window.removeEventListener('keydown', onEscape, true)
 
-  const top = layers[layers.length - 1]
+  let top = layers[layers.length - 1]
 
   if (!top) return
+
+  // A tooltip inside an open popover closes with it, so the popover doesn't take a second Escape.
+  const below = layers[layers.length - 2]
+
+  if (top.transient && top.ariaTrigger && below?.popoverElement?.contains(top.ariaTrigger)) {
+    top.close()
+    top = below
+  }
 
   // Read before close(), which may clear the layer's trigger.
   handled.set(event, { transient: !!top.transient, trigger: top.ariaTrigger ?? null })
