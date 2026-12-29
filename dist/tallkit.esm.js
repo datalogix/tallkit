@@ -43,17 +43,27 @@ function queryData(root, name, value) {
 function queryAllData(root, name, value) {
 	return Array.from(root?.querySelectorAll(dataSelector(name, value)) ?? []);
 }
+var encoder = new TextEncoder();
 function shortHash(value) {
 	let hash = 0x811c9dc5;
-	for (let i = 0; i < value.length; i++) {
-		hash ^= value.charCodeAt(i);
+	for (const byte of encoder.encode(String(value))) {
+		hash ^= byte;
 		hash = Math.imul(hash, 16777619);
 	}
-	return (hash >>> 0).toString(36);
+	return (hash >>> 0).toString(36).padStart(7, "0");
 }
-function slug(str) {
-	if (str == null) return "";
-	return String(str).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/_/g, "-").replace(/[^a-z0-9\s-]/gi, "").replace(/[\s-]+/g, "-").replace(/^-|-$/g, "").toLowerCase();
+var asciiMap = new Map(Object.entries({
+	a: "àáâãäåÀÁÂÃÄÅ",
+	c: "çÇ",
+	e: "èéêëÈÉÊË",
+	i: "ìíîïÌÍÎÏ",
+	n: "ñÑ",
+	o: "òóôõöÒÓÔÕÖ",
+	u: "ùúûüÙÚÛÜ",
+	y: "ýÿÝ"
+}).flatMap(([ascii, chars]) => [...chars].map((char) => [char, ascii])));
+function slug(value) {
+	return [...value].map((char) => asciiMap.get(char) ?? char).join("").replace(/[A-Z]/g, (char) => char.toLowerCase()).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 var slugPart = (value) => value === "" || /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) ? value : slug(value);
 function idPart(value) {
@@ -83,10 +93,11 @@ var PAGE_OPTIONS = {
 	decimalSeparator: "decimal-separator",
 	thousandsSeparator: "thousands-separator"
 };
+var LEGACY_NAMES = { timezone: "data-timezone" };
 var tagOptions = null;
 var options = null;
+var names = (key) => [dataKey(PAGE_OPTIONS[key]), LEGACY_NAMES[key]].filter(Boolean);
 function read(script) {
-	const value = (name) => script?.getAttribute(dataKey(name)) ?? script?.getAttribute(`data-${name}`) ?? null;
 	let tooltip = null;
 	try {
 		tooltip = script?.dataset.tooltip ? JSON.parse(script.dataset.tooltip) : null;
@@ -96,20 +107,23 @@ function read(script) {
 	return {
 		loadAlpine: script?.dataset.loadAlpine !== "false",
 		tooltip,
-		...Object.fromEntries(Object.entries(PAGE_OPTIONS).map(([key, name]) => [key, value(name)]))
+		...Object.fromEntries(Object.keys(PAGE_OPTIONS).map((key) => [key, names(key).map((name) => script?.getAttribute(name)).find((value) => value != null) ?? null]))
 	};
 }
-function readPage() {
-	return read(globalThis.document?.querySelector?.(Object.values(PAGE_OPTIONS).flatMap((name) => [`script[${dataKey(name)}]`, `script[data-${name}]`]).join(", ")));
+function readPage(key) {
+	for (const name of names(key)) {
+		const value = globalThis.document?.querySelector?.(`script[${name}]`)?.getAttribute(name);
+		if (value != null) return value;
+	}
+	return null;
 }
 function scriptOptions() {
 	if (options) return options;
-	if (!tagOptions) return options = readPage();
-	const missing = Object.keys(PAGE_OPTIONS).filter((key) => tagOptions[key] === null);
-	const page = missing.length ? readPage() : {};
+	const own = tagOptions ?? read(null);
+	const missing = Object.keys(PAGE_OPTIONS).filter((key) => own[key] === null);
 	return options = {
-		...tagOptions,
-		...Object.fromEntries(missing.map((key) => [key, page[key]]))
+		...own,
+		...Object.fromEntries(missing.map((key) => [key, readPage(key)]))
 	};
 }
 // resources/js/utils/number.js
@@ -1763,9 +1777,22 @@ function safeUrl(url) {
 		return null;
 	}
 }
+var ucfirst = (value) => {
+	const [first = "", ...rest] = value;
+	return first.toUpperCase() + rest.join("");
+};
+var escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 function format$1(text, values = {}) {
 	if (text == null) return "";
-	return String(text).replace(/:([\w-]+)/g, (match, key) => Object.hasOwn(values, key) && values[key] != null ? String(values[key]) : match);
+	const replace = {};
+	for (const [key, raw] of Object.entries(values ?? {})) {
+		const value = raw == null ? "" : String(raw);
+		replace[`:${ucfirst(key)}`] = ucfirst(value);
+		replace[`:${key.toUpperCase()}`] = value.toUpperCase();
+		replace[`:${key}`] = value;
+	}
+	const keys = Object.keys(replace).sort((a, b) => b.length - a.length);
+	return keys.length ? String(text).replace(new RegExp(keys.map(escapeRegExp).join("|"), "g"), (match) => replace[match]) : String(text);
 }
 // resources/js/utils/submit.js
 var guarding = false;

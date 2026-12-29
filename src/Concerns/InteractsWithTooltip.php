@@ -21,7 +21,7 @@ trait InteractsWithTooltip
         $kbd = is_string($kbd = $options->get('kbd')) && $kbd !== '' ? $kbd : null;
         $delay = $options->get('delay');
         $describes = ! $isName && $mode !== 'manual' && $this->normalizeTooltipText($text) !== $this->normalizeTooltipText((string) $name);
-        $id = $this->elementId('tip', $this->shortHash($text."\n".$kbd, 10));
+        $id = $this->elementId('tip', $this->shortHash($text."\n".$kbd));
         $arrow = $options->get('arrow');
         $noArrow = $options->get('no-arrow');
 

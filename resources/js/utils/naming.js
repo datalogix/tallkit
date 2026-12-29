@@ -30,28 +30,39 @@ export function queryAllData(root, name, value) {
   return Array.from(root?.querySelectorAll(dataSelector(name, value)) ?? [])
 }
 
+const encoder = new TextEncoder()
+
+// FNV-1a 32-bit over the UTF-8 bytes, as PHP's hash('fnv1a32'), so both sides give the same ids.
 export function shortHash(value) {
   let hash = 0x811c9dc5
 
-  for (let i = 0; i < value.length; i++) {
-    hash ^= value.charCodeAt(i)
+  for (const byte of encoder.encode(String(value))) {
+    hash ^= byte
     hash = Math.imul(hash, 0x01000193)
   }
 
-  return (hash >>> 0).toString(36)
+  return (hash >>> 0).toString(36).padStart(7, '0')
 }
 
-function slug(str) {
-  if (str == null) return ''
+const ASCII = {
+  a: 'àáâãäåÀÁÂÃÄÅ',
+  c: 'çÇ',
+  e: 'èéêëÈÉÊË',
+  i: 'ìíîïÌÍÎÏ',
+  n: 'ñÑ',
+  o: 'òóôõöÒÓÔÕÖ',
+  u: 'ùúûüÙÚÛÜ',
+  y: 'ýÿÝ'
+}
+const asciiMap = new Map(Object.entries(ASCII).flatMap(([ascii, chars]) => [...chars].map((char) => [char, ascii])))
 
-  return String(str)
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/_/g, '-')
-    .replace(/[^a-z0-9\s-]/gi, '')
-    .replace(/[\s-]+/g, '-')
+function slug(value) {
+  return [...value]
+    .map((char) => asciiMap.get(char) ?? char)
+    .join('')
+    .replace(/[A-Z]/g, (char) => char.toLowerCase())
+    .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
-    .toLowerCase()
 }
 
 const slugPart = (value) => (value === '' || /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) ? value : slug(value))

@@ -6,6 +6,8 @@ use Illuminate\Support\Str;
 
 trait InteractsWithNaming
 {
+    private const SLUG_ASCII = ['a' => 'àáâãäåÀÁÂÃÄÅ', 'c' => 'çÇ', 'e' => 'èéêëÈÉÊË', 'i' => 'ìíîïÌÍÎÏ', 'n' => 'ñÑ', 'o' => 'òóôõöÒÓÔÕÖ', 'u' => 'ùúûüÙÚÛÜ', 'y' => 'ýÿÝ'];
+
     public function dataKey(string $name): string
     {
         return 'data-'.self::PREFIX.'-'.$name;
@@ -66,15 +68,25 @@ trait InteractsWithNaming
         return strpbrk($value, '.[]') === false ? $value : trim(preg_replace('/[.\[\]]+/', '-', $value), '-');
     }
 
-    // Str::slug(), skipped for a value that is already one: ids are built on most renders.
+    // The same as slug() in resources/js/utils/naming.js, skipped for a value that is already one: ids are built on most renders.
     protected function slugPart(string $value): string
     {
-        return $value === '' || preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $value) ? $value : Str::slug($value);
+        if ($value === '' || preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $value)) {
+            return $value;
+        }
+
+        static $ascii;
+        $ascii ??= collect(self::SLUG_ASCII)
+            ->flatMap(fn (string $chars, string $letter) => array_fill_keys(mb_str_split($chars), $letter))
+            ->all();
+
+        return trim(preg_replace('/[^a-z0-9]+/', '-', strtolower(strtr($value, $ascii))), '-');
     }
 
-    public function shortHash(string $value, int $length = 8): string
+    // FNV-1a 32-bit in base 36, as shortHash() in resources/js/utils/naming.js.
+    public function shortHash(string $value): string
     {
-        return substr(md5($value), 0, $length);
+        return str_pad(base_convert(hash('fnv1a32', $value), 16, 36), 7, '0', STR_PAD_LEFT);
     }
 
     public function stableId(string $prefix, ?string $name = null, ?string $suffix = null): string

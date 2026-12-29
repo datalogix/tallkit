@@ -1,0 +1,31 @@
+{
+    "shortHash": [
+        ["abc", "07aigaz"],
+        ["", "0ztntfp"],
+        ["Hello world", "0os091j"],
+        ["日本", "185q4i9"]
+    ],
+    "idPart": [
+        ["email", "email"],
+        ["42", "42"],
+        ["user_name", "user-name-1skwqok"],
+        ["User Name", "user-name-1vksxyt"],
+        ["User.Name", "user-name-0t4z77z"],
+        ["Ação Rápida! 2", "acao-rapida-2-1665x6s"],
+        ["acme.com", "acme-com"],
+        ["a@b", "a-b-04vjo2a"],
+        ["items[0][name]", "items-0-name"],
+        ["a.-b", "a-b-10k7z2h"],
+        ["straße", "stra-e-0al3b4o"],
+        ["日本", "185q4i9"],
+        ["!!", "1321dpz"],
+        ["", "0ztntfp"]
+    ],
+    "elementId": [
+        [["My Prefix", "name", "My Suffix"], "tallkit-my-prefix-name-my-suffix"],
+        [["modal", "user_name", "title"], "tallkit-modal-user-name-1skwqok-title"],
+        [["Ação", "x", "a_b"], "tallkit-acao-x-a-b"],
+        [["a@b", "acme.com", null], "tallkit-a-b-acme-com"],
+        [[null, "0", null], "tallkit-0"]
+    ]
+}
