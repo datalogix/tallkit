@@ -10313,9 +10313,10 @@
 			},
 			toggleAll() {
 				let room = maxSelection === null ? 1e400 : maxSelection - this.selectedIds.length;
+				const check = this.selectAllChecked && room > 0;
 				this._pickableRows().forEach((row) => {
-					if (this.selectAllChecked && !row.selection.checked && room-- <= 0) return;
-					setFieldChecked(row.selection, this.selectAllChecked);
+					if (check && !row.selection.checked && room-- <= 0) return;
+					setFieldChecked(row.selection, check);
 					this._updateRowState(row);
 				});
 				this._syncSelect();

@@ -189,6 +189,34 @@ describe('table', () => {
     expect(locked.querySelector('input').disabled).toBe(true)
   })
 
+  it('unchecks the page when the header asks to check past the max selection', () => {
+    const { root, data, boxes } = setup({ maxSelection: 1 })
+
+    boxes[0].checked = true
+    data._syncSelect()
+
+    data.selectAllChecked = true
+    data.toggleAll()
+
+    expect(boxes.map((box) => box.checked)).toEqual([false, false])
+    expect(data.selectedIds).toEqual([])
+    expect(data.selectAllChecked).toBe(false)
+    expect(boxes[1].disabled).toBe(false)
+
+    root.querySelector('tbody').innerHTML = `
+      <tr role="row" data-id="3"><td><input type="checkbox" data-role="row-selection" /></td><td>Caio</td></tr>
+    `
+    data.selectedIds = ['9']
+    data.update()
+
+    data.selectAllChecked = true
+    data.toggleAll()
+
+    expect(root.querySelector('[data-role=row-selection]').checked).toBe(false)
+    expect(data.selectedIds).toEqual(['9'])
+    expect(data.selectAllChecked).toBe(false)
+  })
+
   it('does not select every result past the max selection', () => {
     const { data, boxes } = setup({ maxSelection: 1, allSelectable: false })
 

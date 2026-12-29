@@ -226,6 +226,44 @@
         </div>
     @endif
 
+    @if ($maxSelection !== null && ! $hasBulkActions)
+        {{-- Without the bulk actions bar, the capped rows still need a reason and a way out. --}}
+        <span
+            class="sr-only"
+            role="status"
+            x-text="selectionFull ? {{ Js::from(__('At most :max results can be selected at once.', ['max' => TALLKit::formatNumber($maxSelection)])) }} : ''"
+        ></span>
+
+        <div
+            {{
+                $attributes->prefixed('selection-limit:')
+                    ->withDataKey('table-selection-limit')
+                    ->classes(
+                        'flex flex-wrap items-center gap-2 py-2 [[data-tallkit-card-flush]>*>&]:px-(--tallkit-card-padding)',
+                        $dense ? 'px-2.5' : 'px-6',
+                    )
+            }}
+            x-show="selectionFull"
+            x-cloak
+        >
+            <tk:text
+                aria-hidden="true"
+                variant="subtle"
+                size="sm"
+            >
+                {{ __('At most :max results can be selected at once.', ['max' => TALLKit::formatNumber($maxSelection)]) }}
+            </tk:text>
+
+            <tk:button
+                :attributes="$attributes->prefixed('clear-selection:')"
+                x-on:click="resetSelection(); $nextTick(() => $root.querySelector('tbody [data-role=row-selection]:not(:disabled)')?.focus())"
+                label="Clear selection"
+                variant="ghost"
+                size="sm"
+            />
+        </div>
+    @endif
+
     @if ($toggleable)
         <div
             {{ $attributes->prefixed('hidden-columns:')->classes('flex justify-end p-2') }}
@@ -267,7 +305,7 @@
                 $attributes
                     ->whereDoesntStartWith([
                         'container:', 'area:', 'hidden-columns:', 'show-columns:',
-                        'toolbar:', 'bulk-actions:', 'selection-count:', 'select-all-results:', 'clear-selection:',
+                        'toolbar:', 'bulk-actions:', 'selection-limit:', 'selection-count:', 'select-all-results:', 'clear-selection:',
                         'columns:', 'select-all:', 'column:', 'column-',
                         'rows:', 'row:', 'row-', 'cell:', 'cell-',
                         'no-records:', 'footer:',

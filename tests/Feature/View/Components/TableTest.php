@@ -76,7 +76,7 @@ test('selection and details parts', function () {
     $true = tags(Blade::render('<tk:table :rows="$rows" :cols="[\'name\']" :row-selection="true" :select-all="true" row-expanded="Details" cell-expanded:button:class="xx-btn" />', ['rows' => $this->rows]));
 
     $this->assertDoesNotMatchRegularExpression('/<th[^>]*>\s*1\s*<\/th>/', $true);
-    $this->assertStringContainsString('$el.indeterminate = selected.length > 0', $true);
+    $this->assertStringContainsString('$el.indeterminate = selectedIds.length > 0', $true);
     $this->assertSame(2, substr_count(Blade::render('<tk:table :rows="$rows" :cols="[\'name\']" row-expanded="Details" cell-expanded:button:class="xx-btn" />', ['rows' => $this->rows]), 'xx-btn'));
     $this->assertSame(2, substr_count($true, 'Details'));
 });
@@ -502,6 +502,27 @@ test('bulk actions turn on row selection and show the count, select all results 
 
     $this->assertStringNotContainsString('selectAllResults()', $plain);
     $this->assertStringNotContainsString('At most', $plain);
+});
+
+test('table tells about the max selection and clears it without a bulk actions bar', function () {
+    $html = Blade::render('<tk:table :rows="$rows" :cols="[\'name\']" row-selection :max-selection="2" selection-limit:class="xx-limit" />', ['rows' => $this->rows]);
+
+    $this->assertStringContainsString('data-tallkit-table-selection-limit', $html);
+    $this->assertStringContainsString('xx-limit', $html);
+    $this->assertStringContainsString('x-show="selectionFull"', $html);
+    $this->assertStringContainsString('role="status"', $html);
+    $this->assertStringContainsString('At most 2 results can be selected at once.', $html);
+    $this->assertStringContainsString('resetSelection()', $html);
+    $this->assertStringContainsString('Clear selection', $html);
+    $this->assertDoesNotMatchRegularExpression('/<table[^>]*xx-limit/', $html);
+
+    $bulk = Blade::render('<tk:table :rows="$rows" :cols="[\'name\']" :max-selection="2"><x-slot:bulk-actions>B</x-slot:bulk-actions></tk:table>', ['rows' => $this->rows]);
+
+    $this->assertStringNotContainsString('data-tallkit-table-selection-limit', $bulk);
+
+    $uncapped = Blade::render('<tk:table :rows="$rows" :cols="[\'name\']" row-selection />', ['rows' => $this->rows]);
+
+    $this->assertStringNotContainsString('data-tallkit-table-selection-limit', $uncapped);
 });
 
 test('table drops its border and lines its cells up with a flush card', function () {

@@ -261,11 +261,13 @@ export function table({
 
     toggleAll() {
       let room = maxSelection === null ? Infinity : maxSelection - this.selectedIds.length
+      // With no room left, checking would do nothing and leave the header stuck: the click unchecks the page.
+      const check = this.selectAllChecked && room > 0
 
       this._pickableRows().forEach((row) => {
-        if (this.selectAllChecked && !row.selection.checked && room-- <= 0) return
+        if (check && !row.selection.checked && room-- <= 0) return
 
-        setFieldChecked(row.selection, this.selectAllChecked)
+        setFieldChecked(row.selection, check)
         this._updateRowState(row)
       })
       this._syncSelect()
