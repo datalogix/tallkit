@@ -42,6 +42,9 @@ The full run takes about 15 minutes: run it in the background.
   only such examples, so they are not covered: check them with `browser-test`.
 - Five shots per component, full height: `light`, `dark` (1280×900), `mobile-light`,
   `mobile-dark` (375×812) and `rtl` (`dir="rtl"` set on `<html>` after load).
+- Before its first shot, each page is loaded until two loads in a row render the same number of icons
+  (`data-tallkit-icon`): an icon missing from the manifest renders nothing and is fetched after the
+  response, so the first load lacks it. Every shot waits for the fonts and images too.
 - Animations (also the spinners', inside their SVG), transitions, the caret and the scrollbars are off, so an unchanged page gives 0%.
 - A page taller than 16384 px is shot in parts (`<component>-<variant>-2.png`...); a part added or
   gone counts as 100%.

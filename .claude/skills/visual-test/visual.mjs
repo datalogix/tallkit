@@ -83,10 +83,29 @@ const settle = async (page) => {
   if (await page.eval(`!!document.querySelector('canvas, .apexcharts-canvas, .frappe-chart, [_echarts_instance_]')`)) {
     await page.wait(1500)
   }
+  await page.eval('document.fonts.ready.then(() => true)').catch(() => {})
   await page
     .waitFor(`document.fonts.status === 'loaded' && [...document.images].every((image) => image.complete)`)
     .catch(() => {})
 }
+
+// An icon missing from the manifest renders nothing and is fetched after the response, so it shows on the next load:
+// the page is loaded until two loads in a row render the same number of icons, before its first shot.
+const warmIcons = (page, url) =>
+  Promise.race([
+    page.eval(`(async () => {
+      const count = async () => ((await (await fetch(${JSON.stringify(url)})).text()).match(/data-tallkit-icon[\\s=>]/g) || []).length
+      let last = await count()
+      for (let tries = 0; tries < 5; tries++) {
+        const next = await count()
+        if (next === last) return next
+        last = next
+        await new Promise((done) => setTimeout(done, 500))
+      }
+      return last
+    })()`),
+    page.wait(20000)
+  ]).catch(() => {})
 
 const report = []
 
@@ -102,6 +121,8 @@ export default async (page) => {
 
     const entry = { name, errors: [], variants: {} }
     const errorsBefore = page.errors.length
+
+    await warmIcons(page, `${origin}${path(name)}`)
 
     for (const variant of VARIANTS) {
       if (stuck) break
