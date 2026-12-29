@@ -46,3 +46,16 @@ test('notification item uses the notification id and dates over the ones in data
     $this->assertStringNotContainsString('1042', $html);
     $this->assertStringNotContainsString('2020', $html);
 });
+
+test('notification panel tabs stay segmented under the inline variant of the notification', function () {
+    $html = Blade::render('<tk:notification variant="inline" :items="[[\'id\' => 1, \'title\' => \'A\']]" />');
+
+    preg_match_all('/<button[^>]*role="tab"[^>]*>/', $html, $tabs);
+
+    $this->assertCount(2, $tabs[0]);
+
+    foreach ($tabs[0] as $tab) {
+        $this->assertStringContainsString('rounded-md', $tab);
+        $this->assertStringNotContainsString('rounded-t-lg', $tab);
+    }
+});
