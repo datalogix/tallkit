@@ -83,7 +83,7 @@ describe('table', () => {
   })
 
   it('keeps every result selected when another page of rows comes in', () => {
-    const { root, data, events, boxes } = setup()
+    const { root, data, boxes } = setup()
 
     boxes.forEach((box) => (box.checked = true))
     data._syncSelect()
