@@ -1232,10 +1232,9 @@
 		if (!layers.length) window.removeEventListener("keydown", onEscape, true);
 		let top = layers[layers.length - 1];
 		if (!top) return;
-		const below = layers[layers.length - 2];
-		if (top.transient && top.ariaTrigger && below?.popoverElement?.contains(top.ariaTrigger)) {
+		for (let index = layers.length - 2; top.transient && index >= 0; index--) {
 			top.close();
-			top = below;
+			top = layers[index];
 		}
 		handled.set(event, {
 			transient: !!top.transient,
@@ -9263,6 +9262,7 @@
 						if (event.defaultPrevented) return;
 						event.preventDefault();
 						if (fromInnerModal(event) || isEscapeHandled(event, dialog)) return;
+						if ((persist || dismissible === false) && isEscapeHandled(event)) return;
 						handleCloseAttempt(event, false);
 					},
 					["@cancel"](event) {

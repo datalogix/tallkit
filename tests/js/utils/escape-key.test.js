@@ -87,12 +87,32 @@ describe('a transient layer inside another', () => {
     expect(isEscapeHandled(event, document.getElementById('box'))).toBe(true)
   })
 
-  it('closes only the transient layer when its trigger is outside the other', () => {
+  it('closes both when the transient trigger is outside the other, and the containers see the outer Escape', () => {
     setup(false)
 
-    press()
+    const event = press()
 
     expect(inner.close).toHaveBeenCalledOnce()
-    expect(outer.close).not.toHaveBeenCalled()
+    expect(outer.close).toHaveBeenCalledOnce()
+    expect(isEscapeHandled(event, document.getElementById('box'))).toBe(true)
+  })
+
+  it('closes every transient layer down to the first other one', () => {
+    setup(false)
+
+    const second = {
+      close: vi.fn(() => removeEscapeLayer(second)),
+      popoverElement: null,
+      ariaTrigger: null,
+      transient: true
+    }
+    pushEscapeLayer(second)
+
+    const event = press()
+
+    expect(second.close).toHaveBeenCalledOnce()
+    expect(inner.close).toHaveBeenCalledOnce()
+    expect(outer.close).toHaveBeenCalledOnce()
+    expect(isEscapeHandled(event, document.getElementById('box'))).toBe(true)
   })
 })
