@@ -623,3 +623,13 @@ test('toolbar marks the active filter close buttons and the filters button for r
     $this->assertSame(2, substr_count($html, 'data-tallkit-refocus="filter"'));
     $this->assertMatchesRegularExpression('/<button(?=[^>]*data-tallkit-table-toolbar-filters)/', $html);
 });
+
+test('toolbar active filter links are never the current page', function () {
+    request()->query->replace(['role' => 'admin']);
+
+    $html = Blade::render('<tk:table.toolbar :active="[\'role\' => \'Role: Admin\']" />');
+
+    $this->assertStringContainsString('data-tallkit-refocus="filter"', $html);
+    $this->assertStringNotContainsString('aria-current', $html);
+    $this->assertStringNotContainsString('data-current', $html);
+});

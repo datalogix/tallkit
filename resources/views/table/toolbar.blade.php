@@ -138,7 +138,7 @@
                     :attributes="$attributes->prefixed('active-filter:')
                         ->merge(['wire:key' => 'tallkit-active-filter-'.$filterName.($filterValue === null ? '' : '-'.$filterValue)])
                         ->merge(collect($removal)->mapWithKeys(fn ($value, $key) => ['close:'.$key => $value])->all())
-                        ->merge(['close:'.TALLKit::dataKey('refocus') => 'filter'])
+                        ->merge(['close:'.TALLKit::dataKey('refocus') => 'filter', 'close:current' => false])
                         ->merge(isset($removal['href']) ? ['x-on:dismissed' => 'window.location.assign('.Js::from($removal['href']).')'] : [])"
                     closable
                 >

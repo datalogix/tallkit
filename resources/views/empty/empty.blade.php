@@ -62,6 +62,7 @@
                         ...$clearSearch,
                         TALLKit::dataKey('refocus') => 'search',
                         TALLKit::dataKey('refocus-search') => $searchName,
+                        'current' => false,
                     ])"
                     icon="mdi:close"
                     label="Clear search"

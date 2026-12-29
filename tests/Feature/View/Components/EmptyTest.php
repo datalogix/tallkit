@@ -102,3 +102,12 @@ test('empty clear search hands the focus to the search box it names', function (
     $this->assertStringContainsString('data-tallkit-refocus="search"', $html);
     $this->assertStringContainsString('data-tallkit-refocus-search="q"', $html);
 });
+
+test('empty clear search link is never the current page', function () {
+    request()->query->replace(['search' => 'zz']);
+
+    $html = Blade::render('<tk:empty search />');
+
+    $this->assertStringNotContainsString('aria-current', $html);
+    $this->assertStringNotContainsString('data-current', $html);
+});
