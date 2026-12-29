@@ -23,6 +23,8 @@ test('boost guideline renders the way Boost renders it', function () {
 
     $this->assertStringContainsString('written as `<tk:name>` tags (`<tallkit:name>`, `<x-tallkit::name>` and `<x-tk::name>` work too)', $rendered);
     $this->assertStringContainsString('<tk:button type="submit"', $rendered);
+    $this->assertStringContainsString('`$tallkit.format(@js(__(\'Remove :name\')), { name: file.name })`', $rendered);
+    $this->assertStringContainsString('never wrap a card in an `<a>`', $rendered);
 });
 
 test('boost guideline lists every documented component, one per line', function () {
