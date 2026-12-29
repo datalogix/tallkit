@@ -168,7 +168,7 @@ public function with(): array
 }
 ```
 
-Each header gets a button to pin the column to the left, a grip to drag it to another place, an edge to resize it and a button to hide it. A "Show hidden columns" button appears while any is hidden. With `persist`, the choices are kept in the browser under that key.
+Each header gets a button to pin the column to the left, a grip to drag it to another place, an edge to resize it and a button to hide it. A "Show 2 hidden columns" button appears while any is hidden. With `persist`, the choices are kept in the browser under that key.
 
 ### A column that is always shown
 
@@ -269,9 +269,54 @@ public function with(): array
 }
 ```
 
-A bar above the table: a search box on the start side, and a "Filters" button, a clear button and the columns menu on the end side. The search box is bound to `$search` (`wire:model.live`, 300 ms debounce); typing "re" leaves Bruno Reis. The Filters button shows the panel with the role select under the bar, and reads "Filters (1)" while a role is picked; `active` lists the filters that are on, by property, with the text of their badge, so picking Admin also shows an "Admin" badge under the bar, whose close button gives `$role` back its declared value (`''`, with `$set('role', '')`). Filters left empty (`''` or `null`) are not counted. The clear button calls `clearPeopleFilters()` and is shown only while a filter is on or the search has text. The columns menu lists a checkbox per column the user can hide, in their current order, and "Reset columns" brings back the default visibility, order, widths and pins. On a narrow screen the search box takes the whole first line and the buttons wrap under it.
+A bar above the table: a search box on the start side, and a "Filters" button, a clear button and the columns menu on the end side. The search box is bound to `$search` (`wire:model.live`, 300 ms debounce); typing "re" leaves Bruno Reis. The Filters button shows the panel with the role select under the bar, and reads "Filters (1)" while a role is picked; `active` lists the filters that are on, by property, with the text of their badge, so picking Admin also shows an "Admin" badge under the bar, whose close button gives `$role` back its declared value (`''`, with `$set('role', '')`). Filters left empty (`''` or `null`) are not counted. The clear button calls `clearPeopleFilters()` and is shown only while a filter is on or the search has text. When the search finds nothing, the table's empty state says so ("No results for “zz”") with a "Clear search" button that empties `$search`: the [`search`](empty.md#no-search-results) of `tk:empty`, which `no-records:empty:search` can point elsewhere. The columns menu lists a checkbox per column the user can hide, in their current order, and "Reset columns" brings back the default visibility, order, widths and pins. On a narrow screen the search box takes the whole first line and the buttons wrap under it.
 
 The table does not filter the rows: the search and the filters are the app's state, and the app applies them (here the `with()` above; with a query, `->where('name', 'like', "%{$this->search}%")`). Outside Livewire, `searchable` is a `GET` form that keeps the other query parameters (the sort, the filters) and drops `page`, a `clearable` without a method is a link to the page with only `sortBy`, `sortDirection` and `perPage` left in its query string, and each badge of `active` closes through a link to the page without its query parameter (`:active="['status' => request('status')]"` drops `status`, and `page`).
+
+### Toolbar: a filter with many values
+
+```blade
+<tk:table
+    :rows="$developers"
+    :cols="['name' => 'Name', 'languages' => 'Languages']"
+>
+    <x-slot:toolbar>
+        <tk:table.toolbar :active="['languages' => collect($languages)->mapWithKeys(fn ($language) => [$language => $languageNames[$language]])]">
+            <x-slot:filters>
+                <tk:checkbox.group
+                    wire:model.live="languages"
+                    label="Languages"
+                    :options="$languageNames"
+                />
+            </x-slot:filters>
+        </tk:table.toolbar>
+    </x-slot:toolbar>
+</tk:table>
+```
+
+```php live
+public array $languages = ['php', 'js'];
+
+public array $languageNames = ['php' => 'PHP', 'js' => 'JavaScript', 'go' => 'Go'];
+
+public function with(): array
+{
+    $developers = collect([
+        ['id' => 1, 'name' => 'Ana Souza', 'languages' => ['php', 'js']],
+        ['id' => 2, 'name' => 'Bruno Reis', 'languages' => ['go']],
+        ['id' => 3, 'name' => 'Caio Lima', 'languages' => ['js']],
+    ]);
+
+    return [
+        'developers' => $developers
+            ->filter(fn ($developer) => $this->languages === [] || array_intersect($developer['languages'], $this->languages) !== [])
+            ->map(fn ($developer) => [...$developer, 'languages' => implode(', ', $developer['languages'])])
+            ->values(),
+    ];
+}
+```
+
+For a filter that holds several values, give `active` a map of each value to the text of its badge: here "PHP" and "JavaScript" badges, each closing only its own value (`$set('languages', ['js'])` for PHP). The filter still counts once in "Filters (1)". Outside Livewire, the badge links to the page without that one value in the query string (`?languages[]=php&languages[]=js` becomes `?languages[]=js`). When the values are their own texts, `array_combine($tags, $tags)` makes the map.
 
 ### Bulk actions
 
@@ -317,7 +362,7 @@ public function archiveInvoices(array $ids, bool $all): void
 }
 ```
 
-The `bulk-actions` slot turns on row selection and adds a bar above the table, shown while any row is checked: "2 rows selected", a "Clear selection" button and the slot's buttons. With the whole page checked, "Select all 120 results" selects every result the table lists (`selectionAll` becomes `true` and the bar reads "All 120 results selected"); unchecking a row undoes it. `total="true"` takes the total of a `paginate()` paginator. `max-selection` caps the selection: once that many rows are checked, the other rows' checkboxes are turned off (the header checkbox checks only the rows that still fit) and the bar reads "At most 500 results can be selected at once."; when `total` is above it, that message replaces "Select all" too. Each change fires `selection-changed` with `{ ids, all }`.
+The `bulk-actions` slot turns on row selection and adds a bar above the table, shown while any row is checked: "2 rows selected", a "Clear selection" button and the slot's buttons. With the whole page checked, "Select all 120 results" selects every result the table lists (`selectionAll` becomes `true` and the bar reads "All 120 results selected"); unchecking a row undoes it. `total="true"` takes the total of a `paginate()` paginator. `max-selection` caps the selection: once that many rows are checked, the other rows' checkboxes are turned off (the header checkbox checks only the rows that still fit) and the bar reads "At most 500 results can be selected at once."; when `total` is above it, that message replaces "Select all" too. Without a `bulk-actions` slot, `max-selection` still applies to `row-selection`: once the cap is reached, a line above the table shows the same message and a "Clear selection" button (announced through a visually hidden `role="status"`), so rows turned off by a selection made on another page or filter can be freed. With no room left, clicking the header checkbox unchecks the page's rows. Each change fires `selection-changed` with `{ ids, all }`.
 
 ### In a flush card
 
@@ -596,7 +641,7 @@ Each customer with an avatar and the order number under the name, the totals ali
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `searchable` | bool \| string | `false` | Adds a search box bound to `search`, or to the name given (`searchable="q"`): inside a Livewire component with that public property, by `wire:model.live` (300 ms debounce); otherwise as a `GET` form on that query parameter. |
-| `active` | int \| array | `null` | How many filters are on: the button reads "Filters (2)", and the clear button is hidden at `0` while the search is empty. An array names them, `['status' => 'Paid']`, by Livewire property or query parameter (dot notation reaches `filters.status`), and shows a closable badge with each text under the bar: closing one sets the property back to its declared value (`wire:click="$set('status', null)"`) inside Livewire, or follows a link without that query parameter. Empty texts are left out. |
+| `active` | int \| array | `null` | How many filters are on: the button reads "Filters (2)", and the clear button is hidden at `0` while the search is empty. An array names them, `['status' => 'Paid']`, by Livewire property or query parameter (dot notation reaches `filters.status`), and shows a closable badge with each text under the bar: closing one sets the property back to its declared value (`wire:click="$set('status', null)"`) inside Livewire, or follows a link without that query parameter. A filter holding several values takes a map of each value to its text (`['tags' => ['php' => 'PHP', 'js' => 'JavaScript']]`) and shows a badge per value, closing only that value. Empty texts are left out. |
 | `clearable` | bool \| string | `false` | Adds a "Clear filters" button: a string is the Livewire method it calls (`clearable="resetFilters"`); `true` is a link to the page with only the sort and the page size left in the query string. |
 | `collapsible` | bool | `true` | With `false`, the `filters` slot sits in the bar beside the search, with no Filters button. |
 | `open` | bool | `false` | Shows the filters panel when the page loads. |
@@ -654,6 +699,7 @@ Classes and attributes on the tag go to the `<table>`. To reach the parts, prefi
 | `hidden-columns:`, `show-columns:` | `tk:table` | The bar and button for hidden columns. |
 | `toolbar:` | `tk:table` | The box around the `toolbar` slot. |
 | `bulk-actions:`, `selection-count:`, `select-all-results:`, `clear-selection:` | `tk:table` | The bulk actions bar, its "2 rows selected" text, its "Select all :count results" and "Clear selection" buttons. |
+| `selection-limit:` | `tk:table` | The max-selection line shown without a `bulk-actions` slot (its button takes `clear-selection:`). |
 | `search:`, `search-form:` | `tk:table.toolbar` | The search [`tk:input`](input.md) (`search:placeholder="Find a person"`), and the form or box around it. |
 | `start:`, `actions:` | `tk:table.toolbar` | The start of the bar (search and inline filters) and its end (buttons). |
 | `filters:`, `filters-button:`, `clear:` | `tk:table.toolbar` | The filters panel, the Filters button, the clear button (`clear:href="/people"`). |
@@ -707,7 +753,7 @@ The other members of the component are internal and may change in a minor releas
 
 ## Accessibility
 
-A native `<table>` with `<th scope="col">` headers. Sortable headers are links and the sorted one has `aria-sort`. The selection checkboxes are named "Select row" and "Select all rows", and each row's checkbox and details button are described by the row's first data cell; "Select all rows" shows a mixed state when only some are checked. The details buttons are named "Row details" and the tree chevrons "Child rows"; both have `aria-expanded` and `aria-controls` and are described by the row's first data cell. When the table is wider than its area, the area takes the focus, named by the table's `aria-label` ("Table" without one), so it scrolls with the keyboard. With `stack`, the table keeps `role="table"`, its `<thead>`, `<tbody>` and `<tfoot>` `role="rowgroup"`, its rows `role="row"`, its headers `role="columnheader"` and its cells `role="cell"`, since browsers drop the table semantics of elements no longer displayed as a table. The headers without a control are only hidden visually, so screen readers still announce each cell's header; the labels shown in the cards are drawn by the CSS with an empty alternative text, so screen readers skip them. The header controls stay visible and focusable in the bar above the cards. Boolean cells have a visually hidden "Yes" or "No" next to the icon. The pin button is named "Pin column" or "Unpin column" and has `aria-pressed`; the hide button is named "Hide column". The resize edge is a focusable `role="separator"` named "Resize column", with the width as `aria-valuenow`. The toolbar's search box is in a `role="search"` landmark and named "Search"; the Filters button has `aria-expanded` and `aria-controls` pointing at the panel; the clear button is named "Clear filters", and each active filter's badge has a close button named "Remove" and its text ("Remove Admin"). The columns menu is a group named "Columns" of `menuitemcheckbox` items that stay open while toggled. The bulk actions bar's count is announced by a visually hidden `role="status"` ("2 rows selected").
+A native `<table>` with `<th scope="col">` headers. Sortable headers are links and the sorted one has `aria-sort`. The selection checkboxes are named "Select row" and "Select all rows", and each row's checkbox and details button are described by the row's first data cell; "Select all rows" shows a mixed state while some rows are selected (on this page or another) and not all of this page's. The details buttons are named "Row details" and the tree chevrons "Child rows"; both have `aria-expanded` and `aria-controls` and are described by the row's first data cell. When the table is wider than its area, the area takes the focus, named by the table's `aria-label` ("Table" without one), so it scrolls with the keyboard. With `stack`, the table keeps `role="table"`, its `<thead>`, `<tbody>` and `<tfoot>` `role="rowgroup"`, its rows `role="row"`, its headers `role="columnheader"` and its cells `role="cell"`, since browsers drop the table semantics of elements no longer displayed as a table. The headers without a control are only hidden visually, so screen readers still announce each cell's header; the labels shown in the cards are drawn by the CSS with an empty alternative text, so screen readers skip them. The header controls stay visible and focusable in the bar above the cards. Boolean cells have a visually hidden "Yes" or "No" next to the icon. The pin button is named "Pin column" or "Unpin column" and has `aria-pressed`; the hide button is named "Hide column". The resize edge is a focusable `role="separator"` named "Resize column", with the width as `aria-valuenow`. The toolbar's search box is in a `role="search"` landmark and named "Search"; the Filters button has `aria-expanded` and `aria-controls` pointing at the panel; the clear button is named "Clear filters", and each active filter's badge has a close button named "Remove" and its text ("Remove Admin"). The columns menu is a group named "Columns" of `menuitemcheckbox` items that stay open while toggled. The bulk actions bar's count is announced by a visually hidden `role="status"` ("2 rows selected").
 
 | Key | Action |
 |-----|--------|

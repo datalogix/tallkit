@@ -72,7 +72,7 @@
 	var slugPart = (value) => value === "" || /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) ? value : slug(value);
 	function idPart(value) {
 		const text = String(value);
-		const dashed = text.replace(/[.[\]]+/g, "-").replace(/^-|-$/g, "");
+		const dashed = /[.[\]]/.test(text) ? text.replace(/[.[\]]+/g, "-").replace(/^-+|-+$/g, "") : text;
 		const part = slugPart(dashed);
 		return part !== "" && part === dashed ? part : [part, shortHash(text)].filter((piece) => piece !== "").join("-");
 	}
@@ -700,10 +700,22 @@
 		}
 		return range !== "" && Number(range) === number;
 	}
+	var plurals = /* @__PURE__ */ new Map();
+	function pluralRules(locale) {
+		const key = resolveLocale(locale);
+		if (!plurals.has(key)) {
+			const rules = new Intl.PluralRules(key);
+			const used = rules.resolvedOptions().pluralCategories;
+			plurals.set(key, {
+				rules,
+				order: categories.filter((category) => used.includes(category))
+			});
+		}
+		return plurals.get(key);
+	}
 	function pluralIndex(number, locale) {
-		const rules = new Intl.PluralRules(resolveLocale(locale));
-		const used = rules.resolvedOptions().pluralCategories;
-		return categories.filter((category) => used.includes(category)).indexOf(rules.select(Math.abs(number)));
+		const { rules, order } = pluralRules(locale);
+		return order.indexOf(rules.select(Math.abs(number)));
 	}
 	function choice(text, count, values = {}, locale = null) {
 		if (text == null) return "";
@@ -1496,7 +1508,7 @@
 	function keepAttributesOnMorph(match, names) {
 		return onLivewireMorphUpdating(({ el, toEl }) => {
 			if (!toEl?.setAttribute || !el?.getAttribute || !match(el)) return;
-			for (const name of typeof names === "function" ? names(el) : names) {
+			for (const name of typeof names === "function" ? names(el, toEl) : names) {
 				const value = el.getAttribute(name);
 				if (value !== null) toEl.setAttribute(name, value);
 			}
@@ -10209,7 +10221,7 @@
 						childList: true,
 						subtree: true
 					});
-					this._stopMorphHook = keepAttributesOnMorph((el) => tbody.contains(el) && el.closest("tbody") === tbody, (el) => {
+					this._stopMorphHook = keepAttributesOnMorph((el) => tbody.contains(el) && el.closest("tbody") === tbody, (el, toEl) => {
 						if (el.matches("tr[role=row]")) return [
 							"data-state",
 							"data-expanded",
@@ -10218,7 +10230,7 @@
 						];
 						if (el.matches("tr[data-role=row-expanded]")) return ["id"];
 						if (el.matches("button[data-role=row-expanded]")) return ["aria-expanded", "aria-controls"];
-						if (el.hasAttribute(capped)) return ["disabled", capped];
+						if (el.hasAttribute(capped)) return toEl.hasAttribute("disabled") ? [] : ["disabled", capped];
 						return [];
 					});
 				}
@@ -10313,9 +10325,10 @@
 			},
 			toggleAll() {
 				let room = maxSelection === null ? 1e400 : maxSelection - this.selectedIds.length;
+				const check = this.selectAllChecked && room > 0;
 				this._pickableRows().forEach((row) => {
-					if (this.selectAllChecked && !row.selection.checked && room-- <= 0) return;
-					setFieldChecked(row.selection, this.selectAllChecked);
+					if (check && !row.selection.checked && room-- <= 0) return;
+					setFieldChecked(row.selection, check);
 					this._updateRowState(row);
 				});
 				this._syncSelect();

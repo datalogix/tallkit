@@ -189,6 +189,34 @@ describe('table', () => {
     expect(locked.querySelector('input').disabled).toBe(true)
   })
 
+  it('unchecks the page when the header asks to check past the max selection', () => {
+    const { root, data, boxes } = setup({ maxSelection: 1 })
+
+    boxes[0].checked = true
+    data._syncSelect()
+
+    data.selectAllChecked = true
+    data.toggleAll()
+
+    expect(boxes.map((box) => box.checked)).toEqual([false, false])
+    expect(data.selectedIds).toEqual([])
+    expect(data.selectAllChecked).toBe(false)
+    expect(boxes[1].disabled).toBe(false)
+
+    root.querySelector('tbody').innerHTML = `
+      <tr role="row" data-id="3"><td><input type="checkbox" data-role="row-selection" /></td><td>Caio</td></tr>
+    `
+    data.selectedIds = ['9']
+    data.update()
+
+    data.selectAllChecked = true
+    data.toggleAll()
+
+    expect(root.querySelector('[data-role=row-selection]').checked).toBe(false)
+    expect(data.selectedIds).toEqual(['9'])
+    expect(data.selectAllChecked).toBe(false)
+  })
+
   it('does not select every result past the max selection', () => {
     const { data, boxes } = setup({ maxSelection: 1, allSelectable: false })
 
@@ -205,9 +233,10 @@ describe('table', () => {
 
     try {
       const { root, boxes } = setup({ maxSelection: 1 })
-      const morph = (el) => {
+      const morph = (el, attributes = {}) => {
         const toEl = el.cloneNode(false)
         ;[...toEl.attributes].forEach((attribute) => toEl.removeAttribute(attribute.name))
+        Object.entries(attributes).forEach(([name, value]) => toEl.setAttribute(name, value))
         hooks.forEach((hook) => hook({ el, toEl }))
         return toEl
       }
@@ -225,6 +254,12 @@ describe('table', () => {
 
       expect(morph(boxes[1]).disabled).toBe(true)
       expect(morph(boxes[0]).disabled).toBe(false)
+
+      // Disabled by the server now: the old cap must not come back and re-enable it later.
+      const locked = morph(boxes[1], { disabled: '' })
+
+      expect(locked.disabled).toBe(true)
+      expect(locked.hasAttribute('data-tallkit-selection-capped')).toBe(false)
 
       const header = root.querySelector('thead tr')
       header.dataset.state = 'checked'

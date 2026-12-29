@@ -69,7 +69,8 @@ const slugPart = (value) => (value === '' || /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(v
 
 export function idPart(value) {
   const text = String(value)
-  const dashed = text.replace(/[.[\]]+/g, '-').replace(/^-|-$/g, '')
+  // As idSeparators() in PHP: a value without . [ ] keeps its dashes, so "-a-" never collides with "a".
+  const dashed = /[.[\]]/.test(text) ? text.replace(/[.[\]]+/g, '-').replace(/^-+|-+$/g, '') : text
   const part = slugPart(dashed)
 
   return part !== '' && part === dashed ? part : [part, shortHash(text)].filter((piece) => piece !== '').join('-')

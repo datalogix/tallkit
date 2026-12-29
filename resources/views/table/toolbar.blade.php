@@ -27,6 +27,7 @@
         ->whereDoesntStartWith(['search:', 'search-form:', 'filters:', 'filters-button:', 'clear:', 'actions:', 'start:', 'active:', 'active-filter:'])
         ->classes('flex flex-col gap-4')
         ->merge($collapsed ? ['x-data' => '{ filtersOpen: '.Js::from($open).' }'] : [], escape: false)
+        ->merge($searchState ? [TALLKit::dataKey('table-toolbar-search') => $searchName] : [])
 }}>
     <div class="flex flex-wrap items-end gap-2 sm:flex-nowrap">
         @if (TALLKit::hasContent($search) || $searchState || ($hasFilters && ! $collapsed))
@@ -125,14 +126,17 @@
 
     @if ($activeFilters?->isNotEmpty())
         <div {{ $attributes->prefixed('active:')->classes('flex flex-wrap items-center gap-2') }}>
-            @foreach ($activeFilters as $filterName => $filterLabel)
+            {{-- A filter holding many values gives a value => label map: one badge for each. --}}
+            @foreach ($activeFilters->flatMap(fn ($label, $name) => is_iterable($label)
+                ? collect($label)->filter(fn ($text) => TALLKit::hasContent($text))->map(fn ($text, $value) => [$name, $value, $text])->values()
+                : [[$name, null, $label]]) as [$filterName, $filterValue, $filterLabel])
                 @php
-                    $removal = TALLKit::tableFilterRemoval($filterName);
+                    $removal = TALLKit::tableFilterRemoval($filterName, $filterValue);
                     // Keyed: the badge the user closed is hidden at once, and the morph must not pass that on to another one.
                 @endphp
                 <tk:badge
                     :attributes="$attributes->prefixed('active-filter:')
-                        ->merge(['wire:key' => 'tallkit-active-filter-'.$filterName])
+                        ->merge(['wire:key' => 'tallkit-active-filter-'.$filterName.($filterValue === null ? '' : '-'.$filterValue)])
                         ->merge(collect($removal)->mapWithKeys(fn ($value, $key) => ['close:'.$key => $value])->all())
                         ->merge(isset($removal['href']) ? ['x-on:dismissed' => 'window.location.assign('.Js::from($removal['href']).')'] : [])"
                     closable

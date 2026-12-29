@@ -373,6 +373,7 @@
                     :$multiple
                     :standalone="false"
                     :search:color="$color"
+                    search:id="{{ $id.'-search' }}"
                     items:class="focus-visible:ring-0!"
                     items:id="{{ $id.'-listbox' }}"
                     :items:aria-labelledby="TALLKit::fieldLabelId($id, $label)"

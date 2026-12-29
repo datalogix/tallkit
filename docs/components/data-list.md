@@ -138,7 +138,7 @@ public function with(): array
 }
 ```
 
-With no pairs, an [empty state](empty.md) takes the place of the list: an icon and "No contacts yet", centered. Without `empty` it says "No records found".
+With no pairs, an [empty state](empty.md) takes the place of the list: an icon and "No contacts yet", centered. Without `empty` it says "No records found". Behind a search, `empty:search="term"` says "No results for “…”" with a button that clears it ([no search results](empty.md#no-search-results)).
 
 ### Hiding empty values
 

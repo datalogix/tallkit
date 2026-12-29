@@ -12,7 +12,7 @@
             x-model="selectAllChecked"
             x-on:change="toggleAll"
             indeterminate
-            x-effect="$el.indeterminate = selected.length > 0 && ! selectAllChecked"
+            x-effect="$el.indeterminate = selectedIds.length > 0 && ! selectAllChecked"
             :label="false"
             size="sm"
         />

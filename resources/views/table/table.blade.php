@@ -71,6 +71,10 @@
     $hasRowExpanded = isset($expanded) || isset($rowExpanded) || Str::contains($slot, 'data-role="row-expanded"', true);
     $hasBulkActions = TALLKit::hasContent($bulkActions);
     $hasToolbar = TALLKit::hasContent($toolbar);
+    // The empty state names the toolbar's search when it found nothing.
+    $toolbarSearch = $hasToolbar && preg_match('/\s'.preg_quote(TALLKit::dataKey('table-toolbar-search'), '/').'="([^"]*)"/', (string) $toolbar, $toolbarSearchMatch)
+        ? html_entity_decode($toolbarSearchMatch[1], ENT_QUOTES)
+        : null;
     $hasRowSelection = $rowSelection || Str::contains($slot, 'data-role="row-selection"', true) || $selectAll || $hasBulkActions;
     $colspan = max(1, $cols->count() + ($hasRowSelection ? 1 : 0) + ($hasRowExpanded ? 1 : 0));
 
@@ -226,6 +230,47 @@
         </div>
     @endif
 
+    @if ($maxSelection !== null && ! $hasBulkActions)
+        {{-- Without the bulk actions bar, the capped rows still need a reason and a way out. --}}
+        <span
+            class="sr-only"
+            role="status"
+            x-text="selectionFull ? {{ Js::from(__('At most :max results can be selected at once.', ['max' => TALLKit::formatNumber($maxSelection)])) }} : ''"
+        ></span>
+
+        <div
+            {{
+                $attributes->prefixed('selection-limit:')
+                    ->withDataKey('table-selection-limit')
+                    ->classes(
+                        'flex flex-wrap items-center gap-2 py-2 [[data-tallkit-card-flush]>*>&]:px-(--tallkit-card-padding)',
+                        $dense ? 'px-2.5' : 'px-6',
+                    )
+            }}
+            x-show="selectionFull"
+            x-cloak
+        >
+            <tk:text
+                aria-hidden="true"
+                variant="subtle"
+                size="sm"
+            >
+                {{ __('At most :max results can be selected at once.', ['max' => TALLKit::formatNumber($maxSelection)]) }}
+            </tk:text>
+
+            <tk:button
+                :attributes="$attributes->prefixed('clear-selection:')"
+                x-on:click="
+                    resetSelection();
+                    $nextTick(() => $root.querySelector('tbody [data-role=row-selection]:not(:disabled)')?.focus());
+                "
+                label="Clear selection"
+                variant="ghost"
+                size="sm"
+            />
+        </div>
+    @endif
+
     @if ($toggleable)
         <div
             {{ $attributes->prefixed('hidden-columns:')->classes('flex justify-end p-2') }}
@@ -240,7 +285,7 @@
                 size="sm"
                 icon="mdi:eye"
             >
-                <span x-text="{{ Js::from(__('Show hidden columns')) }} + ' (' + Object.values(columnVisibility).filter((visible) => visible === false).length + ')'"></span>
+                <span x-text="{{ TALLKit::jsTranslateChoice('Show :count hidden column|Show :count hidden columns', 'Object.values(columnVisibility).filter((visible) => visible === false).length') }}"></span>
             </tk:button>
         </div>
     @endif
@@ -267,7 +312,7 @@
                 $attributes
                     ->whereDoesntStartWith([
                         'container:', 'area:', 'hidden-columns:', 'show-columns:',
-                        'toolbar:', 'bulk-actions:', 'selection-count:', 'select-all-results:', 'clear-selection:',
+                        'toolbar:', 'bulk-actions:', 'selection-limit:', 'selection-count:', 'select-all-results:', 'clear-selection:',
                         'columns:', 'select-all:', 'column:', 'column-',
                         'rows:', 'row:', 'row-', 'cell:', 'cell-',
                         'no-records:', 'footer:',
@@ -588,7 +633,7 @@
                         @endif
                     @empty
                         <tk:table.row.no-records
-                            :attributes="$attributes->prefixed('no-records:')"
+                            :attributes="$attributes->prefixed('no-records:')->merge($toolbarSearch !== null ? ['empty:search' => $toolbarSearch] : [])"
                             :x-bind:colspan="$resizable ? 'columnColspan()' : null"
                             :colspan="$colspan"
                         >

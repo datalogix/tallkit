@@ -3,7 +3,9 @@
 namespace TALLKit\Tests\Feature\View\Components;
 
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Js;
 use Livewire\Component;
 use Livewire\Form;
 use Livewire\Livewire;
@@ -76,7 +78,7 @@ test('selection and details parts', function () {
     $true = tags(Blade::render('<tk:table :rows="$rows" :cols="[\'name\']" :row-selection="true" :select-all="true" row-expanded="Details" cell-expanded:button:class="xx-btn" />', ['rows' => $this->rows]));
 
     $this->assertDoesNotMatchRegularExpression('/<th[^>]*>\s*1\s*<\/th>/', $true);
-    $this->assertStringContainsString('$el.indeterminate = selected.length > 0', $true);
+    $this->assertStringContainsString('$el.indeterminate = selectedIds.length > 0', $true);
     $this->assertSame(2, substr_count(Blade::render('<tk:table :rows="$rows" :cols="[\'name\']" row-expanded="Details" cell-expanded:button:class="xx-btn" />', ['rows' => $this->rows]), 'xx-btn'));
     $this->assertSame(2, substr_count($true, 'Details'));
 });
@@ -137,6 +139,16 @@ test('hidden col of a toggleable table starts hidden', function () {
     $html = Blade::render('<tk:table resizable toggleable><tk:table.colgroup><tk:table.col name="a" hidden /></tk:table.colgroup></tk:table>');
 
     $this->assertMatchesRegularExpression('/<col[^>]*\shidden="hidden"[^>]*x-bind:hidden="isColumnHidden\(\'a\'\)"/', $html);
+});
+
+test('toggleable table counts its hidden columns with plural forms', function () {
+    $html = html_entity_decode(Blade::render('<tk:table toggleable :rows="$rows" />', ['rows' => $this->rows]));
+
+    $this->assertStringContainsString("choice('Show :count hidden column|Show :count hidden columns', Object.values(columnVisibility).filter((visible) => visible === false).length", $html);
+
+    app()->setLocale('pt_BR');
+
+    $this->assertStringContainsString('Mostrar :count coluna oculta|Mostrar :count colunas ocultas', html_entity_decode(Blade::render('<tk:table toggleable :rows="$rows" />', ['rows' => $this->rows])));
 });
 
 test('footer wraps plain content in a row and a cell', function () {
@@ -401,6 +413,74 @@ test('toolbar active filter badges reset the livewire property they name', funct
         ->assertSeeHtml('href="'.url('/'));
 });
 
+test('toolbar shows a badge per value of a filter with many, each dropping only its value', function () {
+    request()->query->replace(['tags' => ['php', 'js', 'go'], 'role' => 'admin', 'page' => '3']);
+
+    $html = Blade::render(<<<'BLADE'
+        <tk:table.toolbar :active="['tags' => ['php' => 'PHP', 'js' => 'JavaScript'], 'role' => 'Admin', 'empty' => []]">
+            <x-slot:filters>F</x-slot:filters>
+        </tk:table.toolbar>
+        BLADE);
+
+    $this->assertStringContainsString('Filters (2)', $html);
+    $this->assertStringContainsString('Remove PHP', $html);
+    $this->assertStringContainsString('Remove JavaScript', $html);
+    $this->assertStringContainsString('href="'.url('/').'?'.e(Arr::query(['tags' => ['js', 'go'], 'role' => 'admin'])).'"', $html);
+    $this->assertStringContainsString('href="'.url('/').'?'.e(Arr::query(['tags' => ['php', 'go'], 'role' => 'admin'])).'"', $html);
+    $this->assertSame(3, substr_count($html, 'x-on:dismissed='));
+
+    request()->query->replace(['tags' => ['php']]);
+
+    $this->assertStringContainsString('href="'.url('/').'"', Blade::render('<tk:table.toolbar :active="[\'tags\' => [\'php\' => \'PHP\']]" />'));
+});
+
+test('toolbar badges of a livewire filter with many values set it without their value', function () {
+    Livewire::test(new class extends Component
+    {
+        public array $tags = ['php', 'js', 'go'];
+
+        public array $filters = ['ids' => [1, 2]];
+
+        public function render()
+        {
+            return <<<'BLADE'
+                <div><tk:table.toolbar :active="['tags' => ['php' => 'PHP', 'js' => 'JS'], 'filters.ids' => [2 => 'Two']]" /></div>
+            BLADE;
+        }
+    })
+        ->assertSeeHtml('wire:click="$set(&#039;tags&#039;, '.e(Js::from(['js', 'go'])->toHtml()).')"')
+        ->assertSeeHtml('wire:click="$set(&#039;tags&#039;, '.e(Js::from(['php', 'go'])->toHtml()).')"')
+        ->assertSeeHtml('wire:click="$set(&#039;filters.ids&#039;, '.e(Js::from([1])->toHtml()).')"')
+        ->assertSeeHtml('wire:key="tallkit-active-filter-tags-php"')
+        ->assertSeeHtml('wire:key="tallkit-active-filter-tags-js"');
+});
+
+test('table empty state names the toolbar search that found nothing', function () {
+    request()->query->replace(['find' => 'zz']);
+
+    $html = Blade::render(<<<'BLADE'
+        <tk:table :rows="[]" :cols="['name']">
+            <x-slot:toolbar><tk:table.toolbar searchable="find" /></x-slot:toolbar>
+        </tk:table>
+        BLADE);
+
+    $this->assertStringContainsString('No results for “zz”', $html);
+    $this->assertStringContainsString('Clear search', $html);
+
+    $custom = Blade::render(<<<'BLADE'
+        <tk:table :rows="[]" :cols="['name']" no-records="No people">
+            <x-slot:toolbar><tk:table.toolbar searchable="find" /></x-slot:toolbar>
+        </tk:table>
+        BLADE);
+
+    $this->assertStringContainsString('No people', $custom);
+    $this->assertStringContainsString('Clear search', $custom);
+
+    $unsearched = Blade::render('<tk:table :rows="[]" :cols="[\'name\']"><x-slot:toolbar><tk:table.toolbar /></x-slot:toolbar></tk:table>');
+
+    $this->assertStringContainsString('No records found', $unsearched);
+});
+
 test('toolbar search binds the livewire property it names', function () {
     Livewire::test(new class extends Component
     {
@@ -502,6 +582,27 @@ test('bulk actions turn on row selection and show the count, select all results 
 
     $this->assertStringNotContainsString('selectAllResults()', $plain);
     $this->assertStringNotContainsString('At most', $plain);
+});
+
+test('table tells about the max selection and clears it without a bulk actions bar', function () {
+    $html = Blade::render('<tk:table :rows="$rows" :cols="[\'name\']" row-selection :max-selection="2" selection-limit:class="xx-limit" />', ['rows' => $this->rows]);
+
+    $this->assertStringContainsString('data-tallkit-table-selection-limit', $html);
+    $this->assertStringContainsString('xx-limit', $html);
+    $this->assertStringContainsString('x-show="selectionFull"', $html);
+    $this->assertStringContainsString('role="status"', $html);
+    $this->assertStringContainsString('At most 2 results can be selected at once.', $html);
+    $this->assertStringContainsString('resetSelection()', $html);
+    $this->assertStringContainsString('Clear selection', $html);
+    $this->assertDoesNotMatchRegularExpression('/<table[^>]*xx-limit/', $html);
+
+    $bulk = Blade::render('<tk:table :rows="$rows" :cols="[\'name\']" :max-selection="2"><x-slot:bulk-actions>B</x-slot:bulk-actions></tk:table>', ['rows' => $this->rows]);
+
+    $this->assertStringNotContainsString('data-tallkit-table-selection-limit', $bulk);
+
+    $uncapped = Blade::render('<tk:table :rows="$rows" :cols="[\'name\']" row-selection />', ['rows' => $this->rows]);
+
+    $this->assertStringNotContainsString('data-tallkit-table-selection-limit', $uncapped);
 });
 
 test('table drops its border and lines its cells up with a flush card', function () {
