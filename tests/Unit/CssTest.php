@@ -61,3 +61,11 @@ test('a clickable card lets through the pointer to what reacts to it on its own'
         $this->assertStringContainsString($selector, $css);
     }
 });
+
+test('focus outlines inside a frame take the frame text color resolved on the frame', function () {
+    $css = File::get(__DIR__.'/../../resources/css/colors.css');
+
+    $this->assertStringContainsString('--tallkit-frame-ring: var(--tallkit-on-solid, currentcolor);', $css);
+    $this->assertStringContainsString('--tallkit-frame-ring: var(--color-accent-foreground);', $css);
+    $this->assertStringContainsString('outline-color: var(--tallkit-frame-ring);', $css);
+});

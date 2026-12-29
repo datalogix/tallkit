@@ -486,9 +486,15 @@
 /* The accent fill would match an accent frame: inside it, accent and its foreground swap, as variables,
    so a class on a button still wins. */
 @layer base {
+  /* The frame's own text color, resolved on the frame: currentcolor would be the focused control's. */
+  .tallkit-frame {
+    --tallkit-frame-ring: var(--tallkit-on-solid, currentcolor);
+  }
+
   .tallkit-frame-accent {
     --tallkit-frame-accent: var(--color-accent);
     --tallkit-frame-accent-foreground: var(--color-accent-foreground);
+    --tallkit-frame-ring: var(--color-accent-foreground);
   }
 
   .tallkit-frame-accent > * {
@@ -527,7 +533,7 @@
 }
 
 :where(.tallkit-frame) :focus-visible:not(:where(.tallkit-frame :is([popover], dialog, [data-tallkit-card]) *)) {
-  outline-color: currentColor;
+  outline-color: var(--tallkit-frame-ring);
 }
 
 @source inline('focus-visible:outline-(--tallkit-ring)!');

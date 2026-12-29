@@ -101,7 +101,7 @@ trait InteractsWithColor
 
     protected function frameBackground(?string $color): ?string
     {
-        return $this->colorClass($color, 'tallkit-frame bg-(--tallkit-frame) text-(--tallkit-on-frame)');
+        return $this->colorClass($color, 'tallkit-frame bg-(--tallkit-frame) text-(--tallkit-on-frame) [--tallkit-frame-ring:var(--tallkit-on-frame)]');
     }
 
     public function schemeClass(?string $scheme): ?string
