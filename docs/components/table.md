@@ -607,7 +607,7 @@ Goes inside a [`tk:button.menu`](button.md), a [`tk:dropdown`](dropdown.md)'s [`
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `label` | string \| false | `Columns` | The heading of the group; `false` leaves it out. |
+| `label` | string \| false | `Columns` | The heading of the group; `false` leaves it out, and the group is still named "Columns" (its `aria-label`, which an `aria-label` on the tag replaces). |
 | `reset` | bool | `true` | `false` removes the "Reset columns" item. |
 
 ### `tk:table.column` and `tk:table.cell`

@@ -440,7 +440,14 @@ test('table puts its toolbar and the columns menu inside its alpine scope', func
     $plain = Blade::render('<tk:button.menu><tk:table.columns-menu :label="false" :reset="false" /></tk:button.menu>');
 
     $this->assertStringNotContainsString('Reset columns', $plain);
-    $this->assertStringNotContainsString('Columns', $plain);
+    $this->assertStringContainsString('data-tallkit-menu-group="data-tallkit-menu-group" aria-label="Columns"', $plain);
+
+    app('translator')->addLines(['*.Columns' => 'Colunas'], 'en');
+
+    $named = Blade::render('<tk:button.menu><tk:table.columns-menu :label="false" aria-label="Fields" /></tk:button.menu>');
+
+    $this->assertStringContainsString('aria-label="Fields"', $named);
+    $this->assertStringContainsString('aria-label="Colunas"', Blade::render('<tk:button.menu><tk:table.columns-menu :label="false" /></tk:button.menu>'));
 
     $withToolbarOnly = Blade::render('<tk:table :rows="$rows" :cols="[\'name\']"><x-slot:toolbar>T</x-slot:toolbar></tk:table>', ['rows' => $this->rows]);
 
