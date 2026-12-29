@@ -36,7 +36,7 @@ The fonts stylesheet is added by a small script, so it does not block the first 
         id="GTM-XXXXXXX"
         noscript
     />
-    ...
+    {{ $slot }}
 </body>
 ```
 
@@ -166,7 +166,7 @@ With Alpine:
     x-data="{ asked: true }"
     x-on:tallkit:consent.document="asked = false"
 >
-    ...
+    <p x-show="asked">Waiting for the visitor to answer the cookie banner.</p>
 </div>
 ```
 

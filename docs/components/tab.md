@@ -328,7 +328,22 @@ Also accepts the [element props](../guides/shared-props.md#element-props) (`icon
 | `tk:tab.group` | `changed` | `{ name }` | The user selected another tab. Dispatched on the group; does not bubble. |
 
 ```blade
-<tk:tab.group x-on:changed="$wire.loadTab($event.detail.name)">...</tk:tab.group>
+<tk:tab.group x-on:changed="$wire.loadTab($event.detail.name)">
+    <tk:tab.tabs>
+        <tk:tab
+            name="profile"
+            label="Profile"
+        />
+        <tk:tab
+            name="billing"
+            label="Billing"
+        />
+    </tk:tab.tabs>
+    <tk:tab.panels>
+        <tk:tab.panel name="profile">Your name and photo.</tk:tab.panel>
+        <tk:tab.panel name="billing">Your plan and invoices.</tk:tab.panel>
+    </tk:tab.panels>
+</tk:tab.group>
 ```
 
 ## Customization
@@ -344,7 +359,14 @@ Classes and attributes on each tag go to its element. `tk:tab.tabs` is inside a 
     class="gap-4"
     scrollable:class="-mx-4 px-4"
 >
-    ...
+    <tk:tab
+        name="profile"
+        label="Profile"
+    />
+    <tk:tab
+        name="billing"
+        label="Billing"
+    />
 </tk:tab.tabs>
 ```
 

@@ -335,7 +335,10 @@ An expandable `tk:nav.group` dispatches these on its own element; they do not bu
     expandable
     @opened="$wire.loadReports()"
 >
-    ...
+    <tk:nav.item
+        href="/reports/sales"
+        label="Sales"
+    />
 </tk:nav.group>
 ```
 

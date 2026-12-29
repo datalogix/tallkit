@@ -141,7 +141,7 @@ The parts around the field take the prefixes of the [field props](../guides/shar
 ```blade
 <tk:editorjs
     name="body"
-    editor:class="min-h-64 bg-zinc-50"
+    editor:class="min-h-64 bg-zinc-50 dark:bg-zinc-800"
     help="Type / to see the blocks."
 />
 ```

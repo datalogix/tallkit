@@ -256,9 +256,13 @@ Events are dispatched on the component's own element and do not bubble: listen o
 With Alpine:
 
 ```blade
-<tk:accordion @changed="count = $event.detail.items.filter((item) => item.hasAttribute('data-open')).length">
-    <tk:accordion.item label="Billing">...</tk:accordion.item>
-</tk:accordion>
+<div x-data="{ count: 0 }">
+    <p>Open: <span x-text="count"></span></p>
+    <tk:accordion @changed="count = $event.detail.items.filter((item) => item.hasAttribute('data-open')).length">
+        <tk:accordion.item label="Billing">Invoices are sent on the first day of each month.</tk:accordion.item>
+        <tk:accordion.item label="Shipping">Orders ship within two business days.</tk:accordion.item>
+    </tk:accordion>
+</div>
 ```
 
 Calling a Livewire action:
@@ -269,7 +273,7 @@ Calling a Livewire action:
         label="Billing"
         @opened="$wire.loadInvoices()"
     >
-        ...
+        Invoices are sent on the first day of each month.
     </tk:accordion.item>
 </tk:accordion>
 ```

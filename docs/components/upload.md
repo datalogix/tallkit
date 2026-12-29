@@ -350,7 +350,7 @@ Classes go to the element around everything (the one `control:` reaches) and oth
     wire:model="docs"
     multiple
     class="max-w-lg"
-    tile:class="bg-zinc-50"
+    tile:class="bg-zinc-50 dark:bg-zinc-800"
 />
 ```
 

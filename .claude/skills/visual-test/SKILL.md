@@ -60,5 +60,5 @@ did not initialize, misaligned groups. Report per component and variant what you
 anything without approval.
 
 Expected noise, to name and not report as a problem: a 404 of an example whose URL is fictitious
-(`/reports/sales`), `fetchItems is not defined` in `loadable` (a function of the app), examples that show the current date or time when the baseline is from another
+(`/reports/sales`, the `/api/...` endpoints of `loadable`), examples that show the current date or time when the baseline is from another
 day, and images from other sites that failed to load.

@@ -86,9 +86,11 @@ Elements get a tooltip from the `tooltip` prop of the components (see [Element](
 ```blade
 <button
     type="button"
+    x-data="{ copied: false }"
+    x-on:click="copied = true"
     x-tooltip.bottom.no-arrow="copied ? 'Copied' : 'Copy'"
 >
-    ...
+    Copy
 </button>
 ```
 

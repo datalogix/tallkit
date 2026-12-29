@@ -168,7 +168,7 @@ Classes on the tag go to the box. Other attributes go to the `<output>` element 
 <tk:display
     label="Total"
     value="$100.00"
-    class="bg-zinc-50"
+    class="bg-zinc-50 dark:bg-zinc-800"
     display:class="font-semibold tabular-nums"
 />
 ```

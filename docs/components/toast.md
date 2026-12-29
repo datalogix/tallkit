@@ -268,7 +268,7 @@ JavaScript only, passed by name (`tallkit.toast({ message, swipe: false })`):
     toast:container:class="rounded-xl shadow-lg"
     toast:position:class="gap-3"
 >
-    ...
+    {{ $slot }}
 </tk:html>
 ```
 

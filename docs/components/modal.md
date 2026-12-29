@@ -490,7 +490,11 @@ With Alpine:
     x-on:opened="$refs.email.focus()"
     x-on:closed="$wire.resetForm()"
 >
-    ...
+    <tk:input
+        name="email"
+        label="Email"
+        x-ref="email"
+    />
 </tk:modal>
 ```
 
@@ -514,7 +518,7 @@ Classes and attributes on the tag go to the `<dialog>`. To reach the parts, pref
     section:class="p-8"
     close:tooltip="Dismiss"
 >
-    ...
+    <p>Send an invitation to join your team.</p>
 </tk:modal>
 ```
 

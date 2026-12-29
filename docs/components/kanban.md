@@ -212,7 +212,19 @@ A column with a card and two empty ones, each showing a dashed box: "No cards" i
 With Alpine:
 
 ```blade
-<tk:kanban x-on:moved="console.log($event.detail)">...</tk:kanban>
+<tk:kanban x-on:moved="console.log($event.detail)">
+    <tk:kanban.column
+        key="todo"
+        heading="To do"
+    >
+        <tk:kanban.card key="1">Write the docs</tk:kanban.card>
+        <tk:kanban.card key="2">Fix the login bug</tk:kanban.card>
+    </tk:kanban.column>
+    <tk:kanban.column
+        key="done"
+        heading="Done"
+    />
+</tk:kanban>
 ```
 
 ## Customization
@@ -232,7 +244,7 @@ Classes go to the board, the column's `<section>` and the card. The column takes
 <tk:kanban.column
     key="done"
     heading="Done"
-    class="w-80 bg-green-50"
+    class="w-80 bg-green-50 dark:bg-green-950"
 />
 ```
 

@@ -236,7 +236,7 @@ Classes and attributes on the tag go to the track. To reach the other parts, pre
 <tk:progress
     :value="72"
     size="lg"
-    class="bg-zinc-100"
+    class="bg-zinc-100 dark:bg-zinc-700"
     bar:class="bg-linear-to-r from-blue-500 to-green-500"
     percent:class="font-semibold"
 />

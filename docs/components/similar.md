@@ -321,7 +321,7 @@ Classes and attributes on the tag go to the box. To reach an inner element, pref
     select:label="Open"
     confirm:label="Create category"
     confirm:variant="primary"
-    items:class="bg-white"
+    items:class="bg-white dark:bg-zinc-900"
 />
 ```
 

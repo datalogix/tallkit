@@ -237,12 +237,26 @@ Classes and attributes on `tk:sidebar` go to the column. The backdrop takes a pr
 
 ```blade
 <tk:sidebar
+    name="custom"
     stashable
-    class="w-72 bg-white"
+    class="w-72 bg-white dark:bg-zinc-900"
     backdrop:class="bg-black/70"
 >
-    ...
+    <tk:brand
+        :logo="false"
+        name="Acme"
+        size="sm"
+    />
+    <tk:nav
+        list
+        :items="[['label' => 'Dashboard', 'icon' => 'mdi:home', 'href' => '#', 'current' => true], ['label' => 'Invoices', 'icon' => 'mdi:file-document-outline', 'href' => '#']]"
+    />
 </tk:sidebar>
+
+<tk:sidebar.toggle
+    name="custom"
+    class="lg:hidden"
+/>
 ```
 
 The default width (`w-64`), padding, gap, background and border give way to classes passed on the tag.
