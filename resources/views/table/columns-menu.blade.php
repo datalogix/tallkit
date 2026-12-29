@@ -2,8 +2,10 @@
     'label' => 'Columns',
     'reset' => null,
 ])
+{{-- Without a heading the group still needs a name. --}}
 <tk:menu.group
-    :attributes="$attributes->whereDoesntStartWith(['item:', 'reset:'])->withDataKey('table-columns-menu')"
+    :attributes="$attributes->whereDoesntStartWith(['item:', 'reset:'])->withDataKey('table-columns-menu')
+        ->when($label === false, fn ($attributes) => $attributes->ariaLabel('Columns'))"
     :label="$label === false ? null : $label"
 >
     <template

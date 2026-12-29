@@ -27,9 +27,12 @@ export function table({
   pinnable = false,
   persist = null,
   minColumnWidth = 80,
-  maxMinColumnWidth = 400
+  maxMinColumnWidth = 400,
+  maxSelection = null,
+  allSelectable = true
 } = {}) {
   const tableKey = storageKey('table', persist)
+  const capped = dataKey('selection-capped')
   // The table's own root: a method called from a nested x-data (the columns menu in a dropdown) would read
   // that scope's $root through this.
   let root = null
@@ -42,6 +45,7 @@ export function table({
     selectAllChecked: false,
     selectionAll: false,
     selectionEmitted: null,
+    selectionEmittedAll: false,
     observer: null,
 
     columnNames: [],
@@ -75,6 +79,10 @@ export function table({
     columnStickyOffsets: {},
     columnStickyObserver: null,
 
+    get selectionFull() {
+      return maxSelection !== null && this.selectedIds.length >= maxSelection
+    },
+
     get columnAnchored() {
       return this.columnNames.filter((name) => this.columnLocked.includes(name) || this.columnPinned[name])
     },
@@ -104,21 +112,24 @@ export function table({
         })
         this.observer.observe(tbody, { childList: true, subtree: true })
 
-        const inBody = (el, selector) => el.matches(selector) && el.closest('tbody') === tbody
-        const stops = [
-          keepAttributesOnMorph(
-            (el) => inBody(el, 'tr[role=row]'),
-            ['data-state', 'data-expanded', dataKey('tree-open')]
-          ),
-          keepAttributesOnMorph((el) => inBody(el, `tr${dataSelector('tree-parent')}`), ['id']),
-          keepAttributesOnMorph(
-            (el) => inBody(el, 'button[data-role=row-expanded]'),
-            ['aria-expanded', 'aria-controls']
-          ),
-          keepAttributesOnMorph((el) => inBody(el, 'tr[data-role=row-expanded]'), ['id'])
-        ]
+        // One hook for the whole table, cheap for the elements of the rest of the page.
+        this._stopMorphHook = keepAttributesOnMorph(
+          (el) => tbody.contains(el) && el.closest('tbody') === tbody,
+          (el) => {
+            if (el.matches('tr[role=row]'))
+              return [
+                'data-state',
+                'data-expanded',
+                dataKey('tree-open'),
+                ...(el.hasAttribute(dataKey('tree-parent')) ? ['id'] : [])
+              ]
+            if (el.matches('tr[data-role=row-expanded]')) return ['id']
+            if (el.matches('button[data-role=row-expanded]')) return ['aria-expanded', 'aria-controls']
+            if (el.hasAttribute(capped)) return ['disabled', capped]
 
-        this._stopMorphHook = () => stops.forEach((stop) => stop())
+            return []
+          }
+        )
       }
 
       this.columnsInit()
@@ -204,42 +215,56 @@ export function table({
       })
 
       this._applyTree()
-      this._syncSelect()
+      this._syncSelect(true)
     },
 
     _applyTree() {
+      const byId = new Map()
+      const children = new Map()
       const shown = new Map()
+
+      this.rows.forEach((row) => {
+        const parent = row.el.getAttribute(dataKey('tree-parent'))
+
+        byId.set(row.id, row)
+        if (parent === null) return
+        if (!children.has(parent)) children.set(parent, [])
+        children.get(parent).push(row)
+      })
 
       // Parents come before their children, so each child reads its parent's final state.
       this.rows.forEach((row) => {
         const parent = row.el.getAttribute(dataKey('tree-parent'))
 
         if (parent !== null) {
-          const parentRow = this.rows.find((other) => other.id === parent)
-          row.el.hidden = !(shown.get(parent) && parentRow?.el.hasAttribute(dataKey('tree-open')))
+          row.el.hidden = !(shown.get(parent) && byId.get(parent)?.el.hasAttribute(dataKey('tree-open')))
         }
 
         shown.set(row.id, !row.el.hidden)
 
         if (row.tree) {
+          const kids = children.get(row.id) ?? []
+
           row.tree.setAttribute('aria-expanded', String(row.el.hasAttribute(dataKey('tree-open'))))
 
-          const children = this.rows.filter((other) => other.el.getAttribute(dataKey('tree-parent')) === row.id)
-
-          children.forEach((child) => {
+          kids.forEach((child) => {
             if (!child.el.id) child.el.id = randomId('table-row')
           })
-          row.tree.setAttribute('aria-controls', children.map((child) => child.el.id).join(' '))
+          row.tree.setAttribute('aria-controls', kids.map((child) => child.el.id).join(' '))
         }
       })
     },
 
     _pickableRows() {
-      return this.rows.filter((row) => row.selection && !row.selection.disabled)
+      return this.rows.filter((row) => row.selection && (!row.selection.disabled || row.selection.hasAttribute(capped)))
     },
 
     toggleAll() {
+      let room = maxSelection === null ? Infinity : maxSelection - this.selectedIds.length
+
       this._pickableRows().forEach((row) => {
+        if (this.selectAllChecked && !row.selection.checked && room-- <= 0) return
+
         setFieldChecked(row.selection, this.selectAllChecked)
         this._updateRowState(row)
       })
@@ -255,20 +280,24 @@ export function table({
     },
 
     selectAllResults(all = true) {
-      this.selectionAll = all && this.selectAllChecked
+      this.selectionAll = all && allSelectable && this.selectAllChecked
       this._emitSelection()
     },
 
-    _emitSelection() {
+    _emitSelection(rowsChanged = false) {
       const detail = { ids: [...this.selectedIds], all: this.selectionAll }
       const key = JSON.stringify(detail)
 
       if (key === this.selectionEmitted) return
 
-      // The first state is the one the page starts with, not a change.
-      if (this.selectionEmitted !== null) emit(this.tableElement(), 'selection-changed', detail)
+      // The first state is the one the page starts with, not a change; with every result selected, the rows another
+      // page brings in were already part of it.
+      const quiet = this.selectionEmitted === null || (rowsChanged && detail.all && this.selectionEmittedAll)
+
+      if (!quiet) emit(this.tableElement(), 'selection-changed', detail)
 
       this.selectionEmitted = key
+      this.selectionEmittedAll = detail.all
     },
 
     _updateRowState(row) {
@@ -302,7 +331,7 @@ export function table({
       }
     },
 
-    _syncSelect() {
+    _syncSelect(rowsChanged = false) {
       const shownIds = this.rows.filter((row) => row.selection && row.id !== undefined).map((row) => row.id)
 
       this.selected = this.rows.filter((row) => row.selection?.checked)
@@ -313,9 +342,28 @@ export function table({
       const rows = this._pickableRows()
       this.selectAllChecked = rows.length > 0 && rows.every((row) => row.selection.checked)
 
-      if (!this.selectAllChecked) this.selectionAll = false
+      // A page with no row to pick (all disabled, or the empty state) says nothing about the user's choice.
+      if (rows.some((row) => !row.selection.checked)) this.selectionAll = false
 
-      this._emitSelection()
+      this._capSelection()
+
+      this._emitSelection(rowsChanged)
+    },
+
+    _capSelection() {
+      const full = this.selectionFull
+
+      this.rows.forEach(({ selection }) => {
+        if (!selection) return
+
+        if (full && !selection.checked && !selection.disabled) {
+          selection.disabled = true
+          selection.setAttribute(capped, '')
+        } else if (selection.hasAttribute(capped) && (!full || selection.checked)) {
+          selection.disabled = false
+          selection.removeAttribute(capped)
+        }
+      })
     },
 
     columnHeaderRow() {

@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Js;
 use Illuminate\Support\Str;
 use Illuminate\View\ComponentAttributeBag;
+use Livewire\Form;
 use Stringable;
 use UnitEnum;
 
@@ -109,6 +110,35 @@ trait InteractsWithTable
         $query = Arr::only($this->currentQuery(), ['sortBy', 'sortDirection', 'perPage']);
 
         return url($this->currentPath()).($query === [] ? '' : '?'.Arr::query($query));
+    }
+
+    public function tableFilterRemoval(string $name): array
+    {
+        if ($this->isRenderingLivewire() && $this->isLivewirePropertyBindable($name)) {
+            return ['wire:click' => '$set('.Js::from($name).', '.Js::from($this->tableFilterDefault($name)).')'];
+        }
+
+        $query = Arr::except($this->currentQuery(), [$name, 'page']);
+
+        return ['href' => url($this->currentPath()).($query === [] ? '' : '?'.Arr::query($query))];
+    }
+
+    // The value the property is declared with, as reset() would give it back.
+    protected function tableFilterDefault(string $name): mixed
+    {
+        $target = $this->livewireComponent();
+        $segments = explode('.', $name);
+
+        while (true) {
+            $property = new \ReflectionProperty($target, array_shift($segments));
+            $value = $property->isInitialized($target) ? $property->getValue($target) : null;
+
+            if ($segments === [] || ! $value instanceof Form) {
+                return data_get($property->getDefaultValue(), $segments === [] ? null : implode('.', $segments));
+            }
+
+            $target = $value;
+        }
     }
 
     public function applyTableSort($query, $cols, bool $sortable = true): mixed

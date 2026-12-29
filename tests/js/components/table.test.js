@@ -83,7 +83,7 @@ describe('table', () => {
   })
 
   it('keeps every result selected when another page of rows comes in', () => {
-    const { root, data, events, boxes } = setup()
+    const { root, data, boxes } = setup()
 
     boxes.forEach((box) => (box.checked = true))
     data._syncSelect()
@@ -100,13 +100,175 @@ describe('table', () => {
     expect(caio.checked).toBe(true)
     expect(dani.checked).toBe(false)
     expect(data.selectionAll).toBe(true)
-    expect(events.at(-1)).toEqual({ ids: ['1', '2', '3'], all: true })
+    expect(data.selectedIds).toEqual(['1', '2', '3'])
 
     caio.checked = false
     data._syncSelect()
 
     expect(data.selectionAll).toBe(false)
     expect(data.selectedIds).toEqual(['1', '2'])
+  })
+
+  it('does not announce another page while every result is selected', () => {
+    const { root, data, events, boxes } = setup()
+
+    boxes.forEach((box) => (box.checked = true))
+    data._syncSelect()
+    data.selectAllResults()
+
+    const count = events.length
+
+    root.querySelector('tbody').innerHTML =
+      `<tr role="row" data-id="3"><td><input type="checkbox" data-role="row-selection" /></td></tr>`
+    data.update()
+
+    expect(data.selectedIds).toEqual(['1', '2', '3'])
+    expect(events).toHaveLength(count)
+
+    root.querySelector('[data-role=row-selection]').checked = false
+    data._syncSelect()
+
+    expect(events.at(-1)).toEqual({ ids: ['1', '2'], all: false })
+  })
+
+  it('keeps every result selected across a page with no row to pick', () => {
+    const { root, data, boxes } = setup()
+    const tbody = root.querySelector('tbody')
+
+    boxes.forEach((box) => (box.checked = true))
+    data._syncSelect()
+    data.selectAllResults()
+
+    tbody.innerHTML = `<tr role="row" data-id="3"><td><input type="checkbox" data-role="row-selection" disabled /></td></tr>`
+    data.update()
+
+    expect(data.selectionAll).toBe(true)
+
+    tbody.innerHTML = `<tr data-role="no-records"><td>No records</td></tr>`
+    data.update()
+
+    expect(data.selectionAll).toBe(true)
+
+    tbody.innerHTML = `<tr role="row" data-id="5"><td><input type="checkbox" data-role="row-selection" /></td></tr>`
+    data.update()
+
+    expect(root.querySelector('[data-role=row-selection]').checked).toBe(true)
+    expect(data.selectionAll).toBe(true)
+  })
+
+  it('stops checking rows at the max selection', () => {
+    const { root, data, boxes } = setup({ maxSelection: 1 })
+
+    boxes[0].checked = true
+    data._syncSelect()
+
+    expect(data.selectionFull).toBe(true)
+    expect(boxes[1].disabled).toBe(true)
+
+    boxes[0].checked = false
+    data._syncSelect()
+
+    expect(boxes[1].disabled).toBe(false)
+
+    data.selectAllChecked = true
+    data.toggleAll()
+
+    expect(boxes.map((box) => box.checked)).toEqual([true, false])
+    expect(boxes[1].disabled).toBe(true)
+    expect(data.selectAllChecked).toBe(false)
+
+    const locked = document.createElement('tr')
+    locked.setAttribute('role', 'row')
+    locked.dataset.id = '3'
+    locked.innerHTML = '<td><input type="checkbox" data-role="row-selection" disabled /></td>'
+    root.querySelector('tbody').append(locked)
+    data.update()
+    data.resetSelection()
+
+    expect(boxes[1].disabled).toBe(false)
+    expect(locked.querySelector('input').disabled).toBe(true)
+  })
+
+  it('does not select every result past the max selection', () => {
+    const { data, boxes } = setup({ maxSelection: 1, allSelectable: false })
+
+    boxes.forEach((box) => (box.checked = true))
+    data._syncSelect()
+    data.selectAllResults()
+
+    expect(data.selectionAll).toBe(false)
+  })
+
+  it('keeps the state of its own rows through a Livewire morph with one hook', () => {
+    const hooks = []
+    window.Livewire = { hook: (name, handler) => name === 'morph.updating' && hooks.push(handler) }
+
+    try {
+      const { root, boxes } = setup({ maxSelection: 1 })
+      const morph = (el) => {
+        const toEl = el.cloneNode(false)
+        ;[...toEl.attributes].forEach((attribute) => toEl.removeAttribute(attribute.name))
+        hooks.forEach((hook) => hook({ el, toEl }))
+        return toEl
+      }
+
+      expect(hooks).toHaveLength(1)
+
+      const row = root.querySelector('tbody tr')
+      row.dataset.state = 'checked'
+      row.dataset.expanded = 'open'
+
+      expect(morph(row).dataset).toMatchObject({ state: 'checked', expanded: 'open' })
+
+      boxes[1].setAttribute('data-tallkit-selection-capped', '')
+      boxes[1].disabled = true
+
+      expect(morph(boxes[1]).disabled).toBe(true)
+      expect(morph(boxes[0]).disabled).toBe(false)
+
+      const header = root.querySelector('thead tr')
+      header.dataset.state = 'checked'
+
+      expect(morph(header).dataset.state).toBeUndefined()
+    } finally {
+      delete window.Livewire
+    }
+  })
+
+  it('shows the child rows of the open rows only', () => {
+    const root = html(`
+      <div>
+        <table>
+          <tbody>
+            <tr role="row" data-id="1"><td><button data-role="row-tree"></button></td></tr>
+            <tr role="row" data-id="2" data-tallkit-tree-parent="1" hidden><td><button data-role="row-tree"></button></td></tr>
+            <tr role="row" data-id="3" data-tallkit-tree-parent="2" hidden><td></td></tr>
+            <tr role="row" data-id="4"><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+    `)
+    const data = table()
+
+    data.$watch = vi.fn()
+    mount(data, root)
+
+    const rows = [...root.querySelectorAll('tbody tr')]
+    const [first, second] = root.querySelectorAll('[data-role=row-tree]')
+
+    first.click()
+
+    expect(rows.map((row) => row.hidden)).toEqual([false, false, true, false])
+    expect(first.getAttribute('aria-expanded')).toBe('true')
+    expect(first.getAttribute('aria-controls')).toBe(rows[1].id)
+
+    second.click()
+
+    expect(rows.map((row) => row.hidden)).toEqual([false, false, false, false])
+
+    first.click()
+
+    expect(rows.map((row) => row.hidden)).toEqual([false, true, true, false])
   })
 
   it('selects every result only while the whole page is selected, and resets it with the selection', () => {

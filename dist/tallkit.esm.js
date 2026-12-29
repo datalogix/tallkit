@@ -631,6 +631,85 @@ function createCache(name, { ttl = 36e5, persist = true, storage = "local" } = {
 		}
 	};
 }
+// resources/js/utils/string.js
+function parseCommaList(value) {
+	if (!value) return [];
+	if (Array.isArray(value)) return value.filter(Boolean);
+	return String(value).split(",").map((v) => v.trim()).filter(Boolean);
+}
+function escapeHtml(str) {
+	if (str == null) return "";
+	return String(str).replace(/[&<>"']/g, (char) => ({
+		"&": "&amp;",
+		"<": "&lt;",
+		">": "&gt;",
+		"\"": "&quot;",
+		"'": "&#39;"
+	})[char]);
+}
+function safeUrl(url) {
+	if (url === null || url === void 0 || String(url).trim() === "") return null;
+	try {
+		const { protocol } = new URL(String(url), window.location.href);
+		return protocol === "http:" || protocol === "https:" ? String(url) : null;
+	} catch {
+		return null;
+	}
+}
+var ucfirst = (value) => {
+	const [first = "", ...rest] = value;
+	return first.toUpperCase() + rest.join("");
+};
+var escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function format$1(text, values = {}) {
+	if (text == null) return "";
+	const replace = {};
+	for (const [key, raw] of Object.entries(values ?? {})) {
+		const value = raw == null ? "" : String(raw);
+		replace[`:${ucfirst(key)}`] = ucfirst(value);
+		replace[`:${key.toUpperCase()}`] = value.toUpperCase();
+		replace[`:${key}`] = value;
+	}
+	const keys = Object.keys(replace).sort((a, b) => b.length - a.length);
+	return keys.length ? String(text).replace(new RegExp(keys.map(escapeRegExp).join("|"), "g"), (match) => replace[match]) : String(text);
+}
+// resources/js/utils/choice.js
+var condition = /^\s*[{[]\s*([-?\d|*,.]*)\s*[}\]](.*)$/s;
+var categories = [
+	"zero",
+	"one",
+	"two",
+	"few",
+	"many",
+	"other"
+];
+function matches(range, number) {
+	if (range.includes(",")) {
+		const [from, to] = range.split(",", 2);
+		if (to === "*" && number >= Number(from) || from === "*" && number <= Number(to)) return true;
+		if (number >= Number(from) && number <= Number(to)) return true;
+	}
+	return range !== "" && Number(range) === number;
+}
+function pluralIndex(number, locale) {
+	const rules = new Intl.PluralRules(resolveLocale(locale));
+	const used = rules.resolvedOptions().pluralCategories;
+	return categories.filter((category) => used.includes(category)).indexOf(rules.select(Math.abs(number)));
+}
+function choice(text, count, values = {}, locale = null) {
+	if (text == null) return "";
+	const number = Number(count);
+	const segments = String(text).split("|");
+	let line = segments.map((segment) => segment.match(condition)).find((match) => match && matches(match[1], number))?.[2].trim();
+	if (line === void 0) {
+		const forms = segments.map((segment) => segment.replace(condition, "$2"));
+		line = forms.length === 1 ? forms[0] : forms[Math.min(pluralIndex(number, locale), forms.length - 1)];
+	}
+	return format$1(line, {
+		count,
+		...values
+	});
+}
 // resources/js/utils/clipboard.js
 async function copyText(value, anchor) {
 	const text = String(value);
@@ -1408,7 +1487,7 @@ var onLivewireNavigated = (callback) => onDocument("livewire:navigated", callbac
 function keepAttributesOnMorph(match, names) {
 	return onLivewireMorphUpdating(({ el, toEl }) => {
 		if (!toEl?.setAttribute || !el?.getAttribute || !match(el)) return;
-		for (const name of names) {
+		for (const name of typeof names === "function" ? names(el) : names) {
 			const value = el.getAttribute(name);
 			if (value !== null) toEl.setAttribute(name, value);
 		}
@@ -1751,48 +1830,6 @@ function placeNextTo(panel, rect, { position = "bottom", align = "end", margin =
 	panel.dataset.position = computedPosition;
 	panel.dataset.align = computedAlign === "center" ? "center" : resolveAlign(computedAlign, computedPosition);
 	return true;
-}
-// resources/js/utils/string.js
-function parseCommaList(value) {
-	if (!value) return [];
-	if (Array.isArray(value)) return value.filter(Boolean);
-	return String(value).split(",").map((v) => v.trim()).filter(Boolean);
-}
-function escapeHtml(str) {
-	if (str == null) return "";
-	return String(str).replace(/[&<>"']/g, (char) => ({
-		"&": "&amp;",
-		"<": "&lt;",
-		">": "&gt;",
-		"\"": "&quot;",
-		"'": "&#39;"
-	})[char]);
-}
-function safeUrl(url) {
-	if (url === null || url === void 0 || String(url).trim() === "") return null;
-	try {
-		const { protocol } = new URL(String(url), window.location.href);
-		return protocol === "http:" || protocol === "https:" ? String(url) : null;
-	} catch {
-		return null;
-	}
-}
-var ucfirst = (value) => {
-	const [first = "", ...rest] = value;
-	return first.toUpperCase() + rest.join("");
-};
-var escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-function format$1(text, values = {}) {
-	if (text == null) return "";
-	const replace = {};
-	for (const [key, raw] of Object.entries(values ?? {})) {
-		const value = raw == null ? "" : String(raw);
-		replace[`:${ucfirst(key)}`] = ucfirst(value);
-		replace[`:${key.toUpperCase()}`] = value.toUpperCase();
-		replace[`:${key}`] = value;
-	}
-	const keys = Object.keys(replace).sort((a, b) => b.length - a.length);
-	return keys.length ? String(text).replace(new RegExp(keys.map(escapeRegExp).join("|"), "g"), (match) => replace[match]) : String(text);
 }
 // resources/js/utils/submit.js
 var guarding = false;
@@ -10098,8 +10135,9 @@ var table_exports = /* @__PURE__ */ __exportAll({ table: () => table });
 function columnVar(side, name) {
 	return `--tallkit-column-${side}-${String(name).replace(/[^\w-]/g, "-")}`;
 }
-function table({ draggable = false, resizable = false, toggleable = false, pinnable = false, persist = null, minColumnWidth = 80, maxMinColumnWidth = 400 } = {}) {
+function table({ draggable = false, resizable = false, toggleable = false, pinnable = false, persist = null, minColumnWidth = 80, maxMinColumnWidth = 400, maxSelection = null, allSelectable = true } = {}) {
 	const tableKey = storageKey("table", persist);
+	const capped = dataKey("selection-capped");
 	let root = null;
 	return {
 		boundElements: /* @__PURE__ */ new WeakSet(),
@@ -10109,6 +10147,7 @@ function table({ draggable = false, resizable = false, toggleable = false, pinna
 		selectAllChecked: false,
 		selectionAll: false,
 		selectionEmitted: null,
+		selectionEmittedAll: false,
 		observer: null,
 		columnNames: [],
 		columnOrder: [],
@@ -10138,6 +10177,9 @@ function table({ draggable = false, resizable = false, toggleable = false, pinna
 		columnMeasureFrame: null,
 		columnStickyOffsets: {},
 		columnStickyObserver: null,
+		get selectionFull() {
+			return maxSelection !== null && this.selectedIds.length >= maxSelection;
+		},
 		get columnAnchored() {
 			return this.columnNames.filter((name) => this.columnLocked.includes(name) || this.columnPinned[name]);
 		},
@@ -10158,18 +10200,18 @@ function table({ draggable = false, resizable = false, toggleable = false, pinna
 					childList: true,
 					subtree: true
 				});
-				const inBody = (el, selector) => el.matches(selector) && el.closest("tbody") === tbody;
-				const stops = [
-					keepAttributesOnMorph((el) => inBody(el, "tr[role=row]"), [
+				this._stopMorphHook = keepAttributesOnMorph((el) => tbody.contains(el) && el.closest("tbody") === tbody, (el) => {
+					if (el.matches("tr[role=row]")) return [
 						"data-state",
 						"data-expanded",
-						dataKey("tree-open")
-					]),
-					keepAttributesOnMorph((el) => inBody(el, `tr${dataSelector("tree-parent")}`), ["id"]),
-					keepAttributesOnMorph((el) => inBody(el, "button[data-role=row-expanded]"), ["aria-expanded", "aria-controls"]),
-					keepAttributesOnMorph((el) => inBody(el, "tr[data-role=row-expanded]"), ["id"])
-				];
-				this._stopMorphHook = () => stops.forEach((stop) => stop());
+						dataKey("tree-open"),
+						...el.hasAttribute(dataKey("tree-parent")) ? ["id"] : []
+					];
+					if (el.matches("tr[data-role=row-expanded]")) return ["id"];
+					if (el.matches("button[data-role=row-expanded]")) return ["aria-expanded", "aria-controls"];
+					if (el.hasAttribute(capped)) return ["disabled", capped];
+					return [];
+				});
 			}
 			this.columnsInit();
 		},
@@ -10230,32 +10272,40 @@ function table({ draggable = false, resizable = false, toggleable = false, pinna
 				this._updateRowState(row);
 			});
 			this._applyTree();
-			this._syncSelect();
+			this._syncSelect(true);
 		},
 		_applyTree() {
+			const byId = /* @__PURE__ */ new Map();
+			const children = /* @__PURE__ */ new Map();
 			const shown = /* @__PURE__ */ new Map();
 			this.rows.forEach((row) => {
 				const parent = row.el.getAttribute(dataKey("tree-parent"));
-				if (parent !== null) {
-					const parentRow = this.rows.find((other) => other.id === parent);
-					row.el.hidden = !(shown.get(parent) && parentRow?.el.hasAttribute(dataKey("tree-open")));
-				}
+				byId.set(row.id, row);
+				if (parent === null) return;
+				if (!children.has(parent)) children.set(parent, []);
+				children.get(parent).push(row);
+			});
+			this.rows.forEach((row) => {
+				const parent = row.el.getAttribute(dataKey("tree-parent"));
+				if (parent !== null) row.el.hidden = !(shown.get(parent) && byId.get(parent)?.el.hasAttribute(dataKey("tree-open")));
 				shown.set(row.id, !row.el.hidden);
 				if (row.tree) {
+					const kids = children.get(row.id) ?? [];
 					row.tree.setAttribute("aria-expanded", String(row.el.hasAttribute(dataKey("tree-open"))));
-					const children = this.rows.filter((other) => other.el.getAttribute(dataKey("tree-parent")) === row.id);
-					children.forEach((child) => {
+					kids.forEach((child) => {
 						if (!child.el.id) child.el.id = randomId("table-row");
 					});
-					row.tree.setAttribute("aria-controls", children.map((child) => child.el.id).join(" "));
+					row.tree.setAttribute("aria-controls", kids.map((child) => child.el.id).join(" "));
 				}
 			});
 		},
 		_pickableRows() {
-			return this.rows.filter((row) => row.selection && !row.selection.disabled);
+			return this.rows.filter((row) => row.selection && (!row.selection.disabled || row.selection.hasAttribute(capped)));
 		},
 		toggleAll() {
+			let room = maxSelection === null ? 1e400 : maxSelection - this.selectedIds.length;
 			this._pickableRows().forEach((row) => {
+				if (this.selectAllChecked && !row.selection.checked && room-- <= 0) return;
 				setFieldChecked(row.selection, this.selectAllChecked);
 				this._updateRowState(row);
 			});
@@ -10269,18 +10319,19 @@ function table({ draggable = false, resizable = false, toggleable = false, pinna
 			this.update();
 		},
 		selectAllResults(all = true) {
-			this.selectionAll = all && this.selectAllChecked;
+			this.selectionAll = all && allSelectable && this.selectAllChecked;
 			this._emitSelection();
 		},
-		_emitSelection() {
+		_emitSelection(rowsChanged = false) {
 			const detail = {
 				ids: [...this.selectedIds],
 				all: this.selectionAll
 			};
 			const key = JSON.stringify(detail);
 			if (key === this.selectionEmitted) return;
-			if (this.selectionEmitted !== null) emit(this.tableElement(), "selection-changed", detail);
+			if (!(this.selectionEmitted === null || rowsChanged && detail.all && this.selectionEmittedAll)) emit(this.tableElement(), "selection-changed", detail);
 			this.selectionEmitted = key;
+			this.selectionEmittedAll = detail.all;
 		},
 		_updateRowState(row) {
 			if (row.selection) row.el.dataset.state = row.selection.checked ? "checked" : "unchecked";
@@ -10303,14 +10354,28 @@ function table({ draggable = false, resizable = false, toggleable = false, pinna
 				});
 			}
 		},
-		_syncSelect() {
+		_syncSelect(rowsChanged = false) {
 			const shownIds = this.rows.filter((row) => row.selection && row.id !== void 0).map((row) => row.id);
 			this.selected = this.rows.filter((row) => row.selection?.checked);
 			this.selectedIds = [...this.selectedIds.filter((id) => !shownIds.includes(id)), ...this.selected.map((row) => row.id).filter((id) => id !== void 0)];
 			const rows = this._pickableRows();
 			this.selectAllChecked = rows.length > 0 && rows.every((row) => row.selection.checked);
-			if (!this.selectAllChecked) this.selectionAll = false;
-			this._emitSelection();
+			if (rows.some((row) => !row.selection.checked)) this.selectionAll = false;
+			this._capSelection();
+			this._emitSelection(rowsChanged);
+		},
+		_capSelection() {
+			const full = this.selectionFull;
+			this.rows.forEach(({ selection }) => {
+				if (!selection) return;
+				if (full && !selection.checked && !selection.disabled) {
+					selection.disabled = true;
+					selection.setAttribute(capped, "");
+				} else if (selection.hasAttribute(capped) && (!full || selection.checked)) {
+					selection.disabled = false;
+					selection.removeAttribute(capped);
+				}
+			});
 		},
 		columnHeaderRow() {
 			return root?.querySelector(`table thead th${dataSelector("column-key")}`)?.parentElement ?? null;
@@ -12978,6 +13043,7 @@ consent.open = () => {
 // resources/js/core.js
 var tallkit = {
 	announce,
+	choice,
 	format: format$1,
 	copy: (text) => copyText(text),
 	formatMoney,

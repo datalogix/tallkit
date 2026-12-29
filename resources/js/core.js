@@ -6,6 +6,7 @@ import { toast } from './toast'
 import { tooltip } from './tooltip'
 import {
   announce,
+  choice,
   copyText,
   emit,
   eventName,
@@ -19,6 +20,7 @@ import {
 
 export const tallkit = {
   announce,
+  choice,
   format,
   copy: (text) => copyText(text),
   formatMoney,

@@ -12,17 +12,21 @@
     $searchName = is_string($searchable) && $searchable !== '' ? $searchable : 'search';
     $searchState = $searchable && ! TALLKit::hasContent($search) ? TALLKit::tableSearch($searchName) : null;
     $hasFilters = TALLKit::hasContent($filters);
-    $collapsed = $hasFilters && $collapsible !== false;
-    $activeCount = is_numeric($active) ? (int) $active : null;
+    // collapsible="false" and open="false" written as text are off too.
+    $collapsed = $hasFilters && ($collapsible === null || TALLKit::isAttributeEnabled($collapsible));
+    $open = TALLKit::isAttributeEnabled($open);
+    // An array names each active filter (its property or query parameter) with the text of its badge.
+    $activeFilters = is_iterable($active) ? collect($active)->filter(fn ($label) => TALLKit::hasContent($label)) : null;
+    $activeCount = $activeFilters?->count() ?? (is_numeric($active) ? (int) $active : null);
     // Without an active count the clear button is always there: nothing says whether a filter is on.
     $showClear = $clearable && ($activeCount === null || $activeCount > 0 || ($searchState['value'] ?? '') !== '');
     $filtersId = $collapsed ? TALLKit::stableId('table-filters') : null;
 @endphp
 <div {{
     $attributes->withDataKey('table-toolbar')
-        ->whereDoesntStartWith(['search:', 'search-form:', 'filters:', 'filters-button:', 'clear:', 'actions:', 'start:'])
+        ->whereDoesntStartWith(['search:', 'search-form:', 'filters:', 'filters-button:', 'clear:', 'actions:', 'start:', 'active:', 'active-filter:'])
         ->classes('flex flex-col gap-4')
-        ->merge($collapsed ? ['x-data' => '{ filtersOpen: '.Js::from((bool) $open).' }'] : [], escape: false)
+        ->merge($collapsed ? ['x-data' => '{ filtersOpen: '.Js::from($open).' }'] : [], escape: false)
 }}>
     <div class="flex flex-wrap items-end gap-2 sm:flex-nowrap">
         @if (TALLKit::hasContent($search) || $searchState || ($hasFilters && ! $collapsed))
@@ -116,6 +120,26 @@
             @if (! $open) x-cloak @endif
         >
             {{ $filters }}
+        </div>
+    @endif
+
+    @if ($activeFilters?->isNotEmpty())
+        <div {{ $attributes->prefixed('active:')->classes('flex flex-wrap items-center gap-2') }}>
+            @foreach ($activeFilters as $filterName => $filterLabel)
+                @php
+                    $removal = TALLKit::tableFilterRemoval($filterName);
+                    // Keyed: the badge the user closed is hidden at once, and the morph must not pass that on to another one.
+                @endphp
+                <tk:badge
+                    :attributes="$attributes->prefixed('active-filter:')
+                        ->merge(['wire:key' => 'tallkit-active-filter-'.$filterName])
+                        ->merge(collect($removal)->mapWithKeys(fn ($value, $key) => ['close:'.$key => $value])->all())
+                        ->merge(isset($removal['href']) ? ['x-on:dismissed' => 'window.location.assign('.Js::from($removal['href']).')'] : [])"
+                    closable
+                >
+                    {{ $filterLabel }}
+                </tk:badge>
+            @endforeach
         </div>
     @endif
 </div>

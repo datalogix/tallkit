@@ -216,7 +216,7 @@ Every header but Order has a button to hide its column. Each change fires `colum
     <x-slot:toolbar>
         <tk:table.toolbar
             searchable
-            :active="$role === '' ? 0 : 1"
+            :active="['role' => $role]"
             clearable="clearPeopleFilters"
         >
             <x-slot:filters>
@@ -269,9 +269,9 @@ public function with(): array
 }
 ```
 
-A bar above the table: a search box on the start side, and a "Filters" button, a clear button and the columns menu on the end side. The search box is bound to `$search` (`wire:model.live`, 300 ms debounce); typing "re" leaves Bruno Reis. The Filters button shows the panel with the role select under the bar, and reads "Filters (1)" while a role is picked; the clear button calls `clearPeopleFilters()` and is shown only while `active` is above 0 or the search has text. The columns menu lists a checkbox per column the user can hide, in their current order, and "Reset columns" brings back the default visibility, order, widths and pins. On a narrow screen the search box takes the whole first line and the buttons wrap under it.
+A bar above the table: a search box on the start side, and a "Filters" button, a clear button and the columns menu on the end side. The search box is bound to `$search` (`wire:model.live`, 300 ms debounce); typing "re" leaves Bruno Reis. The Filters button shows the panel with the role select under the bar, and reads "Filters (1)" while a role is picked; `active` lists the filters that are on, by property, with the text of their badge, so picking Admin also shows an "Admin" badge under the bar, whose close button gives `$role` back its declared value (`''`, with `$set('role', '')`). Filters left empty (`''` or `null`) are not counted. The clear button calls `clearPeopleFilters()` and is shown only while a filter is on or the search has text. The columns menu lists a checkbox per column the user can hide, in their current order, and "Reset columns" brings back the default visibility, order, widths and pins. On a narrow screen the search box takes the whole first line and the buttons wrap under it.
 
-The table does not filter the rows: the search and the filters are the app's state, and the app applies them (here the `with()` above; with a query, `->where('name', 'like', "%{$this->search}%")`). Outside Livewire, `searchable` is a `GET` form that keeps the other query parameters (the sort, the filters) and drops `page`, and a `clearable` without a method is a link to the page with only `sortBy`, `sortDirection` and `perPage` left in its query string.
+The table does not filter the rows: the search and the filters are the app's state, and the app applies them (here the `with()` above; with a query, `->where('name', 'like', "%{$this->search}%")`). Outside Livewire, `searchable` is a `GET` form that keeps the other query parameters (the sort, the filters) and drops `page`, a `clearable` without a method is a link to the page with only `sortBy`, `sortDirection` and `perPage` left in its query string, and each badge of `active` closes through a link to the page without its query parameter (`:active="['status' => request('status')]"` drops `status`, and `page`).
 
 ### Bulk actions
 
@@ -317,7 +317,7 @@ public function archiveInvoices(array $ids, bool $all): void
 }
 ```
 
-The `bulk-actions` slot turns on row selection and adds a bar above the table, shown while any row is checked: "2 rows selected", a "Clear selection" button and the slot's buttons. With the whole page checked, "Select all 120 results" selects every result the table lists (`selectionAll` becomes `true` and the bar reads "All 120 results selected"); unchecking a row undoes it. `total="true"` takes the total of a `paginate()` paginator. When `total` is above `max-selection`, that button is replaced by "At most 500 results can be selected at once.". Each change fires `selection-changed` with `{ ids, all }`.
+The `bulk-actions` slot turns on row selection and adds a bar above the table, shown while any row is checked: "2 rows selected", a "Clear selection" button and the slot's buttons. With the whole page checked, "Select all 120 results" selects every result the table lists (`selectionAll` becomes `true` and the bar reads "All 120 results selected"); unchecking a row undoes it. `total="true"` takes the total of a `paginate()` paginator. `max-selection` caps the selection: once that many rows are checked, the other rows' checkboxes are turned off (the header checkbox checks only the rows that still fit) and the bar reads "At most 500 results can be selected at once."; when `total` is above it, that message replaces "Select all" too. Each change fires `selection-changed` with `{ ids, all }`.
 
 ### In a flush card
 
@@ -586,7 +586,7 @@ Each customer with an avatar and the order number under the name, the totals ali
 | `idColumn` | bool | `false` | Keeps the `id` column when the columns come from the rows. |
 | `mapRelationsColumn` | bool | `true` | Shows `user_id` as the `user` relation. |
 | `total` | int \| bool | `null` | With a `bulk-actions` slot, the number of results the table lists, for the "Select all :count results" button; `true` takes it from a `paginate()` paginator. |
-| `maxSelection` | int | `null` | The most results "Select all" may select: above it, the button gives way to a message. |
+| `maxSelection` | int | `null` | The most rows the user may select: past it, the unchecked rows can't be checked, and with `total` above it, "Select all :count results" gives way to a message. |
 | `border`, `dense`, `striped`, `hover`, `verticalLines`, `horizontalLines`, `sticky` | bool | | Looks: an outer border, less padding, striped rows, highlighted row on hover, lines between columns, lines between rows (on by default, `false` removes them), a header that sticks to the top of the scroll area: give the area a height for it to stick while the rows scroll (`area:class="max-h-96"`). |
 
 `row_<key>` and `col_<key>` attributes or slots render custom cells and headers.
@@ -596,7 +596,7 @@ Each customer with an avatar and the order number under the name, the totals ali
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `searchable` | bool \| string | `false` | Adds a search box bound to `search`, or to the name given (`searchable="q"`): inside a Livewire component with that public property, by `wire:model.live` (300 ms debounce); otherwise as a `GET` form on that query parameter. |
-| `active` | int | `null` | How many filters are on: the button reads "Filters (2)", and the clear button is hidden at `0` while the search is empty. |
+| `active` | int \| array | `null` | How many filters are on: the button reads "Filters (2)", and the clear button is hidden at `0` while the search is empty. An array names them, `['status' => 'Paid']`, by Livewire property or query parameter (dot notation reaches `filters.status`), and shows a closable badge with each text under the bar: closing one sets the property back to its declared value (`wire:click="$set('status', null)"`) inside Livewire, or follows a link without that query parameter. Empty texts are left out. |
 | `clearable` | bool \| string | `false` | Adds a "Clear filters" button: a string is the Livewire method it calls (`clearable="resetFilters"`); `true` is a link to the page with only the sort and the page size left in the query string. |
 | `collapsible` | bool | `true` | With `false`, the `filters` slot sits in the bar beside the search, with no Filters button. |
 | `open` | bool | `false` | Shows the filters panel when the page loads. |
@@ -607,7 +607,7 @@ Goes inside a [`tk:button.menu`](button.md), a [`tk:dropdown`](dropdown.md)'s [`
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `label` | string \| false | `Columns` | The heading of the group; `false` leaves it out. |
+| `label` | string \| false | `Columns` | The heading of the group; `false` leaves it out, and the group is still named "Columns" (its `aria-label`, which an `aria-label` on the tag replaces). |
 | `reset` | bool | `true` | `false` removes the "Reset columns" item. |
 
 ### `tk:table.column` and `tk:table.cell`
@@ -636,7 +636,7 @@ Dispatched on the `<table>`; do not bubble.
 |-----|-------|--------|------|
 | `tk:table` | `ready` | | The column features are set up. |
 | `tk:table` | `column-toggled` | `{ name, visible }` | The user hid or showed a column. |
-| `tk:table` | `selection-changed` | `{ ids, all }` | The selection changed: `ids` are the selected rows' ids (as `selectedIds`), `all` whether every result was selected with "Select all :count results". |
+| `tk:table` | `selection-changed` | `{ ids, all }` | The user changed the selection: `ids` are the selected rows' ids (as `selectedIds`), `all` whether every result was selected with "Select all :count results". While `all` is `true`, `ids` only lists the rows checked on the pages seen so far, and showing another page fires nothing: the selection is still every result. |
 
 ## Customization
 
@@ -657,6 +657,7 @@ Classes and attributes on the tag go to the `<table>`. To reach the parts, prefi
 | `search:`, `search-form:` | `tk:table.toolbar` | The search [`tk:input`](input.md) (`search:placeholder="Find a person"`), and the form or box around it. |
 | `start:`, `actions:` | `tk:table.toolbar` | The start of the bar (search and inline filters) and its end (buttons). |
 | `filters:`, `filters-button:`, `clear:` | `tk:table.toolbar` | The filters panel, the Filters button, the clear button (`clear:href="/people"`). |
+| `active:`, `active-filter:` | `tk:table.toolbar` | The row of active filter badges, and each badge (`active-filter:color="blue"`). |
 | `item:`, `reset:` | `tk:table.columns-menu` | Each column's checkbox item, the "Reset columns" item. |
 
 ```blade
@@ -679,7 +680,8 @@ A table with selection, expandable rows, column features, a tree or a `toolbar` 
 | `selectedIds` | The ids (`row-key`) of the selected rows, across pages, as strings. |
 | `selectionAll` | Whether every result is selected, by "Select all :count results". |
 | `resetSelection()` | Clears the selection. |
-| `selectAllResults(all = true)` | Selects every result while the whole page is selected; `false` goes back to the rows checked. |
+| `selectAllResults(all = true)` | Selects every result while the whole page is selected; `false` goes back to the rows checked. Does nothing when every result would be more than `maxSelection` (or the `total` is unknown with a `maxSelection`). |
+| `selectionFull` | Whether `maxSelection` rows are selected. |
 | `columnVisibility` | Each column's visibility, `{ name: true \| false }`; writable (`x-model="columnVisibility.email"`) for the columns that can be hidden. |
 | `columnOrder` | The column names in the order the user sees them (hidden ones included). |
 | `isColumnHidden(name)` | Whether the user hid that column. |
@@ -705,7 +707,7 @@ The other members of the component are internal and may change in a minor releas
 
 ## Accessibility
 
-A native `<table>` with `<th scope="col">` headers. Sortable headers are links and the sorted one has `aria-sort`. The selection checkboxes are named "Select row" and "Select all rows", and each row's checkbox and details button are described by the row's first data cell; "Select all rows" shows a mixed state when only some are checked. The details buttons are named "Row details" and the tree chevrons "Child rows"; both have `aria-expanded` and `aria-controls` and are described by the row's first data cell. When the table is wider than its area, the area takes the focus, named by the table's `aria-label` ("Table" without one), so it scrolls with the keyboard. With `stack`, the table keeps `role="table"`, its `<thead>`, `<tbody>` and `<tfoot>` `role="rowgroup"`, its rows `role="row"`, its headers `role="columnheader"` and its cells `role="cell"`, since browsers drop the table semantics of elements no longer displayed as a table. The headers without a control are only hidden visually, so screen readers still announce each cell's header; the labels shown in the cards are drawn by the CSS with an empty alternative text, so screen readers skip them. The header controls stay visible and focusable in the bar above the cards. Boolean cells have a visually hidden "Yes" or "No" next to the icon. The pin button is named "Pin column" or "Unpin column" and has `aria-pressed`; the hide button is named "Hide column". The resize edge is a focusable `role="separator"` named "Resize column", with the width as `aria-valuenow`. The toolbar's search box is in a `role="search"` landmark and named "Search"; the Filters button has `aria-expanded` and `aria-controls` pointing at the panel; the clear button is named "Clear filters". The columns menu is a group named "Columns" of `menuitemcheckbox` items that stay open while toggled. The bulk actions bar's count is announced by a visually hidden `role="status"` ("2 rows selected").
+A native `<table>` with `<th scope="col">` headers. Sortable headers are links and the sorted one has `aria-sort`. The selection checkboxes are named "Select row" and "Select all rows", and each row's checkbox and details button are described by the row's first data cell; "Select all rows" shows a mixed state when only some are checked. The details buttons are named "Row details" and the tree chevrons "Child rows"; both have `aria-expanded` and `aria-controls` and are described by the row's first data cell. When the table is wider than its area, the area takes the focus, named by the table's `aria-label` ("Table" without one), so it scrolls with the keyboard. With `stack`, the table keeps `role="table"`, its `<thead>`, `<tbody>` and `<tfoot>` `role="rowgroup"`, its rows `role="row"`, its headers `role="columnheader"` and its cells `role="cell"`, since browsers drop the table semantics of elements no longer displayed as a table. The headers without a control are only hidden visually, so screen readers still announce each cell's header; the labels shown in the cards are drawn by the CSS with an empty alternative text, so screen readers skip them. The header controls stay visible and focusable in the bar above the cards. Boolean cells have a visually hidden "Yes" or "No" next to the icon. The pin button is named "Pin column" or "Unpin column" and has `aria-pressed`; the hide button is named "Hide column". The resize edge is a focusable `role="separator"` named "Resize column", with the width as `aria-valuenow`. The toolbar's search box is in a `role="search"` landmark and named "Search"; the Filters button has `aria-expanded` and `aria-controls` pointing at the panel; the clear button is named "Clear filters", and each active filter's badge has a close button named "Remove" and its text ("Remove Admin"). The columns menu is a group named "Columns" of `menuitemcheckbox` items that stay open while toggled. The bulk actions bar's count is announced by a visually hidden `role="status"` ("2 rows selected").
 
 | Key | Action |
 |-----|--------|
@@ -727,7 +729,7 @@ A native `<table>` with `<th scope="col">` headers. Sortable headers are links a
 - A template for a column named `key`, `selection` or `expanded` is written as `row_key` (not `rowKey`), since those camelCase names are the table's own props.
 - The search and the filters of `tk:table.toolbar` are state the app reads (a Livewire property, the query string): the table neither searches nor filters its rows. Inside Livewire, reset the page when they change (`public function updatedSearch(): void { $this->resetPage(); }`).
 - `tk:table.toolbar` can also be used on its own, outside a table, for its search, filters and buttons; only `tk:table.columns-menu` needs the table around it.
-- "Select all :count results" only says that every result is wanted: the app runs the bulk action on its own query when `selectionAll` (or the event's `all`) is `true`, since `selectedIds` holds only the rows checked on the pages seen.
+- "Select all :count results" only says that every result is wanted: the app runs the bulk action on its own query when `selectionAll` (or the event's `all`) is `true`, since `selectedIds` holds only the rows checked on the pages seen. That query must leave out the rows the table shows with a disabled checkbox (the same condition that disables them), or the bulk action reaches rows the user could not select.
 
 ## Related
 
