@@ -76,3 +76,11 @@ test('checkbox group cards wrap each option group, its heading outside', functio
     $this->assertSame(3, substr_count($html, '<div class="grid gap-2'));
     $this->assertMatchesRegularExpression('/Any.*<\/div>.*Fruits.*<div class="grid gap-2[^"]*">.*Apple.*<\/div>.*Vegetables.*<div class="grid gap-2[^"]*">.*Kale/s', $html);
 });
+
+test('an aria-labelledby replaces the label from the name and the fallback name', function () {
+    $html = Blade::render('<tk:checkbox name="terms" aria-labelledby="heading" />');
+
+    $this->assertStringContainsString('aria-labelledby="heading"', $html);
+    $this->assertStringNotContainsString('aria-label="Checkbox"', $html);
+    $this->assertStringNotContainsString('>Terms<', withoutClasses($html));
+});

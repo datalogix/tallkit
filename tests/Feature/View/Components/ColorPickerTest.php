@@ -10,3 +10,12 @@ test('color picker input class does not leak', function () {
     $this->assertStringContainsString('xx-in', $html);
     $this->assertStringNotContainsString('input:class=', $html);
 });
+
+test('an aria-label on a button picker names the trigger', function () {
+    $html = withoutClasses(Blade::render('<tk:color-picker trigger="button" name="brand" aria-label="Brand &amp; color" />'));
+
+    $this->assertStringNotContainsString('>Brand<', $html);
+    $this->assertDoesNotMatchRegularExpression('/type="hidden"[^>]*aria-label/', $html);
+    $this->assertMatchesRegularExpression('/<button(?=[^>]*data-tallkit-control)[^>]*aria-label="Brand &amp; color"/', $html);
+    $this->assertSame(1, substr_count($html, ' aria-label="Brand &amp; color"'));
+});

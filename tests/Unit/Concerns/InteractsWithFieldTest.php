@@ -99,6 +99,14 @@ test('field context stores the bag by id', function () {
     $this->assertNull(TALLKit::fieldErrorBag(null));
 });
 
+test('field context leaves out the label from the name when the tag has an accessible name', function () {
+    $this->assertNull(fieldContext(['wire:model.live' => 'twoFactor', 'aria-label' => 'Two-factor authentication'])[2]);
+    $this->assertNull(fieldContext(['name' => 'email', 'aria-labelledby' => 'heading'])[2]);
+    $this->assertSame('Email', fieldContext(['name' => 'email', 'aria-label' => 'Mail'], true)[2]);
+    $this->assertSame('Shown', fieldContext(['name' => 'email', 'aria-label' => 'Mail'], 'Shown')[2]);
+    $this->assertSame('Email', fieldContext(['name' => 'email', 'aria-label' => 'Mail'], scope: ['placeholder' => true])[3]);
+});
+
 test('field context scope placeholder', function () {
     $this->assertSame('Email', fieldContext(['name' => 'email', 'placeholder' => 'x'], scope: ['placeholder' => true])[3]);
 });

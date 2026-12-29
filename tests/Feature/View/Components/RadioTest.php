@@ -49,3 +49,10 @@ test('radio group variants wrap each option group, its heading outside, and the 
     $this->assertStringNotContainsString('<div class="grid gap-2', $plain);
     $this->assertMatchesRegularExpression('/Fruits.*Apple.*Vegetables.*Kale/s', $plain);
 });
+
+test('an aria-labelledby replaces the label from the name and the fallback name', function () {
+    $html = Blade::render('<tk:radio name="plan" value="pro" aria-labelledby="heading" />');
+
+    $this->assertStringContainsString('aria-labelledby="heading"', $html);
+    $this->assertStringNotContainsString('aria-label="Radio"', $html);
+});

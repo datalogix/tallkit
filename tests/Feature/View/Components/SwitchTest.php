@@ -56,3 +56,19 @@ test('an inverse switch has a dark thumb on its light dark-mode track', function
     $this->assertStringContainsString('tallkit-color-inverse has-[input:checked]:bg-(--tallkit-fill)', $html);
     $this->assertStringContainsString('dark:has-[input:checked]:[&_span]:bg-zinc-800', $html);
 });
+
+test('an aria-label replaces the label from the name', function () {
+    $html = withoutClasses(Blade::render('<tk:switch name="twoFactor" aria-label="Two-factor authentication" />'));
+
+    $this->assertStringNotContainsString('Two Factor', $html);
+    $this->assertStringNotContainsString('data-tallkit-label', $html);
+    $this->assertMatchesRegularExpression('/role="switch"[^>]*aria-label="Two-factor authentication"/', $html);
+    $this->assertStringContainsString('Shown', Blade::render('<tk:switch name="twoFactor" label="Shown" aria-label="Two-factor authentication" />'));
+});
+
+test('an aria-labelledby drops the fallback name', function () {
+    $html = Blade::render('<tk:switch name="twoFactor" aria-labelledby="heading" />');
+
+    $this->assertStringContainsString('aria-labelledby="heading"', $html);
+    $this->assertStringNotContainsString('aria-label="Switch"', $html);
+});

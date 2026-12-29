@@ -28,7 +28,7 @@ Accepted by the form controls (`tk:input`, `tk:select`, `tk:autocomplete` and th
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `label` | string \| bool \| slot | from the name | The label. Without one it is derived from the field name (`first_name` gives "First Name", and a trailing `_id` or `Id` is dropped: `customer_id` gives "Customer") and translated; `false` removes it. |
+| `label` | string \| bool \| slot | from the name | The label. Without one it is derived from the field name (`first_name` gives "First Name", and a trailing `_id` or `Id` is dropped: `customer_id` gives "Customer") and translated, unless the tag has an `aria-label` or `aria-labelledby` (the visible label would differ from the accessible name); `false` removes it. |
 | `labelPrepend` | slot | `null` | Content before the label text. |
 | `labelAppend` | slot | `null` | Content after the label text. |
 | `badge` | string \| slot | `null` | A badge next to the label. |
