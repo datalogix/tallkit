@@ -64,3 +64,10 @@ test('two comboboxes with the same values have distinct option ids', function ()
         $this->assertSame($ids[1], $keys[1]);
     });
 });
+
+test('combobox search box takes an id from the field, the same on every render', function () {
+    $html = Blade::render('<tk:combobox name="country" :options="[\'br\' => \'Brazil\']" />');
+
+    $this->assertMatchesRegularExpression('/<input(?=[^>]*type="search")[^>]*\sid="tallkit-field-country-search"/', $html);
+    $this->assertMatchesRegularExpression('/<input(?=[^>]*type="search")[^>]*\sid="box-search"/', Blade::render('<tk:combobox id="box" name="country" :options="[\'br\' => \'Brazil\']" />'));
+});
