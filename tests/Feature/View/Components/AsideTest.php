@@ -25,7 +25,7 @@ test('aside variants take the frame background, the neutral ones keeping the bor
         $this->assertStringNotContainsString('variant=', $html);
     }
 
-    $this->assertStringContainsString('tallkit-frame', $aside(Blade::render('<tk:aside variant="inverse">A</tk:aside>')));
+    $this->assertStringContainsString('tallkit-scheme-inverse', $aside(Blade::render('<tk:aside variant="inverse">A</tk:aside>')));
     $none = $aside(Blade::render('<tk:aside variant="none">A</tk:aside>'));
     $this->assertStringNotContainsString('bg-', $none);
     $this->assertStringNotContainsString('border-l', $none);

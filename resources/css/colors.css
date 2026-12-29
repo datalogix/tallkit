@@ -483,23 +483,13 @@
   }
 }
 
-/* The accent fill would match an inverse or accent frame: primary buttons there take the frame's opposite colors. */
-.tallkit-frame-inverse {
-  --tallkit-contrast: var(--color-white);
-  --tallkit-on-contrast: var(--color-zinc-900);
-
-  @variant dark {
-    --tallkit-contrast: var(--color-zinc-900);
-    --tallkit-on-contrast: var(--color-white);
-  }
-}
-
+/* The accent fill would match an accent frame: primary buttons there take the frame's opposite colors. */
 .tallkit-frame-accent {
   --tallkit-contrast: var(--color-accent-foreground);
   --tallkit-on-contrast: var(--color-accent);
 }
 
-:is(.tallkit-frame-inverse, .tallkit-frame-accent) [data-tallkit-button].tallkit-primary {
+.tallkit-frame-accent [data-tallkit-button].tallkit-primary {
   background-color: var(--tallkit-contrast);
   color: var(--tallkit-on-contrast);
 
@@ -510,7 +500,7 @@
 }
 
 /* A white outline button would look like the inverted primary one: it turns see-through there. */
-:is(.tallkit-frame-inverse, .tallkit-frame-accent) [data-tallkit-button].tallkit-outline {
+.tallkit-frame-accent [data-tallkit-button].tallkit-outline {
   background-color: transparent;
   color: inherit;
   border-color: color-mix(in oklab, currentcolor 35%, transparent);

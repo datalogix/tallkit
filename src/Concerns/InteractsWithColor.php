@@ -109,9 +109,9 @@ trait InteractsWithColor
         return match ($variant) {
             'none' => '',
             // tallkit-frame: nav, text and plain buttons inside take the frame's text color,
-            // and focus uses it (colors.css).
-            'accent' => 'tallkit-frame tallkit-frame-accent bg-[var(--color-accent)] text-[var(--color-accent-foreground)]',
-            'inverse' => 'tallkit-frame tallkit-frame-inverse bg-zinc-800 dark:bg-zinc-100 [:where(&)]:text-white/85 dark:[:where(&)]:text-zinc-900',
+            // and focus uses it (colors.css). The default accent is the page's inverse, so is its content's scheme.
+            'accent' => 'tallkit-frame tallkit-frame-accent tallkit-scheme-inverse bg-[var(--color-accent)] text-[var(--color-accent-foreground)]',
+            'inverse' => 'tallkit-scheme-inverse bg-zinc-800 dark:bg-zinc-100 [:where(&)]:text-white/85 dark:[:where(&)]:text-zinc-900',
             'strong' => 'bg-zinc-200 dark:bg-zinc-950 [:where(&)]:text-zinc-900 dark:[:where(&)]:text-white',
             'subtle' => 'bg-white dark:bg-zinc-900 [:where(&)]:text-zinc-700/70 dark:[:where(&)]:text-white/70',
             'ghost' => 'bg-transparent [:where(&)]:text-zinc-800/85 dark:[:where(&)]:text-white/85',
@@ -119,10 +119,10 @@ trait InteractsWithColor
         };
     }
 
-    // A tint of inverse would be a plain gray: its soft surfaces are inverted instead, as its frames are.
+    // A tint of inverse would be a plain gray: its soft surfaces are inverted instead, as its frames are, content included.
     public function inverseSurface(string $as = 'a'): string
     {
-        return "tallkit-frame tallkit-color-inverse bg-(--tallkit-frame) text-(--tallkit-on-frame) [&:is({$as})]:hover:bg-(--tallkit-solid) tallkit-frame-inverse";
+        return "tallkit-scheme-inverse tallkit-color-inverse bg-(--tallkit-frame) text-(--tallkit-on-frame) [&:is({$as})]:hover:bg-(--tallkit-solid)";
     }
 
     public function cardClasses(?string $color = null, ?string $variant = null): string

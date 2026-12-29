@@ -268,7 +268,7 @@ The body spaces its children by the size (`space-y-6` at `md`). A `space-y-*` cl
 </div>
 ```
 
-`variant` changes the box: `outline` keeps the border and drops the shadow and the white background, `soft` gives a light gray background (`white/5` in dark mode) without border or shadow, and `ghost` drops the box and keeps the padding, for a card inside another panel. `color` tints the box with the palette's border and soft background; with `outline` it colors the border only, with `soft` the background only. `inverse` (the default box or `soft`) is an inverted panel instead of a gray tint: dark in light mode and light in dark mode, with the headings, texts, links, avatars, plain buttons and neutral badges inside in the opposite color. The names follow the [variant vocabulary](../guides/colors.md#variants).
+`variant` changes the box: `outline` keeps the border and drops the shadow and the white background, `soft` gives a light gray background (`white/5` in dark mode) without border or shadow, and `ghost` drops the box and keeps the padding, for a card inside another panel. `color` tints the box with the palette's border and soft background; with `outline` it colors the border only, with `soft` the background only. `inverse` (the default box or `soft`) is an inverted panel instead of a gray tint: dark in light mode and light in dark mode, and everything inside (fields, tables, buttons, badges, texts) drawn in the opposite [color scheme](../guides/colors.md#color-schemes). The names follow the [variant vocabulary](../guides/colors.md#variants).
 
 ### Sizes
 

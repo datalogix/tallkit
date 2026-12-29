@@ -1,4 +1,20 @@
-@custom-variant dark (&:where(.dark, .dark *));
+/*
+  dark follows the dark class, and inside a scheme panel its scheme: tallkit-scheme-dark and tallkit-scheme-light
+  force one, tallkit-scheme-inverse gives its content the opposite of the page's. The nearest panel wins.
+*/
+@custom-variant dark (&:where(
+  :where(.tallkit-scheme-dark, .tallkit-scheme-dark *):not(:where(
+    .tallkit-scheme-dark :is(.tallkit-scheme-light, .tallkit-scheme-inverse),
+    .tallkit-scheme-dark :is(.tallkit-scheme-light, .tallkit-scheme-inverse) *
+  )),
+  :where(.dark, .dark *):not(:where(.tallkit-scheme-light, .tallkit-scheme-light *, .tallkit-scheme-inverse *)),
+  .dark .tallkit-scheme-inverse,
+  :where(.tallkit-scheme-inverse *):not(:where(
+    .dark *,
+    .tallkit-scheme-inverse :is(.tallkit-scheme-dark, .tallkit-scheme-light, .tallkit-scheme-inverse),
+    .tallkit-scheme-inverse :is(.tallkit-scheme-dark, .tallkit-scheme-light) *
+  ))
+));
 
 @theme {
   --color-accent: var(--color-zinc-800);
@@ -11,6 +27,8 @@
 
 @layer theme {
   :root {
+    --tallkit-focus-light: var(--color-focus);
+
     @variant dark {
       --color-accent: var(--color-white);
       --color-accent-content: var(--color-white);
@@ -19,8 +37,40 @@
     }
   }
 
+  /* An app's own accent is only known on :root: a scheme panel takes the package's, unless the app repeats it here. */
+  .tallkit-scheme-dark,
+  .tallkit-scheme-light,
+  .tallkit-scheme-inverse > * {
+    --color-accent: var(--color-zinc-800);
+    --color-accent-content: var(--color-zinc-800);
+    --color-accent-foreground: var(--color-white);
+    --color-focus: var(--tallkit-focus-light);
+    --opacity-disabled: 50%;
+
+    color-scheme: light;
+
+    @variant dark {
+      --color-accent: var(--color-white);
+      --color-accent-content: var(--color-white);
+      --color-accent-foreground: var(--color-zinc-800);
+      --opacity-disabled: 40%;
+
+      color-scheme: dark;
+    }
+  }
+
+  /* A forced panel doesn't inherit the page's text color (tk:html's body). */
+  .tallkit-scheme-dark,
+  .tallkit-scheme-light {
+    color: var(--color-zinc-700);
+
+    @variant dark {
+      color: color-mix(in oklab, var(--color-white) 70%, transparent);
+    }
+  }
+
   /* On every dark element, not only the root, so a dark sidebar in a light page keeps a visible outline. */
-  * {
+  :root * {
     @variant dark {
       --color-focus: var(--color-focus-dark);
     }

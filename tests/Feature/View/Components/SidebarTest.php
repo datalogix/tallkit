@@ -71,7 +71,7 @@ test('sidebar variants take the frame background, the neutral ones keeping the b
     foreach (['inverse' => 'bg-zinc-800', 'accent' => 'bg-[var(--color-accent)]', 'blue' => 'tallkit-color-blue'] as $variant => $class) {
         $html = $classOf(Blade::render('<tk:sidebar :$variant>A</tk:sidebar>', ['variant' => $variant]));
         $this->assertStringContainsString($class, $html);
-        $this->assertStringContainsString('tallkit-frame', $html);
+        $this->assertMatchesRegularExpression('/tallkit-(frame|scheme-inverse)/', $html);
         $this->assertStringNotContainsString('border-e', $html);
     }
 });
@@ -80,7 +80,7 @@ test('sidebar takes its frame palette as color, with the same frame as variant',
     foreach (['accent', 'inverse', 'blue'] as $value) {
         $html = Blade::render('<tk:sidebar color="'.$value.'">A</tk:sidebar>');
 
-        $this->assertStringContainsString('tallkit-frame', $html);
+        $this->assertMatchesRegularExpression('/tallkit-(frame|scheme-inverse)/', $html);
         $this->assertSame(Blade::render('<tk:sidebar variant="'.$value.'">A</tk:sidebar>'), $html);
     }
 });

@@ -136,9 +136,9 @@
             @if ($closable)
                 <tk:alert.close
                     :attributes="$attributes->prefixed('close:')
-                        ->classes(match ($variant) {
-                            'soft' => null,
-                            'solid' => 'text-current hover:bg-current/15 focus-visible:ring-current',
+                        ->classes(match (true) {
+                            $variant === 'soft' && $palette !== 'inverse' => null,
+                            in_array($variant, ['soft', 'solid'], true) => 'text-current hover:bg-current/15 focus-visible:ring-current',
                             default => 'text-current '.TALLKit::neutralBackground('faint', 'hover:'),
                         })
                     "

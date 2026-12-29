@@ -81,7 +81,7 @@ The header stays in view while the page scrolls, over the content, with a bottom
 @endforeach
 ```
 
-`variant` sets the background: `subtle`, `strong`, `inverse`, `accent`, `ghost`, or a color name for a tinted bar. Outside the page grid of `tk:main`, each header is a plain block.
+`variant` sets the background: `subtle`, `strong`, `inverse`, `accent`, `ghost`, or a color name for a tinted bar. Inside `inverse` and `accent`, the components take the opposite [color scheme](../guides/colors.md#color-schemes) of the page. Outside the page grid of `tk:main`, each header is a plain block.
 
 ### With Livewire state
 

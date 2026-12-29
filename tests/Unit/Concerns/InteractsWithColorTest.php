@@ -32,8 +32,8 @@ dataset('colorMethods', fn () => [
 
 dataset('frameVariants', fn () => [
     ['none', ''],
-    ['accent', 'tallkit-frame tallkit-frame-accent bg-[var(--color-accent)] text-[var(--color-accent-foreground)]'],
-    ['inverse', 'tallkit-frame tallkit-frame-inverse bg-zinc-800 dark:bg-zinc-100 [:where(&)]:text-white/85 dark:[:where(&)]:text-zinc-900'],
+    ['accent', 'tallkit-frame tallkit-frame-accent tallkit-scheme-inverse bg-[var(--color-accent)] text-[var(--color-accent-foreground)]'],
+    ['inverse', 'tallkit-scheme-inverse bg-zinc-800 dark:bg-zinc-100 [:where(&)]:text-white/85 dark:[:where(&)]:text-zinc-900'],
     ['strong', 'bg-zinc-200 dark:bg-zinc-950 [:where(&)]:text-zinc-900 dark:[:where(&)]:text-white'],
     ['subtle', 'bg-white dark:bg-zinc-900 [:where(&)]:text-zinc-700/70 dark:[:where(&)]:text-white/70'],
     ['ghost', 'bg-transparent [:where(&)]:text-zinc-800/85 dark:[:where(&)]:text-white/85'],
