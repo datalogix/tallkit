@@ -175,7 +175,7 @@ class ComponentAttributeBagMixin
     /** @deprecated Use withDataKey(). */
     public function dataKey()
     {
-        return fn (?string $key = null, mixed $value = true) => $this->withDataKey($key, $value);
+        return fn (?string $key = null, mixed $value = true) => $this->when($key, fn ($attrs) => $attrs->merge([TALLKit::dataKey($key) => $value]));
     }
 
     public function withDataKey()

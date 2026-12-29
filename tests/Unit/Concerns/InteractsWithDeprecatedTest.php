@@ -2,6 +2,7 @@
 
 namespace TALLKit\Tests\Unit\Concerns;
 
+use Illuminate\Http\Request;
 use Illuminate\View\ComponentAttributeBag;
 use TALLKit\Facades\TALLKit;
 
@@ -52,7 +53,7 @@ test('the v1.3 field group call without a scope pulls the nearest group errors',
 });
 
 test('a null exact or query on the current href check is the default', function () {
-    app()->instance('request', \Illuminate\Http\Request::create('/users/5?tab=a'));
+    app()->instance('request', Request::create('/users/5?tab=a'));
 
     $this->assertTrue(TALLKit::isCurrentHref('/users', null, null));
     $this->assertFalse(TALLKit::isCurrentHref('/users?tab=b', null, null));
