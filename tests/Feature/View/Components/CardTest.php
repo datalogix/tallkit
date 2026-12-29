@@ -3,6 +3,7 @@
 namespace TALLKit\Tests\Feature\View\Components;
 
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Route;
 
 test('divided card draws lines between the body rows in place of the gap', function () {
     $content = fn (string $html) => preg_match('/<div[^>]*data-tallkit-section-content[^>]*>/', $html, $m) ? $m[0] : '';
@@ -89,4 +90,37 @@ test('card scheme forces the color scheme of the card and its content', function
     $this->assertStringContainsString('tallkit-scheme-light', Blade::render('<tk:card scheme="light" variant="soft">B</tk:card>'));
     $this->assertStringNotContainsString('tallkit-scheme-', Blade::render('<tk:card scheme="other">B</tk:card>'));
     $this->assertStringNotContainsString('scheme=', Blade::render('<tk:card scheme="dark">B</tk:card>'));
+});
+
+test('card with href is clickable through a stretched link named by its title', function () {
+    $html = Blade::render('<tk:card href="/projects/1" title="Alpha" aria-label="ignored-on-div" target="_blank">B</tk:card>');
+    $card = preg_match('/<div data-tallkit-card[^\n]*/', $html, $m) ? $m[0] : '';
+    $link = preg_match('/<a\s[^>]*data-tallkit-card-link[^>]*>/s', $html, $m) ? $m[0] : '';
+
+    $this->assertStringContainsString('relative', $card);
+    $this->assertStringContainsString('has-[>[data-tallkit-card-link]:focus-visible]:tallkit-focus-outline', $card);
+    $this->assertStringNotContainsString('target=', $card);
+    $this->assertStringNotContainsString('aria-label=', $card);
+    $this->assertStringContainsString('href="/projects/1"', $link);
+    $this->assertStringContainsString('aria-label="ignored-on-div"', $link);
+    $this->assertStringContainsString('target="_blank"', $link);
+    $this->assertStringContainsString('rel="noopener noreferrer"', $link);
+    $this->assertStringContainsString('absolute inset-0', $link);
+
+    $link = Blade::render('<tk:card href="/projects/1" title="Alpha">B</tk:card>');
+    $this->assertStringContainsString('aria-label="Alpha"', $link);
+    $this->assertStringContainsString('wire:navigate', $link);
+    $this->assertStringNotContainsString('wire:navigate', Blade::render('<tk:card href="/p" :navigate="false" title="A">B</tk:card>'));
+    $this->assertStringContainsString('aria-label="Sub"', Blade::render('<tk:card href="/p" subtitle="Sub">B</tk:card>'));
+    $this->assertStringContainsString('rel="me"', Blade::render('<tk:card href="/p" external rel="me" title="A">B</tk:card>'));
+    $this->assertStringContainsString('link-class', Blade::render('<tk:card href="/p" link:class="link-class" title="A">B</tk:card>'));
+    $this->assertStringNotContainsString('aria-label', Blade::render('<tk:card href="/p">B</tk:card>'));
+    $this->assertStringNotContainsString('data-tallkit-card-link', Blade::render('<tk:card title="A">B</tk:card>'));
+});
+
+test('card route makes it clickable too', function () {
+    Route::get('/cards/{id}', fn () => '')->name('cards.show');
+    Route::getRoutes()->refreshNameLookups();
+
+    $this->assertStringContainsString('/cards/7', Blade::render('<tk:card route="cards.show" :parameters="[7]" title="A">B</tk:card>'));
 });

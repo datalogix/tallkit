@@ -287,6 +287,34 @@ The body spaces its children by the size (`space-y-6` at `md`). A `space-y-*` cl
 
 `scheme="dark"` or `scheme="light"` draws the card and its content in that [color scheme](../guides/colors.md#color-schemes), whatever the page's mode: the select, its label and the title above take their dark colors here.
 
+### Clickable card
+
+```blade
+<div class="grid gap-4 sm:grid-cols-2">
+    <tk:card
+        href="https://tallkit.datalogix.com.br/"
+        target="_blank"
+        title="Documentation"
+        subtitle="Guides and every component."
+    >
+        <tk:button
+            size="sm"
+            label="Copy link"
+            x-on:click="navigator.clipboard.writeText('https://tallkit.datalogix.com.br/')"
+        />
+    </tk:card>
+    <tk:card
+        href="https://github.com/datalogix/tallkit"
+        target="_blank"
+        color="inverse"
+        title="Source code"
+        subtitle="On GitHub."
+    />
+</div>
+```
+
+`href` (or `route` with `parameters`) makes the whole card a link: a click anywhere on it follows the link, a hover tints it and keyboard focus draws the focus outline around it. The buttons, links and fields inside keep working on their own: "Copy link" copies without opening the page. As with [`tk:link`](link.md), an internal link gets `wire:navigate` (turn it off with `:navigate="false"`), and `target="_blank"` or `external` opens a new tab with `rel="noopener noreferrer"`. It works with every variant, color and `scheme`.
+
 ### Sizes
 
 ```blade
@@ -364,6 +392,11 @@ One card per plan. `features` is an array, so the subtitle becomes a bulleted li
 | `content` | string \| slot | `null` | Body content placed before the default slot. A string is translated. |
 | `separator` | bool | automatic | `true` always draws the line between header and body; `false` never does. Left out, it is drawn when the header has a title with a subtitle, description or append, or has actions, and the card has a body. |
 | `divided` | bool | `false` | A line between the children of the body in place of the gap, for a list of rows. |
+| `href` | string | `null` | Makes the whole card a link. See [Clickable card](#clickable-card). |
+| `route` | string \| array | `null` | A route name (or the first that exists of several) for the link, with `parameters`. |
+| `parameters` | mixed | `null` | The route's parameters. |
+| `navigate` | bool | automatic | `wire:navigate` on the link: on for an internal page, off for an external one or a file. `false` turns it off. |
+| `external` | bool \| string | `null` | Opens the link in a new tab (`true` or a target name). `target="_blank"` on the card does the same. |
 | `flush` | bool | `false` | Renders the body edge to edge: no padding on the sides and at the bottom (nor at the top without a header), while the header keeps its padding. An item group or a table in the body drops its border and lines its rows up with the title; a data list lines its items up with it. |
 | `image` | string | `null` | The URL of an image shown at the top, full width. |
 | `alt` | string | `''` | The image's alternative text, translated. Empty marks the image as decorative. |
@@ -395,6 +428,7 @@ Classes and attributes go to the card's root `<div>`. To reach an inner element,
 | Prefix | Goes to |
 |--------|---------|
 | `image:` | The `<img>`. |
+| `link:` | The stretched `<a>` of a card with `href`. |
 | `section:` | The padded `<section>` holding the header and the body. |
 | `title:` | The title. It is a `<p>`; `title:level="2"` makes it an `<h2>`. |
 | `icon:`, `badge:` | The title's icon and badge. |
@@ -423,6 +457,8 @@ A class passed with a prefix wins over the card's default for the same property:
 
 The card is a plain `<div>` with no role and no keyboard interaction; its content keeps the normal tab order. The title is a `<p>`: pass `title:level` to make it a real heading when the card is a section of the page. The image has an empty `alt` unless one is given, so screen readers skip it; give `alt` when the image carries information. The separator has `role="separator"`.
 
+A card with `href` stays a `<div>` and gets a stretched link under its content, not an `<a>` around it: a link can't contain buttons or other links, and screen readers would read the whole card as the link's name. The link is named by `aria-label` on the card, else its title, else its subtitle, so give a card without a title an `aria-label`. It comes first in the tab order, before the controls inside; its focus outline goes around the card.
+
 ## Behavior notes
 
 - The parts render in this order: image, `header` slot, the padded area (header row, separator, body), `footer` slot. Only the padded area has padding.
@@ -433,6 +469,7 @@ The card is a plain `<div>` with no role and no keyboard interaction; its conten
 - The body spaces its direct children apart by the size (`space-y-*`), so every row of a list placed straight in the card gets that gap. Use `divided` for a list, or wrap it in a single element. A `space-y-*` class in `content:class` replaces the gap, no `!` needed.
 - The white background is in `:where()`, so a `bg-*` class on the card replaces it without `!`.
 - `tk:status`, `tk:comment` and `tk:timeline` draw the same box in their `card` variant.
+- With `href`, the content lets clicks through to the link (`pointer-events: none`) except its links, buttons, fields, labels and elements with a `tabindex`, so text in the card can't be selected with the mouse. An element of your own that reacts to clicks needs `class="pointer-events-auto"`.
 - `content="0"` renders `0`.
 - Inside Livewire the card has no state of its own: every update renders it again from the props.
 
