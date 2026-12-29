@@ -100,6 +100,22 @@ test('status shows the trend with its direction and color', function () {
     $this->assertStringNotContainsString('data-tallkit-status-trend', Blade::render('<tk:status value="1" />'));
 });
 
+test('status isolates the trend number so its sign stays in front in RTL', function () {
+    $trend = fn (string $html) => preg_match('/<p[^>]*data-tallkit-status-trend.*?<\/p>/s', $html, $m) ? $m[0] : '';
+
+    $this->assertStringContainsString('<bdi dir="ltr">-3%</bdi>', $trend(Blade::render('<tk:status value="1" trend="-3%" />')));
+    $this->assertStringContainsString('<bdi dir="ltr">-2</bdi>', $trend(Blade::render('<tk:status value="1" :trend="-2" />')));
+    $this->assertMatchesRegularExpression('/<bdi dir="ltr">\+12<\/bdi> since yesterday/', $trend(Blade::render('<tk:status value="1" trend="+12 since yesterday" />')));
+
+    $text = $trend(Blade::render('<tk:status value="1" trend="Stable" />'));
+    $this->assertStringContainsString('Stable', $text);
+    $this->assertStringNotContainsString('<bdi', $text);
+
+    $slot = $trend(Blade::render('<tk:status value="1"><x-slot:trend><b>Up</b></x-slot:trend></tk:status>'));
+    $this->assertStringContainsString('<b>Up</b>', $slot);
+    $this->assertStringNotContainsString('<bdi', $slot);
+});
+
 test('status soft variant is the default look and undoes the group variant', function () {
     $tile = fn (string $html) => preg_match('/<(?:div|a)[^>]*data-tallkit-status[^>]*>/', $html, $m) ? $m[0] : '';
 

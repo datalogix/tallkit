@@ -21,6 +21,9 @@
         is_string($trend) && Str::startsWith(trim($trend), '+') => 1,
         default => 0,
     };
+
+    // A leading signed number is isolated as left-to-right, or RTL pages show "-3%" as "3%-".
+    $trendNumber = (is_string($trend) || is_numeric($trend)) && preg_match('/^\s*([+\-−]?[\d.,]*\d%?)(.*)$/su', (string) $trend, $trendParts) ? $trendParts : null;
 @endphp
 <tk:element
     kind="status"
@@ -91,13 +94,16 @@
                     :attributes="$attributes->prefixed('trend:')->withDataKey('status-trend')->classes('justify-center')"
                     :icon="match ($trendSign) { 1 => 'mdi:trending-up', -1 => 'mdi:trending-down', default => null }"
                     :color="$trendSign === 0 ? null : (($trendSign > 0) !== (bool) $trendInverse ? 'green' : 'red')"
-                    :label="is_string($trend) || is_numeric($trend) ? (string) $trend : null"
+                    :label="$trendNumber === null && is_string($trend) ? $trend : null"
                     :$size
                     weight
                 >
-                    @unless (is_string($trend) || is_numeric($trend))
+                    @if ($trendNumber !== null)
+                        <bdi dir="ltr">{{ $trendNumber[1] }}</bdi
+                        >{{ $trendNumber[2] }}
+                    @elseif (! is_string($trend))
                         {{ $trend }}
-                    @endunless
+                    @endif
                 </tk:text>
             @endif
         </x-slot:prepend>

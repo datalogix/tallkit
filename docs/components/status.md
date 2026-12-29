@@ -13,12 +13,12 @@ tk:status.group
 <tk:status
     value="R$ 12.480"
     title="Revenue"
-    description="+8% this month"
+    description="Up 8% this month"
     color="green"
 />
 ```
 
-A rounded tile with a light green background, "R$ 12.480" large in the middle, "Revenue" under it and "+8% this month" in muted text.
+A rounded tile with a light green background, "R$ 12.480" large in the middle, "Revenue" under it and "Up 8% this month" in muted text.
 
 ### A row from data
 
@@ -79,21 +79,21 @@ The slot goes under the texts.
         color="green"
         value="R$ 12k"
         title="Revenue"
-        description="+8% this month"
+        description="Up 8% this month"
         icon="mdi:cash"
     />
     <tk:status
         color="blue"
         value="1,204"
         title="Visitors"
-        description="+3% this week"
+        description="Up 3% this week"
         icon="mdi:account-group"
     />
     <tk:status
         color="red"
         value="3"
         title="Refunds"
-        description="-2 since yesterday"
+        description="Down 2 since yesterday"
         icon="mdi:cash-refund"
     />
     <tk:status
@@ -351,6 +351,10 @@ Classes and attributes on `tk:status` go to the texts block; the tile itself and
 ## Accessibility
 
 The value and texts are read in order, as plain text; a tile with `href` is a link whose name is its whole text. The value is not a heading: put a heading above the group when the dashboard needs one.
+
+## Behavior notes
+
+- A number at the start of a text `trend` (`-3%`, `+12 since yesterday`) is wrapped in `<bdi dir="ltr">`, so a right-to-left page shows its sign in front of it instead of "3%-". `description` is shown as written: keep a signed number out of its start, or pass it as the trend.
 
 ## Related
 
