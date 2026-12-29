@@ -24,7 +24,7 @@ Set `inject_assets` to `false` and add the directive to your layout, before `@li
 
 ## Alpine.js
 
-The script uses the Alpine.js already on the page, such as the one Livewire ships. When there is none, it loads Alpine 3 and the plugins it needs (collapse, focus, persist, resize, mask, sort) from unpkg; set `load_alpine` to `false` in the config to prevent that. An Alpine you load yourself needs those plugins too.
+The script uses the Alpine.js already on the page, such as the one Livewire ships. When there is none, it loads Alpine 3 and the plugins it needs (collapse, focus, persist, resize, mask, sort) from unpkg; set `load_alpine` to `false` in the config to prevent that (the tag then carries `data-tallkit-load-alpine="false"`; `data-load-alpine`, the old name, still works). An Alpine you load yourself needs those plugins too.
 
 ## Caching
 
@@ -54,7 +54,7 @@ Alpine.plugin(plugin)
 Alpine.start()
 ```
 
-Set `inject_assets` to `false` in this case, so the script tag is not added as well (if it is, the plugin hands over to it, so nothing runs twice). The script tag also carries the tooltip defaults from the config, the app timezone and the `tallkit.number` separators, which the plugin does not get: call `tallkit.tooltip.configure()` yourself with the values you set in `config('tallkit.tooltip')`, as in `tallkit.tooltip.configure({ delay: 500, position: 'bottom' })`, and put the timezone and the separators you set on any script tag of the layout, as in `<script data-tallkit-timezone="{{ config('app.timezone') }}" data-tallkit-decimal-separator="," data-tallkit-thousands-separator="."></script>` (each on any tag; `data-timezone`, the old name, still works), so dates with an offset are shown in that timezone and the numbers the script writes (file sizes, amounts of money in a currency without its own format) use those separators, as the server's do.
+Set `inject_assets` to `false` in this case, so the script tag is not added as well (if it is, the plugin hands over to it, so nothing runs twice). The script tag also carries the tooltip defaults from the config (`data-tallkit-tooltip`, JSON; `data-tooltip`, the old name, still works on that tag), the app timezone and the `tallkit.number` separators, which the plugin does not get: call `tallkit.tooltip.configure()` yourself with the values you set in `config('tallkit.tooltip')`, as in `tallkit.tooltip.configure({ delay: 500, position: 'bottom' })`, and put the timezone and the separators you set on any script tag of the layout, as in `<script data-tallkit-timezone="{{ config('app.timezone') }}" data-tallkit-decimal-separator="," data-tallkit-thousands-separator="."></script>` (each on any tag; `data-timezone`, the old name, still works), so dates with an offset are shown in that timezone and the numbers the script writes (file sizes, amounts of money in a currency without its own format) use those separators, as the server's do.
 
 ## Content Security Policy
 

@@ -26,8 +26,8 @@ describe('script options', () => {
 
     readScriptOptions(
       tag({
-        'data-load-alpine': 'false',
-        'data-tooltip': '{"delay":100}',
+        'data-tallkit-load-alpine': 'false',
+        'data-tallkit-tooltip': '{"delay":100}',
         'data-tallkit-timezone': 'America/Sao_Paulo',
         'data-tallkit-decimal-separator': ',',
         'data-tallkit-thousands-separator': ''
@@ -59,7 +59,7 @@ describe('script options', () => {
     const { readScriptOptions } = await load()
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
-    expect(readScriptOptions(tag({ 'data-tooltip': '{' })).tooltip).toBeNull()
+    expect(readScriptOptions(tag({ 'data-tallkit-tooltip': '{' })).tooltip).toBeNull()
     expect(warn).toHaveBeenCalled()
   })
 
@@ -92,6 +92,25 @@ describe('script options', () => {
     expect(scriptOptions().timezone).toBe('Europe/Lisbon')
   })
 
+  it('still reads the unprefixed alpine and tooltip names of an older tag, after the prefixed ones', async () => {
+    const { readScriptOptions } = await load()
+
+    expect(readScriptOptions(tag({ 'data-load-alpine': 'false', 'data-tooltip': '{"delay":100}' }))).toMatchObject({
+      loadAlpine: false,
+      tooltip: { delay: 100 }
+    })
+    expect(
+      readScriptOptions(
+        tag({
+          'data-load-alpine': 'false',
+          'data-tallkit-load-alpine': 'true',
+          'data-tooltip': '{"delay":100}',
+          'data-tallkit-tooltip': '{"delay":5}'
+        })
+      )
+    ).toMatchObject({ loadAlpine: true, tooltip: { delay: 5 } })
+  })
+
   it('ignores the unprefixed separators of other scripts', async () => {
     const { readScriptOptions, scriptOptions } = await load()
     document.head.append(tag({ 'data-decimal-separator': ',', 'data-thousands-separator': '.' }))
@@ -122,7 +141,7 @@ describe('script options', () => {
     const { readScriptOptions, scriptOptions } = await load()
     document.head.append(tag({ 'data-timezone': 'UTC', 'data-tallkit-decimal-separator': ',' }))
 
-    readScriptOptions(tag({ 'data-load-alpine': 'false', 'data-tallkit-decimal-separator': '.' }))
+    readScriptOptions(tag({ 'data-tallkit-load-alpine': 'false', 'data-tallkit-decimal-separator': '.' }))
 
     expect(scriptOptions()).toMatchObject({
       loadAlpine: false,

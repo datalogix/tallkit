@@ -6,8 +6,10 @@ const PAGE_OPTIONS = {
   thousandsSeparator: 'thousands-separator'
 }
 
-// Before the prefix, the script tag wrote data-timezone.
+// Before the prefix, the script tag wrote data-timezone, data-load-alpine and data-tooltip.
 const LEGACY_NAMES = { timezone: 'data-timezone' }
+
+const ownOption = (script, name) => script?.getAttribute(dataKey(name)) ?? script?.getAttribute(`data-${name}`) ?? null
 
 let tagOptions = null
 let options = null
@@ -15,16 +17,17 @@ let options = null
 const names = (key) => [dataKey(PAGE_OPTIONS[key]), LEGACY_NAMES[key]].filter(Boolean)
 
 function read(script) {
+  const tooltipJson = ownOption(script, 'tooltip')
   let tooltip = null
 
   try {
-    tooltip = script?.dataset.tooltip ? JSON.parse(script.dataset.tooltip) : null
+    tooltip = tooltipJson ? JSON.parse(tooltipJson) : null
   } catch {
     console.warn('[tallkit] The tooltip defaults on the script tag are not valid JSON.')
   }
 
   return {
-    loadAlpine: script?.dataset.loadAlpine !== 'false',
+    loadAlpine: ownOption(script, 'load-alpine') !== 'false',
     tooltip,
     ...Object.fromEntries(
       Object.keys(PAGE_OPTIONS).map((key) => [
