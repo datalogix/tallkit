@@ -10,6 +10,7 @@ import {
   onLivewireMorphUpdating,
   hasLivewire,
   focusTargetOutside,
+  refocus,
   emit,
   eventName
 } from '../utils'
@@ -105,7 +106,10 @@ export function dismissible(animation) {
       this.isDismissing = true
       this.beforeDismiss()
 
-      const focusTarget = this.$root.contains(document.activeElement) ? focusTargetOutside(this.$root) : null
+      // A marked close button hands the focus to refocus(), which knows its siblings.
+      const refocusing = this.$root.querySelector(dataSelector('refocus')) !== null
+      const focusTarget =
+        !refocusing && this.$root.contains(document.activeElement) ? focusTargetOutside(this.$root) : null
 
       this.cancelDismiss?.()
       this.cancelDismiss = null
@@ -124,6 +128,8 @@ export function dismissible(animation) {
         } else {
           this.$root.remove()
         }
+
+        if (refocusing) refocus()
       }
 
       if (animation === 'fade') {

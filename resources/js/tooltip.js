@@ -43,11 +43,12 @@ let closeTimer = null
 let warmUntil = 0
 let suppressed = null
 let lastPointerType = 'mouse'
+let pointerInput = false
 let resizeObserver = null
 let frame = null
 let pruneScheduled = false
 
-const layer = { close: () => hide(), popoverElement: null, ariaTrigger: null }
+const layer = { close: () => hide(), popoverElement: null, ariaTrigger: null, transient: true }
 
 export function installTooltips() {
   if (installed) return
@@ -60,6 +61,7 @@ export function installTooltips() {
   on('pointerout', onPointerOut)
   on('pointerdown', onPointerDown)
   on('click', onClick)
+  on('keydown', onKeyDown)
   on('focusin', onFocusIn)
   on('focusout', onFocusOut)
 
@@ -214,6 +216,7 @@ function onPointerOut(event) {
 
 function onPointerDown(event) {
   lastPointerType = event.pointerType
+  pointerInput = true
 
   if (current?.via === 'click' && !holds(event.target)) hide()
 
@@ -254,8 +257,15 @@ function onClick(event) {
   }
 }
 
+function onKeyDown() {
+  pointerInput = false
+}
+
 function onFocusIn(event) {
   const trigger = triggerOf(event.target)
+
+  // Chrome may mark a focus moved by script after a click as :focus-visible (a drawer focusing its close button).
+  if (pointerInput) return
 
   if (trigger && !isManual(trigger) && !isClick(trigger) && event.target.matches?.(':focus-visible'))
     show(trigger, 'focus')

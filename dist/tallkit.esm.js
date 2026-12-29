@@ -1208,9 +1208,11 @@ function sanitizeEditorjsData(data, sanitize, services) {
 	};
 }
 // resources/js/utils/escape-key.js
-var handled = /* @__PURE__ */ new WeakSet();
-function isEscapeHandled(event) {
-	return handled.has(event);
+var handled = /* @__PURE__ */ new WeakMap();
+function isEscapeHandled(event, within = null) {
+	const by = handled.get(event);
+	if (!by) return false;
+	return !(within && by.transient && within.contains(by.trigger));
 }
 var layers = [];
 function onEscape(event) {
@@ -1219,7 +1221,10 @@ function onEscape(event) {
 	if (!layers.length) window.removeEventListener("keydown", onEscape, true);
 	const top = layers[layers.length - 1];
 	if (!top) return;
-	handled.add(event);
+	handled.set(event, {
+		transient: !!top.transient,
+		trigger: top.ariaTrigger ?? null
+	});
 	const focusWasInside = top.popoverElement?.contains(document.activeElement);
 	top.close();
 	if (focusWasInside) top.ariaTrigger?.focus?.();
@@ -1520,6 +1525,15 @@ function keepAttributesOnMorph(match, names) {
 			if (value !== null) toEl.setAttribute(name, value);
 		}
 	});
+}
+var syncingCurrentLinks = false;
+function installCurrentLinkSync() {
+	if (syncingCurrentLinks) return;
+	syncingCurrentLinks = true;
+	onLivewireNavigated(() => queueMicrotask(() => {
+		for (const link of document.querySelectorAll("[x-persist] a[href]:is([data-current], [aria-current])")) if (!link.hasAttribute("data-current")) link.removeAttribute("aria-current");
+		else if (!link.hasAttribute("aria-current")) link.setAttribute("aria-current", "page");
+	}));
 }
 var syncingIgnoredFields = false;
 function installIgnoredFieldSync() {
@@ -1858,6 +1872,97 @@ function placeNextTo(panel, rect, { position = "bottom", align = "end", margin =
 	panel.dataset.position = computedPosition;
 	panel.dataset.align = computedAlign === "center" ? "center" : resolveAlign(computedAlign, computedPosition);
 	return true;
+}
+// resources/js/utils/refocus.js
+var STORE_KEY = storageKey("refocus");
+var LIFETIME = 3e3;
+var RELOAD_LIFETIME = 1e4;
+var intent = null;
+var installed$2 = false;
+var usable = (el) => !!el?.isConnected && !el.closest(`[hidden], [inert], ${dataSelector("dismissed")}`) && isRendered(el);
+var toolbars = () => Array.from(document.querySelectorAll(dataSelector("table-toolbar")));
+function filtersOf(toolbar) {
+	return Array.from(toolbar?.querySelectorAll(dataSelector("refocus", "filter")) ?? []);
+}
+function searchBox(name) {
+	return document.querySelector(dataSelector("table-toolbar-search", name))?.querySelector("input[type=search]") ?? document.querySelector(`input[type=search][name="${CSS.escape(name)}"]`);
+}
+function target({ kind, toolbar: toolbarIndex, index, search, removed }) {
+	if (kind === "search") return searchBox(search);
+	const toolbar = toolbars()[toolbarIndex];
+	const left = filtersOf(toolbar).filter((el) => el !== removed && !removed?.contains(el) && usable(el));
+	return [
+		left[index],
+		left[index - 1],
+		toolbar?.querySelector(dataSelector("table-toolbar-filters")),
+		toolbar?.querySelector("input[type=search]")
+	].find(usable);
+}
+function focusLost() {
+	const active = document.activeElement;
+	return !active || active === document.body || !usable(active) || !!intent.removed?.contains(active);
+}
+function refocus() {
+	if (!intent) return;
+	if (Date.now() > intent.until) {
+		intent = null;
+		return;
+	}
+	if (focusLost()) target(intent)?.focus();
+}
+function remember(event) {
+	if (event.type === "keydown" && (!["Enter", " "].includes(event.key) || event.ctrlKey || event.metaKey || event.altKey)) return;
+	const el = event.target.closest?.(dataSelector("refocus"));
+	if (!el) return;
+	const kind = el.getAttribute(dataKey("refocus"));
+	const toolbar = el.closest(dataSelector("table-toolbar"));
+	const usableFilters = filtersOf(toolbar).filter(usable);
+	intent = {
+		kind,
+		toolbar: toolbars().indexOf(toolbar),
+		index: Math.max(usableFilters.indexOf(el), 0),
+		search: el.getAttribute(dataKey("refocus-search")),
+		removed: el.closest(dataSelector("badge")) ?? el,
+		until: Date.now() + LIFETIME
+	};
+	const href = el.closest("a[href]")?.href;
+	if (href) {
+		const { removed, until, ...stored } = intent;
+		browserStorage("session").setText(STORE_KEY, JSON.stringify({
+			...stored,
+			href,
+			at: Date.now()
+		}));
+	}
+}
+function restoreRefocus() {
+	const session = browserStorage("session");
+	const text = session.getText(STORE_KEY);
+	if (!text) return;
+	session.remove(STORE_KEY);
+	try {
+		const { href, at, ...stored } = JSON.parse(text);
+		if (href !== window.location.href || Date.now() - at > RELOAD_LIFETIME) return;
+		intent = {
+			...stored,
+			removed: null,
+			until: Date.now() + LIFETIME
+		};
+		refocus();
+	} catch {}
+}
+function installRefocus() {
+	if (installed$2) return;
+	installed$2 = true;
+	for (const type of [
+		"pointerdown",
+		"keydown",
+		"click"
+	]) document.addEventListener(type, remember, true);
+	onLivewireMorphed(() => queueMicrotask(refocus));
+	onLivewireNavigated(() => queueMicrotask(restoreRefocus));
+	if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", restoreRefocus, { once: true });
+	else restoreRefocus();
 }
 // resources/js/utils/submit.js
 var guarding = false;
@@ -2229,7 +2334,8 @@ function dismissible(animation) {
 			if (emit(this.$root, "before-dismiss", { reason }, { cancelable: true })?.defaultPrevented) return;
 			this.isDismissing = true;
 			this.beforeDismiss();
-			const focusTarget = this.$root.contains(document.activeElement) ? focusTargetOutside(this.$root) : null;
+			const refocusing = this.$root.querySelector(dataSelector("refocus")) !== null;
+			const focusTarget = !refocusing && this.$root.contains(document.activeElement) ? focusTargetOutside(this.$root) : null;
 			this.cancelDismiss?.();
 			this.cancelDismiss = null;
 			const onDone = () => {
@@ -2240,6 +2346,7 @@ function dismissible(animation) {
 				if (!this.$root.isConnected) return;
 				if (hasLivewire() && this.$root.closest("[wire\\:id]")) keepDismissed(this.$root);
 				else this.$root.remove();
+				if (refocusing) refocus();
 			};
 			if (animation === "fade") this.cancelDismiss = fadeOut(this.$root, { onDone });
 			else if (animation === "collapse") this.cancelDismiss = collapse(this.$root, { onDone });
@@ -6681,13 +6788,15 @@ var closeTimer = null;
 var warmUntil = 0;
 var suppressed = null;
 var lastPointerType = "mouse";
+var pointerInput = false;
 var resizeObserver = null;
 var frame = null;
 var pruneScheduled = false;
 var layer = {
 	close: () => hide(),
 	popoverElement: null,
-	ariaTrigger: null
+	ariaTrigger: null,
+	transient: true
 };
 function installTooltips() {
 	if (installed$1) return;
@@ -6700,6 +6809,7 @@ function installTooltips() {
 	on("pointerout", onPointerOut);
 	on("pointerdown", onPointerDown);
 	on("click", onClick);
+	on("keydown", onKeyDown);
 	on("focusin", onFocusIn);
 	on("focusout", onFocusOut);
 	onLivewireCommit(({ succeed }) => succeed(() => {
@@ -6815,6 +6925,7 @@ function onPointerOut(event) {
 }
 function onPointerDown(event) {
 	lastPointerType = event.pointerType;
+	pointerInput = true;
 	if (current?.via === "click" && !holds(event.target)) hide();
 	if (event.pointerType === "touch") {
 		if (current && !current.trigger.contains(event.target)) hide();
@@ -6839,8 +6950,12 @@ function onClick(event) {
 	if (current?.trigger === trigger) hide();
 	else show(trigger, "touch");
 }
+function onKeyDown() {
+	pointerInput = false;
+}
 function onFocusIn(event) {
 	const trigger = triggerOf(event.target);
+	if (pointerInput) return;
 	if (trigger && !isManual(trigger) && !isClick(trigger) && event.target.matches?.(":focus-visible")) show(trigger, "focus");
 }
 function onFocusOut(event) {
@@ -9878,7 +9993,7 @@ function sidebar({ name = null, sticky = false, stashable = false, collapsible =
 						if ((event.detail?.name ?? null) === (name ?? null)) this.toggle();
 					},
 					["@keydown.escape.window"](event) {
-						if (this.isOpened() && !event.defaultPrevented && !isEscapeHandled(event)) this.close();
+						if (this.isOpened() && !event.defaultPrevented && !isEscapeHandled(event, this.$el)) this.close();
 					},
 					["@keydown.tab"](event) {
 						if (this.screenLg || !this.isOpened()) return;
@@ -12954,6 +13069,8 @@ function install(Alpine, tallkit) {
 	window.Alpine ??= Alpine;
 	registerAlpineComponents(Alpine);
 	installIgnoredFieldSync();
+	installCurrentLinkSync();
+	installRefocus();
 	installSubmitGuard();
 	installClickGuards();
 	installTooltips();

@@ -89,7 +89,7 @@
             <div {{ $attributes->prefixed('actions:')->classes('ms-auto flex shrink-0 flex-wrap items-end gap-2') }}>
                 @if ($collapsed)
                     <tk:button
-                        :attributes="$attributes->prefixed('filters-button:')"
+                        :attributes="$attributes->prefixed('filters-button:')->withDataKey('table-toolbar-filters')"
                         icon="mdi:filter-variant"
                         :label="$activeCount > 0 ? TALLKit::translated(__('Filters (:count)', ['count' => TALLKit::formatNumber($activeCount)])) : 'Filters'"
                         :aria-controls="$filtersId"
@@ -138,6 +138,7 @@
                     :attributes="$attributes->prefixed('active-filter:')
                         ->merge(['wire:key' => 'tallkit-active-filter-'.$filterName.($filterValue === null ? '' : '-'.$filterValue)])
                         ->merge(collect($removal)->mapWithKeys(fn ($value, $key) => ['close:'.$key => $value])->all())
+                        ->merge(['close:'.TALLKit::dataKey('refocus') => 'filter', 'close:current' => false])
                         ->merge(isset($removal['href']) ? ['x-on:dismissed' => 'window.location.assign('.Js::from($removal['href']).')'] : [])"
                     closable
                 >

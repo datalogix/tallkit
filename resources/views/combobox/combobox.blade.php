@@ -22,6 +22,13 @@
     $isInputTrigger = $trigger === 'input';
     $disabled = $attributes->isEnabled('disabled');
     $readonly = $attributes->isEnabled('readonly');
+    // The accessible name and description belong on the role="combobox" element, not the hidden input.
+    $ariaKeys = ['aria-label', 'aria-labelledby', 'aria-describedby'];
+    $ariaAttributes = [
+        ...$attributes->only('aria-label')->translateAriaLabel()->getAttributes(),
+        'aria-labelledby' => $attributes->get('aria-labelledby') ?? ($isInputTrigger || $attributes->has('aria-label') ? null : TALLKit::fieldLabelId($id, $label)),
+        'aria-describedby' => TALLKit::describedBy($attributes->get('aria-describedby'), TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError)),
+    ];
 @endphp
 <tk:field.wrapper
     :$name
@@ -104,7 +111,7 @@
                                     'trigger:', 'search:', 'selected:', 'selected-label:', 'selected-clear:', 'selected-option:', 'toggle:',
                                     'popover:', 'listbox:', 'heading:', 'option:',
                                 ])
-                                ->except(['class', 'wire:key'])
+                                ->except(['class', 'wire:key', ...$ariaKeys])
                         }}
                     />
 
@@ -163,7 +170,7 @@
                                 ->withDataKey('input')
                                 ->merge([
                                     'id' => $id,
-                                    'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
+                                    ...$ariaAttributes,
                                     ...TALLKit::fieldInvalidAttributes($invalid),
                                     'aria-readonly' => $readonly ? 'true' : null,
                                     'disabled' => $disabled ?: null,
@@ -212,7 +219,6 @@
                 <div
                     tabindex="{{ $disabled ? '-1' : '0' }}"
                     role="combobox"
-                    @if (TALLKit::hasContent($label)) aria-labelledby="{{ TALLKit::fieldLabelId($id) }}" @endif
                     aria-haspopup="listbox"
                     :aria-expanded="opened ? 'true' : 'false'"
                     aria-controls="{{ $id.'-listbox' }}"
@@ -223,7 +229,7 @@
                             ->withDataKey('group-target')
                             ->merge([
                                 'id' => $id,
-                                'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
+                                ...$ariaAttributes,
                                 ...TALLKit::fieldInvalidAttributes($invalid),
                                 'aria-readonly' => $readonly ? 'true' : null,
                                 'disabled' => $disabled ?: null,
@@ -281,7 +287,7 @@
                                     'trigger:', 'search:', 'selected:', 'selected-label:', 'selected-clear:', 'selected-option:', 'toggle:',
                                     'popover:', 'listbox:', 'heading:', 'option:',
                                 ])
-                                ->except(['class', 'wire:key'])
+                                ->except(['class', 'wire:key', ...$ariaKeys])
                         }}
                     />
 

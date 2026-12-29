@@ -296,7 +296,7 @@ Calling a Livewire action:
 
 ## Customization
 
-`class` goes to the box around the field; the other attributes go to the hidden input that holds the value. `combobox:class` adds classes to the field itself. To reach another element, prefix the attribute:
+`class` goes to the box around the field; `aria-label`, `aria-labelledby` and `aria-describedby` go to the `role="combobox"` element; the other attributes go to the hidden input that holds the value. `combobox:class` adds classes to the field itself. To reach another element, prefix the attribute:
 
 | Prefix | Tag | Goes to |
 |--------|-----|---------|
@@ -329,7 +329,7 @@ The [field props](../guides/shared-props.md#field-props) prefixes (`label:`, `he
 
 ## Accessibility
 
-Follows the WAI-ARIA combobox pattern with a listbox popup. The field has `role="combobox"`, `aria-haspopup="listbox"`, `aria-expanded` and `aria-controls` pointing to the list, and is labelled by the field label. The list is a `role="listbox"`, with `aria-multiselectable` when `multiple`, of `role="option"` items carrying `aria-selected`. While the list is open, focus is in the search box (or stays in the input with `trigger="input"`), and the active option is exposed through `aria-activedescendant`. After typing, the number of results is announced ("2 results available", "No records found"); with `searchable="false"` the active option is exposed on the field itself. Each badge's remove button is named "Remove" followed by the option label (the "Remove :name" text, translated).
+Follows the WAI-ARIA combobox pattern with a listbox popup. The field has `role="combobox"`, `aria-haspopup="listbox"`, `aria-expanded` and `aria-controls` pointing to the list, and is labelled by the field label; without one, give it an `aria-label` (translated), which goes to that element along with `aria-labelledby` and `aria-describedby` (added to the description and error ids). The list is a `role="listbox"`, with `aria-multiselectable` when `multiple`, of `role="option"` items carrying `aria-selected`. While the list is open, focus is in the search box (or stays in the input with `trigger="input"`), and the active option is exposed through `aria-activedescendant`. After typing, the number of results is announced ("2 results available", "No records found"); with `searchable="false"` the active option is exposed on the field itself. Each badge's remove button is named "Remove" followed by the option label (the "Remove :name" text, translated).
 
 | Key | Action |
 |-----|--------|

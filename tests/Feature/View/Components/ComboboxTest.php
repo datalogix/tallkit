@@ -71,3 +71,17 @@ test('combobox search box takes an id from the field, the same on every render',
     $this->assertMatchesRegularExpression('/<input(?=[^>]*type="search")[^>]*\sid="tallkit-field-country-search"/', $html);
     $this->assertMatchesRegularExpression('/<input(?=[^>]*type="search")[^>]*\sid="box-search"/', Blade::render('<tk:combobox id="box" name="country" :options="[\'br\' => \'Brazil\']" />'));
 });
+
+test('combobox aria attributes name the combobox, not the hidden input', function (string $trigger) {
+    $html = tags(Blade::render('<tk:combobox name="f" id="f" '.$trigger.' aria-label="Search" aria-describedby="f-extra" :options="[\'a\' => \'A\']" />'));
+
+    $this->assertDoesNotMatchRegularExpression('/<input(?=[^>]*type="hidden")[^>]*aria-/', $html);
+    $this->assertMatchesRegularExpression('/<(div|input)(?=[^>]*role="combobox")(?=[^>]*aria-label="Search")(?![^>]*aria-labelledby)(?=[^>]*aria-describedby="f-extra")/', $html);
+})->with(['default' => '', 'input' => 'trigger="input"']);
+
+test('combobox aria-labelledby beats the label id', function () {
+    $html = tags(Blade::render('<tk:combobox name="f" id="f" label="Name" aria-labelledby="other" :options="[\'a\' => \'A\']" />'));
+
+    $this->assertMatchesRegularExpression('/<div(?=[^>]*role="combobox")(?=[^>]*aria-labelledby="other")/', $html);
+    $this->assertSame(1, substr_count($html, 'aria-labelledby="other"'));
+});

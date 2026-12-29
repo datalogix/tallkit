@@ -162,7 +162,7 @@ Classes and attributes on `tk:empty` go to the block holding the icon and texts;
 
 ## Accessibility
 
-The icon is hidden from screen readers, and the title and description are read as plain text. The title is not a heading: give it `title:level` when it should be one in the page outline. The box has no live region, so a screen reader does not announce it when a Livewire update shows it; add `role="status"` on the tag when it should.
+The icon is hidden from screen readers, and the title and description are read as plain text. The title is not a heading: give it `title:level` when it should be one in the page outline. The box has no live region, so a screen reader does not announce it when a Livewire update shows it; add `role="status"` on the tag when it should. With `search`, "Clear search" moves the focus to the search box of that name (the one of a `tk:table.toolbar`, else an `input[type=search]` with that `name`) once the page updated, or reloaded for the link outside Livewire, so it does not fall back to the page body.
 
 ## Related
 

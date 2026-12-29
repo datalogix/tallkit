@@ -612,3 +612,24 @@ test('table drops its border and lines its cells up with a flush card', function
     $this->assertStringContainsString('[[data-tallkit-card-flush]>&_td:first-child]:ps-(--tallkit-card-padding)!', $html);
     $this->assertStringContainsString('[[data-tallkit-card-flush]>&_[data-tallkit-pagination-container]]:px-(--tallkit-card-padding)', $html);
 });
+
+test('toolbar marks the active filter close buttons and the filters button for refocus', function () {
+    $html = tags(Blade::render(<<<'BLADE'
+        <tk:table.toolbar :active="['role' => 'Role: Admin', 'status' => 'Paid']">
+            <x-slot:filters><input name="role" /></x-slot:filters>
+        </tk:table.toolbar>
+    BLADE));
+
+    $this->assertSame(2, substr_count($html, 'data-tallkit-refocus="filter"'));
+    $this->assertMatchesRegularExpression('/<button(?=[^>]*data-tallkit-table-toolbar-filters)/', $html);
+});
+
+test('toolbar active filter links are never the current page', function () {
+    request()->query->replace(['role' => 'admin']);
+
+    $html = Blade::render('<tk:table.toolbar :active="[\'role\' => \'Role: Admin\']" />');
+
+    $this->assertStringContainsString('data-tallkit-refocus="filter"', $html);
+    $this->assertStringNotContainsString('aria-current', $html);
+    $this->assertStringNotContainsString('data-current', $html);
+});

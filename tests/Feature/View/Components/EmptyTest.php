@@ -93,3 +93,21 @@ test('empty with search resets the livewire property it names', function () {
         ->assertSee('No results for “bia”')
         ->assertSeeHtml('wire:click="$set(&#039;query&#039;, &#039;&#039;)"');
 });
+
+test('empty clear search hands the focus to the search box it names', function () {
+    request()->query->replace(['q' => 'zz']);
+
+    $html = Blade::render('<tk:empty search="q" />');
+
+    $this->assertStringContainsString('data-tallkit-refocus="search"', $html);
+    $this->assertStringContainsString('data-tallkit-refocus-search="q"', $html);
+});
+
+test('empty clear search link is never the current page', function () {
+    request()->query->replace(['search' => 'zz']);
+
+    $html = Blade::render('<tk:empty search />');
+
+    $this->assertStringNotContainsString('aria-current', $html);
+    $this->assertStringNotContainsString('data-current', $html);
+});
