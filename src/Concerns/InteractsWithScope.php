@@ -3,6 +3,7 @@
 namespace TALLKit\Concerns;
 
 use Illuminate\View\ComponentAttributeBag;
+use Livewire\Mechanisms\ExtendBlade\ExtendBlade;
 use TALLKit\View\Compilers\PropsCompiler;
 
 trait InteractsWithScope
@@ -15,8 +16,17 @@ trait InteractsWithScope
     public function nextScope(string $scope): int
     {
         $ids = $this->state('scope-ids');
+        $id = $ids[$scope] = ($ids[$scope] ?? 0) + 1;
+        $this->state('scope-owners')[$scope.'|'.$id] = $this->livewireRenderingId();
 
-        return $ids[$scope] = ($ids[$scope] ?? 0) + 1;
+        return $id;
+    }
+
+    // A Livewire component is a boundary: its fields and steps neither defer to nor count in a group or stepper
+    // written in the view that renders it, whose errors and steps belong to another component.
+    protected function livewireRenderingId(): ?string
+    {
+        return $this->isRenderingLivewire() ? ExtendBlade::currentRendering()->getId() : null;
     }
 
     public function awareDefaults(string $component, array $keys, mixed $attributes = null): mixed
@@ -48,6 +58,10 @@ trait InteractsWithScope
 
         foreach ($readers as $read) {
             if (($id = $read($scope)) !== null) {
+                if (($this->state('scope-owners')[$scope.'|'.$id] ?? null) !== $this->livewireRenderingId()) {
+                    return ['scope' => null] + array_fill_keys($keys, null);
+                }
+
                 return ['scope' => (int) $id] + array_combine($keys, array_map($read, $keys));
             }
         }
