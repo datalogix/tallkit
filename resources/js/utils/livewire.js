@@ -1,3 +1,4 @@
+import { isCurrentHref } from './link'
 import { dataKey, dataSelector } from './naming'
 
 export function hasLivewire() {
@@ -41,19 +42,27 @@ export function installCurrentLinkSync() {
 
   syncingCurrentLinks = true
 
-  // wire:navigate moves data-current across the links of a persisted element but leaves aria-current:
-  // a microtask runs after Livewire's own livewire:navigated listener.
-  onLivewireNavigated(() =>
-    queueMicrotask(() => {
-      for (const link of document.querySelectorAll('[x-persist] a[href]:is([data-current], [aria-current])')) {
-        if (!link.hasAttribute('data-current')) {
-          link.removeAttribute('aria-current')
-        } else if (!link.hasAttribute('aria-current')) {
-          link.setAttribute('aria-current', 'page')
-        }
+  // Livewire also fires livewire:navigated on the first load, where the server already set the current links.
+  let navigating = false
+
+  onLivewireNavigating(() => (navigating = true))
+
+  // A persisted link isn't rendered again: its current state follows the new URL by the rule the server used.
+  onLivewireNavigated(() => {
+    if (!navigating) return
+
+    for (const link of document.querySelectorAll(`[x-persist] a[href]${dataSelector('current')}`)) {
+      const match = link.getAttribute(dataKey('current')).split(' ')
+
+      if (isCurrentHref(link.getAttribute('href'), match.includes('exact'), !match.includes('path'))) {
+        link.setAttribute('data-current', '')
+        link.setAttribute('aria-current', 'page')
+      } else {
+        link.removeAttribute('data-current')
+        link.removeAttribute('aria-current')
       }
-    })
-  )
+    }
+  })
 }
 
 let syncingIgnoredFields = false

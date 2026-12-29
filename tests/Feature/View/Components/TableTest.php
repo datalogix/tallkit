@@ -4,6 +4,7 @@ namespace TALLKit\Tests\Feature\View\Components;
 
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Js;
 use Livewire\Component;
@@ -199,7 +200,7 @@ test('a tree table keeps its first column from being hidden', function () {
     $rows = [['id' => 1, 'name' => 'A', 'v' => 2]];
     $html = Blade::render('<tk:table tree toggleable :rows="$rows" />', ['rows' => $rows]);
 
-    $this->assertSame(substr_count(Blade::render('<tk:table toggleable :rows="$rows" />', ['rows' => $rows]), 'aria-label="Hide column"') - 1, substr_count($html, 'aria-label="Hide column"'));
+    $this->assertSame(substr_count(Blade::render('<tk:table toggleable :rows="$rows" />', ['rows' => $rows]), 'data-tallkit-column-hide') - 1, substr_count($html, 'data-tallkit-column-hide'));
 });
 
 test('a details row is shown only under a visible row', function () {
@@ -210,8 +211,8 @@ test('a column can be kept from being hidden', function () {
     $rows = [['id' => 1, 'name' => 'A', 'v' => 2]];
     $html = Blade::render('<tk:table toggleable :rows="$rows" column-name:toggleable="0" cell-name:toggleable="0" />', ['rows' => $rows]);
 
-    $this->assertDoesNotMatchRegularExpression('/<th[^>]*data-tallkit-column-key="name"(?:(?!<\/th>).)*Hide column/s', $html);
-    $this->assertMatchesRegularExpression('/<th[^>]*data-tallkit-column-key="v"(?:(?!<\/th>).)*Hide column/s', $html);
+    $this->assertDoesNotMatchRegularExpression('/<th[^>]*data-tallkit-column-key="name"(?:(?!<\/th>).)*data-tallkit-column-hide/s', $html);
+    $this->assertMatchesRegularExpression('/<th[^>]*data-tallkit-column-key="v"(?:(?!<\/th>).)*data-tallkit-column-hide/s', $html);
     $this->assertDoesNotMatchRegularExpression('/<td[^>]*data-tallkit-column-key="name"[^>]*x-bind:hidden/', $html);
 });
 
@@ -328,7 +329,7 @@ test('toolbar shows inline filters, hides the clear button while nothing is filt
         </tk:table.toolbar>
         BLADE);
 
-    $this->assertStringContainsString('aria-label="Find"', $html);
+    $this->assertMatchesRegularExpression('/<div\s+class="contents"\s+data-tallkit-table-toolbar-search-slot\s*>\s*<input aria-label="Find"/', $html);
     $this->assertStringContainsString('Status filter', $html);
     $this->assertStringNotContainsString('filtersOpen', $html);
     $this->assertStringNotContainsString('Clear filters', $html);
@@ -336,6 +337,7 @@ test('toolbar shows inline filters, hides the clear button while nothing is filt
     $active = Blade::render('<tk:table.toolbar :active="1" clearable="resetFilters" />');
 
     $this->assertStringContainsString('wire:click="resetFilters"', $active);
+    $this->assertMatchesRegularExpression('/wire:click="resetFilters"[^>]*data-tallkit-refocus="clear"|data-tallkit-refocus="clear"[^>]*wire:click="resetFilters"/', $active);
 
     $open = Blade::render('<tk:table.toolbar open><x-slot:filters>F</x-slot:filters></tk:table.toolbar>');
 
@@ -455,6 +457,32 @@ test('toolbar badges of a livewire filter with many values set it without their 
         ->assertSeeHtml('wire:key="tallkit-active-filter-tags-js"');
 });
 
+test('toolbar badges of a livewire collection filter set it without their value, and the set keeps a collection', function () {
+    $component = Livewire::test(new class extends Component
+    {
+        public Collection $tags;
+
+        public function mount(): void
+        {
+            $this->tags = collect(['php', 'js', 'go']);
+        }
+
+        public function render()
+        {
+            return <<<'BLADE'
+                <div><tk:table.toolbar :active="['tags' => $tags->mapWithKeys(fn ($tag) => [$tag => strtoupper($tag)])]" /></div>
+            BLADE;
+        }
+    })
+        ->assertSeeHtml('wire:click="$set(&#039;tags&#039;, '.e(Js::from(['js', 'go'])->toHtml()).')"')
+        ->assertSeeHtml('wire:click="$set(&#039;tags&#039;, '.e(Js::from(['php', 'go'])->toHtml()).')"');
+
+    $component->set('tags', ['js', 'go']);
+
+    $this->assertInstanceOf(Collection::class, $component->get('tags'));
+    $this->assertSame(['js', 'go'], $component->get('tags')->all());
+});
+
 test('toolbar badge of a label map on a single-valued livewire filter resets it to its default', function () {
     Livewire::test(new class extends Component
     {
@@ -568,7 +596,10 @@ test('bulk actions turn on row selection and show the count, select all results 
     $this->assertStringNotContainsString('selectedIds.length === 1', $html);
     $this->assertStringContainsString('Select all 40 results', $html);
     $this->assertStringContainsString('All :count results selected', html_entity_decode($html));
-    $this->assertStringContainsString('x-on:click="selectAllResults()"', $html);
+    // Both buttons hide themselves: the focus goes to Clear selection, then to the header checkbox.
+    $flat = preg_replace('/\s+/', ' ', $html);
+    $this->assertStringContainsString('x-on:click="selectAllResults(); $nextTick(() => selectionAll && $root.querySelector(\'[data-tallkit-table-clear-selection]\')?.focus());"', $flat);
+    $this->assertMatchesRegularExpression('/<button[^>]*x-on:click="resetSelection\(\); \$nextTick\(\(\) => ?\( ?\$root\.querySelector\(\'thead input\[type=checkbox\]:not\(:disabled\)\'\)[^"]*"[^>]*data-tallkit-table-clear-selection|<button[^>]*data-tallkit-table-clear-selection[^>]*x-on:click="resetSelection\(\); \$nextTick\(\(\) => ?\( ?\$root\.querySelector\(\'thead input/', $flat);
     $this->assertStringContainsString('Clear selection', $html);
     $this->assertStringContainsString('Archive', $html);
 
@@ -648,4 +679,17 @@ test('toolbar active filter links are never the current page', function () {
     $this->assertStringContainsString('data-tallkit-refocus="filter"', $html);
     $this->assertStringNotContainsString('aria-current', $html);
     $this->assertStringNotContainsString('data-current', $html);
+});
+
+test('column header buttons are named after their column and use the package focus outline', function () {
+    $html = Blade::render('<tk:table toggleable resizable pinnable :rows="$rows" :cols="[\'email\' => \'E-mail\', \'created_at\']" />', ['rows' => [['email' => 'a@b.c', 'created_at' => 'x']]]);
+
+    $this->assertStringContainsString('aria-label="Hide E-mail column"', $html);
+    $this->assertStringContainsString('aria-label="Resize E-mail column"', $html);
+    $this->assertStringContainsString('aria-label="Hide Created At column"', $html);
+    $this->assertMatchesRegularExpression('/<button[^>]*x-on:click="columnHide[^>]*class="[^"]*focus-visible:tallkit-focus-outline[^"]*focus-visible:opacity-100/', $html);
+    $this->assertMatchesRegularExpression('/<button[^>]*x-on:click="columnTogglePin[^>]*class="[^"]*focus-visible:tallkit-focus-outline/', $html);
+
+    app()->setLocale('pt_BR');
+    $this->assertStringContainsString('aria-label="Ocultar coluna E-mail"', Blade::render('<tk:table toggleable :rows="$rows" :cols="[\'email\' => \'E-mail\']" />', ['rows' => [['email' => 'a@b.c']]]));
 });

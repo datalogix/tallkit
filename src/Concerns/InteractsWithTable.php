@@ -117,6 +117,8 @@ trait InteractsWithTable
     {
         if ($this->isRenderingLivewire() && $this->isLivewirePropertyBindable($name)) {
             $current = data_get($this->livewireComponent(), $name);
+            // A Collection property holds many values too: $set gives it an array, which Livewire hydrates back.
+            $current = $current instanceof Arrayable ? $current->toArray() : ($current instanceof \Traversable ? iterator_to_array($current) : $current);
             // A value=>label map on a single-valued property: $set(name, []) would break its type.
             $next = $value === null || ! is_array($current)
                 ? $this->tableFilterDefault($name)

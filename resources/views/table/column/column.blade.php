@@ -30,6 +30,7 @@
     $canDrag = $isColumn && (bool) $draggable && (! $isPinned || $canPin);
     $canResize = $isColumn && (bool) $resizable;
     $canHide = $isColumn && (bool) $toggleable;
+    $columnName = $canHide || $canResize ? TALLKit::plainText($label, $slot, Str::headline((string) $key)) : '';
 
     $columnAttributes = TALLKit::tableColumnAttributes(
         name: $isColumn ? (string) $key : null,
@@ -42,7 +43,7 @@
         TALLKit::dataKey('column-resizable') => $canResize ? true : null,
         TALLKit::dataKey('column-pinnable') => $canPin ? true : null,
         TALLKit::dataKey('column-toggleable') => $canHide ? true : null,
-        TALLKit::dataKey('column-label') => $canHide ? e(TALLKit::plainText($label, $slot, Str::headline((string) $key))) : null,
+        TALLKit::dataKey('column-label') => $canHide ? e($columnName) : null,
         'x-sort:item' => $canDrag ? Js::from($key) : null,
         'class' => $canResize ? 'relative' : null,
     ], escape: false);
@@ -114,7 +115,7 @@
                 x-on:click="columnTogglePin({{ Js::from($key) }})"
                 x-bind:aria-pressed="isColumnPinned({{ Js::from($key) }})"
                 x-bind:aria-label="isColumnPinned({{ Js::from($key) }}) ? {{ Js::from(__('Unpin column')) }} : {{ Js::from(__('Pin column')) }}"
-                class="cursor-pointer opacity-60 hover:opacity-100 aria-pressed:opacity-100"
+                class="focus-visible:tallkit-focus-outline cursor-pointer rounded-sm opacity-60 hover:opacity-100 focus-visible:opacity-100 aria-pressed:opacity-100"
             >
                 <span
                     x-cloak
@@ -161,7 +162,7 @@
                 role="separator"
                 aria-orientation="vertical"
                 aria-valuemin="0"
-                aria-label="{{ __('Resize column') }}"
+                aria-label="{{ __('Resize :name column', ['name' => $columnName]) }}"
                 class="focus-visible:bg-focus absolute inset-y-0 end-0 w-1.5 cursor-col-resize touch-none outline-none select-none hover:bg-zinc-500/30 active:bg-zinc-500/50 dark:hover:bg-white/30 dark:active:bg-white/50"
             ></span>
         @endif
@@ -170,9 +171,9 @@
             <button
                 type="button"
                 x-on:click="columnHide({{ Js::from($key) }})"
-                aria-label="{{ __('Hide column') }}"
+                aria-label="{{ __('Hide :name column', ['name' => $columnName]) }}"
                 {{ TALLKit::dataKey('column-hide') }}
-                class="cursor-pointer opacity-60 hover:opacity-100"
+                class="focus-visible:tallkit-focus-outline cursor-pointer rounded-sm opacity-60 hover:opacity-100 focus-visible:opacity-100"
             >
                 <tk:icon
                     icon="mdi:eye-off"

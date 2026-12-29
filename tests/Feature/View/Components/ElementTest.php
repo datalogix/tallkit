@@ -46,3 +46,23 @@ test('element trims its parts across the morph markers of livewire, keeping the 
 
     $this->assertSame('<p>Hello <span><span>New</span></span></p>', trim(preg_replace('/<!--\[if (END)?BLOCK\]><!\[endif\]-->/', '', $p())));
 });
+
+test('element keeps livewire off the current state of its wire:navigate links and gives the rule to follow when persisted', function () {
+    $link = fn (string $blade) => str(Blade::render($blade))->match('/<a[^>]*>/')->toString();
+
+    $auto = $link('<tk:link href="/users?tab=a" exact :match-query="false">Users</tk:link>');
+    $this->assertStringContainsString('wire:current.ignore=""', $auto);
+    $this->assertStringContainsString('data-tallkit-current="exact path"', $auto);
+
+    $explicit = $link('<tk:link href="/users" current="step">Users</tk:link>');
+    $this->assertStringContainsString('wire:current.ignore=""', $explicit);
+    $this->assertStringNotContainsString('data-tallkit-current', $explicit);
+    $this->assertStringContainsString('aria-current="step"', $explicit);
+
+    $own = $link('<tk:link href="/users" wire:current="font-bold">Users</tk:link>');
+    $this->assertStringNotContainsString('wire:current.ignore', $own);
+    $this->assertStringNotContainsString('data-tallkit-current', $own);
+
+    $this->assertStringNotContainsString('wire:current', $link('<tk:link href="/report.pdf">Report</tk:link>'));
+    $this->assertStringNotContainsString('wire:current', $link('<tk:link href="/users" :navigate="false">Users</tk:link>'));
+});

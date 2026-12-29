@@ -1,19 +1,26 @@
 // @vitest-environment happy-dom
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { installRefocus, refocus, restoreRefocus } from '../../../resources/js/utils/refocus'
 import { dataKey, storageKey } from '../../../resources/js/utils/naming'
 
 const morphed = []
+const commits = []
 
 beforeAll(() => {
   Element.prototype.getClientRects = function () {
     return this.closest('[hidden]') || !this.isConnected ? [] : [{}]
   }
-  window.Livewire = { hook: (name, handler) => name === 'morphed' && morphed.push(handler) }
+  window.Livewire = {
+    hook: (name, handler) => (name === 'morphed' ? morphed : name === 'commit' ? commits : []).push(handler)
+  }
   installRefocus()
 })
 
-beforeEach(() => sessionStorage.clear())
+beforeEach(() => {
+  sessionStorage.clear()
+  // A press elsewhere forgets what an earlier test left.
+  document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+})
 
 const morph = async () => {
   morphed.forEach((hook) => hook({}))
@@ -153,5 +160,170 @@ describe('refocus intent', () => {
     await Promise.resolve()
 
     expect(document.activeElement.id).toBe('close-b')
+  })
+})
+
+// A Livewire request: its commit starts now, and answer() morphs, then calls the succeed (or fail) callbacks.
+const request = () => {
+  const done = { succeed: [], fail: [] }
+
+  commits.forEach((hook) => hook({ succeed: (cb) => done.succeed.push(cb), fail: (cb) => done.fail.push(cb) }))
+
+  return {
+    async answer(failed = false) {
+      if (!failed) await morph()
+      done[failed ? 'fail' : 'succeed'].forEach((cb) => cb())
+      await Promise.resolve()
+    }
+  }
+}
+
+const pointer = (type, id) =>
+  (id ? document.getElementById(id) : document.body).dispatchEvent(new MouseEvent(type, { bubbles: true }))
+
+describe('refocus intent lifetime', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('lasts until the request the action started answers, however slow', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    document.body.innerHTML = toolbar(['a', 'b'])
+    document.getElementById('close-a').click()
+    const slow = request()
+
+    vi.advanceTimersByTime(3500)
+    remove('badge-a')
+    await slow.answer()
+
+    expect(document.activeElement.id).toBe('close-b')
+  })
+
+  it('outlives an early refocus, for the morph that replaces the element it focused', async () => {
+    document.body.innerHTML = toolbar(['a', 'b'], { filtersButton: true })
+    document.getElementById('close-a').click()
+    const slow = request()
+    document.getElementById('badge-a').hidden = true
+    refocus()
+    expect(document.activeElement.id).toBe('close-b')
+
+    document.body.innerHTML = toolbar(['b'], { filtersButton: true })
+    await slow.answer()
+
+    expect(document.activeElement.id).toBe('close-b')
+  })
+
+  it('is forgotten once the request answered, so a later morph moves nothing', async () => {
+    document.body.innerHTML = toolbar(['a', 'b'], { filtersButton: true })
+    document.getElementById('close-a').click()
+    const first = request()
+    remove('badge-a')
+    await first.answer()
+    expect(document.activeElement.id).toBe('close-b')
+
+    document.activeElement.blur()
+    remove('badge-b')
+    await morph()
+
+    expect(document.activeElement.id).not.toBe('filters')
+  })
+
+  it('is forgotten when a request fails', async () => {
+    document.body.innerHTML = toolbar(['a', 'b'])
+    document.getElementById('close-a').click()
+    await request().answer(true)
+
+    remove('badge-a')
+    await morph()
+
+    expect(document.activeElement.id).not.toBe('close-b')
+  })
+
+  it('waits for the next request when the one that answered left the pressed control there', async () => {
+    document.body.innerHTML = toolbar(['a', 'b'])
+    document.getElementById('close-a').click()
+    await request().answer()
+
+    const second = request()
+    remove('badge-a')
+    await second.answer()
+
+    expect(document.activeElement.id).toBe('close-b')
+  })
+
+  it('is forgotten on a press or a focus somewhere else', async () => {
+    document.body.innerHTML = toolbar(['a', 'b']) + '<input id="other">'
+    document.getElementById('close-a').click()
+    pointer('pointerdown')
+    remove('badge-a')
+    await morph()
+    expect(document.activeElement.id).not.toBe('close-b')
+
+    document.body.innerHTML = toolbar(['a', 'b']) + '<input id="other">'
+    document.getElementById('close-a').click()
+    document.getElementById('other').focus()
+    document.getElementById('other').blur()
+    remove('badge-a')
+    await morph()
+    expect(document.activeElement.id).not.toBe('close-b')
+  })
+})
+
+describe('refocus intent taking', () => {
+  it('needs the pointer released on the control it went down on', async () => {
+    document.body.innerHTML = toolbar(['a', 'b']) + '<p id="off">off</p>'
+    pointer('pointerdown', 'close-a')
+    pointer('pointerup', 'off')
+    remove('badge-a')
+    await morph()
+    expect(document.activeElement.id).not.toBe('close-b')
+
+    document.body.innerHTML = toolbar(['a', 'b'])
+    pointer('pointerdown', 'close-a')
+    pointer('pointerup', 'close-a')
+    remove('badge-a')
+    await morph()
+    expect(document.activeElement.id).toBe('close-b')
+  })
+
+  it('ignores Space on a link, which follows nothing', async () => {
+    document.body.innerHTML = toolbar(['a', 'b'])
+      .replace('<button id="close-a"', `<a href="${location.href}" id="close-a"`)
+      .replace('x</button>', 'x</a>')
+    document.getElementById('close-a').dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))
+    remove('badge-a')
+    await morph()
+
+    expect(document.activeElement.id).not.toBe('close-b')
+    expect(sessionStorage.getItem(storageKey('refocus'))).toBeNull()
+  })
+
+  it('clears the search into the first text box of a search slot of the app', async () => {
+    document.body.innerHTML = `
+      <div ${dataKey('table-container')}>
+        <div ${dataKey('table-toolbar')}><div ${dataKey('table-toolbar-search-slot')}><input id="q" type="text"></div></div>
+        <div id="empty"><button id="clear" ${dataKey('refocus')}="search" ${dataKey('refocus-search')}="search">Clear</button></div>
+      </div>`
+    document.getElementById('clear').click()
+    remove('empty')
+    await morph()
+
+    expect(document.activeElement.id).toBe('q')
+  })
+})
+
+describe('refocus after Clear filters', () => {
+  it('moves to the Filters button, else the search box', async () => {
+    const clearButton = `<button id="clear-all" ${dataKey('refocus')}="clear">Clear</button>`
+
+    document.body.innerHTML = toolbar([], { filtersButton: true }).replace('</div>', `${clearButton}</div>`)
+    document.getElementById('clear-all').click()
+    remove('clear-all')
+    await morph()
+    expect(document.activeElement.id).toBe('filters')
+
+    document.body.innerHTML = toolbar([]).replace('</div>', `${clearButton}</div>`)
+    document.getElementById('clear-all').click()
+    remove('clear-all')
+    await morph()
+    expect(document.activeElement.id).toBe('search')
   })
 })

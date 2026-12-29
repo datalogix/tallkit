@@ -33,7 +33,10 @@
         @if (TALLKit::hasContent($search) || $searchState || ($hasFilters && ! $collapsed))
             <div {{ $attributes->prefixed('start:')->classes('flex w-full min-w-0 flex-wrap items-end gap-2 sm:w-auto sm:flex-1 sm:gap-4') }}>
                 @if (TALLKit::hasContent($search))
-                    {{ $search }}
+                    <div
+                        class="contents"
+                        {{ TALLKit::dataKey('table-toolbar-search-slot') }}
+                    >{{ $search }}</div>
                 @elseif ($searchState)
                     @if ($searchState['model'] === null)
                         <form
@@ -101,7 +104,8 @@
                 @if ($showClear)
                     <tk:button
                         :attributes="$attributes->prefixed('clear:')
-                            ->merge(is_string($clearable) ? ['wire:click' => $clearable] : ['href' => TALLKit::tableClearHref()])"
+                            ->merge(is_string($clearable) ? ['wire:click' => $clearable] : ['href' => TALLKit::tableClearHref()])
+                            ->merge([TALLKit::dataKey('refocus') => 'clear'])"
                         icon="mdi:filter-remove-outline"
                         tooltip="Clear filters"
                         :current="false"

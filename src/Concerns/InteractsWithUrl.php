@@ -154,6 +154,17 @@ trait InteractsWithUrl
         return request()->is($pattern);
     }
 
+    public function currentHrefMatch(?string $href = null, ?bool $exact = false, ?bool $query = true): ?string
+    {
+        $path = $this->hrefPath($href);
+
+        if ($path === null) {
+            return null;
+        }
+
+        return ($exact || $path === '/' ? 'exact' : 'prefix').($query === false ? ' path' : '');
+    }
+
     protected function hrefPath(?string $href): ?string
     {
         if (blank($href)) {

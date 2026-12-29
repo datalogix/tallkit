@@ -22,12 +22,11 @@ function onEscape(event) {
 
   if (!top) return
 
-  // A tooltip inside an open popover closes with it, so the popover doesn't take a second Escape.
-  const below = layers[layers.length - 2]
-
-  if (top.transient && top.ariaTrigger && below?.popoverElement?.contains(top.ariaTrigger)) {
+  // A tooltip closes with the layer under it (an open dropdown), wherever its trigger is, so the containers
+  // around (a modal, a drawer) see that layer's Escape rather than a tooltip's.
+  for (let index = layers.length - 2; top.transient && index >= 0; index--) {
     top.close()
-    top = below
+    top = layers[index]
   }
 
   // Read before close(), which may clear the layer's trigger.

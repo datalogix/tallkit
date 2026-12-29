@@ -33,6 +33,7 @@
                         :attributes="$attributes->prefixed('tab-unread:')"
                         label="Unread"
                         :size="TALLKit::shiftSize(size: $size)"
+                        variant="segmented"
                         name="unread"
                         :badge="$unreadCount ? (string) min($unreadCount, 99) : null"
                         :badge:size="TALLKit::shiftSize(size: $size)"
@@ -41,6 +42,7 @@
                         :attributes="$attributes->prefixed('tab-read:')"
                         label="Read"
                         :size="TALLKit::shiftSize(size: $size)"
+                        variant="segmented"
                         name="read"
                     />
                 </tk:tab.tabs>

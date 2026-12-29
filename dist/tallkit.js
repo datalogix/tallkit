@@ -1232,10 +1232,9 @@
 		if (!layers.length) window.removeEventListener("keydown", onEscape, true);
 		let top = layers[layers.length - 1];
 		if (!top) return;
-		const below = layers[layers.length - 2];
-		if (top.transient && top.ariaTrigger && below?.popoverElement?.contains(top.ariaTrigger)) {
+		for (let index = layers.length - 2; top.transient && index >= 0; index--) {
 			top.close();
-			top = below;
+			top = layers[index];
 		}
 		handled.set(event, {
 			transient: !!top.transient,
@@ -1516,6 +1515,31 @@
 		if (e.button !== 0 || apple && e.ctrlKey) return null;
 		return e.ctrlKey || e.metaKey || e.shiftKey ? "_blank" : "_self";
 	}
+	function trimPath(path) {
+		return decodeURIComponent(path).replace(/^\/+|\/+$/g, "") || "/";
+	}
+	function queryValues(params) {
+		const values = {};
+		for (const [key, value] of params) values[key] = key.endsWith("]") ? [...values[key] ?? [], value] : [value];
+		return values;
+	}
+	function isCurrentHref(href, exact = false, query = true, current = window.location.href) {
+		if (!href || href.startsWith("#")) return false;
+		let wanted, actual;
+		try {
+			actual = new URL(current);
+			wanted = new URL(href, actual);
+		} catch {
+			return false;
+		}
+		if (wanted.host.toLowerCase() !== actual.host.toLowerCase()) return false;
+		const path = trimPath(wanted.pathname);
+		const now = trimPath(actual.pathname);
+		if (!(now === path || !exact && path !== "/" && now.startsWith(`${path}/`))) return false;
+		if (query === false) return true;
+		const actualValues = queryValues(actual.searchParams);
+		return Object.entries(queryValues(wanted.searchParams)).every(([key, values]) => (actualValues[key] ?? []).join("\0") === values.join("\0"));
+	}
 	// resources/js/utils/livewire.js
 	function hasLivewire() {
 		return !!window.Livewire;
@@ -1546,10 +1570,21 @@
 	function installCurrentLinkSync() {
 		if (syncingCurrentLinks) return;
 		syncingCurrentLinks = true;
-		onLivewireNavigated(() => queueMicrotask(() => {
-			for (const link of document.querySelectorAll("[x-persist] a[href]:is([data-current], [aria-current])")) if (!link.hasAttribute("data-current")) link.removeAttribute("aria-current");
-			else if (!link.hasAttribute("aria-current")) link.setAttribute("aria-current", "page");
-		}));
+		let navigating = false;
+		onLivewireNavigating(() => navigating = true);
+		onLivewireNavigated(() => {
+			if (!navigating) return;
+			for (const link of document.querySelectorAll(`[x-persist] a[href]${dataSelector("current")}`)) {
+				const match = link.getAttribute(dataKey("current")).split(" ");
+				if (isCurrentHref(link.getAttribute("href"), match.includes("exact"), !match.includes("path"))) {
+					link.setAttribute("data-current", "");
+					link.setAttribute("aria-current", "page");
+				} else {
+					link.removeAttribute("data-current");
+					link.removeAttribute("aria-current");
+				}
+			}
+		});
 	}
 	var syncingIgnoredFields = false;
 	function installIgnoredFieldSync() {
@@ -1891,20 +1926,29 @@
 	}
 	// resources/js/utils/refocus.js
 	var STORE_KEY = storageKey("refocus");
-	var LIFETIME = 3e3;
+	var LIFETIME = 3e4;
 	var RELOAD_LIFETIME = 1e4;
 	var intent = null;
+	var pressed = null;
+	var moving = false;
 	var installed$2 = false;
 	var usable = (el) => !!el?.isConnected && !el.closest(`[hidden], [inert], ${dataSelector("dismissed")}`) && isRendered(el);
 	var toolbars = () => Array.from(document.querySelectorAll(dataSelector("table-toolbar")));
 	function filtersOf(toolbar) {
 		return Array.from(toolbar?.querySelectorAll(dataSelector("refocus", "filter")) ?? []);
 	}
-	function searchBox(name) {
-		return document.querySelector(dataSelector("table-toolbar-search", name))?.querySelector("input[type=search]") ?? document.querySelector(`input[type=search][name="${CSS.escape(name)}"]`);
+	function searchBox(name, scope) {
+		const toolbar = document.querySelector(dataSelector("table-toolbar-search", name));
+		const slots = Array.from(document.querySelectorAll(dataSelector("table-toolbar-search-slot")));
+		const slotBox = [...slots.filter((slot) => scope?.contains(slot)), ...slots].map((slot) => Array.from(slot.querySelectorAll("input[type=search], input[type=text], input:not([type])")).find(usable)).find(Boolean);
+		return [
+			toolbar?.querySelector("input[type=search]"),
+			name ? document.querySelector(`input[type=search][name="${CSS.escape(name)}"]`) : null,
+			slotBox
+		].find(usable);
 	}
-	function target({ kind, toolbar: toolbarIndex, index, search, removed }) {
-		if (kind === "search") return searchBox(search);
+	function target({ kind, toolbar: toolbarIndex, index, search, removed, scope }) {
+		if (kind === "search") return searchBox(search, scope);
 		const toolbar = toolbars()[toolbarIndex];
 		const left = filtersOf(toolbar).filter((el) => el !== removed && !removed?.contains(el) && usable(el));
 		return [
@@ -1924,11 +1968,45 @@
 			intent = null;
 			return;
 		}
-		if (focusLost()) target(intent)?.focus();
+		if (!focusLost()) return;
+		moving = true;
+		try {
+			target(intent)?.focus();
+		} finally {
+			moving = false;
+		}
+	}
+	function settle(of, failed) {
+		queueMicrotask(() => {
+			if (intent !== of) return;
+			if (!failed) refocus();
+			if (intent === of && (failed || !of.removed || !usable(of.removed))) intent = null;
+		});
+	}
+	function bindCommit({ succeed, fail }) {
+		const of = intent;
+		if (!of || of.href) return;
+		succeed?.(() => settle(of, false));
+		fail?.(() => settle(of, true));
+	}
+	function forget$1(event) {
+		if (intent && !moving && !event.target.closest?.(dataSelector("refocus"))) intent = null;
 	}
 	function remember(event) {
-		if (event.type === "keydown" && (!["Enter", " "].includes(event.key) || event.ctrlKey || event.metaKey || event.altKey)) return;
 		const el = event.target.closest?.(dataSelector("refocus"));
+		if (event.type === "pointerdown") {
+			pressed = el;
+			return;
+		}
+		if (event.type === "pointerup") {
+			const same = el && el === pressed;
+			pressed = null;
+			if (!same) return;
+		}
+		if (event.type === "keydown") {
+			if (!["Enter", " "].includes(event.key) || event.ctrlKey || event.metaKey || event.altKey) return;
+			if (event.key === " " && el?.matches("a[href]")) return;
+		}
 		if (!el) return;
 		const kind = el.getAttribute(dataKey("refocus"));
 		const toolbar = el.closest(dataSelector("table-toolbar"));
@@ -1939,11 +2017,13 @@
 			index: Math.max(usableFilters.indexOf(el), 0),
 			search: el.getAttribute(dataKey("refocus-search")),
 			removed: el.closest(dataSelector("badge")) ?? el,
+			scope: el.closest(dataSelector("table-container")),
 			until: Date.now() + LIFETIME
 		};
 		const href = el.closest("a[href]")?.href;
 		if (href) {
-			const { removed, until, ...stored } = intent;
+			const { removed, until, scope, ...stored } = intent;
+			intent.href = href;
 			browserStorage("session").setText(STORE_KEY, JSON.stringify({
 				...stored,
 				href,
@@ -1962,9 +2042,11 @@
 			intent = {
 				...stored,
 				removed: null,
+				scope: null,
 				until: Date.now() + LIFETIME
 			};
 			refocus();
+			intent = null;
 		} catch {}
 	}
 	function installRefocus() {
@@ -1972,9 +2054,12 @@
 		installed$2 = true;
 		for (const type of [
 			"pointerdown",
+			"pointerup",
 			"keydown",
 			"click"
 		]) document.addEventListener(type, remember, true);
+		for (const type of ["pointerdown", "focusin"]) document.addEventListener(type, forget$1, true);
+		onLivewireCommit(bindCommit);
 		onLivewireMorphed(() => queueMicrotask(refocus));
 		onLivewireNavigated(() => queueMicrotask(restoreRefocus));
 		if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", restoreRefocus, { once: true });
@@ -2818,6 +2903,8 @@
 			_syncObserver: null,
 			_onBeforeToggle: null,
 			_popoverId: null,
+			_triggerId: null,
+			_menuLabelledBy: null,
 			_unbindTrigger: null,
 			_stopOutsideClick: null,
 			_rAF: null,
@@ -2860,7 +2947,9 @@
 						"aria-haspopup",
 						"aria-expanded",
 						"aria-controls",
-						"aria-describedby"
+						"aria-describedby",
+						"aria-label",
+						"aria-labelledby"
 					]
 				});
 			},
@@ -2924,6 +3013,13 @@
 						"dialog"
 					].includes(role) && !el.hasAttribute("aria-haspopup")) set("aria-haspopup", role === "menu" ? "true" : role);
 					set("aria-expanded", this.isOpened() ? "true" : "false");
+				}
+				const menu = role === "menu" ? popoverElement.matches("[role=menu]") ? popoverElement : popoverElement.querySelector("[role=menu]") : null;
+				const labelledBy = menu?.getAttribute("aria-labelledby");
+				if (menu && !menu.hasAttribute("aria-label") && (!labelledBy || labelledBy === this._menuLabelledBy)) {
+					if (!el.id) el.id = this._triggerId ??= randomId("popover-trigger");
+					this._menuLabelledBy = el.id;
+					if (labelledBy !== el.id) menu.setAttribute("aria-labelledby", el.id);
 				}
 				const current = el.getAttribute("aria-controls");
 				if (!(current ? document.getElementById(current) : null)) set("aria-controls", popoverElement.id);
@@ -9247,6 +9343,7 @@
 						if (event.defaultPrevented) return;
 						event.preventDefault();
 						if (fromInnerModal(event) || isEscapeHandled(event, dialog)) return;
+						if ((persist || dismissible === false) && isEscapeHandled(event)) return;
 						handleCloseAttempt(event, false);
 					},
 					["@cancel"](event) {

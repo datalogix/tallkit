@@ -267,7 +267,7 @@ The toggle has `aria-controls` pointing to the sidebar and an `aria-expanded` th
 
 | Key | Action |
 |-----|--------|
-| Escape | Closes the drawer, also when a tooltip inside it is open (the tooltip closes with it). |
+| Escape | Closes the drawer, also when a tooltip inside it is open (the tooltip closes with it). An open dropdown inside it takes the Escape first, with any tooltip shown at the same time. |
 | Tab / Shift+Tab | While the drawer is open on a small screen, keeps the focus inside it, wrapping from the last element to the first and back. |
 
 ## Behavior notes

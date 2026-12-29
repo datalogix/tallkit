@@ -529,7 +529,7 @@ Follows the WAI-ARIA dialog pattern with the native modal `<dialog>`: the rest o
 | Key | Action |
 |-----|--------|
 | Tab / Shift+Tab | Moves through the controls inside the modal only. |
-| Escape | Closes the modal (the innermost one, when modals are nested), unless `dismissible` is `false` or `persist` is set (with `persist`, the focus stays where it was). A tooltip open inside it closes on the same Escape; an open dropdown, combobox or listbox inside it takes the Escape and the modal stays open. |
+| Escape | Closes the modal (the innermost one, when modals are nested), unless `dismissible` is `false` or `persist` is set (with `persist`, the focus stays where it was). A tooltip open inside it closes on the same Escape (with `persist`, without shaking it); an open dropdown, combobox or listbox inside it takes the Escape and the modal stays open, closing with a tooltip shown at the same time, wherever its trigger is. |
 
 ## Behavior notes
 
