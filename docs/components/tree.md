@@ -252,6 +252,8 @@ Classes and attributes on `tk:tree` go to its root `<div>`, and on `tk:tree.item
 | `label:` | `tk:tree.item` | The label. |
 | `group:` | `tk:tree.item` | The `<ul role="group">` of its children. |
 
+The item states (hover, focus, selected, checked, half-checked, disabled) are styled once in the package stylesheet, on the `data-tallkit-tree-*` attributes and in the `components` layer, so a class written with `row:class` overrides them.
+
 ```blade
 <tk:tree
     label="Files"
@@ -287,6 +289,7 @@ Follows the WAI-ARIA [tree view pattern](https://www.w3.org/WAI/ARIA/apg/pattern
 - Opening, closing, checking and selecting survive a Livewire update: the items keep the state the user gave them, and items the update adds get their checked state from the value.
 - On load, a selectable tree opens the branches above the selected item. A selection changed later through `wire:model` doesn't open them.
 - `value` on the tree and `expanded` on the items only set the first render. With `wire:model`, the property wins over `value`.
+- For large trees, bind with `wire:model` rather than `wire:model.live`: with `.live`, every check sends a request that renders the whole tree again (about 1 MB for 500 items read from a property), while `wire:model` sends the value with the next action.
 
 ## Related
 

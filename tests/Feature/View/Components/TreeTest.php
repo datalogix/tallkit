@@ -120,7 +120,7 @@ test('tree forwards its prefixed attributes', function () use ($items) {
 
     $this->assertMatchesRegularExpression('/<div[^>]*class="[^"]*w-64/', $html);
     $this->assertStringContainsString('class="flex flex-col gap-1"', $html);
-    $this->assertSame(3, substr_count($html, 'class="outline-none font-bold"'));
+    $this->assertSame(3, substr_count($html, 'class="font-bold"'));
 });
 
 test('tree binds to a livewire property', function () {
@@ -212,4 +212,12 @@ test('tree marks itself invalid and shows the error of its leaves', function () 
     $this->assertMatchesRegularExpression('/<ul[^>]*data-invalid/', $html);
     $this->assertMatchesRegularExpression('/<ul[^>]*aria-describedby="tallkit-field-permissions-error"/', $html);
     $this->assertMatchesRegularExpression('/id="tallkit-field-permissions-error"/', $html);
+});
+
+test('tree items leave their state styles to the stylesheet and draw both marks with one svg', function () use ($items) {
+    $html = Blade::render('<tk:tree checkable :items="$items" />', ['items' => $items]);
+
+    $this->assertStringNotContainsString('[[aria-', $html);
+    $this->assertSame(6, preg_match_all('/data-tallkit-tree-check[^>]*>\s*<svg[^>]*>\s*<path[^>]*>\s*<path[^>]*>\s*<\/svg>\s*<\/span>/', $html));
+    $this->assertSame(9, substr_count($html, '<svg'));
 });

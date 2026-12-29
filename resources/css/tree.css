@@ -1,0 +1,57 @@
+/* tk:tree: the item states styled once here instead of long classes on every row. */
+@layer components {
+  [data-tallkit-tree] [role='treeitem'] {
+    outline: none;
+  }
+
+  [data-tallkit-tree-row] {
+    @apply flex cursor-default items-center rounded-md select-none hover:bg-zinc-100 dark:hover:bg-white/5;
+  }
+
+  [role='treeitem']:focus-visible > [data-tallkit-tree-row] {
+    @apply tallkit-focus-outline -outline-offset-2;
+  }
+
+  [aria-selected='true'] > [data-tallkit-tree-row] {
+    @apply bg-zinc-100 font-medium dark:bg-white/10;
+  }
+
+  [aria-disabled='true'] [data-tallkit-tree-row] {
+    @apply opacity-50 hover:bg-transparent;
+  }
+
+  :is([data-tallkit-tree-toggle], [data-tallkit-tree-check]) {
+    @apply flex shrink-0 items-center justify-center;
+  }
+
+  [data-tallkit-tree-toggle] > svg {
+    @apply transition-transform motion-reduce:transition-none rtl:rotate-180;
+  }
+
+  [aria-expanded='true'] > [data-tallkit-tree-row] > [data-tallkit-tree-toggle] > svg {
+    @apply rotate-90;
+  }
+
+  [data-tallkit-tree-check] {
+    @apply rounded border border-zinc-300 bg-white text-white dark:border-white/20 dark:bg-white/5 dark:text-zinc-700;
+  }
+
+  :is([aria-checked='true'], [aria-checked='mixed']) > [data-tallkit-tree-row] > [data-tallkit-tree-check] {
+    @apply border-transparent bg-zinc-800 dark:bg-white;
+  }
+
+  /* One drawing for both marks: the check when checked, the dash when mixed. */
+  [data-tallkit-tree-check] > svg {
+    @apply hidden size-full;
+  }
+
+  [aria-checked='true'] > [data-tallkit-tree-row] > [data-tallkit-tree-check] > svg,
+  [aria-checked='mixed'] > [data-tallkit-tree-row] > [data-tallkit-tree-check] > svg {
+    @apply block;
+  }
+
+  [aria-checked='true'] > [data-tallkit-tree-row] > [data-tallkit-tree-check] > svg > :last-child,
+  [aria-checked='mixed'] > [data-tallkit-tree-row] > [data-tallkit-tree-check] > svg > :first-child {
+    display: none;
+  }
+}
