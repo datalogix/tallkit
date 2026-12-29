@@ -52,10 +52,11 @@
                     : '[&:is(a)]:hover:bg-zinc-800/5 dark:[&:is(a)]:hover:bg-white/10',
                 'solid' => TALLKit::isColor($color)
                     ? 'tallkit-frame tallkit-color-'.$color.' bg-(--tallkit-solid) text-(--tallkit-on-solid) [&:is(a)]:hover:bg-(--tallkit-solid-hover)'
+                    // Its own ring: the frame's default reads --tallkit-on-solid, which a colored or inverse ancestor sets.
                     : '
                         tallkit-frame
-                        bg-zinc-800 text-white [&:is(a)]:hover:bg-zinc-700
-                        dark:bg-zinc-100 dark:text-zinc-900 dark:[&:is(a)]:hover:bg-zinc-200
+                        bg-zinc-800 text-white [&:is(a)]:hover:bg-zinc-700 [--tallkit-frame-ring:var(--color-white)]
+                        dark:bg-zinc-100 dark:text-zinc-900 dark:[&:is(a)]:hover:bg-zinc-200 dark:[--tallkit-frame-ring:var(--color-zinc-900)]
                     ',
                 default => $color === 'inverse' ? TALLKit::inverseSurface() : TALLKit::mutedBackground(color: $color) ?? 'bg-zinc-400/20 dark:bg-zinc-400/40 [&:is(a)]:hover:bg-zinc-400/30 dark:[&:is(a)]:hover:bg-zinc-400/50',
             },

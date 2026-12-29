@@ -66,6 +66,9 @@ test('status outline, ghost and solid variants replace the muted background', fu
     $this->assertStringContainsString('tallkit-frame', $solid);
     $this->assertStringContainsString('bg-zinc-800', $solid);
     $this->assertStringContainsString('dark:bg-zinc-100', $solid);
+    // Its own focus ring: a colored or inverse ancestor's --tallkit-on-solid would vanish on it.
+    $this->assertStringContainsString('[--tallkit-frame-ring:var(--color-white)]', $solid);
+    $this->assertStringContainsString('dark:[--tallkit-frame-ring:var(--color-zinc-900)]', $solid);
 
     $html = Blade::render('<tk:status variant="solid" color="green" value="1" />');
     $this->assertStringContainsString('bg-(--tallkit-solid)', $tile($html));
@@ -83,7 +86,7 @@ test('status group passes its variant to every tile', function () {
     $this->assertSame(1, substr_count($html, 'shadow-sm'));
 
     $html = Blade::render('<tk:status.group variant="solid" :items="[[\'title\' => \'Users\', \'value\' => 10]]"><tk:status title="Manual" value="1" /></tk:status.group>');
-    $this->assertSame(2, substr_count($html, 'tallkit-frame'));
+    $this->assertSame(2, preg_match_all('/tallkit-frame(?![\w-])/', $html));
 });
 
 test('status shows the trend with its direction and color', function () {
