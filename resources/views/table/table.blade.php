@@ -201,7 +201,10 @@
                 <tk:button
                     :attributes="$attributes->prefixed('select-all-results:')"
                     x-show="selectAllChecked && ! selectionAll && selectedIds.length < {{ Js::from($selectTotal) }}"
-                    x-on:click="selectAllResults()"
+                    x-on:click="
+                        selectAllResults();
+                        $nextTick(() => selectionAll && $root.querySelector('[{{ TALLKit::dataKey('table-clear-selection') }}]')?.focus());
+                    "
                     :label="TALLKit::translated(__('Select all :count results', ['count' => TALLKit::formatNumber($selectTotal)]))"
                     variant="ghost"
                     size="sm"
@@ -219,8 +222,11 @@
             @endif
 
             <tk:button
-                :attributes="$attributes->prefixed('clear-selection:')"
-                x-on:click="resetSelection()"
+                :attributes="$attributes->prefixed('clear-selection:')->withDataKey('table-clear-selection')"
+                x-on:click="
+                    resetSelection();
+                    $nextTick(() => ($root.querySelector('thead input[type=checkbox]:not(:disabled)') ?? $root.querySelector('tbody [data-role=row-selection]:not(:disabled)'))?.focus());
+                "
                 label="Clear selection"
                 variant="ghost"
                 size="sm"

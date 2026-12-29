@@ -336,6 +336,7 @@ test('toolbar shows inline filters, hides the clear button while nothing is filt
     $active = Blade::render('<tk:table.toolbar :active="1" clearable="resetFilters" />');
 
     $this->assertStringContainsString('wire:click="resetFilters"', $active);
+    $this->assertMatchesRegularExpression('/wire:click="resetFilters"[^>]*data-tallkit-refocus="clear"|data-tallkit-refocus="clear"[^>]*wire:click="resetFilters"/', $active);
 
     $open = Blade::render('<tk:table.toolbar open><x-slot:filters>F</x-slot:filters></tk:table.toolbar>');
 
@@ -568,7 +569,10 @@ test('bulk actions turn on row selection and show the count, select all results 
     $this->assertStringNotContainsString('selectedIds.length === 1', $html);
     $this->assertStringContainsString('Select all 40 results', $html);
     $this->assertStringContainsString('All :count results selected', html_entity_decode($html));
-    $this->assertStringContainsString('x-on:click="selectAllResults()"', $html);
+    // Both buttons hide themselves: the focus goes to Clear selection, then to the header checkbox.
+    $flat = preg_replace('/\s+/', ' ', $html);
+    $this->assertStringContainsString('x-on:click="selectAllResults(); $nextTick(() => selectionAll && $root.querySelector(\'[data-tallkit-table-clear-selection]\')?.focus());"', $flat);
+    $this->assertMatchesRegularExpression('/<button[^>]*x-on:click="resetSelection\(\); \$nextTick\(\(\) => \(\$root\.querySelector\(\'thead input\[type=checkbox\]:not\(:disabled\)\'\)[^"]*"[^>]*data-tallkit-table-clear-selection|<button[^>]*data-tallkit-table-clear-selection[^>]*x-on:click="resetSelection\(\); \$nextTick\(\(\) => \(\$root\.querySelector\(\'thead input/', $flat);
     $this->assertStringContainsString('Clear selection', $html);
     $this->assertStringContainsString('Archive', $html);
 

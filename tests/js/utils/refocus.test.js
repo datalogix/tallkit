@@ -309,3 +309,21 @@ describe('refocus intent taking', () => {
     expect(document.activeElement.id).toBe('q')
   })
 })
+
+describe('refocus after Clear filters', () => {
+  it('moves to the Filters button, else the search box', async () => {
+    const clearButton = `<button id="clear-all" ${dataKey('refocus')}="clear">Clear</button>`
+
+    document.body.innerHTML = toolbar([], { filtersButton: true }).replace('</div>', `${clearButton}</div>`)
+    document.getElementById('clear-all').click()
+    remove('clear-all')
+    await morph()
+    expect(document.activeElement.id).toBe('filters')
+
+    document.body.innerHTML = toolbar([]).replace('</div>', `${clearButton}</div>`)
+    document.getElementById('clear-all').click()
+    remove('clear-all')
+    await morph()
+    expect(document.activeElement.id).toBe('search')
+  })
+})

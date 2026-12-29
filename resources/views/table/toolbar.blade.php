@@ -104,7 +104,8 @@
                 @if ($showClear)
                     <tk:button
                         :attributes="$attributes->prefixed('clear:')
-                            ->merge(is_string($clearable) ? ['wire:click' => $clearable] : ['href' => TALLKit::tableClearHref()])"
+                            ->merge(is_string($clearable) ? ['wire:click' => $clearable] : ['href' => TALLKit::tableClearHref()])
+                            ->merge([TALLKit::dataKey('refocus') => 'clear'])"
                         icon="mdi:filter-remove-outline"
                         tooltip="Clear filters"
                         :current="false"
