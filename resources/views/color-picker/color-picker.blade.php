@@ -58,18 +58,19 @@
                             'picker:', 'trigger:',
                             'dropdown:', 'popover:', 'swatch:', 'option:', 'footer:', 'custom:', 'dropper:', 'clearable:',
                         ])
-                        ->except('wire:key')
+                        ->except(['wire:key', 'aria-label', 'aria-labelledby'])
                 }}
             />
 
             <tk:color-picker.button
                 :attributes="$attributes->prefixed('trigger:',
-                        with: ['dropdown:', 'popover:', 'swatch:', 'option:', 'footer:', 'custom:', 'dropper:', 'clearable:']
+                        with: ['dropdown:', 'popover:', 'swatch:', 'option:', 'footer:', 'custom:', 'dropper:', 'clearable:', 'aria-label']
                     )
                     ->withDataKey('control')
                     ->merge([
                         ...TALLKit::fieldInvalidAttributes($invalid),
                         TALLKit::dataKey('group-target') => true,
+                        ...(TALLKit::hasContent($label) || $attributes->hasAny(['trigger:tooltip', 'aria-label', 'aria-labelledby']) ? [] : ['aria-label' => 'Pick color']),
                     ])
                     ->classes(
                         TALLKit::roundedSize(size: $size, mode: 'large'),
@@ -87,7 +88,6 @@
                 variant="subtle"
                 :$id
                 :aria-describedby="TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError)"
-                :aria-label="! TALLKit::hasContent($label) && ! $attributes->has('trigger:tooltip') ? 'Pick color' : null"
                 :$preview
                 :$icon
                 :$swatches

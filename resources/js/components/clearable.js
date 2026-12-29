@@ -10,6 +10,9 @@ import {
 
 export function clearable(action = null) {
   return {
+    _modelEffect: null,
+    _stopCommits: null,
+
     destroy() {
       this._stopCommits?.()
 

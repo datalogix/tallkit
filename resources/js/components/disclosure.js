@@ -9,6 +9,7 @@ export function disclosure() {
   return {
     ..._toggleable,
 
+    _stopMorphHook: null,
     observer: null,
 
     init() {

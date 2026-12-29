@@ -59,10 +59,14 @@ trait InteractsWithField
         $name = $attributes->pull('name', $wireModelAttribute ?? $xModel);
         $fieldName = $name ? $this->errorKey($name) : $name;
 
-        $label = $label === true || $label === null ? $this->labelFromName($fieldName) : $label;
+        $derivedLabel = $label === true || $label === null ? $this->labelFromName($fieldName) : null;
+        // A caller's accessible name would differ from a label made up from the name (WCAG 2.5.3).
+        $label = $label === true || ($label === null && ! $attributes->hasAny(['aria-label', 'aria-labelledby']))
+            ? $derivedLabel
+            : $label;
 
         $placeholder = $scope['placeholder'] ?? $attributes->pull('placeholder');
-        $placeholder = $placeholder === true ? $label : $placeholder;
+        $placeholder = $placeholder === true ? ($label ?? $derivedLabel) : $placeholder;
 
         $bag = $this->errorBagName($scope['bag'] ?? $attributes->pull('bag') ?? $attributes->get('error:bag'));
         // The bag is resolved: without one, hasError() would read the component stacks again.

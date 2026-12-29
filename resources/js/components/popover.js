@@ -38,6 +38,11 @@ export function popover({
   return {
     ..._toggleable,
 
+    _onPanelFocusIn: null,
+    _lastFocused: null,
+    _onScroll: null,
+    _onResize: null,
+    _onDialogClose: null,
     popoverElement: null,
     trigger: null,
     ariaTrigger: null,

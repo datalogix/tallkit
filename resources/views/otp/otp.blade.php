@@ -16,6 +16,12 @@
     $groups = explode('-', $format);
     $digitCount = strlen(str_replace('-', '', $format));
     $digitIndex = 0;
+    $labelling = ['aria-label', 'aria-labelledby'];
+    $groupName = match (true) {
+        $attributes->hasAny($labelling) => $attributes->only($labelling)->translateAriaLabel()->getAttributes(),
+        TALLKit::hasContent($label) => ['aria-labelledby' => TALLKit::fieldLabelId($id)],
+        default => ['aria-label' => __('One-time passcode')],
+    };
 @endphp
 <tk:field.wrapper
     :$name
@@ -32,7 +38,7 @@
                 ->whereDoesntStartWith('wire:model')
                 ->merge([
                     'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
-                    ...(TALLKit::hasContent($label) ? ['aria-labelledby' => TALLKit::fieldLabelId($id)] : ['aria-label' => __('One-time passcode')]),
+                    ...$groupName,
                 ])
         }}
     >
@@ -68,7 +74,7 @@
                             {{-- Counted here: inside a bound attribute, ++ runs twice. --}}
                             @php($digitIndex++)
                             <tk:otp.input
-                                :attributes="$attributes->whereDoesntStartWith(['wire:', 'x-model', 'hidden:'])->except($digitIndex === 1 ? ['class'] : ['class', 'autofocus'])"
+                                :attributes="$attributes->whereDoesntStartWith(['wire:', 'x-model', 'hidden:'])->except([...$labelling, 'class', ...($digitIndex === 1 ? [] : ['autofocus'])])"
                                 :$invalid
                                 :$size
                                 :$color
@@ -95,7 +101,7 @@
                     {{-- Counted here: inside a bound attribute, ++ runs twice. --}}
                     @php($digitIndex++)
                     <tk:otp.input
-                        :attributes="$attributes->whereDoesntStartWith(['wire:', 'x-model', 'hidden:'])->except($digitIndex === 1 ? ['class'] : ['class', 'autofocus'])"
+                        :attributes="$attributes->whereDoesntStartWith(['wire:', 'x-model', 'hidden:'])->except([...$labelling, 'class', ...($digitIndex === 1 ? [] : ['autofocus'])])"
                         :$invalid
                         :$size
                         :$color

@@ -52,6 +52,10 @@ export function parseToolbar(toolbar, groupOrder) {
 
 export function editorField() {
   return {
+    _stopBlur: null,
+    _modelEffect: null,
+    _lockObserver: null,
+    _ariaObserver: null,
     input: null,
     _lastSynced: null,
 

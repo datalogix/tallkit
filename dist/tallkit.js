@@ -2052,6 +2052,7 @@
 			...options
 		});
 		return {
+			_stopMorphHook: null,
 			abortController: null,
 			debouncedSearch: null,
 			$els: {},
@@ -2803,6 +2804,11 @@
 		const usesClick = () => !["manual", "context"].includes(mode) && (window.matchMedia("(hover: none)").matches || mode === "dropdown");
 		return {
 			..._toggleable,
+			_onPanelFocusIn: null,
+			_lastFocused: null,
+			_onScroll: null,
+			_onResize: null,
+			_onDialogClose: null,
 			popoverElement: null,
 			trigger: null,
 			ariaTrigger: null,
@@ -6168,6 +6174,7 @@
 	// resources/js/mixins/check-all.js
 	function checkAll(type, group) {
 		return {
+			_modelEffect: null,
 			all: null,
 			_toggling: false,
 			_onChange: null,
@@ -6231,6 +6238,8 @@
 	var clearable_exports = /* @__PURE__ */ __exportAll({ clearable: () => clearable });
 	function clearable(action = null) {
 		return {
+			_modelEffect: null,
+			_stopCommits: null,
 			destroy() {
 				this._stopCommits?.();
 				if (this._modelEffect) window.Alpine.release(this._modelEffect);
@@ -7841,6 +7850,7 @@
 		const _toggleable = toggleable();
 		return {
 			..._toggleable,
+			_stopMorphHook: null,
 			observer: null,
 			init() {
 				_toggleable.init.call(this, this.$root.hasAttribute("data-open"));
@@ -8142,6 +8152,10 @@
 	}
 	function editorField() {
 		return {
+			_stopBlur: null,
+			_modelEffect: null,
+			_lockObserver: null,
+			_ariaObserver: null,
 			input: null,
 			_lastSynced: null,
 			initField() {
@@ -8783,6 +8797,11 @@
 	};
 	function inputStepper() {
 		return {
+			input: null,
+			sync: null,
+			stop: null,
+			_stops: null,
+			_timer: null,
 			destroy() {
 				this.stop?.();
 				this._stops?.forEach((stop) => stop());
@@ -8878,6 +8897,7 @@
 	var input_viewable_exports = /* @__PURE__ */ __exportAll({ inputViewable: () => inputViewable });
 	function inputViewable() {
 		return {
+			_stopMorphHook: null,
 			viewed: false,
 			inputObserver: null,
 			originalType: "password",
@@ -9977,6 +9997,7 @@
 			..._sticky,
 			_stopNavigating: null,
 			_returnFocus: null,
+			screenLg: false,
 			collapsed: false,
 			wide: false,
 			init() {
@@ -10147,6 +10168,7 @@
 	var slider_exports = /* @__PURE__ */ __exportAll({ slider: () => slider });
 	function slider() {
 		return {
+			_stopMorphHooks: null,
 			input: null,
 			value: null,
 			init() {
@@ -10546,6 +10568,7 @@
 		const capped = dataKey("selection-capped");
 		let root = null;
 		return {
+			_stopMorphHook: null,
 			boundElements: /* @__PURE__ */ new WeakSet(),
 			rows: [],
 			selected: [],
@@ -11236,6 +11259,9 @@
 	var text_clamp_exports = /* @__PURE__ */ __exportAll({ textClamp: () => textClamp });
 	function textClamp() {
 		return {
+			_measure: null,
+			_resize: null,
+			_mutation: null,
 			expanded: false,
 			long: false,
 			init() {
@@ -11270,6 +11296,9 @@
 	var textarea_exports = /* @__PURE__ */ __exportAll({ textarea: () => textarea });
 	function textarea({ maxRows = null, counter = null, length = 0 } = {}) {
 		return {
+			_resize: null,
+			_modelEffect: null,
+			_stopCommits: null,
 			length,
 			init() {
 				const el = this.$el.querySelector("textarea");
@@ -12786,6 +12815,7 @@
 		});
 		return {
 			..._bindableField,
+			tree: null,
 			value: checkable ? value ?? [] : value,
 			typed: "",
 			_typedTimeout: null,

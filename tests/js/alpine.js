@@ -44,3 +44,19 @@ export function html(markup) {
 
   return document.body.firstElementChild
 }
+
+// Alpine's merged scope for a component nested in other x-data: a write goes to the first object that owns the key,
+// else to the outermost one (Alpine's mergeProxies). mount()'s stand-ins for the magics stay on the component.
+export function nestedScope(data, ...parents) {
+  const objects = [data, ...parents]
+
+  return new Proxy(data, {
+    get: (target, name, proxy) => Reflect.get(objects.find((object) => name in object) ?? target, name, proxy),
+    set: (target, name, value) =>
+      Reflect.set(
+        name.startsWith('$') ? target : (objects.find((object) => Object.hasOwn(object, name)) ?? objects.at(-1)),
+        name,
+        value
+      )
+  })
+}

@@ -38,6 +38,7 @@ export function table({
   let root = null
 
   return {
+    _stopMorphHook: null,
     boundElements: new WeakSet(),
     rows: [],
     selected: [],

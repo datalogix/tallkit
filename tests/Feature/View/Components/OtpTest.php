@@ -47,3 +47,12 @@ test('otp separator takes a custom label', function () {
     $this->assertMatchesRegularExpression('/<p[^>]*aria-hidden="true"[^>]*>\s*-\s*<\/p>/', $html);
     $this->assertStringNotContainsString('—', $html);
 });
+
+test('an aria-label names the group and the boxes keep theirs', function () {
+    $html = Blade::render('<tk:otp name="code" aria-label="Verification code" />');
+
+    $this->assertMatchesRegularExpression('/role="group"[^>]*aria-label="Verification code"/', withoutClasses($html));
+    $this->assertSame(1, substr_count($html, 'aria-label="Verification code"'));
+    $this->assertStringContainsString('aria-label="Digit 6 of 6"', $html);
+    $this->assertStringNotContainsString('One-time passcode', $html);
+});

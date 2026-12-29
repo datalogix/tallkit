@@ -36,6 +36,7 @@ export function tree({ value = null, checkable = false, selectable = false, expa
   return {
     ..._bindableField,
 
+    tree: null,
     value: checkable ? (value ?? []) : value,
     typed: '',
     _typedTimeout: null,

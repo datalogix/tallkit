@@ -2,6 +2,7 @@ import { dataSelector, queryData, onFormReset, onLivewireCommit, setFieldChecked
 
 export function checkAll(type, group) {
   return {
+    _modelEffect: null,
     all: null,
     _toggling: false,
     _onChange: null,

@@ -14,6 +14,7 @@ import {
 
 export function slider() {
   return {
+    _stopMorphHooks: null,
     input: null,
     value: null,
 
