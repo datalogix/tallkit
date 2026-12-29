@@ -132,3 +132,16 @@ test('a parent giving its children props through @aware puts the ones not writte
     $this->assertSame('<x-tallkit::otp :attributes=\'$attributes\' />', ComponentTagCompiler::compile('<tk:otp :attributes=\'$attributes\' />'));
     $this->assertSame('<x-tallkit::status.group size="lg" variant="card" />', ComponentTagCompiler::compile('<tk:status.group size="lg" variant="card" />'));
 });
+
+test('a key in the value of another attribute is not written on the tag', function (string $parent, array $keys) {
+    $values = implode(' ', $keys);
+    $list = "['".implode("', '", $keys)."']";
+
+    foreach (["title=\"Pick a {$values}\"", "title='Pick a {$values}'", ":title=\"'{$values}'\"", "x-on:click=\"{$values} = 1\""] as $attribute) {
+        $this->assertStringContainsString(
+            "awareDefaults('{$parent}', {$list})",
+            ComponentTagCompiler::compile("<tk:{$parent} {$attribute} />"),
+            $attribute,
+        );
+    }
+})->with(fn () => collect(ComponentTagCompiler::AWARE_PROPS)->map(fn (array $keys, string $parent) => [$parent, $keys])->all());

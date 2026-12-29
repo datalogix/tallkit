@@ -19,6 +19,8 @@ function insideCard(string $card, string $markup, array $data = []): array
 dataset('children of a parent that gives them its props', [
     'tabs' => ['color="red" size="lg" variant="pills" orientation="vertical"', '<tk:tab.group><tk:tab.tabs><tk:tab name="a" label="A" /></tk:tab.tabs></tk:tab.group>'],
     'nav items' => ['size="lg" color="red" variant="accent" list indicator="line-left"', '<tk:nav><tk:nav.item href="/a" current>A</tk:nav.item></tk:nav>'],
+    'nav labelled with a key' => ['size="lg" color="red" list', '<tk:nav aria-label="Pick a color, size or variant"><tk:nav.item href="/a" current>A</tk:nav.item></tk:nav>'],
+    'tabs titled with a key' => ['color="red" size="lg" variant="pills"', '<tk:tab.group title="Text size and color"><tk:tab.tabs><tk:tab name="a" label="A" /></tk:tab.tabs></tk:tab.group>'],
     'nav items from items' => ['size="lg" color="red" list', '<tk:nav :items="[[\'label\' => \'A\', \'href\' => \'/a\']]" />'],
     'nav forwarding attributes' => ['size="lg" color="red" list', '<tk:nav :attributes="$bag"><tk:nav.item href="/a" current>A</tk:nav.item></tk:nav>'],
     'otp boxes' => ['size="lg" color="red" private', '<tk:otp name="code" format="99-99" />'],

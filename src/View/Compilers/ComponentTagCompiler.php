@@ -126,9 +126,11 @@ class ComponentTagCompiler
 
     protected static function tagAttributes(string $kind, string $attributes): string
     {
+        // Names only: a key inside a value (aria-label="Pick a color") isn't written on the tag.
+        $names = \preg_replace('/"[^"]*"|\'[^\']*\'/', '""', $attributes);
         $missing = \array_values(\array_filter(
             static::AWARE_PROPS[$kind] ?? [],
-            fn (string $key) => ! \preg_match('/(?<=\s):{0,2}\$?'.$key.'(?![\w\-:.])/', $attributes),
+            fn (string $key) => ! \preg_match('/(?<=\s):{0,2}\$?'.$key.'(?![\w\-:.])/', $names),
         ));
 
         // In the bag the tag forwards (or a new one), where @aware finds them on both engines: a key written on a tag
