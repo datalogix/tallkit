@@ -278,7 +278,7 @@
                 size="sm"
                 icon="mdi:eye"
             >
-                <span x-text="{{ Js::from(__('Show hidden columns')) }} + ' (' + Object.values(columnVisibility).filter((visible) => visible === false).length + ')'"></span>
+                <span x-text="{{ TALLKit::jsTranslateChoice('Show :count hidden column|Show :count hidden columns', 'Object.values(columnVisibility).filter((visible) => visible === false).length') }}"></span>
             </tk:button>
         </div>
     @endif

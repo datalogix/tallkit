@@ -168,7 +168,7 @@ public function with(): array
 }
 ```
 
-Each header gets a button to pin the column to the left, a grip to drag it to another place, an edge to resize it and a button to hide it. A "Show hidden columns" button appears while any is hidden. With `persist`, the choices are kept in the browser under that key.
+Each header gets a button to pin the column to the left, a grip to drag it to another place, an edge to resize it and a button to hide it. A "Show 2 hidden columns" button appears while any is hidden. With `persist`, the choices are kept in the browser under that key.
 
 ### A column that is always shown
 

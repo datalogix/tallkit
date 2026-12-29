@@ -139,6 +139,16 @@ test('hidden col of a toggleable table starts hidden', function () {
     $this->assertMatchesRegularExpression('/<col[^>]*\shidden="hidden"[^>]*x-bind:hidden="isColumnHidden\(\'a\'\)"/', $html);
 });
 
+test('toggleable table counts its hidden columns with plural forms', function () {
+    $html = html_entity_decode(Blade::render('<tk:table toggleable :rows="$rows" />', ['rows' => $this->rows]));
+
+    $this->assertStringContainsString("choice('Show :count hidden column|Show :count hidden columns', Object.values(columnVisibility).filter((visible) => visible === false).length", $html);
+
+    app()->setLocale('pt_BR');
+
+    $this->assertStringContainsString('Mostrar :count coluna oculta|Mostrar :count colunas ocultas', html_entity_decode(Blade::render('<tk:table toggleable :rows="$rows" />', ['rows' => $this->rows])));
+});
+
 test('footer wraps plain content in a row and a cell', function () {
     $html = Blade::render('<tk:table><tk:table.footer cell:class="xx-cell">Total</tk:table.footer></tk:table>');
 
