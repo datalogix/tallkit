@@ -1,5 +1,27 @@
-import { announce, dataKey, dataSelector, emit, format } from '../utils'
+import { announce, dataKey, dataSelector, emit, format, onLivewireHook, onLivewireMorphed } from '../utils'
 import { bindableField } from '../mixins/bindable-field'
+
+const isMarker = (node, text) => node?.nodeType === Node.COMMENT_NODE && node.textContent.trim() === text
+const isBlank = (node) => node.nodeType === Node.TEXT_NODE && !node.textContent.trim()
+
+// A row with the Livewire markers of its loop iteration (and of any @if around it), from nodes[index].
+function span(nodes, index) {
+  let [from, to] = [index, index]
+
+  for (;;) {
+    let before = from - 1
+    let after = to + 1
+
+    while (before >= 0 && isBlank(nodes[before])) before--
+    while (after < nodes.length && isBlank(nodes[after])) after++
+
+    if (!isMarker(nodes[before], '[if BLOCK]><![endif]') || !isMarker(nodes[after], '[if ENDBLOCK]><![endif]')) {
+      return [from, to]
+    }
+
+    ;[from, to] = [before, after]
+  }
+}
 
 export function sortableList({ texts = {} } = {}) {
   const _bindableField = bindableField({
@@ -24,6 +46,10 @@ export function sortableList({ texts = {} } = {}) {
     grabbed: null,
     _origin: null,
     _moving: false,
+    _nodes: null,
+    _stopMorph: null,
+    _stopMorphed: null,
+    _refocus: null,
 
     init() {
       _bindableField.init.call(this)
@@ -34,14 +60,53 @@ export function sortableList({ texts = {} } = {}) {
 
         this.drop()
       })
+      // Taken before a drag starts: Sortable moves the row without its Livewire markers.
+      this.$root.addEventListener(
+        'pointerdown',
+        () => {
+          this._nodes = [...this.$root.childNodes]
+        },
+        true
+      )
+      // A Livewire update that moves the rows (a new order from the server) takes the focus away from the grip.
+      this._stopMorph = onLivewireHook('morph', ({ el }) => {
+        if (!el?.contains(this.$root)) return
+
+        const row = document.activeElement
+          ?.closest(dataSelector('sortable-handle'))
+          ?.closest(dataSelector('sortable-item'))
+
+        this._refocus = row?.parentElement === this.$root ? this.key(row) : null
+      })
+      this._stopMorphed = onLivewireMorphed(({ el }) => {
+        if (!el?.contains(this.$root) || this._refocus === null) return
+
+        const key = this._refocus
+
+        this._refocus = null
+        if (document.activeElement && document.activeElement !== document.body) return
+
+        const row = this.rows().find((other) => this.key(other) === key)
+
+        if (row) this.handle(row)?.focus()
+      })
+    },
+
+    destroy() {
+      this._stopMorph?.()
+      this._stopMorphed?.()
     },
 
     rows() {
       return Array.from(this.$root.querySelectorAll(`:scope > ${dataSelector('sortable-item')}`))
     },
 
+    key(row) {
+      return row.getAttribute(dataKey('sortable-item'))
+    },
+
     order() {
-      return this.rows().map((row) => row.getAttribute(dataKey('sortable-item')))
+      return this.rows().map((row) => this.key(row))
     },
 
     handle(row) {
@@ -49,7 +114,7 @@ export function sortableList({ texts = {} } = {}) {
     },
 
     label(row) {
-      return row.getAttribute(dataKey('sortable-name')) || row.getAttribute(dataKey('sortable-item'))
+      return row.getAttribute(dataKey('sortable-name')) || this.key(row)
     },
 
     say(text, row) {
@@ -58,35 +123,77 @@ export function sortableList({ texts = {} } = {}) {
       announce(format(text, { name: this.label(row), position: rows.indexOf(row) + 1, total: rows.length }))
     },
 
-    // Called by x-sort after a drag: Sortable already moved the row.
+    // Called by x-sort after a drag: Sortable already moved the row, alone, and x-sort moves a loop marker after this.
     sorted(key) {
-      this.commit(this.rows().find((row) => row.getAttribute(dataKey('sortable-item')) === String(key)))
+      const nodes = this._nodes
+      const order = this.order()
+
+      this._nodes = null
+      if (nodes) queueMicrotask(() => this.arrange(order, nodes))
+
+      this.commit(this.rows().find((row) => this.key(row) === String(key)))
     },
 
     commit(row) {
       if (!row) return
 
       const order = this.order()
-      const item = row.getAttribute(dataKey('sortable-item'))
+      const item = this.key(row)
 
       this.value = order
       emit(this.$root, 'sorted', { item, position: order.indexOf(item), order })
     },
 
-    move(row, step) {
-      const rows = this.rows()
-      const target = rows[rows.indexOf(row) + step]
+    // Puts the rows in this order in the places the keyed rows hold in nodes, each with its Livewire markers, which
+    // the morph would otherwise repair by moving nodes (the focus with them); rows without a key keep their place.
+    arrange(order, nodes = [...this.$root.childNodes]) {
+      nodes = nodes.filter((node) => node.parentNode === this.$root)
 
-      if (!target) return false
+      const slots = nodes.flatMap((node, index) =>
+        node.nodeType === Node.ELEMENT_NODE && node.hasAttribute(dataKey('sortable-item'))
+          ? [{ key: this.key(node), range: span(nodes, index) }]
+          : []
+      )
+      const ranges = new Map(slots.map(({ key, range }) => [key, range]))
+      const arranged = []
+      let cursor = 0
+
+      slots.forEach(({ key, range: [from, to] }, index) => {
+        const [start, end] = ranges.get(order[index]) ?? ranges.get(key)
+
+        arranged.push(...nodes.slice(cursor, from), ...nodes.slice(start, end + 1))
+        cursor = to + 1
+      })
+      arranged.push(...nodes.slice(cursor))
+
+      const active = this.$root.contains(document.activeElement) ? document.activeElement : null
+      let previous = null
 
       this._moving = true
 
       try {
-        step < 0 ? target.before(row) : target.after(row)
-        this.handle(row)?.focus()
+        for (const node of arranged) {
+          if ((previous ? previous.nextSibling : this.$root.firstChild) !== node) {
+            previous ? previous.after(node) : this.$root.prepend(node)
+          }
+          previous = node
+        }
+
+        if (active && document.activeElement !== active) active.focus()
       } finally {
         this._moving = false
       }
+    },
+
+    move(row, step) {
+      const order = this.order()
+      const from = order.indexOf(this.key(row))
+      const to = from + step
+
+      if (to < 0 || to >= order.length) return false
+
+      ;[order[from], order[to]] = [order[to], order[from]]
+      this.arrange(order)
 
       return true
     },
@@ -114,17 +221,10 @@ export function sortableList({ texts = {} } = {}) {
 
       if (!row) return
 
-      const rows = this.rows().filter((other) => other !== row)
+      const order = this.order().filter((key) => key !== this.key(row))
 
-      this._moving = true
-
-      try {
-        rows[this._origin] ? rows[this._origin].before(row) : rows[rows.length - 1]?.after(row)
-        this.handle(row)?.focus()
-      } finally {
-        this._moving = false
-      }
-
+      order.splice(this._origin, 0, this.key(row))
+      this.arrange(order)
       this.release()
       this.say(texts.cancelled, row)
     },
