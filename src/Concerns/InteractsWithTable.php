@@ -116,9 +116,11 @@ trait InteractsWithTable
     public function tableFilterRemoval(string $name, string|int|null $value = null): array
     {
         if ($this->isRenderingLivewire() && $this->isLivewirePropertyBindable($name)) {
-            $next = $value === null
+            $current = data_get($this->livewireComponent(), $name);
+            // A value=>label map on a single-valued property: $set(name, []) would break its type.
+            $next = $value === null || ! is_array($current)
                 ? $this->tableFilterDefault($name)
-                : $this->tableFilterWithout(data_get($this->livewireComponent(), $name), $value);
+                : $this->tableFilterWithout($current, $value);
 
             return ['wire:click' => '$set('.Js::from($name).', '.Js::from($next).')'];
         }

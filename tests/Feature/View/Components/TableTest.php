@@ -455,6 +455,22 @@ test('toolbar badges of a livewire filter with many values set it without their 
         ->assertSeeHtml('wire:key="tallkit-active-filter-tags-js"');
 });
 
+test('toolbar badge of a label map on a single-valued livewire filter resets it to its default', function () {
+    Livewire::test(new class extends Component
+    {
+        public string $status = 'open';
+
+        public function render()
+        {
+            return <<<'BLADE'
+                <div><tk:table.toolbar :active="['status' => ['open' => 'Open']]" /></div>
+            BLADE;
+        }
+    })
+        ->assertSeeHtml('wire:click="$set(&#039;status&#039;, &#039;open&#039;)"')
+        ->assertDontSeeHtml('$set(&#039;status&#039;, [])');
+});
+
 test('table empty state names the toolbar search that found nothing', function () {
     request()->query->replace(['find' => 'zz']);
 
