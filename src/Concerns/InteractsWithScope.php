@@ -2,6 +2,9 @@
 
 namespace TALLKit\Concerns;
 
+use Illuminate\View\ComponentAttributeBag;
+use TALLKit\View\Compilers\PropsCompiler;
+
 trait InteractsWithScope
 {
     // The component slots open at this point of the render (ComponentTagCompiler), on Blade and on Blaze alike.
@@ -14,6 +17,25 @@ trait InteractsWithScope
         $ids = $this->state('scope-ids');
 
         return $ids[$scope] = ($ids[$scope] ?? 0) + 1;
+    }
+
+    public function awareDefaults(string $component, array $keys, mixed $attributes = null): mixed
+    {
+        if ($attributes !== null && ! $attributes instanceof ComponentAttributeBag) {
+            return $attributes;
+        }
+
+        $attributes ??= new ComponentAttributeBag;
+        $defaults = PropsCompiler::defaults($component);
+        $missing = [];
+
+        foreach ($keys as $key) {
+            if (! $attributes->has($key)) {
+                $missing[$key] = $defaults[$key] ?? null;
+            }
+        }
+
+        return $missing ? new ($attributes::class)($attributes->getAttributes() + $missing) : $attributes;
     }
 
     public function scopeData(string $scope, array $keys = []): array

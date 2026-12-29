@@ -4,6 +4,7 @@ namespace TALLKit\Tests\Unit\Concerns;
 
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\HtmlString;
+use Illuminate\View\ComponentAttributeBag;
 use TALLKit\Facades\TALLKit;
 
 function statuses(string $html): array
@@ -148,4 +149,15 @@ test('steps written by hand record the first active and pending positions and th
     $this->assertSame(['active' => null, 'pending' => null, 'labels' => []], TALLKit::pullStepperStatus(4));
     $this->assertSame(['active' => 1, 'pending' => null, 'labels' => [1 => 'Z']], TALLKit::pullStepperStatus(5));
     $this->assertSame([], app('tallkit')->state('component-state')->getArrayCopy());
+});
+
+test('aware defaults fill the keys a bag lacks with the configured defaults', function () {
+    config(['tallkit.defaults' => ['nav' => ['color' => 'red']]]);
+
+    $bag = new ComponentAttributeBag(['size' => 'lg']);
+
+    $this->assertSame(['size' => 'lg', 'color' => 'red', 'list' => null], TALLKit::awareDefaults('nav', ['size', 'color', 'list'], $bag)->getAttributes());
+    $this->assertSame($bag, TALLKit::awareDefaults('nav', ['size'], $bag));
+    $this->assertSame(['color' => 'red'], TALLKit::awareDefaults('nav', ['color'])->getAttributes());
+    $this->assertSame('x', TALLKit::awareDefaults('nav', ['color'], 'x'));
 });

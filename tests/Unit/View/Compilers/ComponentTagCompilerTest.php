@@ -85,7 +85,7 @@ test('the four tag prefixes compile to the same component', function () {
 
 test('a stepper and a field group get a scope on their tag, and a stepper its current and items', function () {
     $this->assertSame(
-        '<x-tallkit::stepper current="2" :items="null" :tallkit-stepper="app(\'tallkit\')->nextScope(\'tallkitStepper\')">'.slotted('<x-tallkit::stepper.step />').'</x-tallkit::stepper>',
+        '<x-tallkit::stepper current="2" :attributes="app(\'tallkit\')->awareDefaults(\'stepper\', [\'items\'])" :tallkit-stepper="app(\'tallkit\')->nextScope(\'tallkitStepper\')">'.slotted('<x-tallkit::stepper.step />').'</x-tallkit::stepper>',
         ComponentTagCompiler::compile('<tk:stepper current="2"><tk:stepper.step /></tk:stepper>'),
     );
     $this->assertSame(
@@ -98,9 +98,9 @@ test('a stepper and a field group get a scope on their tag, and a stepper its cu
     );
 });
 
-test('a stepper forwarding attributes keeps their current and items', function () {
+test('a stepper forwarding attributes gets the current and items its bag lacks', function () {
     $this->assertSame(
-        '<x-tallkit::stepper :attributes="$attributes" :tallkit-stepper="app(\'tallkit\')->nextScope(\'tallkitStepper\')" />',
+        '<x-tallkit::stepper :attributes="app(\'tallkit\')->awareDefaults(\'stepper\', [\'current\', \'items\'], $attributes)" :tallkit-stepper="app(\'tallkit\')->nextScope(\'tallkitStepper\')" />',
         ComponentTagCompiler::compile('<tk:stepper :attributes="$attributes" />'),
     );
 });
@@ -115,13 +115,20 @@ test('the slot of every component counts its depth, a named slot does not', func
     $this->assertSame('</x-tallkit::card>', ComponentTagCompiler::compile('</tk:card>'));
 });
 
-test('a nav gets its variant and color on its tag, unless written or forwarded', function () {
+test('a parent giving its children props through @aware puts the ones not written in its bag', function () {
     $this->assertSame(
-        '<x-tallkit::nav color="red" :variant="config(\'tallkit.defaults.nav.variant\')">'.slotted('<x-tallkit::nav.item />').'</x-tallkit::nav>',
+        '<x-tallkit::nav color="red" :attributes="app(\'tallkit\')->awareDefaults(\'nav\', [\'list\', \'size\', \'variant\', \'indicator\'])">'.slotted('<x-tallkit::nav.item />').'</x-tallkit::nav>',
         ComponentTagCompiler::compile('<tk:nav color="red"><tk:nav.item /></tk:nav>'),
     );
     $this->assertSame(
-        '<x-tallkit::nav :attributes="$attributes" />',
-        ComponentTagCompiler::compile('<tk:nav :attributes="$attributes" />'),
+        '<x-tallkit::tab.group :attributes="app(\'tallkit\')->awareDefaults(\'tab.group\', [\'size\', \'variant\', \'color\', \'orientation\'], $attributes->except(\'x\'))" />',
+        ComponentTagCompiler::compile('<tk:tab.group :attributes="$attributes->except(\'x\')" />'),
     );
+    $this->assertSame(
+        '<x-tallkit::status.group :attributes="app(\'tallkit\')->awareDefaults(\'status.group\', [\'variant\'], $attributes)" :$size />',
+        ComponentTagCompiler::compile('<tk:status.group {{ $attributes }} :$size />'),
+    );
+    // A bag in single quotes is left as written; a parent whose props are all written gets nothing.
+    $this->assertSame('<x-tallkit::otp :attributes=\'$attributes\' />', ComponentTagCompiler::compile('<tk:otp :attributes=\'$attributes\' />'));
+    $this->assertSame('<x-tallkit::status.group size="lg" variant="card" />', ComponentTagCompiler::compile('<tk:status.group size="lg" variant="card" />'));
 });

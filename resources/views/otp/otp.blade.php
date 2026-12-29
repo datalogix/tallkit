@@ -70,6 +70,9 @@
                             <tk:otp.input
                                 :attributes="$attributes->whereDoesntStartWith(['wire:', 'x-model', 'hidden:'])->except($digitIndex === 1 ? ['class'] : ['class', 'autofocus'])"
                                 :$invalid
+                                :$size
+                                :$color
+                                :$private
                                 :placeholder="$boxPlaceholder"
                                 :aria-label="TALLKit::translated(__('Digit :n of :total', ['n' => $digitIndex, 'total' => $digitCount]))"
                                 :first="$digitIndex === 1"
@@ -84,7 +87,7 @@
                     </tk:otp.group>
 
                     @unless ($loop->last)
-                        <tk:otp.separator />
+                        <tk:otp.separator :$size />
                     @endunless
                 @endforeach
             @else
@@ -94,6 +97,9 @@
                     <tk:otp.input
                         :attributes="$attributes->whereDoesntStartWith(['wire:', 'x-model', 'hidden:'])->except($digitIndex === 1 ? ['class'] : ['class', 'autofocus'])"
                         :$invalid
+                        :$size
+                        :$color
+                        :$private
                         :placeholder="$boxPlaceholder"
                         :aria-label="TALLKit::translated(__('Digit :n of :total', ['n' => $digitIndex, 'total' => $digitCount]))"
                         :first="$digitIndex === 1"

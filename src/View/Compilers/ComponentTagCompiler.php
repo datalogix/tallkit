@@ -23,6 +23,17 @@ class ComponentTagCompiler
         )*
     ';
 
+    // The props each of these parents gives the children in its slot through @aware. Its tag always holds them (the
+    // configured default when not written), or a child would climb to an unrelated parent's (a card's color) or, for
+    // a step, to an outer stepper's.
+    public const AWARE_PROPS = [
+        'stepper' => ['current', 'items'],
+        'nav' => ['list', 'size', 'variant', 'color', 'indicator'],
+        'tab.group' => ['size', 'variant', 'color', 'orientation'],
+        'otp' => ['charset', 'private', 'size', 'color'],
+        'status.group' => ['size', 'variant'],
+    ];
+
     protected const OPEN_SLOT = '<?php \\TALLKit\\TALLKit::$slotDepth++; ?>';
 
     protected const CLOSE_SLOT = '<?php \\TALLKit\\TALLKit::$slotDepth--; ?>';
@@ -89,8 +100,10 @@ class ComponentTagCompiler
 
     protected static function tagKind(string $name): string
     {
+        $component = \str_starts_with($name, 'x-tallkit::') ? \substr($name, 11) : null;
+
         return match (true) {
-            \in_array($name, ['x-tallkit::stepper', 'x-tallkit::field.group', 'x-tallkit::nav'], true) => \substr($name, 11),
+            $component === 'field.group' || isset(static::AWARE_PROPS[$component]) => $component,
             \str_starts_with($name, 'x-slot') => 'slot',
             default => 'component',
         };
@@ -113,20 +126,23 @@ class ComponentTagCompiler
 
     protected static function tagAttributes(string $kind, string $attributes): string
     {
-        // A step reads its stepper's current and items, and a nav item its nav's variant and color, as @aware would:
-        // with no key on the tag, it would climb to an outer stepper, or to any component given a color (a card...).
-        $keys = match ($kind) {
-            'stepper' => ['current' => 'null', 'items' => 'null'],
-            'nav' => ['variant' => 'config(\'tallkit.defaults.nav.variant\')', 'color' => 'config(\'tallkit.defaults.nav.color\')'],
-            default => [],
-        };
+        $missing = \array_values(\array_filter(
+            static::AWARE_PROPS[$kind] ?? [],
+            fn (string $key) => ! \preg_match('/(?<=\s):{0,2}\$?'.$key.'(?![\w\-:.])/', $attributes),
+        ));
 
-        if ($keys && ! \preg_match('/(?<=\s)(?::attributes\b|\{\{\s*\$attributes)/', $attributes)) {
-            foreach ($keys as $key => $value) {
-                if (! \preg_match('/(?<=\s):{0,2}\$?'.$key.'(?![\w\-:.])/', $attributes)) {
-                    $attributes .= ' :'.$key.'="'.$value.'"';
-                }
-            }
+        // In the bag the tag forwards (or a new one), where @aware finds them on both engines: a key written on a tag
+        // that also forwards a bag would beat the bag's value for the children, not for the parent.
+        if ($missing && ! \preg_match('/(?<=\s):attributes=\'/', $attributes)) {
+            $call = fn (string $bag = '') => 'app(\'tallkit\')->awareDefaults(\''.$kind.'\', [\''.\implode('\', \'', $missing).'\']'.($bag !== '' ? ', '.$bag : '').')';
+            $attributes = \preg_replace_callback(
+                '/(?<=\s)(?::attributes="([^"]*)"|\{\{\s*(\$attributes[^}]*?)\s*\}\})/',
+                fn (array $bag) => ':attributes="'.$call(($bag[2] ?? '') !== '' ? $bag[2] : $bag[1]).'"',
+                $attributes,
+                1,
+                $count,
+            );
+            $attributes .= $count ? '' : ' :attributes="'.$call().'"';
         }
 
         return match ($kind) {
