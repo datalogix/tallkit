@@ -24,21 +24,10 @@ test('positions are counted per stepper scope, and reset forgets only that scope
     $this->assertSame(['stepper-step|' => 2], app('tallkit')->state('component-state')->getArrayCopy());
 });
 
-test('a stepper scope is its depth among the open steppers', function () {
+test('every stepper and field group gets a new scope id, each kind its own count', function () {
     $this->assertSame(1, TALLKit::nextScope('tallkitStepper'));
-
-    $view = app('view');
-    $view->startComponent('tallkit::stepper.stepper', ['tallkitStepper' => 1]);
-    $view->startComponent('card', ['tallkitFieldGroup' => 1]);
-
-    try {
-        $this->assertSame(2, TALLKit::nextScope('tallkitStepper'));
-        $this->assertSame(2, TALLKit::nextScope('tallkitFieldGroup'));
-    } finally {
-        ob_end_clean();
-        ob_end_clean();
-        $view->flushState();
-    }
+    $this->assertSame(2, TALLKit::nextScope('tallkitStepper'));
+    $this->assertSame(1, TALLKit::nextScope('tallkitFieldGroup'));
 });
 
 test('steppers that follow each other, nested or not, each count their own steps', function () {

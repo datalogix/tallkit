@@ -129,3 +129,11 @@ test('an inner stepper without items numbers its steps from one, and the outer o
         ->and($totals[1])->toBe(['4', '4'])
         ->and(app('tallkit')->state('component-state')->getArrayCopy())->toBe([]);
 });
+
+test('a stepper that failed to render leaves nothing to the next one', function () {
+    rescue(fn () => Blade::render('<tk:stepper compact><tk:stepper.step label="A" /><tk:stepper.step label="B" />@php throw new \Exception("boom") @endphp</tk:stepper>'), report: false);
+
+    $html = Blade::render('<tk:stepper compact><tk:stepper.step label="C" status="active" /></tk:stepper>');
+
+    $this->assertStringContainsString('Step 1 of 1 · C', $html);
+});

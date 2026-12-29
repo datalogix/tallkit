@@ -58,7 +58,7 @@ test('register binds services', function () {
     $this->assertTrue(class_exists('TALLKit'));
     $this->assertSame(TALLKitFacade::getFacadeRoot(), \TALLKit::getFacadeRoot());
 
-    foreach (['ids', 'component-state', 'field-bags', 'uploads', 'icons', 'avatar-lookups', 'avatars', 'found-images'] as $name) {
+    foreach (['ids', 'scope-ids', 'component-state', 'field-bags', 'uploads', 'icons', 'avatar-lookups', 'avatars', 'found-images'] as $name) {
         $store = app('tallkit')->state($name);
 
         $this->assertInstanceOf(\ArrayObject::class, $store);

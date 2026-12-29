@@ -146,3 +146,16 @@ test('field group inside a component inside a field group keeps its own scope', 
     $this->assertMatchesRegularExpression('/>!<\/span><\/span>\s*<\/div>\s*<div[^>]*id="b-error".*id="a-error"/s', $html);
     $this->assertSame(1, substr_count($html, 'id="a-error"'));
 });
+
+test('a field group that failed to render leaves its children errors behind', function () {
+    View::share('errors', (new ViewErrorBag)->put('default', new MessageBag(['a' => ['Bad a']])));
+
+    try {
+        Blade::render('<tk:field.group><tk:input name="a" id="a" :label="false" />@php throw new \Exception("boom") @endphp</tk:field.group>');
+    } catch (\Exception) {
+    }
+
+    $html = Blade::render('<tk:field.group><tk:input name="b" id="b" :label="false" /></tk:field.group>');
+
+    $this->assertStringNotContainsString('a-error', $html);
+});
