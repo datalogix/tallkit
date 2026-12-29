@@ -109,3 +109,11 @@ test('status soft variant is the default look and undoes the group variant', fun
     $this->assertSame(1, substr_count($html, 'bg-zinc-400/20'));
     $this->assertSame(1, substr_count($html, 'shadow-sm'));
 });
+
+test('inverse soft status is an inverted surface with a hover when linked', function () {
+    $tile = Blade::render('<tk:status color="inverse" value="1" href="/x" />');
+
+    $this->assertStringContainsString('tallkit-frame tallkit-color-inverse bg-(--tallkit-frame) text-(--tallkit-on-frame) [&:is(a)]:hover:bg-(--tallkit-solid)', $tile);
+    $this->assertStringNotContainsString('--tallkit-soft', $tile);
+    $this->assertStringContainsString('bg-(--tallkit-soft)', Blade::render('<tk:status color="blue" value="1" />'));
+});

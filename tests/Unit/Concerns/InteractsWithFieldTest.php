@@ -435,4 +435,20 @@ test('choiceGroupClasses styles the options of the cards and segmented variants 
     $this->assertStringContainsString('[&_[data-tallkit-control]]:sr-only', TALLKit::choiceGroupClasses('segmented'));
     $this->assertNull(TALLKit::choiceGroupClasses(null));
     $this->assertNull(TALLKit::choiceGroupClasses('other'));
+
+    foreach (['cards', 'segmented'] as $variant) {
+        $this->assertStringContainsString('[&_[data-tallkit-field]>[data-tallkit-label]]:cursor-pointer', TALLKit::choiceGroupClasses($variant));
+        $this->assertStringContainsString('[&_[data-tallkit-field]:has(:disabled)>[data-tallkit-label]]:cursor-default', TALLKit::choiceGroupClasses($variant));
+    }
+});
+
+test('choiceSegments splits the options into runs of ungrouped options and groups, in order', function () {
+    $this->assertSame([], TALLKit::choiceSegments([]));
+    $this->assertSame([['heading' => null, 'options' => ['a' => 'A', 'b' => 'B']]], TALLKit::choiceSegments(['a' => 'A', 'b' => 'B']));
+    $this->assertSame([
+        ['heading' => null, 'options' => ['a' => 'A']],
+        ['heading' => 'Fruits', 'options' => ['f' => 'F']],
+        ['heading' => 2024, 'options' => ['y' => 'Y']],
+        ['heading' => null, 'options' => ['b' => 'B', 'c' => 'C']],
+    ], TALLKit::choiceSegments(['a' => 'A', 'Fruits' => ['f' => 'F'], 2024 => ['y' => 'Y'], 'b' => 'B', 'c' => 'C']));
 });

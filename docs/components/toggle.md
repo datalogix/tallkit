@@ -153,7 +153,7 @@ Toggles bound to the same array property each add or remove their own `value`: B
 | `icon` | string | `null` | An icon for both states. |
 | `iconOn`, `iconOff` | string | `icon` | The icon while on, and while off. |
 | `labelOn`, `labelOff` | string | `null` | The text while on, and while off. |
-| `variant` | string | outline | `filled`, `ghost`, `subtle`, or the default outlined button. |
+| `variant` | string | outline | `filled`, `ghost`, `subtle`, or the default outlined button. Named as in the [variant vocabulary](../guides/colors.md#variants). |
 | `color` | string | `null` | A color name for the pressed state (`blue`...). |
 | `tooltip` | string | `null` | A tooltip; with no text in the button, it is the accessible name. |
 | `loading` | bool | auto | Shows a spinner and blocks the toggle while its request runs. On with `wire:model.live` or `wire:change`. |

@@ -490,10 +490,20 @@
     [data-tallkit-brand],
     [data-tallkit-heading],
     [data-tallkit-text],
+    [data-tallkit-link],
     [data-tallkit-avatar],
     [data-tallkit-button].tallkit-plain
   ) {
   color: inherit;
+}
+
+/* A neutral badge's gray would sink into the frame: it takes a tint of the frame's text instead. */
+.tallkit-frame [data-tallkit-badge].tallkit-color-zinc {
+  --tallkit-soft: color-mix(in oklab, currentcolor 15%, transparent);
+  --tallkit-soft-hover: color-mix(in oklab, currentcolor 25%, transparent);
+  --tallkit-on-soft: currentcolor;
+  --tallkit-text: currentcolor;
+  --tallkit-border: color-mix(in oklab, currentcolor 30%, transparent);
 }
 
 .tallkit-frame :focus-visible {

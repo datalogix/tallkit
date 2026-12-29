@@ -248,6 +248,20 @@ With the same `group` on `tk:checkbox.all` and on a `tk:checkbox.group`, the "Al
 
 `variant="cards"` puts each option in a bordered tile; the checked ones get a dark border and a light background, and the whole tile is the click target. They stay native checkboxes. `options:class` gives the grid of tiles its columns.
 
+### Segmented
+
+```blade
+<tk:checkbox.group
+    name="weekdays"
+    label="Weekdays"
+    variant="segmented"
+    :value="['mon', 'wed']"
+    :options="['mon' => 'Mon', 'tue' => 'Tue', 'wed' => 'Wed', 'thu' => 'Thu', 'fri' => 'Fri']"
+/>
+```
+
+`variant="segmented"` shows the options as one row of buttons on a gray track, as on [`tk:radio.group`](radio.md#segmented), but any number of them can be on: Mon and Wed start raised, and clicking Tue raises it too, sending `['mon', 'tue', 'wed']`. The boxes are visually hidden, not removed, so they keep the checkbox keyboard (Tab to each, Space to toggle) and the focus shows as an outline around the option.
+
 ## Props
 
 ### `tk:checkbox`
@@ -279,7 +293,7 @@ Also accepts the [field props](../guides/shared-props.md#field-props) (`label`, 
 | `iconOn` | string | `mdi:check` | Passed to every checkbox. |
 | `iconOff` | string | `null` | Passed to every checkbox. |
 | `group` | string | `null` | Passed to every checkbox, so a `tk:checkbox.all` with the same `group` controls them. |
-| `variant` | string | `null` | `cards` puts each option in a bordered tile, the checked ones highlighted. Left out, a plain list. |
+| `variant` | string | `null` | `cards` (each option a bordered tile, the checked ones highlighted) or `segmented` (a row of buttons on a track, the boxes hidden and the checked ones raised). Left out, a plain list. |
 
 The attributes `option-value`, `option-label`, `option-group-label`, `option-group-children`, `option-group-children-value` and `option-group-children-label` tell how to read options that are arrays or models, as on [`tk:select`](select.md#props). A keyed array of arrays without `option-value`, `option-label` or `option-group-children` is read as groups, so records indexed by id need `option-label`.
 
@@ -315,7 +329,7 @@ Classes and attributes on `tk:checkbox` go to the `<input>`; on `tk:checkbox.gro
 | `checkbox:` | `tk:checkbox.group` | Every checkbox. |
 | `heading:` | `tk:checkbox.group` | The headings of grouped options. |
 | `error:` | `tk:checkbox.group` | The validation message under the group. |
-| `options:` | `tk:checkbox.group` | With `variant="cards"`, the grid around the tiles (`options:class="sm:grid-cols-3"`). |
+| `options:` | `tk:checkbox.group` | With a `variant`, the element around the options (`options:class="sm:grid-cols-3"`); with grouped options, the one around each group, under its heading. |
 | `label:` | `tk:checkbox.group` | The legend. |
 | `description:` | `tk:checkbox.group` | The description under the legend. |
 
@@ -339,6 +353,8 @@ A native `<input type="checkbox">` with a `<label for>`, so clicking the label t
 | Tab | Moves to the next checkbox; each one is a tab stop. |
 | Space | Toggles the focused checkbox. |
 
+With `variant="segmented"` the boxes are hidden with `sr-only`, so screen readers still announce each option as a checkbox, checked or not, and the keys stay the same.
+
 ## Behavior notes
 
 - `indeterminate` only sets the first render: the first click checks the box and the minus goes away.
@@ -348,6 +364,7 @@ A native `<input type="checkbox">` with a `<label for>`, so clicking the label t
 - `tk:checkbox.all` skips disabled boxes and dispatches `change` on each box it toggles, so `wire:model` on those boxes updates. It follows the boxes from the first render and as they change, also after a Livewire update, a form reset or an `x-model` value set from code, showing checked when all are checked and partially checked when only some are.
 - In `tk:checkbox.group` the validation message shows once, under the group, and not under each checkbox; every checkbox is still marked invalid (`aria-invalid` and the error border). A group with no options and no slot content renders nothing.
 - `disabled` on `tk:checkbox.group` disables every checkbox in it, as a disabled `<fieldset>` does.
+- With grouped options, a variant gives each group its own grid under its heading, so a heading always takes a whole row; the slot's options go with the first options that have no group.
 
 ## Related
 

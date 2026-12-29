@@ -121,7 +121,7 @@ For a company or project rather than a person. With `logo`, the image is shown w
 ### Variants
 
 ```blade
-@foreach (['filled', 'outline', 'ghost', 'subtle'] as $variant)
+@foreach (['subtle', 'outline', 'ghost'] as $variant)
     <tk:avatar
         :$variant
         :name="ucfirst($variant).' Variant'"
@@ -136,7 +136,7 @@ For a company or project rather than a person. With `logo`, the image is shown w
 />
 ```
 
-`variant` sets a neutral look: `filled` (a faint background), `outline` (a ring), `ghost` (no background) or `subtle` (no background, muted text); with a `color`, the text takes the palette. They were `color` values before, and `color="outline"` still works as an alias of `variant="outline"`.
+`variant` sets a neutral look, named as in the [variant vocabulary](../guides/colors.md#variants): `subtle` (a faint gray background), `outline` (a ring) or `ghost` (no background); with a `color`, the text takes the palette. They were `color` values before, and still work there: `color="outline"` and `color="ghost"` as their variants, `color="filled"` as `subtle` and `color="subtle"` as a ghost with muted text.
 
 ### Tooltip and link
 
@@ -313,8 +313,8 @@ With `profile`, the menu button shows the profile row and the menu has only the 
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. |
 | `square` | bool | `false` | A rounded square instead of a circle. |
 | `logo` | bool | `false` | Shows the image whole (`object-contain`) on a white background with a border and an inner padding, for logos, instead of filling the avatar. In a circle the padding keeps the image inside the circle. No effect on the initials or the icon. |
-| `color` | string | neutral gray | The palette. `auto` picks a color from the name; a color name (`red`, `blue`, `emerald`...) uses its pastel; `accent` is the accent background and `inverse` a dark one (light in dark mode). With a `variant`, the palette colors the text. `filled`, `outline`, `ghost` and `subtle` are still accepted here, as aliases of `variant`. |
-| `variant` | string | `null` | The look: `filled` (a faint gray background), `outline` (a ring, no background), `ghost` (no background) or `subtle` (no background, muted text). Left out, the color's background. |
+| `color` | string | neutral gray | The palette. `auto` picks a color from the name; a color name (`red`, `blue`, `emerald`...) uses its pastel; `accent` is the accent background and `inverse` a dark one (light in dark mode). With a `variant`, the palette colors the text. The older values still work: `outline` and `ghost` as those variants, `filled` as `subtle`, `subtle` as a ghost with muted text. |
+| `variant` | string | `null` | The look: `subtle` (a faint gray background), `outline` (a ring, no background) or `ghost` (no background). Left out, the color's background. |
 | `alt` | string | from the name | The accessible name. An empty string hides the avatar from screen readers. |
 | `tooltip` | string \| bool | `false` | A tooltip. `true` shows the name. |
 | `ttl` | int | 30 days | With `tallkit.avatar.unavatar` on, how long a looked-up photo URL is cached, in seconds. |

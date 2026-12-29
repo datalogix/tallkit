@@ -186,7 +186,22 @@ A collection or array that is not paginated shows only its total, here without t
 </tk:pagination>
 ```
 
-`results` replaces everything under the line: here a "Page 5 of 20" text and the previous and next buttons, which read the paginator from the pagination around them. `links` replaces only the page numbers and keeps the summary and the arrows:
+```php live
+use Illuminate\Pagination\LengthAwarePaginator;
+use Livewire\WithPagination;
+
+use WithPagination;
+
+public function with(): array
+{
+    $people = collect(range(1, 200))->map(fn (int $number) => "Person {$number}");
+    $page = $this->getPage('people');
+
+    return ['users' => new LengthAwarePaginator($people->forPage($page, 10), $people->count(), 10, $page, ['pageName' => 'people'])];
+}
+```
+
+`results` replaces everything under the line: here a "Page 1 of 20" text and the previous and next buttons, which read the paginator from the pagination around them. `links` replaces only the page numbers and keeps the summary and the arrows:
 
 ```blade
 <tk:pagination :paginator="$users">

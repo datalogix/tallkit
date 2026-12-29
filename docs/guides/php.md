@@ -39,7 +39,12 @@ Attributes and links, for views and classes that build what a component receives
 | `TALLKit::hasContent(...$values)` | Whether any of the values has content: a slot by what it renders (a slot with only spaces or Blade comments is empty), anything else by `filled()`, with `false` empty and `0` content. Use it in a view or an override to test a prop that takes a string or a slot (`@if (TALLKit::hasContent($title, $header))`). |
 | `TALLKit::plainText(...$values)` | The text of the first value that has some, for an accessible name or a `title`: a string is translated once, a slot or other HTML loses its tags and entities (a slot with `<b>Tom</b> &amp; co` gives `Tom & co`), and a `TALLKit::translated()` text is not translated again. An empty string when none has text. |
 
-A text with replacements is translated with `__()` before it reaches a component, which would look the result up again as a key: wrap it in `TALLKit::translated()`, which the components show as is, `:aria-label="TALLKit::translated(__('Download :name', ['name' => $file]))"` (see [Translations](../getting-started/configuration.md#translations)).
+Texts that must not be translated again, for the text props of the components, `toast()` and `alert()` (see [Translations](../getting-started/configuration.md#translations)):
+
+| Method | What it does |
+|--------|--------------|
+| `TALLKit::translated(string $text)` | Marks a text already translated, so the components show it as is instead of looking it up as a key. Takes a string (a number is cast to one, a `null` throws a `TypeError`): use it on the result of `__()` with replacements, `:aria-label="TALLKit::translated(__('Download :name', ['name' => $file]))"`. |
+| `TALLKit::untranslated(mixed $value)` | The same mark for data: a non-empty string or a number (`int`, `float`) comes back as a `TALLKit::translated()` text, anything else (`null`, `''`, an `Htmlable`, an array) as given, so it takes a value that may be missing or already HTML: `:label="TALLKit::untranslated($user->name)"`, `:tooltip="TALLKit::untranslated($order->total)"`. A user's or a file's name that happens to match a key is shown as written. |
 
 Only the methods these guides and the component docs name are stable API. The facade's other public methods exist for the package views and may change in a minor release.
 

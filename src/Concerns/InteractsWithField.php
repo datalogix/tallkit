@@ -232,6 +232,28 @@ trait InteractsWithField
         ];
     }
 
+    // Consecutive ungrouped options form one segment, a group another: a variant wraps each, its heading outside.
+    public function choiceSegments(array $options): array
+    {
+        $segments = [];
+
+        foreach ($options as $value => $label) {
+            if (is_array($label)) {
+                $segments[] = ['heading' => $value, 'options' => $label];
+
+                continue;
+            }
+
+            if ($segments === [] || $segments[array_key_last($segments)]['heading'] !== null) {
+                $segments[] = ['heading' => null, 'options' => []];
+            }
+
+            $segments[array_key_last($segments)]['options'][$value] = $label;
+        }
+
+        return $segments;
+    }
+
     public function choiceGroupClasses(?string $variant): ?string
     {
         return match ($variant) {
@@ -246,6 +268,8 @@ trait InteractsWithField
                 [&_[data-tallkit-field]:has(:disabled)]:opacity-60
                 [&_[data-tallkit-field]>[data-tallkit-label]]:after:absolute [&_[data-tallkit-field]>[data-tallkit-label]]:after:inset-0
                 [&_[data-tallkit-field]>[data-tallkit-label]]:after:rounded-[inherit]
+                [&_[data-tallkit-field]>[data-tallkit-label]]:cursor-pointer
+                [&_[data-tallkit-field]:has(:disabled)>[data-tallkit-label]]:cursor-default
             ',
             'segmented' => '
                 inline-flex flex-wrap gap-1 p-1 rounded-lg bg-zinc-800/10 dark:bg-white/10 [&_[data-tallkit-field]]:mb-0!
@@ -260,6 +284,8 @@ trait InteractsWithField
                 [&_[data-tallkit-field]:has(:focus-visible)>[data-tallkit-label]]:outline-zinc-800
                 dark:[&_[data-tallkit-field]:has(:focus-visible)>[data-tallkit-label]]:outline-white
                 [&_[data-tallkit-field]:has(:disabled)]:opacity-60
+                [&_[data-tallkit-field]>[data-tallkit-label]]:cursor-pointer
+                [&_[data-tallkit-field]:has(:disabled)>[data-tallkit-label]]:cursor-default
             ',
             default => null,
         };

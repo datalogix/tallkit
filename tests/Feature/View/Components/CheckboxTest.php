@@ -46,7 +46,7 @@ test('checkbox all is an indeterminate checkbox bound to its group', function ()
     $this->assertStringContainsString('Mark all', $html);
 });
 
-test('checkbox group cards variant wraps the options in bordered tiles, segmented is not a checkbox look', function () {
+test('checkbox group cards variant wraps the options in bordered tiles', function () {
     $options = ['options' => ['a' => 'Alpha', 'b' => 'Beta']];
 
     $cards = Blade::render('<tk:checkbox.group label="L" variant="cards" :$options />', $options);
@@ -54,5 +54,25 @@ test('checkbox group cards variant wraps the options in bordered tiles, segmente
     $this->assertSame(2, substr_count($cards, 'type="checkbox"'));
     $this->assertStringNotContainsString('variant=', $cards);
 
-    $this->assertStringNotContainsString('[&_[data-tallkit-field]]:mb-0!', Blade::render('<tk:checkbox.group label="L" variant="segmented" :$options />', $options));
+    $this->assertStringNotContainsString('[&_[data-tallkit-field]]:mb-0!', Blade::render('<tk:checkbox.group label="L" variant="other" :$options />', $options));
+});
+
+test('checkbox group segmented variant puts native checkboxes on a track, several checked', function () {
+    $html = Blade::render('<tk:checkbox.group name="days" label="L" variant="segmented" :value="[\'a\', \'b\']" :$options />', ['options' => ['a' => 'Alpha', 'b' => 'Beta', 'c' => 'Gamma']]);
+
+    $this->assertStringContainsString('inline-flex flex-wrap gap-1 p-1 rounded-lg', $html);
+    $this->assertStringContainsString('[&_[data-tallkit-control]]:sr-only', $html);
+    $this->assertStringContainsString('[&_[data-tallkit-field]:has(:checked)>[data-tallkit-label]]:bg-white', $html);
+    $this->assertSame(3, substr_count($html, 'type="checkbox"'));
+    $this->assertSame(3, substr_count($html, 'name="days[]"'));
+    $this->assertSame(2, preg_match_all('/<input\s+checked\s/', $html));
+    $this->assertStringNotContainsString('variant=', $html);
+});
+
+test('checkbox group cards wrap each option group, its heading outside', function () {
+    $grouped = ['options' => ['Fruits' => ['apple' => 'Apple'], 'Vegetables' => ['kale' => 'Kale']]];
+    $html = Blade::render('<tk:checkbox.group label="L" variant="cards" :$options><tk:checkbox label="Any" value="any" /></tk:checkbox.group>', $grouped);
+
+    $this->assertSame(3, substr_count($html, '<div class="grid gap-2'));
+    $this->assertMatchesRegularExpression('/Any.*<\/div>.*Fruits.*<div class="grid gap-2[^"]*">.*Apple.*<\/div>.*Vegetables.*<div class="grid gap-2[^"]*">.*Kale/s', $html);
 });

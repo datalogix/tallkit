@@ -119,12 +119,26 @@ trait InteractsWithColor
         };
     }
 
+    // A tint of inverse would be a plain gray: its soft surfaces are inverted instead, as its frames are.
+    public function inverseSurface(string $as = 'a'): string
+    {
+        return "tallkit-frame tallkit-color-inverse bg-(--tallkit-frame) text-(--tallkit-on-frame) [&:is({$as})]:hover:bg-(--tallkit-solid)";
+    }
+
     public function cardClasses(?string $color = null, ?string $variant = null): string
+    {
+        return match (true) {
+            $color === 'inverse' && ! in_array($variant, ['outline', 'ghost'], true) => $this->inverseSurface(),
+            default => $this->boxClasses($color, $variant),
+        };
+    }
+
+    private function boxClasses(?string $color, ?string $variant): string
     {
         return match ($variant) {
             'outline' => $this->colorClass($color, 'border border-(--tallkit-border)')
                 ?? 'border border-zinc-200 dark:border-white/10',
-            'filled' => $this->colorClass($color, 'bg-(--tallkit-soft)') ?? 'bg-zinc-50 dark:bg-white/5',
+            'soft' => $this->colorClass($color, 'bg-(--tallkit-soft)') ?? 'bg-zinc-50 dark:bg-white/5',
             'ghost' => '',
             default => $this->colorClass($color, 'border border-(--tallkit-border) bg-(--tallkit-soft)')
                 ?? '[:where(&)]:bg-white dark:[:where(&)]:bg-zinc-800 border border-zinc-100 dark:border-white/10 shadow-sm',

@@ -56,7 +56,9 @@
                 'subtle' => TALLKit::neutralBackground('faint').' '.TALLKit::neutralText(),
                 // tallkit-frame: the plain buttons and texts inside take the light text too.
                 'solid' => 'tallkit-frame '.TALLKit::solidBackground(color: $palette),
-                default => TALLKit::mutedBackground(color: $palette).' '.TALLKit::mutedText(color: $palette),
+                default => $palette === 'inverse'
+                    ? TALLKit::inverseSurface()
+                    : TALLKit::mutedBackground(color: $palette).' '.TALLKit::mutedText(color: $palette),
             },
             match ($border) {
                 'top' => 'border-t-3',
@@ -75,7 +77,7 @@
         ->when(
             $border,
             fn ($c) => $c->classes(match ($variant) {
-                'soft' => 'border-(--tallkit-border)',
+                'soft' => $palette === 'inverse' ? 'border-black/20 dark:border-white/25' : 'border-(--tallkit-border)',
                 'solid' => 'border-black/20 dark:border-white/25',
                 default => TALLKit::border(color: $palette),
             })

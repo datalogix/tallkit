@@ -27,3 +27,25 @@ test('radio group cards and segmented variants wrap the options, which stay nati
     $this->assertStringContainsString('[&_[data-tallkit-field]:has(:focus-visible)>[data-tallkit-label]]:outline-2', $segmented);
     $this->assertSame(2, substr_count($segmented, 'type="radio"'));
 });
+
+test('radio group variants wrap each option group, its heading outside, and the slot with the first ungrouped options', function () {
+    $grouped = ['options' => ['Fruits' => ['apple' => 'Apple'], 'Vegetables' => ['kale' => 'Kale', 'leek' => 'Leek']]];
+
+    foreach (['cards' => 'grid gap-2', 'segmented' => 'inline-flex flex-wrap'] as $variant => $wrapper) {
+        $html = Blade::render('<tk:radio.group label="L" variant="'.$variant.'" :$options />', $grouped);
+
+        $this->assertSame(2, substr_count($html, '<div class="'.$wrapper));
+        $this->assertMatchesRegularExpression('/data-tallkit-heading[^>]*>\s*Fruits.*<div class="'.preg_quote($wrapper, '/').'[^"]*">.*Apple.*<\/div>.*data-tallkit-heading[^>]*>\s*Vegetables.*<div class="'.preg_quote($wrapper, '/').'[^"]*">.*Kale.*Leek/s', $html);
+    }
+
+    $options = ['options' => ['b' => 'Beta']];
+    $this->assertSame(1, substr_count(Blade::render('<tk:radio.group label="L" variant="segmented" :$options><tk:radio label="Alpha" value="a" /></tk:radio.group>', $options), '<div class="inline-flex flex-wrap'));
+
+    $slotFirst = Blade::render('<tk:radio.group label="L" variant="segmented" :$options><tk:radio label="Alpha" value="a" /></tk:radio.group>', $grouped);
+    $this->assertSame(3, substr_count($slotFirst, '<div class="inline-flex flex-wrap'));
+    $this->assertMatchesRegularExpression('/Alpha.*Fruits.*Apple/s', $slotFirst);
+
+    $plain = Blade::render('<tk:radio.group label="L" :$options />', $grouped);
+    $this->assertStringNotContainsString('<div class="grid gap-2', $plain);
+    $this->assertMatchesRegularExpression('/Fruits.*Apple.*Vegetables.*Kale/s', $plain);
+});

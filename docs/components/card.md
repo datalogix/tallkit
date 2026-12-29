@@ -237,8 +237,8 @@ The body spaces its children by the size (`space-y-6` at `md`). A `space-y-*` cl
     </tk:card>
 
     <tk:card
-        variant="filled"
-        title="Filled"
+        variant="soft"
+        title="Soft"
     >
         A gray background, no border.
     </tk:card>
@@ -256,10 +256,19 @@ The body spaces its children by the size (`space-y-6` at `md`). A `space-y-*` cl
     >
         A tinted border and background.
     </tk:card>
+
+    <tk:card
+        color="inverse"
+        title="Inverse"
+    >
+        <tk:badge>New</tk:badge>
+        Dark in light mode, light in dark mode.
+        <tk:link href="https://tallkit.datalogix.com.br/">Read more</tk:link>
+    </tk:card>
 </div>
 ```
 
-`variant` changes the box: `outline` keeps the border and drops the shadow and the white background, `filled` gives a light gray background (`white/5` in dark mode) without border or shadow, and `ghost` drops the box and keeps the padding, for a card inside another panel. `color` tints the box with the palette's border and soft background; with `outline` it colors the border only, with `filled` the background only.
+`variant` changes the box: `outline` keeps the border and drops the shadow and the white background, `soft` gives a light gray background (`white/5` in dark mode) without border or shadow, and `ghost` drops the box and keeps the padding, for a card inside another panel. `color` tints the box with the palette's border and soft background; with `outline` it colors the border only, with `soft` the background only. `inverse` (the default box or `soft`) is an inverted panel instead of a gray tint: dark in light mode and light in dark mode, with the headings, texts, links, avatars, plain buttons and neutral badges inside in the opposite color. The names follow the [variant vocabulary](../guides/colors.md#variants).
 
 ### Sizes
 
@@ -343,8 +352,8 @@ One card per plan. `features` is an array, so the subtitle becomes a bulleted li
 | `alt` | string | `''` | The image's alternative text, translated. Empty marks the image as decorative. |
 | `header` | slot | `null` | Content above the padded area, under the image, edge to edge. |
 | `footer` | slot | `null` | Content after the padded area, edge to edge. |
-| `variant` | string | `null` | The box: left out, a white panel with a faint border and a soft shadow; `outline` (a border only), `filled` (a gray background, no border) or `ghost` (no box, the padding kept). |
-| `color` | string | `null` | A color name (`blue`, `red`...) tinting the border and background; with `outline`, the border only; with `filled`, the background only. |
+| `variant` | string | `null` | The box: left out, a white panel with a faint border and a soft shadow; `outline` (a border only), `soft` (a gray or tinted background, no border) or `ghost` (no box, the padding kept). |
+| `color` | string | `null` | A color name (`blue`, `red`...) tinting the border and background; with `outline`, the border only; with `soft`, the background only. `inverse` makes the box (default or `soft`) an inverted panel. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets the font size, padding, spacing and corner radius, and is passed to the title, texts, icon and badge. |
 
 `icon` and `badge` are not props of the card but are passed to the title: `icon="mdi:folder"` puts an icon before it and `badge="New"` a badge after it.
