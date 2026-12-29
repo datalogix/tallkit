@@ -137,3 +137,12 @@ test('soft button is the filled one', function () {
         );
     }
 });
+
+test('an icon-only button and the icon of any button keep their size in a squeezed row', function () {
+    $square = Blade::render('<tk:button icon="mdi:bell" aria-label="Notifications" />');
+    $labeled = Blade::render('<tk:button icon="mdi:plus" label="New" />');
+
+    $this->assertStringContainsString('[:where(&)]:shrink-0', $square);
+    $this->assertStringNotContainsString('[:where(&)]:shrink-0', $labeled);
+    $this->assertStringContainsString('[&_[data-tallkit-icon]]:shrink-0', $labeled);
+});

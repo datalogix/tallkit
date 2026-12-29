@@ -316,6 +316,8 @@ The body spaces its children by the size (`space-y-6` at `md`). A `space-y-*` cl
 
 `href` (or `route` with `parameters`) makes the whole card a link: a click anywhere on it follows the link, a hover tints it and keyboard focus draws the focus outline around it. The buttons, links and fields inside keep working on their own: "Copy link" (a [`tk:copyable`](copyable.md)) copies the address and shows its "Copied" feedback without opening the page. As with [`tk:link`](link.md), an internal link gets `wire:navigate` (turn it off with `:navigate="false"`), and `target="_blank"` or `external` opens a new tab with `rel="noopener noreferrer"`. It works with every variant, color and `scheme`.
 
+What reacts to the pointer on its own keeps it too: elements with a tooltip, embedded `iframe`, `video` and `audio`, scrollable regions (an `overflow-auto` or `overflow-scroll` class, on either axis), elements with an interactive ARIA role (`tab`, `option`, `slider`...) and those with a plain `wire:click`, `x-on:click` or `@click`. A click handler with modifiers (`x-on:click.stop`, `wire:click.prevent`) or a region of your own needs `data-tallkit-card-interactive` (or `class="pointer-events-auto"`).
+
 ### Sizes
 
 ```blade
@@ -470,7 +472,7 @@ A card with `href` stays a `<div>` and gets a stretched link under its content, 
 - The body spaces its direct children apart by the size (`space-y-*`), so every row of a list placed straight in the card gets that gap. Use `divided` for a list, or wrap it in a single element. A `space-y-*` class in `content:class` replaces the gap, no `!` needed.
 - The white background is in `:where()`, so a `bg-*` class on the card replaces it without `!`.
 - `tk:status`, `tk:comment` and `tk:timeline` draw the same box in their `card` variant.
-- With `href`, the content lets clicks through to the link (`pointer-events: none`) except its links, buttons, fields, labels and elements with a `tabindex`, so text in the card can't be selected with the mouse. An element of your own that reacts to clicks needs `class="pointer-events-auto"`.
+- With `href`, the content lets clicks through to the link (`pointer-events: none`) except what reacts to the pointer on its own (see [Clickable card](#clickable-card)), so text in the card can't be selected with the mouse. An element of your own that reacts to clicks needs `data-tallkit-card-interactive` or `class="pointer-events-auto"`; text inside a scrollable region or an element with a tooltip doesn't follow the link.
 - `content="0"` renders `0`.
 - Inside Livewire the card has no state of its own: every update renders it again from the props.
 

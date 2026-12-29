@@ -24,18 +24,24 @@ test('the dark variant follows the scheme panels, as the media-based variant of 
     preg_match('/@custom-variant dark \((.*?)\);\n/s', $theme, $variant);
     $selectors = preg_replace('/\s+/', ' ', $variant[1]);
 
-    foreach (['tallkit-scheme-dark', 'tallkit-scheme-light', 'tallkit-scheme-inverse', '.dark, .dark *'] as $selector) {
+    foreach (['tallkit-scheme-dark', 'tallkit-scheme-light', 'tallkit-scheme-inverse', ':where(.dark,.dark *)'] as $selector) {
         $this->assertStringContainsString($selector, $selectors);
     }
 
+    $normalize = fn ($css) => str_replace(['( ', ' )', ', '], ['(', ')', ','], preg_replace('/\s+/', ' ', $css));
+
     foreach ([
-        ':where(.tallkit-scheme-dark, .tallkit-scheme-dark *):not(:where(.tallkit-scheme-dark :is(.tallkit-scheme-light, .tallkit-scheme-inverse), .tallkit-scheme-dark :is(.tallkit-scheme-light, .tallkit-scheme-inverse) *))',
-        ':not(:where(.tallkit-scheme-light, .tallkit-scheme-light *, .tallkit-scheme-inverse *))',
-        '.tallkit-scheme-inverse :is(.tallkit-scheme-dark, .tallkit-scheme-light, .tallkit-scheme-inverse), .tallkit-scheme-inverse :is(.tallkit-scheme-dark, .tallkit-scheme-light) *',
+        ':not(.tallkit-scheme-light):is(.tallkit-scheme-dark *:not(.tallkit-scheme-dark :is(.tallkit-scheme-light,.tallkit-scheme-inverse) *:not(.tallkit-scheme-dark [class*=tallkit-scheme-] .tallkit-scheme-dark *))',
+        '.tallkit-scheme-inverse *:not(.tallkit-scheme-inverse [class*=tallkit-scheme-] *',
+        '.tallkit-scheme-inverse *:not(.tallkit-scheme-light .tallkit-scheme-inverse *)',
+        ':not([class*=tallkit-scheme-] *),.tallkit-scheme-inverse .tallkit-scheme-inverse *',
     ] as $part) {
-        $this->assertStringContainsString($part, str_replace(['( ', ' )'], ['(', ')'], $selectors));
-        $this->assertStringContainsString($part, $docs);
+        $this->assertStringContainsString($part, $normalize($selectors));
+        $this->assertStringContainsString($part, $normalize($docs));
     }
+
+    // Repeated for every dark: utility, so its length weighs on the whole stylesheet.
+    $this->assertLessThan(600, strlen($normalize($selectors)));
 });
 
 test('frame rules stop at nested surfaces and leave the button colors to variables', function () {
@@ -46,4 +52,27 @@ test('frame rules stop at nested surfaces and leave the button colors to variabl
     $this->assertStringNotContainsString('tallkit-outline', $css);
     $this->assertStringNotContainsString('tallkit-frame-inverse', $css);
     $this->assertMatchesRegularExpression('/\.tallkit-frame-accent > \* \{\s*--color-accent: var\(--tallkit-frame-accent-foreground\);/', $css);
+});
+
+test('a clickable card lets through the pointer to what reacts to it on its own', function () {
+    $css = File::get(__DIR__.'/../../resources/css/layout.css');
+
+    foreach (['[data-tallkit-tooltip]', '[data-tallkit-card-interactive]', 'iframe', 'video', 'audio', "[role='tab']", '[wire\:click]', '[x-on\:click]', '[\@click]', "[class*='overflow-y-auto']"] as $selector) {
+        $this->assertStringContainsString($selector, $css);
+    }
+});
+
+test('focus outlines inside a frame take the frame text color resolved on the frame', function () {
+    $css = File::get(__DIR__.'/../../resources/css/colors.css');
+
+    $this->assertStringContainsString('--tallkit-frame-ring: var(--tallkit-on-solid, currentcolor);', $css);
+    $this->assertStringContainsString('--tallkit-frame-ring: var(--color-accent-foreground);', $css);
+    $this->assertStringContainsString('outline-color: var(--tallkit-frame-ring);', $css);
+});
+
+test('the focus utilities set the outline style, so an outline-none next to them does not hide them', function () {
+    $css = File::get(__DIR__.'/../../resources/css/focus.css');
+
+    $this->assertStringContainsString('@apply outline-focus outline-2 outline-offset-2 outline-solid;', $css);
+    $this->assertStringContainsString('@apply ring-focus/20 outline-focus ring-2 outline-2 outline-offset-0 outline-solid;', $css);
 });

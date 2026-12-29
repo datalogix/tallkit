@@ -37,7 +37,7 @@ dataset('frameVariants', fn () => [
     ['strong', 'bg-zinc-200 dark:bg-zinc-950 [:where(&)]:text-zinc-900 dark:[:where(&)]:text-white'],
     ['subtle', 'bg-white dark:bg-zinc-900 [:where(&)]:text-zinc-700/70 dark:[:where(&)]:text-white/70'],
     ['ghost', 'bg-transparent [:where(&)]:text-zinc-800/85 dark:[:where(&)]:text-white/85'],
-    ['green', 'tallkit-color-green tallkit-frame bg-(--tallkit-frame) text-(--tallkit-on-frame)'],
+    ['green', 'tallkit-color-green tallkit-frame bg-(--tallkit-frame) text-(--tallkit-on-frame) [--tallkit-frame-ring:var(--tallkit-on-frame)]'],
     [null, 'bg-zinc-50 dark:bg-zinc-800 [:where(&)]:text-zinc-800/85 dark:[:where(&)]:text-white/85'],
     ['unknown', 'bg-zinc-50 dark:bg-zinc-800 [:where(&)]:text-zinc-800/85 dark:[:where(&)]:text-white/85'],
 ]);
