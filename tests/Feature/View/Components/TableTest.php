@@ -5,8 +5,14 @@ namespace TALLKit\Tests\Feature\View\Components;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Blade;
 use Livewire\Component;
+use Livewire\Form;
 use Livewire\Livewire;
 use TALLKit\Facades\TALLKit;
+
+class TableToolbarFilters extends Form
+{
+    public string $role = 'any';
+}
 
 beforeEach(function () {
     $this->rows = [['id' => 1, 'name' => 'Ana', 'active' => true, 'score' => 0], ['id' => 2, 'name' => 'Bia', 'active' => false, 'score' => 3]];
@@ -335,6 +341,63 @@ test('toolbar reads collapsible and open written as text', function () {
 
     $this->assertStringContainsString('x-data="{ filtersOpen: false }"', $closed);
     $this->assertMatchesRegularExpression('/x-show="filtersOpen"[^>]*x-cloak/', $closed);
+});
+
+test('toolbar lists the active filters as badges that drop their query parameter', function () {
+    request()->query->replace(['role' => 'admin', 'status' => 'paid', 'sortBy' => 'name', 'page' => '2']);
+
+    $html = Blade::render(<<<'BLADE'
+        <tk:table.toolbar :active="['role' => 'Role: Admin', 'status' => 'Paid', 'city' => null]" active:class="chips-x">
+            <x-slot:filters>F</x-slot:filters>
+        </tk:table.toolbar>
+        BLADE);
+
+    $this->assertStringContainsString('Filters (2)', $html);
+    $this->assertMatchesRegularExpression('/<div[^>]*chips-x/', $html);
+    $this->assertStringContainsString('Role: Admin', $html);
+    $this->assertStringContainsString('Remove Role: Admin', $html);
+    $this->assertStringContainsString('href="'.url('/').'?status=paid&amp;sortBy=name"', $html);
+    $this->assertStringContainsString('href="'.url('/').'?role=admin&amp;sortBy=name"', $html);
+    $this->assertStringContainsString('x-on:dismissed="window.location.assign(', $html);
+    $this->assertSame(2, substr_count($html, 'x-on:dismissed='));
+
+    $none = Blade::render('<tk:table.toolbar :active="[]" clearable><x-slot:filters>F</x-slot:filters></tk:table.toolbar>');
+
+    $this->assertStringNotContainsString('Filters (', $none);
+    $this->assertStringNotContainsString('Clear filters', $none);
+});
+
+test('toolbar active filter badges reset the livewire property they name', function () {
+    Livewire::test(new class extends Component
+    {
+        public string $role = '';
+
+        public ?string $status = null;
+
+        public array $filters = ['city' => null, 'tags' => []];
+
+        public $untyped;
+
+        public TableToolbarFilters $form;
+
+        public function mount(): void
+        {
+            [$this->role, $this->status, $this->filters['city'], $this->untyped, $this->form->role] = ['Admin', 'paid', 'Recife', 'x', 'Editor'];
+        }
+
+        public function render()
+        {
+            return <<<'BLADE'
+                <div><tk:table.toolbar :active="['role' => 'Admin', 'status' => 'Paid', 'filters.city' => 'Recife', 'untyped' => 'X', 'form.role' => 'Editor', 'missing' => 'M']" /></div>
+            BLADE;
+        }
+    })
+        ->assertSeeHtml('wire:click="$set(&#039;role&#039;, &#039;&#039;)"')
+        ->assertSeeHtml('wire:click="$set(&#039;status&#039;, null)"')
+        ->assertSeeHtml('wire:click="$set(&#039;filters.city&#039;, null)"')
+        ->assertSeeHtml('wire:click="$set(&#039;untyped&#039;, null)"')
+        ->assertSeeHtml('wire:click="$set(&#039;form.role&#039;, &#039;any&#039;)"')
+        ->assertSeeHtml('href="'.url('/'));
 });
 
 test('toolbar search binds the livewire property it names', function () {
