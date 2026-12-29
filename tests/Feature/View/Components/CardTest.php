@@ -94,7 +94,7 @@ test('card scheme forces the color scheme of the card and its content', function
 
 test('card with href is clickable through a stretched link named by its title', function () {
     $html = Blade::render('<tk:card href="/projects/1" title="Alpha" aria-label="ignored-on-div" target="_blank">B</tk:card>');
-    $card = preg_match('/<div data-tallkit-card[^\n]*/', $html, $m) ? $m[0] : '';
+    $card = preg_match('/<div\s+data-tallkit-card.*?(?=<a\s)/s', $html, $m) ? $m[0] : '';
     $link = preg_match('/<a\s[^>]*data-tallkit-card-link[^>]*>/s', $html, $m) ? $m[0] : '';
 
     $this->assertStringContainsString('relative', $card);
