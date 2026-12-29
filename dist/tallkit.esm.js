@@ -2888,6 +2888,8 @@ function popover({ mode = "hover", position = "bottom", align = "end", matchTrig
 		_syncObserver: null,
 		_onBeforeToggle: null,
 		_popoverId: null,
+		_triggerId: null,
+		_menuLabelledBy: null,
 		_unbindTrigger: null,
 		_stopOutsideClick: null,
 		_rAF: null,
@@ -2930,7 +2932,9 @@ function popover({ mode = "hover", position = "bottom", align = "end", matchTrig
 					"aria-haspopup",
 					"aria-expanded",
 					"aria-controls",
-					"aria-describedby"
+					"aria-describedby",
+					"aria-label",
+					"aria-labelledby"
 				]
 			});
 		},
@@ -2994,6 +2998,13 @@ function popover({ mode = "hover", position = "bottom", align = "end", matchTrig
 					"dialog"
 				].includes(role) && !el.hasAttribute("aria-haspopup")) set("aria-haspopup", role === "menu" ? "true" : role);
 				set("aria-expanded", this.isOpened() ? "true" : "false");
+			}
+			const menu = role === "menu" ? popoverElement.matches("[role=menu]") ? popoverElement : popoverElement.querySelector("[role=menu]") : null;
+			const labelledBy = menu?.getAttribute("aria-labelledby");
+			if (menu && !menu.hasAttribute("aria-label") && (!labelledBy || labelledBy === this._menuLabelledBy)) {
+				if (!el.id) el.id = this._triggerId ??= randomId("popover-trigger");
+				this._menuLabelledBy = el.id;
+				if (labelledBy !== el.id) menu.setAttribute("aria-labelledby", el.id);
 			}
 			const current = el.getAttribute("aria-controls");
 			if (!(current ? document.getElementById(current) : null)) set("aria-controls", popoverElement.id);

@@ -396,7 +396,7 @@ Classes and attributes on `tk:menu` go to the panel's content box. On the items,
 
 ## Accessibility
 
-Follows the WAI-ARIA menu pattern: `role="menu"`, items with `role="menuitem"`, `menuitemradio` or `menuitemcheckbox` with `aria-checked`, groups with `role="group"` named by their heading. Only one item is in the tab order at a time.
+Follows the WAI-ARIA menu pattern: `role="menu"`, items with `role="menuitem"`, `menuitemradio` or `menuitemcheckbox` with `aria-checked`, groups with `role="group"` named by their heading. Only one item is in the tab order at a time. Inside a dropdown, the menu is named by the button that opens it, and a submenu by its item (`aria-labelledby`), unless you give it an `aria-label` or `aria-labelledby`.
 
 | Key | Action |
 |-----|--------|

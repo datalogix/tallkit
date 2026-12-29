@@ -48,6 +48,8 @@ export function popover({
     _syncObserver: null,
     _onBeforeToggle: null,
     _popoverId: null,
+    _triggerId: null,
+    _menuLabelledBy: null,
     _unbindTrigger: null,
     _stopOutsideClick: null,
     _rAF: null,
@@ -102,7 +104,16 @@ export function popover({
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ['id', 'tabindex', 'aria-haspopup', 'aria-expanded', 'aria-controls', 'aria-describedby']
+        attributeFilter: [
+          'id',
+          'tabindex',
+          'aria-haspopup',
+          'aria-expanded',
+          'aria-controls',
+          'aria-describedby',
+          'aria-label',
+          'aria-labelledby'
+        ]
       })
     },
 
@@ -195,6 +206,23 @@ export function popover({
         }
 
         set('aria-expanded', this.isOpened() ? 'true' : 'false')
+      }
+
+      // A menu is named by the control that opens it, unless it was given a name of its own.
+      const menu =
+        role === 'menu'
+          ? popoverElement.matches('[role=menu]')
+            ? popoverElement
+            : popoverElement.querySelector('[role=menu]')
+          : null
+      const labelledBy = menu?.getAttribute('aria-labelledby')
+
+      if (menu && !menu.hasAttribute('aria-label') && (!labelledBy || labelledBy === this._menuLabelledBy)) {
+        if (!el.id) el.id = this._triggerId ??= randomId('popover-trigger')
+
+        this._menuLabelledBy = el.id
+
+        if (labelledBy !== el.id) menu.setAttribute('aria-labelledby', el.id)
       }
 
       const current = el.getAttribute('aria-controls')
