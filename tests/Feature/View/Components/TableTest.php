@@ -17,6 +17,23 @@ class TableToolbarFilters extends Form
     public string $role = 'any';
 }
 
+enum TableFilterStatus: string
+{
+    case Paid = 'paid';
+    case Open = 'open';
+
+    public function label(): string
+    {
+        return ucfirst($this->value).' status';
+    }
+}
+
+enum TableFilterKind
+{
+    case Admin;
+    case Guest;
+}
+
 beforeEach(function () {
     $this->rows = [['id' => 1, 'name' => 'Ana', 'active' => true, 'score' => 0], ['id' => 2, 'name' => 'Bia', 'active' => false, 'score' => 3]];
 });
@@ -483,6 +500,45 @@ test('toolbar badges of a livewire collection filter set it without their value,
 
     $this->assertInstanceOf(Collection::class, $component->get('tags'));
     $this->assertSame(['js', 'go'], $component->get('tags')->all());
+});
+
+test('toolbar badges of livewire enum filters drop their case and show its label', function () {
+    Livewire::test(new class extends Component
+    {
+        public array $statuses = [TableFilterStatus::Paid, TableFilterStatus::Open];
+
+        public ?TableFilterStatus $status = TableFilterStatus::Open;
+
+        public function render()
+        {
+            return <<<'BLADE'
+                <div><tk:table.toolbar :active="['statuses' => $statuses, 'status' => $status]" /></div>
+            BLADE;
+        }
+    })
+        ->assertSeeHtml('x-on:click="'.e(tableFilterDropExpression('statuses', 'paid')).'"')
+        ->assertSeeHtml('x-on:click="'.e(tableFilterDropExpression('statuses', 'open')).'"')
+        ->assertSeeHtml('wire:key="tallkit-active-filter-statuses-paid"')
+        ->assertSeeHtml('aria-label="Remove Paid status"')
+        ->assertSeeHtml('aria-label="Remove Open status"')
+        ->assertSeeHtml('wire:click="$set(&#039;status&#039;, &#039;open&#039;)"')
+        ->assertSeeHtml('wire:key="tallkit-active-filter-status"');
+});
+
+test('toolbar badges of enum filters outside livewire link without their case', function () {
+    request()->query->replace(['statuses' => ['paid', 'open'], 'kinds' => ['Admin', 'Guest']]);
+
+    $html = Blade::render('<tk:table.toolbar :active="$active" />', ['active' => [
+        'statuses' => collect([TableFilterStatus::Paid]),
+        'kinds' => [TableFilterKind::Guest],
+    ]]);
+
+    $this->assertStringContainsString('Remove Paid status', $html);
+    $this->assertStringContainsString('Remove Guest', $html);
+    $this->assertStringContainsString('href="'.url('/').'?'.e(Arr::query(['statuses' => ['open'], 'kinds' => ['Admin', 'Guest']])).'"', $html);
+    $this->assertStringContainsString('href="'.url('/').'?'.e(Arr::query(['statuses' => ['paid', 'open'], 'kinds' => ['Admin']])).'"', $html);
+    $this->assertSame(url('/').'?'.Arr::query(['statuses' => ['open'], 'kinds' => ['Admin', 'Guest']]), TALLKit::tableFilterRemoval('statuses', TableFilterStatus::Paid)['href']);
+    $this->assertSame(url('/').'?'.Arr::query(['statuses' => ['paid', 'open'], 'kinds' => ['Guest']]), TALLKit::tableFilterRemoval('kinds', TableFilterKind::Admin)['href']);
 });
 
 test('toolbar badge of a label map on a single-valued livewire filter resets it to its default', function () {

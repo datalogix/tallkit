@@ -130,10 +130,8 @@
 
     @if ($activeFilters?->isNotEmpty())
         <div {{ $attributes->prefixed('active:')->classes('flex flex-wrap items-center gap-2') }}>
-            {{-- A filter holding many values gives a value => label map: one badge for each. --}}
-            @foreach ($activeFilters->flatMap(fn ($label, $name) => is_iterable($label)
-                ? collect($label)->filter(fn ($text) => TALLKit::hasContent($text))->map(fn ($text, $value) => [$name, $value, $text])->values()
-                : [[$name, null, $label]]) as [$filterName, $filterValue, $filterLabel])
+            {{-- A filter holding many values gives a value => label map, or a list of enum cases: one badge for each. --}}
+            @foreach (TALLKit::tableFilterBadges($activeFilters) as [$filterName, $filterValue, $filterLabel])
                 @php
                     $removal = TALLKit::tableFilterRemoval($filterName, $filterValue);
                     // Keyed: the badge the user closed is hidden at once, and the morph must not pass that on to another one.

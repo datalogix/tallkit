@@ -112,8 +112,35 @@ trait InteractsWithTable
         return url($this->currentPath()).($query === [] ? '' : '?'.Arr::query($query));
     }
 
+    /** @return list<array{0: string, 1: string|int|null, 2: mixed}> */
+    public function tableFilterBadges(iterable $active): array
+    {
+        $badges = [];
+        $text = fn ($label) => $label instanceof UnitEnum ? $this->valueDisplay($label)['label'] : $label;
+
+        foreach ($active as $name => $labels) {
+            if (! is_iterable($labels)) {
+                $badges[] = [$name, null, $text($labels)];
+
+                continue;
+            }
+
+            // A list of enum cases (a property holding them) gives the values itself: their value, or name.
+            $labels = collect($labels);
+            $cases = array_is_list($labels->all()) && $labels->isNotEmpty() && $labels->every(fn ($label) => $label instanceof UnitEnum);
+
+            foreach ($labels as $value => $label) {
+                if ($this->hasContent($label)) {
+                    $badges[] = [$name, $cases ? $this->optionValue($label) : $value, $text($label)];
+                }
+            }
+        }
+
+        return $badges;
+    }
+
     // With a value, only that one leaves a filter holding many (tags[]=php&tags[]=js).
-    public function tableFilterRemoval(string $name, string|int|null $value = null): array
+    public function tableFilterRemoval(string $name, string|int|UnitEnum|null $value = null): array
     {
         if ($this->isRenderingLivewire() && $this->isLivewirePropertyBindable($name)) {
             $current = data_get($this->livewireComponent(), $name);
@@ -121,13 +148,13 @@ trait InteractsWithTable
             $current = $current instanceof Arrayable ? $current->toArray() : ($current instanceof \Traversable ? iterator_to_array($current) : $current);
             // A value=>label map on a single-valued property: $set(name, []) would break its type.
             if ($value === null || ! is_array($current)) {
-                return ['wire:click' => '$set('.Js::from($name).', '.Js::from($this->tableFilterDefault($name)).')'];
+                return ['wire:click' => '$set('.Js::from($name).', '.Js::from($this->optionValue($this->tableFilterDefault($name))).')'];
             }
 
             // The rest is read when clicked: a list rendered here goes stale once another badge closes (Livewire keeps
             // a kept element's first expression), and would undo a deferred wire:model change.
             $name = Js::from($name);
-            $value = Js::from((string) $value);
+            $value = Js::from((string) $this->optionValue($value));
 
             return ['x-on:click' => '$wire.$set('.$name.', ((values) => Array.isArray(values)'
                 .' ? values.filter((item) => String(item) !== '.$value.')'
@@ -142,9 +169,9 @@ trait InteractsWithTable
         return ['href' => url($this->currentPath()).($query === [] ? '' : '?'.Arr::query($query))];
     }
 
-    protected function tableFilterWithout(mixed $values, string|int $value): array
+    protected function tableFilterWithout(mixed $values, string|int|UnitEnum $value): array
     {
-        $rest = array_filter(Arr::wrap($values), fn ($item) => (string) $item !== (string) $value);
+        $rest = array_filter(Arr::wrap($values), fn ($item) => (string) $this->optionValue($item) !== (string) $this->optionValue($value));
 
         return array_is_list(Arr::wrap($values)) ? array_values($rest) : $rest;
     }
