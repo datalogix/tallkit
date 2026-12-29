@@ -69,7 +69,13 @@ export function tree({ value = null, checkable = false, selectable = false, expa
       this._stopMorphHook = [
         keepAttributesOnMorph(
           (el) => el.getAttribute?.('role') === 'treeitem' && own(el),
-          ['aria-expanded', 'aria-checked', 'aria-selected', 'tabindex']
+          // An item the update left without children must not come back as a branch.
+          (el, toEl) => [
+            ...(toEl.hasAttribute('aria-expanded') ? ['aria-expanded'] : []),
+            'aria-checked',
+            'aria-selected',
+            'tabindex'
+          ]
         ),
         onLivewireMorphUpdating(({ el, toEl }) => {
           if (toEl && el?.getAttribute?.('role') === 'group' && own(el)) toEl.hidden = el.hidden

@@ -246,6 +246,9 @@
 | toggle | `<tk:toggle name="a" icon="mdi:star">Bold</tk:toggle>` | 0.333 ms | 2026-11-12 |
 | toggle | `icon="mdi:star" tooltip="Bold"` (icon-only) | 0.302 ms | 2026-11-12 |
 | transition | `<tk:transition animation="fade">x</tk:transition>` | 0.031 ms | 2026-10-14 |
+| tree | `<tk:tree label="Files">` with 6 `tree.item` (Usage example; machine under load) | 5.5 ms (~0.9 ms per item) | 2026-12-29 |
+| tree | Browser, 500 checkable items from `items` (50 branches × 9 leaves), `measureInit` | ~72 ms best (~89 ms before the stylesheet change, same load) | 2026-12-29 |
+| tree | `name="p" checkable :items` with 3 items | 4.0 ms | 2026-12-29 |
 | upload | `<tk:upload name="f" label="File" />` (dropzone, tile template, preview modal) | 4.976 ms | 2026-11-19 |
 | upload | `multiple variant="list"` | 4.594 ms | 2026-11-19 |
 | upload | `variant="document" label` | 3.99 ms | 2026-11-27 |

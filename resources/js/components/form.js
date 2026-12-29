@@ -15,7 +15,8 @@ export function form({
       if (hasLivewire() && this.$el.closest('[wire\\:id]')) {
         this.watchLivewireCommits()
       } else if (focusError) {
-        this.focusFirstInvalidField()
+        // After the widgets inside have run their own init (a tree's tab stop is set there).
+        this.$nextTick(() => this.focusFirstInvalidField())
       }
     },
 
