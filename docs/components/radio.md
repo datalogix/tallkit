@@ -235,7 +235,7 @@ Classes and attributes on `tk:radio` go to the `<input>`; the parts take the pre
 | `radio:` | `tk:radio.group` | Every radio of the group. |
 | `heading:` | `tk:radio.group` | The headings of nested options. |
 | `error:` | `tk:radio.group` | The validation message under the group. |
-| `options:` | `tk:radio.group` | With a `variant`, the element around the options (`options:class="sm:grid-cols-3"`). |
+| `options:` | `tk:radio.group` | With a `variant`, the element around the options (`options:class="sm:grid-cols-3"`); with grouped options, the one around each group, under its heading. |
 
 ```blade
 <tk:radio.group
@@ -254,6 +254,7 @@ Native `<input type="radio">` elements with labels, grouped in a `<fieldset>` na
 ## Behavior notes
 
 - `cards` and `segmented` only restyle the options: they stay native radios, with the same keyboard (arrow keys, Tab) and the same names for screen readers. In `segmented` the circle is visually hidden, not removed, and the focus shows as an outline around the option.
+- With grouped options, a variant gives each group its own grid or track under its heading, so a heading always takes a whole row; the slot's options go with the first options that have no group.
 - The variants style the options from the group, so radios written in the slot get them too, even inside a wrapper (a `<div wire:key>` of a loop).
 
 - Old input from a failed submit selects the radio that was chosen.

@@ -56,3 +56,11 @@ test('checkbox group cards variant wraps the options in bordered tiles, segmente
 
     $this->assertStringNotContainsString('[&_[data-tallkit-field]]:mb-0!', Blade::render('<tk:checkbox.group label="L" variant="segmented" :$options />', $options));
 });
+
+test('checkbox group cards wrap each option group, its heading outside', function () {
+    $grouped = ['options' => ['Fruits' => ['apple' => 'Apple'], 'Vegetables' => ['kale' => 'Kale']]];
+    $html = Blade::render('<tk:checkbox.group label="L" variant="cards" :$options><tk:checkbox label="Any" value="any" /></tk:checkbox.group>', $grouped);
+
+    $this->assertSame(3, substr_count($html, '<div class="grid gap-2'));
+    $this->assertMatchesRegularExpression('/Any.*<\/div>.*Fruits.*<div class="grid gap-2[^"]*">.*Apple.*<\/div>.*Vegetables.*<div class="grid gap-2[^"]*">.*Kale/s', $html);
+});

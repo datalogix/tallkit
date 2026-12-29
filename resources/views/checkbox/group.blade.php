@@ -21,6 +21,13 @@
     $checkedValues = $value === null ? null : array_map('strval', Arr::wrap(TALLKit::optionValue($value)));
     $isChecked = fn ($optionValue) => $checkedValues === null ? null : in_array((string) $optionValue, $checkedValues, true);
     $errorId = $fieldName && TALLKit::hasError($fieldName, TALLKit::fieldErrorBag($groupId)) ? $groupId.'-error' : null;
+
+    $segments = TALLKit::choiceSegments($options);
+
+    // The slot's options go first, in the wrapper of the first ungrouped options, or in one of their own.
+    if ($slot->hasActualContent() && ($segments === [] || $segments[0]['heading'] !== null)) {
+        array_unshift($segments, ['heading' => null, 'options' => []]);
+    }
 @endphp
 @if ($slot->hasActualContent() || filled($options))
     <tk:fieldset
@@ -31,41 +38,24 @@
         "
         :aria-describedby="$errorId"
     >
-        @if ($variant)
-            <div {{ $attributes->prefixed('options:')->classes(TALLKit::choiceGroupClasses($variant)) }}>
-        @endif
-
-        {{ $slot }}
-
-        @foreach ($options as $optionItemValue => $optionItemLabel)
-            @if (is_array($optionItemLabel))
+        @foreach ($segments as $segment)
+            @if ($segment['heading'] !== null)
                 <tk:heading
                     :attributes="$attributes->prefixed('heading:')"
-                    :label="$optionItemValue"
+                    :label="$segment['heading']"
                     :size="TALLKit::shiftSize(size: $size)"
                 />
+            @endif
 
-                @foreach ($optionItemLabel as $optionItemGroupValue => $optionItemGroupLabel)
-                    <tk:checkbox
-                        :attributes="$attributes->prefixed('checkbox:')
-                            ->wireKey($optionId($optionItemGroupValue))
-                            ->merge($modelAttributes, false)
-                        "
-                        :label="$optionItemGroupLabel"
-                        :value="$optionItemGroupValue"
-                        :checked="$isChecked($optionItemGroupValue)"
-                        :show-error="false"
-                        :$invalid
-                        :id="$optionId($optionItemGroupValue)"
-                        :name="$optionName"
-                        :$size
-                        :$align
-                        :$iconOn
-                        :$iconOff
-                        :$group
-                    />
-                @endforeach
-            @else
+            @if ($variant)
+                <div {{ $attributes->prefixed('options:')->classes(TALLKit::choiceGroupClasses($variant)) }}>
+            @endif
+
+            @if ($loop->first)
+                {{ $slot }}
+            @endif
+
+            @foreach ($segment['options'] as $optionItemValue => $optionItemLabel)
                 <tk:checkbox
                     :attributes="$attributes->prefixed('checkbox:')
                         ->wireKey($optionId($optionItemValue))
@@ -84,12 +74,12 @@
                     :$iconOff
                     :$group
                 />
+            @endforeach
+
+            @if ($variant)
+                </div>
             @endif
         @endforeach
-
-        @if ($variant)
-            </div>
-        @endif
 
         <tk:error
             :attributes="$attributes->prefixed('error:')"

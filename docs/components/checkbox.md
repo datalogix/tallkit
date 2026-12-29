@@ -315,7 +315,7 @@ Classes and attributes on `tk:checkbox` go to the `<input>`; on `tk:checkbox.gro
 | `checkbox:` | `tk:checkbox.group` | Every checkbox. |
 | `heading:` | `tk:checkbox.group` | The headings of grouped options. |
 | `error:` | `tk:checkbox.group` | The validation message under the group. |
-| `options:` | `tk:checkbox.group` | With `variant="cards"`, the grid around the tiles (`options:class="sm:grid-cols-3"`). |
+| `options:` | `tk:checkbox.group` | With a `variant`, the element around the options (`options:class="sm:grid-cols-3"`); with grouped options, the one around each group, under its heading. |
 | `label:` | `tk:checkbox.group` | The legend. |
 | `description:` | `tk:checkbox.group` | The description under the legend. |
 
@@ -348,6 +348,7 @@ A native `<input type="checkbox">` with a `<label for>`, so clicking the label t
 - `tk:checkbox.all` skips disabled boxes and dispatches `change` on each box it toggles, so `wire:model` on those boxes updates. It follows the boxes from the first render and as they change, also after a Livewire update, a form reset or an `x-model` value set from code, showing checked when all are checked and partially checked when only some are.
 - In `tk:checkbox.group` the validation message shows once, under the group, and not under each checkbox; every checkbox is still marked invalid (`aria-invalid` and the error border). A group with no options and no slot content renders nothing.
 - `disabled` on `tk:checkbox.group` disables every checkbox in it, as a disabled `<fieldset>` does.
+- With grouped options, a variant gives each group its own grid under its heading, so a heading always takes a whole row; the slot's options go with the first options that have no group.
 
 ## Related
 
