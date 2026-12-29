@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { isEscapeHandled, pushEscapeLayer, removeEscapeLayer } from '../../../resources/js/utils/escape-key'
 
 const press = () => {
@@ -39,5 +39,60 @@ describe('isEscapeHandled', () => {
     expect(isEscapeHandled(event)).toBe(true)
     expect(isEscapeHandled(event, document.getElementById('box'))).toBe(false)
     expect(isEscapeHandled(event, document.getElementById('other'))).toBe(true)
+  })
+})
+
+describe('a transient layer inside another', () => {
+  let outer, inner
+
+  afterEach(() => {
+    removeEscapeLayer(inner)
+    removeEscapeLayer(outer)
+  })
+
+  const setup = (insideOuter = true) => {
+    document.body.innerHTML =
+      '<div id="box"><button id="opener"></button>' +
+      `<div id="panel">${insideOuter ? '<button id="item"></button>' : ''}</div>` +
+      `${insideOuter ? '' : '<button id="item"></button>'}</div>`
+
+    outer = {
+      close: vi.fn(() => removeEscapeLayer(outer)),
+      popoverElement: document.getElementById('panel'),
+      ariaTrigger: document.getElementById('opener')
+    }
+    inner = {
+      close: vi.fn(() => {
+        removeEscapeLayer(inner)
+        inner.ariaTrigger = null
+      }),
+      popoverElement: null,
+      ariaTrigger: document.getElementById('item'),
+      transient: true
+    }
+
+    pushEscapeLayer(outer)
+    pushEscapeLayer(inner)
+    document.getElementById('item').focus()
+  }
+
+  it('closes both on one Escape and keeps the containers around open', () => {
+    setup()
+
+    const event = press()
+
+    expect(inner.close).toHaveBeenCalledOnce()
+    expect(outer.close).toHaveBeenCalledOnce()
+    expect(document.activeElement.id).toBe('opener')
+    expect(isEscapeHandled(event, document.getElementById('box'))).toBe(true)
+  })
+
+  it('closes only the transient layer when its trigger is outside the other', () => {
+    setup(false)
+
+    press()
+
+    expect(inner.close).toHaveBeenCalledOnce()
+    expect(outer.close).not.toHaveBeenCalled()
   })
 })

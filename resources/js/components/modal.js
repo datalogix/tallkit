@@ -132,8 +132,13 @@ export function modal({ name = null, dismissible = null, persist = null, shortcu
           handleCloseAttempt(event)
         },
 
-        ['@keydown.escape.prevent'](event) {
-          if (fromInnerModal(event) || isEscapeHandled(event)) return
+        ['@keydown.escape'](event) {
+          if (event.defaultPrevented) return
+
+          event.preventDefault()
+
+          // A tooltip inside the dialog doesn't use up the Escape; a nested dropdown or listbox does.
+          if (fromInnerModal(event) || isEscapeHandled(event, dialog)) return
 
           handleCloseAttempt(event, false)
         },

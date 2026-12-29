@@ -367,7 +367,7 @@ Follows the WAI-ARIA menu button pattern when the panel is a `tk:menu`. The trig
 |-----|--------|
 | Enter, Space | Opens the menu and focuses its first item. |
 | Arrow Down / Arrow Up | On the trigger, opens the menu and focuses the first / last item. With the menu already open (after a mouse click), moves focus into it. |
-| Escape | Closes the panel and returns focus to the trigger. |
+| Escape | Closes the panel and returns focus to the trigger, also when a tooltip inside it is open (the tooltip closes with it). |
 | Tab | Leaving the trigger and the panel closes it. |
 
 The keys inside the menu are those of [`tk:menu`](menu.md#accessibility).
