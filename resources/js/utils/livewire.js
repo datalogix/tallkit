@@ -34,6 +34,28 @@ export function keepAttributesOnMorph(match, names) {
   })
 }
 
+let syncingCurrentLinks = false
+
+export function installCurrentLinkSync() {
+  if (syncingCurrentLinks) return
+
+  syncingCurrentLinks = true
+
+  // wire:navigate moves data-current across the links of a persisted element but leaves aria-current:
+  // a microtask runs after Livewire's own livewire:navigated listener.
+  onLivewireNavigated(() =>
+    queueMicrotask(() => {
+      for (const link of document.querySelectorAll('[x-persist] a[href]:is([data-current], [aria-current])')) {
+        if (!link.hasAttribute('data-current')) {
+          link.removeAttribute('aria-current')
+        } else if (!link.hasAttribute('aria-current')) {
+          link.setAttribute('aria-current', 'page')
+        }
+      }
+    })
+  )
+}
+
 let syncingIgnoredFields = false
 
 export function installIgnoredFieldSync() {

@@ -1514,6 +1514,15 @@
 			}
 		});
 	}
+	var syncingCurrentLinks = false;
+	function installCurrentLinkSync() {
+		if (syncingCurrentLinks) return;
+		syncingCurrentLinks = true;
+		onLivewireNavigated(() => queueMicrotask(() => {
+			for (const link of document.querySelectorAll("[x-persist] a[href]:is([data-current], [aria-current])")) if (!link.hasAttribute("data-current")) link.removeAttribute("aria-current");
+			else if (!link.hasAttribute("aria-current")) link.setAttribute("aria-current", "page");
+		}));
+	}
 	var syncingIgnoredFields = false;
 	function installIgnoredFieldSync() {
 		if (syncingIgnoredFields || !window.Livewire) return;
@@ -12858,6 +12867,7 @@
 		window.Alpine ??= Alpine;
 		registerAlpineComponents(Alpine);
 		installIgnoredFieldSync();
+		installCurrentLinkSync();
 		installSubmitGuard();
 		installClickGuards();
 		installTooltips();
