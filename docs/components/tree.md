@@ -112,13 +112,13 @@ Contracts starts highlighted, and Documents open to show it. A click on Pictures
     @foreach ($categories as $category)
         <tk:tree.item
             :value="$category['id']"
-            :label="$category['name']"
+            :label="TALLKit::untranslated($category['name'])"
             wire:key="category-{{ $category['id'] }}"
         >
             @foreach ($category['children'] as $child)
                 <tk:tree.item
                     :value="$child['id']"
-                    :label="$child['name']"
+                    :label="TALLKit::untranslated($child['name'])"
                     wire:key="category-{{ $child['id'] }}"
                 />
             @endforeach
@@ -134,7 +134,7 @@ public array $categories = [
 ];
 ```
 
-The same tree written with `@foreach` instead of `items`. With `persist`, the branches the user opens are kept in the browser under that key and open again on the next visit.
+The same tree written with `@foreach` instead of `items`. Labels are translated like any component text, so names read from the database go in `TALLKit::untranslated()`, which shows them as written; in `items`, the same goes for each `label` (`'label' => TALLKit::untranslated($category->name)`). With `persist`, the branches the user opens are kept in the browser under that key and open again on the next visit.
 
 ### In a form
 
