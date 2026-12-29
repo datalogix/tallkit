@@ -96,10 +96,13 @@ test('status shows the trend with its direction and color', function () {
     $this->assertStringContainsString('tallkit-color-green', $up);
     $this->assertStringContainsString('+8%', $up);
     $this->assertStringContainsString('<svg', $up);
+    // A shade deeper than the palette's text, for 4.5:1 on the tinted tiles.
+    $this->assertStringContainsString('[--tallkit-text:var(--tallkit-800)] dark:[--tallkit-text:var(--tallkit-200)]', $up);
 
     $this->assertStringContainsString('tallkit-color-red', $trend(Blade::render('<tk:status value="1" trend="-3%" />')));
     $this->assertStringContainsString('tallkit-color-green', $trend(Blade::render('<tk:status value="1" trend="-3%" trend-inverse />')));
     $this->assertStringNotContainsString('tallkit-color-', $trend(Blade::render('<tk:status value="1" :trend="0" />')));
+    $this->assertStringNotContainsString('--tallkit-text', $trend(Blade::render('<tk:status value="1" :trend="0" />')));
     $this->assertStringNotContainsString('data-tallkit-status-trend', Blade::render('<tk:status value="1" />'));
 });
 

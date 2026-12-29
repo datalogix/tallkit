@@ -333,7 +333,7 @@ The trend's color comes from its sign: "+8%" is green with an upward arrow, "-2%
 | `value` | string \| int \| slot | `null` | The large value. |
 | `title` | string \| slot | `null` | The text under the value, translated. |
 | `description` | string \| slot | `null` | Muted text under the title, translated. |
-| `trend` | string \| int \| float \| slot | `null` | A change shown under the value (`+8%`), with an arrow and a color from its sign: up and green for `+` or a positive number, down and red for `-` or a negative one, no arrow and no color for `0` or text without a sign. |
+| `trend` | string \| int \| float \| slot | `null` | A change shown under the value (`+8%`), with an arrow and a color from its sign: up and green for `+` or a positive number, down and red for `-` or a negative one, no arrow and no color for `0` or text without a sign. The green and red are a shade deeper than the palettes' text (800, 200 in dark mode), for 4.5:1 on every tile. |
 | `sparkline` | array | `null` | Numbers drawn as a small line under the value, oldest first, with a [`tk:sparkline`](sparkline.md). |
 | `trendInverse` | bool | `false` | Swaps the colors, for a number that is better when it falls (cancellations, response time). |
 | `icon` | string \| slot | `null` | An icon before the texts. |
