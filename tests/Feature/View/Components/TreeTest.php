@@ -3,6 +3,9 @@
 namespace TALLKit\Tests\Feature\View\Components;
 
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 use Livewire\Component;
 use Livewire\Livewire;
 
@@ -20,7 +23,7 @@ $items = [
 test('tree renders nested treeitems and groups from items', function () use ($items) {
     $html = Blade::render('<tk:tree label="Permissions" :items="$items" />', ['items' => $items]);
 
-    $this->assertMatchesRegularExpression('/<ul[^>]*role="tree"[^>]*aria-label="Permissions"|<ul[^>]*aria-label="Permissions"[^>]*role="tree"/', $html);
+    $this->assertMatchesRegularExpression('/<ul[^>]*role="tree"[^>]*aria-labelledby="[^"]+-label"/', $html);
     $this->assertSame(6, substr_count($html, 'role="treeitem"'));
     $this->assertSame(2, substr_count($html, 'role="group"'));
     $this->assertMatchesRegularExpression('/data-tallkit-tree-item="users"[^>]*>|aria-expanded="false"[^>]*data-tallkit-tree-item="users"/', $html);
@@ -63,7 +66,8 @@ test('checkable tree draws a box on every item and posts the checked leaves', fu
 
     $this->assertSame(6, preg_match_all('/data-tallkit-tree-check\s+aria-hidden/', $html));
     $this->assertStringContainsString('data-tallkit-tree-checkable', $html);
-    $this->assertStringContainsString('aria-label="Permissions"', $html);
+    $this->assertMatchesRegularExpression('/id="tallkit-field-permissions-label"[^>]*>\s*<span[^>]*>Permissions</', $html);
+    $this->assertStringContainsString('aria-labelledby="tallkit-field-permissions-label"', $html);
     $this->assertMatchesRegularExpression('/<input\s+type="hidden"\s+value="users.view,6" data-tallkit-tree-field/', $html);
     $this->assertStringContainsString('name="permissions[]"', $html);
     $this->assertStringContainsString('x-for="item in value"', $html);
@@ -142,7 +146,7 @@ test('tree binds to a livewire property', function () {
         $this->assertMatchesRegularExpression('/<input\s+type="hidden"\s+data-tallkit-tree-field="data-tallkit-tree-field" wire:model.live="permissions"/', $html);
         $this->assertMatchesRegularExpression('/<input\s+type="hidden"\s+wire:model="permissions" data-tallkit-tree-field/', $html);
         $this->assertStringNotContainsString('name="permissions[]"', $html);
-        $this->assertStringContainsString('aria-label="Permissions"', $html);
+        $this->assertMatchesRegularExpression('/aria-labelledby="[^"]*permissions[^"]*-label"/', $html);
     });
 });
 
@@ -173,4 +177,39 @@ test('tree keys the items it renders from data inside livewire', function () {
     });
 
     $this->assertStringNotContainsString('wire:key', Blade::render('<tk:tree :items="[[\'id\' => \'a\', \'label\' => \'A\']]" />'));
+});
+
+test('tree shows its label, description and help as a field and is named by them', function () use ($items) {
+    $html = withoutClasses(Blade::render('<tk:tree id="files" label="Files" description="Pick folders" help="Any number" :items="$items" />', ['items' => $items]));
+
+    $this->assertMatchesRegularExpression('/<span[^>]*id="files-label"[^>]*>/', $html);
+    $this->assertStringNotContainsString('<label', $html);
+    $this->assertStringContainsString('Files', $html);
+    $this->assertMatchesRegularExpression('/id="files-description"/', $html);
+    $this->assertMatchesRegularExpression('/id="files-help"/', $html);
+    $this->assertMatchesRegularExpression('/<ul[^>]*aria-labelledby="files-label"/', $html);
+    $this->assertMatchesRegularExpression('/<ul[^>]*aria-describedby="files-description files-help"/', $html);
+    $this->assertDoesNotMatchRegularExpression('/<ul[^>]*aria-label=/', $html);
+});
+
+test('tree without a visible label keeps an accessible name', function () use ($items) {
+    $hidden = withoutClasses(Blade::render('<tk:tree name="permissions" :label="false" checkable :items="$items" />', ['items' => $items]));
+    $this->assertDoesNotMatchRegularExpression('/id="[^"]*-label"/', $hidden);
+    $this->assertMatchesRegularExpression('/<ul[^>]*aria-label="Permissions"/', $hidden);
+
+    $own = withoutClasses(Blade::render('<tk:tree aria-label="Menu" label="Files" :items="$items" />', ['items' => $items]));
+    $this->assertMatchesRegularExpression('/<ul[^>]*aria-label="Menu"/', $own);
+    $this->assertDoesNotMatchRegularExpression('/<ul[^>]*aria-labelledby/', $own);
+});
+
+test('tree marks itself invalid and shows the error of its leaves', function () use ($items) {
+    View::share('errors', (new ViewErrorBag)->put('default', new MessageBag(['permissions.0' => ['Pick a valid permission']])));
+
+    $html = withoutClasses(Blade::render('<tk:tree name="permissions" checkable :items="$items" />', ['items' => $items]));
+
+    $this->assertStringContainsString('Pick a valid permission', $html);
+    $this->assertMatchesRegularExpression('/<ul[^>]*aria-invalid="true"/', $html);
+    $this->assertMatchesRegularExpression('/<ul[^>]*data-invalid/', $html);
+    $this->assertMatchesRegularExpression('/<ul[^>]*aria-describedby="tallkit-field-permissions-error"/', $html);
+    $this->assertMatchesRegularExpression('/id="tallkit-field-permissions-error"/', $html);
 });

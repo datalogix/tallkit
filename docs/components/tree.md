@@ -66,7 +66,7 @@ public array $groups = [
 ];
 ```
 
-Each item has a checkbox. Users starts half-checked (a dash), since only View users is in `$permissions`. Checking Reports, with a click or Space, checks the two sales permissions under it and sets `$permissions` to `['users.view', 'reports.sales.view', 'reports.sales.export']`: the value holds only the leaves, never the groups. Checking Users checks View users and Edit users but not the disabled Delete users, so Users stays half-checked. The tree is named after the property ("Permissions") for screen readers.
+Each item has a checkbox. Users starts half-checked (a dash), since only View users is in `$permissions`. Checking Reports, with a click or Space, checks the two sales permissions under it and sets `$permissions` to `['users.view', 'reports.sales.view', 'reports.sales.export']`: the value holds only the leaves, never the groups. Checking Users checks View users and Edit users but not the disabled Delete users, so Users stays half-checked. The tree is labelled after the property ("Permissions").
 
 ### Selecting one item
 
@@ -168,11 +168,13 @@ Outside Livewire, a checkable tree with a `name` posts one `roles[]` field per c
 | `selectable` | bool | `false` | Lets the user select one item; the value is its value. Ignored with `checkable`. |
 | `value` | string \| array | `null` | The initial value without `wire:model`: the selected value, or the checked leaves (an array or a comma list). |
 | `name` | string | `null` | The form field. A checkable tree posts `name[]` once per checked leaf. |
-| `label` | string | from `name` | The accessible name of the tree, translated. Without it, the headline of the `name` or `wire:model` property (`permissions` → "Permissions"). |
+| `label` | string \| bool | from `name` | The visible label above the tree, translated, which names the tree for screen readers. Without it, the headline of the `name` or `wire:model` property (`permissions` → "Permissions"). `false` hides it: the tree is then named by `aria-label`, else by that headline. |
 | `expanded` | bool | `false` | Opens every branch on load. |
 | `persist` | string | `null` | A key to keep the open branches in the browser. The stored state wins over `expanded` and the items' own `expanded`. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets the font size, row padding and indentation, inherited by the items. |
 | `id` | string | from `name` | The `id` of the `role="tree"` list. |
+
+Also accepts the [field props](../guides/shared-props.md#field-props) (`description`, `help`, `invalid`, `bag`, `show-error`...). A validation error on the field or on one of its items (`permissions` or `permissions.0`) is shown under the tree and marks the `role="tree"` list `aria-invalid`, so a [form](form.md) moves focus to the tree's current item.
 
 `wire:model` and `x-model` (with their modifiers) bind the value: an array of leaf values with `checkable`, one value (or `null`) with `selectable`. Values are strings: `[1, 2]` from Livewire becomes `['1', '2']` after the first change. A tree that is neither checkable nor selectable has no value.
 
@@ -239,7 +241,7 @@ Calling a Livewire action:
 
 ## Customization
 
-Classes and attributes on `tk:tree` go to its root `<div>`, and on `tk:tree.item` to its `<li role="treeitem">`. `aria-label`, `aria-labelledby` and `aria-describedby` on the tree go to the `role="tree"` list. To reach an inner element, prefix the attribute:
+Classes and attributes on `tk:tree` go to its root `<div>`, and on `tk:tree.item` to its `<li role="treeitem">`. `aria-label`, `aria-labelledby` and `aria-describedby` on the tree go to the `role="tree"` list; `aria-label` or `aria-labelledby` replaces the visible label as its name. The label, description, help and error take the prefixes of the [field props](../guides/shared-props.md#field-props) (`label:`, `description:`, `help:`, `error:`), except `field:`, which goes to the hidden input. To reach an inner element, prefix the attribute:
 
 | Prefix | Tag | Goes to |
 |--------|-----|---------|
@@ -266,7 +268,7 @@ Classes and attributes on `tk:tree` go to its root `<div>`, and on `tk:tree.item
 
 ## Accessibility
 
-Follows the WAI-ARIA [tree view pattern](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/). The list has `role="tree"` and an accessible name; each item is a `role="treeitem"` with `aria-expanded` on branches, `aria-selected` in a selectable tree, `aria-checked` (`true`, `false` or `mixed`) in a checkable one and `aria-disabled` when disabled; children sit in a `role="group"` list, so screen readers announce each item's level and its position among its siblings. The chevron and the checkbox are drawn for sight only. One item is in the tab order at a time (roving tabindex): the selected one, else the first checked, else the first, and then the last one focused.
+Follows the WAI-ARIA [tree view pattern](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/). The list has `role="tree"`, is named by the visible label (`aria-labelledby`) and described by the description, help and error (`aria-describedby`); each item is a `role="treeitem"` with `aria-expanded` on branches, `aria-selected` in a selectable tree, `aria-checked` (`true`, `false` or `mixed`) in a checkable one and `aria-disabled` when disabled; children sit in a `role="group"` list, so screen readers announce each item's level and its position among its siblings. The chevron and the checkbox are drawn for sight only. One item is in the tab order at a time (roving tabindex): the selected one, else the first checked, else the first, and then the last one focused.
 
 | Key | Action |
 |-----|--------|
