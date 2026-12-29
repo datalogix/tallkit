@@ -366,43 +366,38 @@ Three tabs with icons over the Profile panel. Selecting Notifications sets `$set
 
 ## Table with filters and pagination
 
-A search box and a status filter over a paginated [`tk:table`](../components/table.md). The filters are bound with `wire:model.live`, so the table follows as the user types; changing a filter goes back to page 1. With the `WithPagination` trait, the page links change the page without a reload.
+A paginated [`tk:table`](../components/table.md) with a [toolbar](../components/table.md#toolbar-search-filters-and-a-columns-menu) in its `toolbar` slot: a search box bound to `$search`, a "Filters" panel with the status select, a closable badge for the status picked and a "Clear filters" button. The search and the select are bound with `wire:model.live`, so the table follows as the user types; changing either goes back to page 1 (`updated()`). With the `WithPagination` trait, the page links change the page without a reload.
 
 ```blade
-<div class="grid gap-4">
-    <tk:form
-        inline
-        wire:submit="$refresh"
-        :submit="false"
-    >
-        <tk:input
-            wire:model.live.debounce.300ms="search"
-            label="Search"
-            placeholder="Order or customer"
-            icon="mdi:magnify"
-        />
-        <tk:select
-            wire:model.live="status"
-            label="Status"
-            placeholder="All"
-            :options="['paid' => 'Paid', 'pending' => 'Pending', 'refunded' => 'Refunded']"
-        />
-    </tk:form>
+<tk:table
+    :rows="$orders"
+    :cols="['number' => 'Order', 'customer' => 'Customer', 'status' => 'Status', 'total' => 'Total']"
+    striped
+>
+    <x-slot:toolbar>
+        <tk:table.toolbar
+            searchable
+            :active="['status' => ['paid' => 'Paid', 'pending' => 'Pending', 'refunded' => 'Refunded'][$status] ?? null]"
+            clearable="clearOrderFilters"
+        >
+            <x-slot:filters>
+                <tk:select
+                    wire:model.live="status"
+                    label="Status"
+                    placeholder="All"
+                    :options="['paid' => 'Paid', 'pending' => 'Pending', 'refunded' => 'Refunded']"
+                />
+            </x-slot:filters>
+        </tk:table.toolbar>
+    </x-slot:toolbar>
 
-    <tk:table
-        :rows="$orders"
-        :cols="['number' => 'Order', 'customer' => 'Customer', 'status' => 'Status', 'total' => 'Total']"
-        no-records="No orders match these filters"
-        striped
-    >
-        @scope('row_status', $row)
-            <tk:badge
-                :color="['paid' => 'green', 'pending' => 'amber', 'refunded' => 'red'][$row['status']]"
-                :label="ucfirst($row['status'])"
-            />
-        @endscope
-    </tk:table>
-</div>
+    @scope('row_status', $row)
+        <tk:badge
+            :color="['paid' => 'green', 'pending' => 'amber', 'refunded' => 'red'][$row['status']]"
+            :label="ucfirst($row['status'])"
+        />
+    @endscope
+</tk:table>
 ```
 
 ```php live
@@ -417,6 +412,12 @@ public string $status = '';
 
 public function updated(): void
 {
+    $this->resetPage();
+}
+
+public function clearOrderFilters(): void
+{
+    $this->reset('search', 'status');
     $this->resetPage();
 }
 
@@ -445,7 +446,7 @@ public function with(): array
 }
 ```
 
-The filters side by side over a striped table of 8 orders, with "Showing 1 to 8 of 24 results" and the page links under it. Typing "ana" keeps the orders of Ana Souza; a search with no match shows the empty state with "No orders match these filters". With a query instead of the array, pass `Order::query()->...->paginate(8)` as `rows`. See [Form](../components/form.md#a-filter-bar), [Table](../components/table.md) and [Pagination](../components/pagination.md).
+A search box on the start of the bar and a "Filters" button on its end, over a striped table of 8 orders, with "Showing 1 to 8 of 24 results" and the page links under it. Typing "ana" keeps the orders of Ana Souza. Picking Paid in the Filters panel makes the button read "Filters (1)" and shows a "Paid" badge under the bar, whose close button sets `$status` back to `''`; "Clear filters" empties the search and the status. A search with no match, such as "zz", shows "No results for “zz”" with a "Clear search" button. With a query instead of the array, pass `Order::query()->...->paginate(8)` as `rows`. See [Table](../components/table.md#toolbar-search-filters-and-a-columns-menu), [Empty](../components/empty.md#no-search-results) and [Pagination](../components/pagination.md).
 
 ## Toasts and confirmations
 
