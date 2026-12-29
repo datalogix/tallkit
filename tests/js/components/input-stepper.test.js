@@ -1,0 +1,136 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { inputStepper } from '../../../resources/js/components/input-stepper'
+import { dataKey } from '../../../resources/js/utils/naming'
+import { fakeAlpine, html, mount } from '../alpine'
+
+let data = null
+
+function setup(attributes = '') {
+  const root = html(`
+    <div ${dataKey('field-control')}>
+      <input type="number" ${dataKey('input')} ${attributes}>
+      <span>
+        <button ${dataKey('input-decrease')}></button>
+        <button ${dataKey('input-increase')}></button>
+      </span>
+    </div>
+  `)
+  const input = root.querySelector('input')
+  const [decrease, increase] = root.querySelectorAll('button')
+  const events = []
+
+  input.addEventListener('input', () => events.push('input'))
+  input.addEventListener('change', () => events.push('change'))
+
+  data = mount(inputStepper(), root.querySelector('span'))
+
+  return { input, decrease, increase, events }
+}
+
+const press = (button) => button.dispatchEvent(new PointerEvent('pointerdown', { button: 0, bubbles: true }))
+const release = () => window.dispatchEvent(new PointerEvent('pointerup'))
+const key = (input, name, options = {}) => {
+  const event = new KeyboardEvent('keydown', { key: name, cancelable: true, ...options })
+  input.dispatchEvent(event)
+
+  return event
+}
+
+beforeEach(() => {
+  fakeAlpine()
+  vi.useFakeTimers()
+})
+
+afterEach(() => {
+  data?.destroy()
+  vi.useRealTimers()
+})
+
+describe('inputStepper', () => {
+  it('steps by the input step on a click from a screen reader', () => {
+    const { input, increase, decrease, events } = setup('value="1.5" step="0.5"')
+
+    increase.click()
+    expect(input.value).toBe('2')
+    decrease.click()
+    decrease.click()
+    expect(input.value).toBe('1')
+    expect(events).toEqual(['input', 'change', 'input', 'change', 'input', 'change'])
+  })
+
+  it('repeats while a button is held and sends change once on release', () => {
+    const { input, increase, events } = setup('value="0"')
+
+    press(increase)
+    expect(input.value).toBe('1')
+    vi.advanceTimersByTime(399)
+    expect(input.value).toBe('1')
+    vi.advanceTimersByTime(1 + 60 * 3)
+    expect(input.value).toBe('5')
+
+    release()
+    increase.click()
+    vi.advanceTimersByTime(1000)
+    expect(input.value).toBe('5')
+    expect(events.filter((event) => event === 'change')).toHaveLength(1)
+  })
+
+  it('stops at max and disables the button there', () => {
+    const { input, increase, decrease } = setup('value="8" max="10" min="0"')
+
+    press(increase)
+    vi.advanceTimersByTime(2000)
+    release()
+    expect(input.value).toBe('10')
+    expect(increase.disabled).toBe(true)
+    expect(decrease.disabled).toBe(false)
+  })
+
+  it('steps with the arrow and page keys, ten at a time with shift or a page key', () => {
+    const { input } = setup('value="50"')
+
+    expect(key(input, 'ArrowUp').defaultPrevented).toBe(true)
+    expect(input.value).toBe('51')
+    key(input, 'ArrowDown', { shiftKey: true })
+    expect(input.value).toBe('41')
+    key(input, 'PageUp')
+    expect(input.value).toBe('51')
+    key(input, 'PageDown')
+    expect(input.value).toBe('41')
+    expect(key(input, 'ArrowUp', { ctrlKey: true }).defaultPrevented).toBe(false)
+    expect(key(input, 'Home').defaultPrevented).toBe(false)
+    expect(input.value).toBe('41')
+  })
+
+  it('clamps a typed value into min and max on blur', () => {
+    const { input, events } = setup('min="1" max="10"')
+
+    input.value = '25'
+    input.dispatchEvent(new Event('blur'))
+    expect(input.value).toBe('10')
+    expect(events).toEqual(['input', 'change'])
+
+    input.value = ''
+    input.dispatchEvent(new Event('blur'))
+    expect(input.value).toBe('')
+  })
+
+  it('does nothing on a disabled or read-only input', () => {
+    const { input, increase, decrease } = setup('value="3" readonly')
+
+    increase.click()
+    key(input, 'ArrowUp')
+    input.value = '-5'
+    input.dispatchEvent(new Event('blur'))
+    expect(input.value).toBe('-5')
+    expect(increase.disabled).toBe(true)
+    expect(decrease.disabled).toBe(true)
+  })
+
+  it('starts outside a field control without failing', () => {
+    const root = html('<span></span>')
+
+    expect(() => mount(inputStepper(), root).destroy()).not.toThrow()
+  })
+})

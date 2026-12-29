@@ -24,7 +24,7 @@ Before writing markup, Alpine or JavaScript for any interface (a form, a field, 
   - label
   - legend
   - error
-  - input
+  - input (`stepper` adds minus/plus buttons to a number input, with `min`, `max` and `step`)
   - textarea
   - password
   - money

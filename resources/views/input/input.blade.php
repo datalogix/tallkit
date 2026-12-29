@@ -6,12 +6,13 @@
     'clearable' => null,
     'copyable' => null,
     'viewable' => null,
+    'stepper' => null,
     'old' => null,
 ])
 @php
     [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
     $placeholderText = TALLKit::plainText($placeholder);
-    $type ??= TALLKit::fieldType(name: $name);
+    $type ??= $stepper ? 'number' : TALLKit::fieldType(name: $name);
     $mask = TALLKit::fieldMask(name: $name, mask: $mask, type: $type, autocomplete: $attributes->get('autocomplete'));
     $viewable ??= $type === 'password';
     $value = $old === false || in_array($type, ['checkbox', 'radio', 'range', 'submit', 'reset', 'button'], true) ? $value : TALLKit::fieldOldValue($fieldName, $value, $type);
@@ -22,7 +23,7 @@
         'month' => TALLKit::fieldDateValue($value, 'Y-m'),
         default => $value,
     };
-    $hasControl = $clearable || $copyable || $viewable || TALLKit::hasContent($prepend, $icon, $append) || $loading || $iconTrailing || $kbd || $attributes->has('class');
+    $hasControl = $clearable || $copyable || $viewable || $stepper || TALLKit::hasContent($prepend, $icon, $append) || $loading || $iconTrailing || $kbd || $attributes->has('class');
 @endphp
 @if ($type === 'file')
     <tk:upload
@@ -106,7 +107,7 @@
                             'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
                             ...TALLKit::fieldInvalidAttributes($invalid),
                         ])
-                        ->withoutFieldPrefixes(['input:', 'clearable:', 'copyable:', 'viewable:'])
+                        ->withoutFieldPrefixes(['input:', 'clearable:', 'copyable:', 'viewable:', 'stepper:'])
                         ->except('class')
                         ->classes(
                             '
@@ -121,6 +122,8 @@
                                 'color' => TALLKit::hasContent($prepend, $icon) ? '' : 'ps-1 pe-1',
                                 default => '',
                             },
+                            // The buttons replace the browser's own spinner.
+                            $stepper ? '[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none' : '',
                             $attributes->pull('input:class'),
                         )
                         ->when(
@@ -134,7 +137,7 @@
                 }}
             />
 
-            @if ($clearable || $copyable || $viewable)
+            @if ($clearable || $copyable || $viewable || $stepper)
                 <x-slot:append>
                     {{ $append ?? '' }}
 
@@ -160,6 +163,10 @@
                             :$size
                             :label="TALLKit::stringOr($viewable)"
                         />
+                    @endif
+
+                    @if ($stepper)
+                        <tk:input.stepper :attributes="$attributes->prefixed('stepper:')" :$size />
                     @endif
                 </x-slot:append>
             @endif

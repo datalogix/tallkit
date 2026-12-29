@@ -148,3 +148,52 @@ test('a translated clearable or copyable text is the button label', function () 
     $this->assertStringContainsString('aria-label="Limpar busca"', $html);
     $this->assertStringContainsString('aria-label="Copiar &amp;amp; colar"', $html);
 });
+
+test('input stepper adds decrease and increase buttons to a number input', function () {
+    $html = Blade::render('<tk:input name="quantity" stepper min="0" max="10" step="0.5" value="2" />');
+
+    $this->assertMatchesRegularExpression('/<input[^>]*type="number"[^>]*min="0"[^>]*max="10"[^>]*step="0.5"/', $html);
+    $this->assertStringContainsString('[&::-webkit-inner-spin-button]:appearance-none', $html);
+    $this->assertMatchesRegularExpression('/<span[^>]*x-data="inputStepper\(\)"[^>]*'.TALLKit::dataKey('input-stepper').'/', $html);
+    $this->assertMatchesRegularExpression('/<button[^>]*aria-label="Decrease"[^>]*tabindex="-1"[^>]*'.TALLKit::dataKey('input-decrease').'.*<button[^>]*aria-label="Increase"[^>]*tabindex="-1"[^>]*'.TALLKit::dataKey('input-increase').'/s', $html);
+    $this->assertStringContainsString('data-tallkit-field-control-append', $html);
+
+    $this->assertStringNotContainsString('inputStepper', Blade::render('<tk:input name="quantity" type="number" />'));
+    $this->assertStringNotContainsString('appearance-none', Blade::render('<tk:input name="quantity" type="number" />'));
+});
+
+test('input stepper makes the input a number unless a type is given', function () {
+    $this->assertMatchesRegularExpression('/<input[^>]*type="number"/', Blade::render('<tk:input name="email" stepper />'));
+    $this->assertMatchesRegularExpression('/<input[^>]*type="text"[^>]*inputmode/', Blade::render('<tk:input name="code" type="text" inputmode="decimal" stepper />'));
+});
+
+test('input stepper buttons take the stepper prefixes and translate their labels', function () {
+    app()->setLocale('pt_BR');
+
+    $html = Blade::render('<tk:input name="quantity" stepper size="lg" stepper:class="gap-2" stepper:increase:class="increase-class" stepper:decrease:data-test="down" />');
+
+    $this->assertMatchesRegularExpression('/<span[^>]*class="[^"]*gap-2/', $html);
+    $this->assertMatchesRegularExpression('/<button[^>]*increase-class[^>]*aria-label="Aumentar"/', $html);
+    $this->assertMatchesRegularExpression('/<button[^>]*aria-label="Diminuir"[^>]*data-test="down"/', $html);
+    $this->assertStringNotContainsString('stepper:', $html);
+    $this->assertStringNotContainsString('increase:', $html);
+});
+
+test('input stepper keeps the other extras and the livewire binding', function () {
+    Livewire::component('input-stepper-test', new class extends Component
+    {
+        public int $quantity = 3;
+
+        public function render()
+        {
+            return '<div><tk:input wire:model.live="quantity" stepper clearable /></div>';
+        }
+    });
+
+    Livewire::test('input-stepper-test')
+        ->assertSeeHtml('wire:model.live="quantity"')
+        ->assertSeeHtml('x-data="clearable(')
+        ->assertSeeHtml('x-data="inputStepper()"')
+        ->set('quantity', 4)
+        ->assertSet('quantity', 4);
+});
