@@ -8827,6 +8827,19 @@ function inputStepper() {
 			listen(window, "pointerup", () => this.stop());
 			listen(window, "pointercancel", () => this.stop());
 			listen(window, "blur", () => this.stop());
+			const value = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+			const sync = this.sync;
+			Object.defineProperty(input, "value", {
+				configurable: true,
+				get() {
+					return value.get.call(this);
+				},
+				set(next) {
+					value.set.call(this, next);
+					sync();
+				}
+			});
+			this._stops.push(() => delete input.value);
 			listen(root, "pointerenter", this.sync);
 			listen(input, "input", this.sync);
 			listen(input, "change", this.sync);

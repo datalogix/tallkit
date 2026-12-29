@@ -136,6 +136,20 @@ describe('inputStepper', () => {
     expect(seen).toEqual(['input:0', 'change:0', 'blur:0'])
   })
 
+  it('follows a value set without an input event, as x-model does', () => {
+    const { input, increase, decrease } = setup('value="5" min="0" max="10"')
+
+    input.value = '10'
+    expect(increase.disabled).toBe(true)
+    input.value = '0'
+    expect(decrease.disabled).toBe(true)
+    expect(increase.disabled).toBe(false)
+
+    data.destroy()
+    expect(Object.getOwnPropertyDescriptor(input, 'value')).toBeUndefined()
+    data = null
+  })
+
   it('does nothing on a disabled or read-only input', () => {
     const { input, increase, decrease } = setup('value="3" readonly')
 
