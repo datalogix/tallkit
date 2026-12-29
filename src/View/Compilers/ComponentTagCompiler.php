@@ -18,14 +18,25 @@ class ComponentTagCompiler
                 |
                 \:\$\w+
                 |
-                [\w\-:.@%]+ (?: = (?: "[^"]*" | \'[^\']*\' | [^\'"=<>]+ ) )?
+                [\w\-:.@%]+ (?: = (?: "[^"]*" | \'[^\']*\' | [^\'"=<>\s]+ ) )?
             )
         )*
     ';
 
-    protected const HIDE_GROUP = '<?php app(\'tallkit\')->hideScope(\'tallkitFieldGroup\'); ?>';
+    // The props each of these parents gives the children in its slot through @aware. Its tag always holds them (the
+    // configured default when not written), or a child would climb to an unrelated parent's (a card's color) or, for
+    // a step, to an outer stepper's.
+    public const AWARE_PROPS = [
+        'stepper' => ['current', 'items'],
+        'nav' => ['list', 'size', 'variant', 'color', 'indicator'],
+        'tab.group' => ['size', 'variant', 'color', 'orientation'],
+        'otp' => ['charset', 'private', 'size', 'color'],
+        'status.group' => ['size', 'variant'],
+    ];
 
-    protected const SHOW_GROUP = '<?php app(\'tallkit\')->hideScope(\'tallkitFieldGroup\', false); ?>';
+    protected const OPEN_SLOT = '<?php \\TALLKit\\TALLKit::$slotDepth++; ?>';
+
+    protected const CLOSE_SLOT = '<?php \\TALLKit\\TALLKit::$slotDepth--; ?>';
 
     public static function compile(string $value): string
     {
@@ -64,9 +75,9 @@ class ComponentTagCompiler
 
     // A stepper and a field group get an id on their tag, and a nav its variant and color, which their children find
     // as @aware would (Blade's stack or Blaze's): the tag's data is set before its slot renders, unlike anything the
-    // component's own view runs. The slot of a component placed in a field group hides the group from the fields in
-    // it, so only its direct children (and the views they render) give it their errors. $open holds the component
-    // tags still open, across the parts.
+    // component's own view runs. The slot of every component counts its depth at runtime, the same on both engines
+    // and across included views, so a field group takes the errors of the fields one slot down only (its direct
+    // children and the views they render). $open holds the component tags still open, across the parts.
     protected static function compileScopes(string $value, array &$open): string
     {
         return \preg_replace_callback('/<\/\s*(?<close>(?:x-|flux:)[\w\-:.]+)\s*>|<(?<name>(?:x-|flux:)[\w\-:.]+)(?<attributes>'.static::ATTRIBUTES.')(?<end>\s*(?<self>\/)?>)/x', function (array $matches) use (&$open) {
@@ -81,18 +92,18 @@ class ComponentTagCompiler
                 return '<'.$matches['name'].$attributes.$matches['end'];
             }
 
-            $parents = \array_filter($open, fn (array $tag) => $tag['kind'] !== 'slot');
-            $hides = $kind !== 'slot' && $kind !== 'field.group' && (\end($parents)['kind'] ?? null) === 'field.group';
-            $open[] = ['name' => $matches['name'], 'kind' => $kind, 'hides' => $hides];
+            $open[] = ['name' => $matches['name'], 'kind' => $kind];
 
-            return '<'.$matches['name'].$attributes.$matches['end'].($hides ? static::HIDE_GROUP : '');
+            return '<'.$matches['name'].$attributes.$matches['end'].($kind !== 'slot' ? static::OPEN_SLOT : '');
         }, $value);
     }
 
     protected static function tagKind(string $name): string
     {
+        $component = \str_starts_with($name, 'x-tallkit::') ? \substr($name, 11) : null;
+
         return match (true) {
-            \in_array($name, ['x-tallkit::stepper', 'x-tallkit::field.group', 'x-tallkit::nav'], true) => \substr($name, 11),
+            $component === 'field.group' || isset(static::AWARE_PROPS[$component]) => $component,
             \str_starts_with($name, 'x-slot') => 'slot',
             default => 'component',
         };
@@ -104,10 +115,9 @@ class ComponentTagCompiler
 
         for ($index = \count($open) - 1; $index >= 0; $index--) {
             if ($slot ? $open[$index]['kind'] === 'slot' : $open[$index]['name'] === $name) {
-                $hides = $open[$index]['hides'];
                 \array_splice($open, $index);
 
-                return ($hides ? static::SHOW_GROUP : '').$tag;
+                return ($slot ? '' : static::CLOSE_SLOT).$tag;
             }
         }
 
@@ -116,25 +126,28 @@ class ComponentTagCompiler
 
     protected static function tagAttributes(string $kind, string $attributes): string
     {
-        // A step reads its stepper's current and items, and a nav item its nav's variant and color, as @aware would:
-        // with no key on the tag, it would climb to an outer stepper, or to any component given a color (a card...).
-        $keys = match ($kind) {
-            'stepper' => ['current' => 'null', 'items' => 'null'],
-            'nav' => ['variant' => 'config(\'tallkit.defaults.nav.variant\')', 'color' => 'config(\'tallkit.defaults.nav.color\')'],
-            default => [],
-        };
+        $missing = \array_values(\array_filter(
+            static::AWARE_PROPS[$kind] ?? [],
+            fn (string $key) => ! \preg_match('/(?<=\s):{0,2}\$?'.$key.'(?![\w\-:.])/', $attributes),
+        ));
 
-        if ($keys && ! \preg_match('/(?<=\s)(?::attributes\b|\{\{\s*\$attributes)/', $attributes)) {
-            foreach ($keys as $key => $value) {
-                if (! \preg_match('/(?<=\s):{0,2}\$?'.$key.'(?![\w\-:.])/', $attributes)) {
-                    $attributes .= ' :'.$key.'="'.$value.'"';
-                }
-            }
+        // In the bag the tag forwards (or a new one), where @aware finds them on both engines: a key written on a tag
+        // that also forwards a bag would beat the bag's value for the children, not for the parent.
+        if ($missing && ! \preg_match('/(?<=\s):attributes=\'/', $attributes)) {
+            $call = fn (string $bag = '') => 'app(\'tallkit\')->awareDefaults(\''.$kind.'\', [\''.\implode('\', \'', $missing).'\']'.($bag !== '' ? ', '.$bag : '').')';
+            $attributes = \preg_replace_callback(
+                '/(?<=\s)(?::attributes="([^"]*)"|\{\{\s*(\$attributes[^}]*?)\s*\}\})/',
+                fn (array $bag) => ':attributes="'.$call(($bag[2] ?? '') !== '' ? $bag[2] : $bag[1]).'"',
+                $attributes,
+                1,
+                $count,
+            );
+            $attributes .= $count ? '' : ' :attributes="'.$call().'"';
         }
 
         return match ($kind) {
             'stepper' => $attributes.' :tallkit-stepper="app(\'tallkit\')->nextScope(\'tallkitStepper\')"',
-            'field.group' => $attributes.' :tallkit-field-group="app(\'tallkit\')->nextScope(\'tallkitFieldGroup\')"',
+            'field.group' => $attributes.' :tallkit-field-group="app(\'tallkit\')->nextScope(\'tallkitFieldGroup\')" :tallkit-field-group-depth="\\TALLKit\\TALLKit::$slotDepth"',
             default => $attributes,
         };
     }

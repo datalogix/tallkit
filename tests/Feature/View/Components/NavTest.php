@@ -146,5 +146,7 @@ test('nav defaults reach its items', function () {
     $this->assertStringContainsString($current, Blade::render('<tk:nav :persist="false" :items="[[\'label\' => \'A\', \'href\' => \'/a\', \'current\' => true]]" />'));
 
     config(['tallkit.defaults' => ['nav' => ['color' => 'red']]]);
+    // The defaults are read once per request.
+    app()->forgetScopedInstances();
     $this->assertStringContainsString('tallkit-color-red data-current', Blade::render('<tk:nav :persist="false"><tk:nav.item href="/a" current>A</tk:nav.item></tk:nav>'));
 });

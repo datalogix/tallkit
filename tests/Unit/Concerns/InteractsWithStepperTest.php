@@ -4,6 +4,7 @@ namespace TALLKit\Tests\Unit\Concerns;
 
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\HtmlString;
+use Illuminate\View\ComponentAttributeBag;
 use TALLKit\Facades\TALLKit;
 
 function statuses(string $html): array
@@ -24,21 +25,10 @@ test('positions are counted per stepper scope, and reset forgets only that scope
     $this->assertSame(['stepper-step|' => 2], app('tallkit')->state('component-state')->getArrayCopy());
 });
 
-test('a stepper scope is its depth among the open steppers', function () {
+test('every stepper and field group gets a new scope id, each kind its own count', function () {
     $this->assertSame(1, TALLKit::nextScope('tallkitStepper'));
-
-    $view = app('view');
-    $view->startComponent('tallkit::stepper.stepper', ['tallkitStepper' => 1]);
-    $view->startComponent('card', ['tallkitFieldGroup' => 1]);
-
-    try {
-        $this->assertSame(2, TALLKit::nextScope('tallkitStepper'));
-        $this->assertSame(2, TALLKit::nextScope('tallkitFieldGroup'));
-    } finally {
-        ob_end_clean();
-        ob_end_clean();
-        $view->flushState();
-    }
+    $this->assertSame(2, TALLKit::nextScope('tallkitStepper'));
+    $this->assertSame(1, TALLKit::nextScope('tallkitFieldGroup'));
 });
 
 test('steppers that follow each other, nested or not, each count their own steps', function () {
@@ -159,4 +149,32 @@ test('steps written by hand record the first active and pending positions and th
     $this->assertSame(['active' => null, 'pending' => null, 'labels' => []], TALLKit::pullStepperStatus(4));
     $this->assertSame(['active' => 1, 'pending' => null, 'labels' => [1 => 'Z']], TALLKit::pullStepperStatus(5));
     $this->assertSame([], app('tallkit')->state('component-state')->getArrayCopy());
+});
+
+test('aware defaults fill the keys a bag lacks with the configured defaults', function () {
+    config(['tallkit.defaults' => ['nav' => ['color' => 'red']]]);
+
+    $bag = new ComponentAttributeBag(['size' => 'lg']);
+
+    $this->assertSame(['size' => 'lg', 'color' => 'red', 'list' => null], TALLKit::awareDefaults('nav', ['size', 'color', 'list'], $bag)->getAttributes());
+    $this->assertSame($bag, TALLKit::awareDefaults('nav', ['size'], $bag));
+    $this->assertSame(['color' => 'red'], TALLKit::awareDefaults('nav', ['color'])->getAttributes());
+    $this->assertSame('x', TALLKit::awareDefaults('nav', ['color'], 'x'));
+});
+
+test('scope data resolves the engines it reads once per request', function () {
+    $this->assertNull(TALLKit::scopeData('tallkitStepper')['scope']);
+
+    app()->instance('blaze.runtime', new class
+    {
+        public function getConsumableData(string $key): mixed
+        {
+            return 7;
+        }
+    });
+
+    $this->assertNull(TALLKit::scopeData('tallkitStepper')['scope']);
+
+    app()->forgetScopedInstances();
+    $this->assertSame(7, TALLKit::scopeData('tallkitStepper')['scope']);
 });

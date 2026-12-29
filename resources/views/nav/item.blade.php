@@ -1,9 +1,11 @@
 @aware(['list', 'size', 'variant', 'color', 'indicator'])
 @props([
     ...TALLKit::elementProps(),
+    'list' => null,
     'size' => null,
     'variant' => null,
     'color' => null,
+    'indicator' => null,
     'square' => null,
     'label' => null,
 ])

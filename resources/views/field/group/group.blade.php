@@ -10,6 +10,7 @@
     'badge' => null,
     // Written on the tag by ComponentTagCompiler: the fields inside find this group by it (read below as they read it).
     'tallkitFieldGroup' => null,
+    'tallkitFieldGroupDepth' => null,
 ])
 @php
     // The fields in the slot rendered before this view and kept their errors for it. The id comes from the tag's data,

@@ -127,7 +127,10 @@ trait InteractsWithField
 
     public function deferFieldGroupError(?string $id, ?string $name, mixed $size, ComponentAttributeBag $attributes): bool
     {
-        if (($scope = $this->scopeData('tallkitFieldGroup')['scope']) === null || $this->scopeHidden('tallkitFieldGroup', $scope)) {
+        ['scope' => $scope, 'tallkitFieldGroupDepth' => $depth] = $this->scopeData('tallkitFieldGroup', ['tallkitFieldGroupDepth']);
+
+        // Only a field one slot down: in the slot of another component inside the group, it keeps its error.
+        if ($scope === null || static::$slotDepth !== (int) $depth + 1) {
             return false;
         }
 

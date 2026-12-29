@@ -57,6 +57,13 @@ class PropsCompiler
 
     public static function prepare(?string $component, ComponentAttributeBag $attributes): ComponentAttributeBag
     {
+        $defaults = static::defaults($component);
+
+        return $defaults ? $attributes->merge($defaults) : $attributes;
+    }
+
+    public static function defaults(?string $component): array
+    {
         $state = app('tallkit.state');
 
         if (! isset($state['component-defaults'])) {
@@ -64,9 +71,7 @@ class PropsCompiler
             $state['component-defaults'] = new \ArrayObject((array) config('tallkit.defaults', []));
         }
 
-        $defaults = $component === null ? null : $state['component-defaults'][$component] ?? null;
-
-        return $defaults ? $attributes->merge($defaults) : $attributes;
+        return $component === null ? [] : $state['component-defaults'][$component] ?? [];
     }
 
     public static function unescape(array $vars, array $props, ?string $hash = null): array

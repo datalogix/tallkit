@@ -56,7 +56,11 @@
             @foreach (collect($items) as $item)
                 <tk:nav.item
                     :attributes="TALLKit::attributesMerge($attributes->prefixed('item:'), TALLKit::attributesFromItem($item))"
+                    :$list
                     :$size
+                    :$variant
+                    :$color
+                    :$indicator
                 />
             @endforeach
 
@@ -76,12 +80,16 @@
                 <tk:nav.indicator
                     :attributes="$attributes->prefixed('indicator:')->except('mode')"
                     :mode="$indicatorMode"
+                    :$variant
+                    :$color
                 />
             @endpersist
         @elseif ($indicator !== false)
             <tk:nav.indicator
                 :attributes="$attributes->prefixed('indicator:')->except('mode')"
                 :mode="$indicatorMode"
+                :$variant
+                :$color
             />
         @endif
     @endif
