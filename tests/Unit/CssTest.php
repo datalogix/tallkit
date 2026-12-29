@@ -47,3 +47,11 @@ test('frame rules stop at nested surfaces and leave the button colors to variabl
     $this->assertStringNotContainsString('tallkit-frame-inverse', $css);
     $this->assertMatchesRegularExpression('/\.tallkit-frame-accent > \* \{\s*--color-accent: var\(--tallkit-frame-accent-foreground\);/', $css);
 });
+
+test('a clickable card lets through the pointer to what reacts to it on its own', function () {
+    $css = File::get(__DIR__.'/../../resources/css/layout.css');
+
+    foreach (['[data-tallkit-tooltip]', '[data-tallkit-card-interactive]', 'iframe', 'video', 'audio', "[role='tab']", '[wire\:click]', '[x-on\:click]', '[\@click]', "[class*='overflow-y-auto']"] as $selector) {
+        $this->assertStringContainsString($selector, $css);
+    }
+});
