@@ -8541,7 +8541,7 @@
 			_stopCommits: null,
 			init() {
 				if (hasLivewire() && this.$el.closest("[wire\\:id]")) this.watchLivewireCommits();
-				else if (focusError) this.focusFirstInvalidField();
+				else if (focusError) this.$nextTick(() => this.focusFirstInvalidField());
 			},
 			watchLivewireCommits() {
 				this._stopCommits = onLivewireCommit(({ component, commit, succeed }) => {
