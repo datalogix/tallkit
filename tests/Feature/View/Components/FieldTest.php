@@ -159,3 +159,11 @@ test('a field group that failed to render leaves its children errors behind', fu
 
     $this->assertStringNotContainsString('a-error', $html);
 });
+
+test('field group defers the errors of its children after a self-closing tag ending in an unquoted value', function () {
+    View::share('errors', (new ViewErrorBag)->put('default', new MessageBag(['a' => ['Bad a']])));
+
+    $html = Blade::render('<tk:field.group><x-dynamic-component component=tallkit::badge/><tk:input name="a" id="a" :label="false" /><tk:button>Go</tk:button></tk:field.group>');
+
+    $this->assertMatchesRegularExpression('/<\/button>.*id="a-error"/s', $html);
+});

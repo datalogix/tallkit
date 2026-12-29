@@ -145,3 +145,9 @@ test('a key in the value of another attribute is not written on the tag', functi
         );
     }
 })->with(fn () => collect(ComponentTagCompiler::AWARE_PROPS)->map(fn (array $keys, string $parent) => [$parent, $keys])->all());
+
+test('a self-closing tag ending in an unquoted value opens no slot', function () {
+    foreach (['<x-dynamic-component component=tallkit::badge/>', '<x-icon :size=4/>', '<flux:icon name=check/>', '<x-icon name=a/b />'] as $tag) {
+        $this->assertSame($tag.'<x-tallkit::badge />', ComponentTagCompiler::compile($tag.'<tk:badge />'), $tag);
+    }
+});
