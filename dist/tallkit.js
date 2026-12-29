@@ -72,7 +72,7 @@
 	var slugPart = (value) => value === "" || /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) ? value : slug(value);
 	function idPart(value) {
 		const text = String(value);
-		const dashed = text.replace(/[.[\]]+/g, "-").replace(/^-|-$/g, "");
+		const dashed = /[.[\]]/.test(text) ? text.replace(/[.[\]]+/g, "-").replace(/^-+|-+$/g, "") : text;
 		const part = slugPart(dashed);
 		return part !== "" && part === dashed ? part : [part, shortHash(text)].filter((piece) => piece !== "").join("-");
 	}
