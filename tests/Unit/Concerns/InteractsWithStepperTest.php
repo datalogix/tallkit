@@ -161,3 +161,20 @@ test('aware defaults fill the keys a bag lacks with the configured defaults', fu
     $this->assertSame(['color' => 'red'], TALLKit::awareDefaults('nav', ['color'])->getAttributes());
     $this->assertSame('x', TALLKit::awareDefaults('nav', ['color'], 'x'));
 });
+
+test('scope data resolves the engines it reads once per request', function () {
+    $this->assertNull(TALLKit::scopeData('tallkitStepper')['scope']);
+
+    app()->instance('blaze.runtime', new class
+    {
+        public function getConsumableData(string $key): mixed
+        {
+            return 7;
+        }
+    });
+
+    $this->assertNull(TALLKit::scopeData('tallkitStepper')['scope']);
+
+    app()->forgetScopedInstances();
+    $this->assertSame(7, TALLKit::scopeData('tallkitStepper')['scope']);
+});

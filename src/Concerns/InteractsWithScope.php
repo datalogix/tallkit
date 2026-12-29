@@ -40,10 +40,11 @@ trait InteractsWithScope
 
     public function scopeData(string $scope, array $keys = []): array
     {
-        $readers = array_filter([
+        // Read for every named field: the engines are looked up once per request.
+        $readers = app('tallkit.state')['scope-readers'] ??= array_values(array_filter([
             app()->bound('blaze.runtime') ? app('blaze.runtime')->getConsumableData(...) : null,
             app('view')->getConsumableComponentData(...),
-        ]);
+        ]));
 
         foreach ($readers as $read) {
             if (($id = $read($scope)) !== null) {
