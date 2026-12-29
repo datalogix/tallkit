@@ -159,6 +159,43 @@ For a company or project rather than a person. With `logo`, the image is shown w
 
 `tooltip` set to `true` shows the name, a string shows that text. With `href` the avatar is a link.
 
+### Status
+
+```blade
+<div class="flex items-center gap-4">
+    <tk:avatar
+        name="Ana Lima"
+        status="online"
+    />
+    <tk:avatar
+        name="Bruno Reis"
+        status="away"
+    />
+    <tk:avatar
+        name="Caio Sá"
+        status="busy"
+        square
+    />
+    <tk:avatar
+        name="Davi Luz"
+        status="offline"
+        size="lg"
+    />
+    <tk:avatar
+        name="Eva Rocha"
+        status="violet"
+        status:label="In a meeting"
+        size="lg"
+    />
+    <tk:avatar.group
+        :items="[['name' => 'Fábio Melo', 'status' => 'online'], ['name' => 'Gabi Nunes', 'status' => 'busy']]"
+        aria-label="Reviewers"
+    />
+</div>
+```
+
+`status` adds a dot to the bottom corner: `online` (green), `away` (amber), `busy` (red) or `offline` (gray), sized with the avatar and set off from it by a ring of the page color. Any palette color works too, as `status="violet"`, with the text to announce in `status:label`. The status is read with the name, "Bruno Reis, Away" (translated); `status:label` replaces the built-in text. A square avatar has the dot on its corner, and in a group, where the next avatar covers the end corner, the dot moves to the start corner.
+
 ### Group
 
 ```blade
@@ -317,6 +354,7 @@ With `profile`, the menu button shows the profile row and the menu has only the 
 | `variant` | string | `null` | The look: `subtle` (a faint gray background), `outline` (a ring, no background) or `ghost` (no background). Left out, the color's background. |
 | `alt` | string | from the name | The accessible name. An empty string hides the avatar from screen readers. |
 | `tooltip` | string \| bool | `false` | A tooltip. `true` shows the name. |
+| `status` | string | `null` | A presence dot: `online`, `away`, `busy`, `offline`, or a palette color (with `status:label`). See [Status](#status). |
 | `ttl` | int | 30 days | With `tallkit.avatar.unavatar` on, how long a looked-up photo URL is cached, in seconds. |
 
 `size` and `square` are inherited from `tk:avatar.group`. With `href`, `route` or `action` the avatar is a link or a button, as in `tk:link` and `tk:button`.
@@ -376,6 +414,7 @@ Classes and attributes on `tk:avatar` and `tk:avatar.group` go to the root eleme
 | `image:` | `tk:avatar` | The `<img>`. |
 | `initials:` | `tk:avatar` | The element with the initials. `initials:single` shows one letter instead of two. |
 | `icon:` | `tk:avatar` | The icon. |
+| `status:` | `tk:avatar` | The status dot; `status:label` is the text announced for it. |
 | `color:seed` | `tk:avatar` | With `color="auto"`, the text the color is picked from, in place of the name. |
 | `tooltip:` | `tk:avatar` | The options of the tooltip (`tooltip:position`, `tooltip:delay`...). |
 | `content:` | `tk:avatar.profile` | The row. |
@@ -415,7 +454,7 @@ Classes and attributes on `tk:avatar` and `tk:avatar.group` go to the root eleme
 
 ## Accessibility
 
-An avatar with a name is exposed as an image: `role="img"` with the name in `aria-label`, taken from `alt`, then `name`, the tooltip text, `email` or `username`. The name, email and username are shown as written, never looked up as translation keys; `alt` and `tooltip` are translated. The `<img>` inside is decorative. `alt=""` hides the whole avatar from screen readers, which is what `tk:avatar.profile` does, since the name is written beside it. As a link or a button the avatar keeps its own role and takes the name as its label.
+An avatar with a name is exposed as an image: `role="img"` with the name in `aria-label`, taken from `alt`, then `name`, the tooltip text, `email` or `username`. The name, email and username are shown as written, never looked up as translation keys; `alt` and `tooltip` are translated. The `<img>` inside is decorative. `alt=""` hides the whole avatar from screen readers, which is what `tk:avatar.profile` does, since the name is written beside it. As a link or a button the avatar keeps its own role and takes the name as its label. With `status`, the status text joins the name in that label ("Ana Lima, Online") and the dot itself is hidden; an avatar without a name gives the dot `role="img"` and the status text as its name.
 
 `tk:avatar.group` has `role="group"`; give it an `aria-label` saying what the people are. The button of `tk:avatar.menu` is labelled "Account menu", translated, unless it shows the profile, and it carries `aria-haspopup` and `aria-expanded`.
 
