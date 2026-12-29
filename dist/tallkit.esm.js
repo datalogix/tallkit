@@ -1261,10 +1261,13 @@ function emit(el, name, detail = {}, { later = false, bubbles = false, cancelabl
 	el.dispatchEvent(event);
 	return event;
 }
-function listenWhileConnected(root, target, type, handler) {
+function listenWhileConnected(root, target, type, handler, options = {}) {
 	if (!target) return () => {};
 	const controller = new AbortController();
-	target.addEventListener(type, handler, { signal: controller.signal });
+	target.addEventListener(type, handler, {
+		...options,
+		signal: controller.signal
+	});
 	window.Alpine.onElRemoved(root, () => controller.abort());
 	return () => controller.abort();
 }
@@ -8787,7 +8790,7 @@ function inputStepper() {
 				[1]: queryData(root, "input-increase")
 			};
 			this._stops = [];
-			const listen = (target, type, handler) => this._stops.push(listenWhileConnected(root, target, type, handler));
+			const listen = (target, type, handler, options) => this._stops.push(listenWhileConnected(root, target, type, handler, options));
 			let pressed = false;
 			let held = false;
 			this.input = input;
@@ -8833,12 +8836,14 @@ function inputStepper() {
 				event.preventDefault();
 				this.step(Math.sign(amount), Math.abs(amount) * (event.shiftKey && Math.abs(amount) === 1 ? 10 : 1));
 			});
-			listen(input, "blur", () => {
+			const clampOnLeave = (event) => {
 				const value = toNumber(input.value);
-				if (value === null || input.readOnly) return;
+				if (event.target !== input || value === null || input.readOnly) return;
 				const clamped = clamp(value, toNumber(input.min, -1e400), toNumber(input.max, 1e400));
-				if (clamped !== value) this.write(clamped, true);
-			});
+				if (clamped !== value) this.write(clamped, event.type === "blur");
+			};
+			listen(input.parentElement, "change", clampOnLeave, { capture: true });
+			listen(input.parentElement, "blur", clampOnLeave, { capture: true });
 			this._stops.push(onLivewireCommit(({ component, succeed }) => {
 				if (component?.el?.contains(input)) succeed(() => this.$nextTick(this.sync));
 			}));

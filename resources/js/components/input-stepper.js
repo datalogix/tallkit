@@ -27,7 +27,8 @@ export function inputStepper() {
 
       const buttons = { [-1]: queryData(root, 'input-decrease'), [1]: queryData(root, 'input-increase') }
       this._stops = []
-      const listen = (target, type, handler) => this._stops.push(listenWhileConnected(root, target, type, handler))
+      const listen = (target, type, handler, options) =>
+        this._stops.push(listenWhileConnected(root, target, type, handler, options))
       let pressed = false
       let held = false
 
@@ -91,15 +92,20 @@ export function inputStepper() {
         this.step(Math.sign(amount), Math.abs(amount) * (event.shiftKey && Math.abs(amount) === 1 ? 10 : 1))
       })
 
-      listen(input, 'blur', () => {
+      // In the capture phase on the input's parent, before Livewire's and Alpine's listeners on the input: the change
+      // goes on with the clamped value, so wire:model.change, .blur, .live and x-model all get it.
+      const clampOnLeave = (event) => {
         const value = toNumber(input.value)
 
-        if (value === null || input.readOnly) return
+        if (event.target !== input || value === null || input.readOnly) return
 
         const clamped = clamp(value, toNumber(input.min, -Infinity), toNumber(input.max, Infinity))
 
-        if (clamped !== value) this.write(clamped, true)
-      })
+        if (clamped !== value) this.write(clamped, event.type === 'blur')
+      }
+
+      listen(input.parentElement, 'change', clampOnLeave, { capture: true })
+      listen(input.parentElement, 'blur', clampOnLeave, { capture: true })
 
       this._stops.push(
         onLivewireCommit(({ component, succeed }) => {

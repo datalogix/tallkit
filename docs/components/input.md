@@ -124,7 +124,7 @@ public int $guests = 2;
 public float $weight = 1.5;
 ```
 
-A number box with a minus and a plus button at its end. A click steps the value by `step`, holding a button keeps stepping, and the minus button is disabled at `min` (the plus at `max`). The first field gives `$guests` whole numbers from 1 to 12; the second steps `$weight` by a quarter (1.5, 1.75, 2...). A number typed past `min` or `max` is brought back to it when the field loses focus.
+A number box with a minus and a plus button at its end. A click steps the value by `step`, holding a button keeps stepping, and the minus button is disabled at `min` (the plus at `max`). The first field gives `$guests` whole numbers from 1 to 12; the second steps `$weight` by a quarter (1.5, 1.75, 2...). A number typed past `min` or `max` is brought back to it when the field loses focus or Enter is pressed, before `wire:model` (with `.blur`, `.change` or `.live`), `x-model` or the form gets it.
 
 ### Trailing icon
 

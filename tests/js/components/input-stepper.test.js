@@ -116,6 +116,26 @@ describe('inputStepper', () => {
     expect(input.value).toBe('')
   })
 
+  it('clamps before the listeners on the input see the change or the blur', () => {
+    const { input } = setup('min="0" max="10"')
+    const seen = []
+
+    // Livewire's and Alpine's listeners sit on the input itself: they must read the clamped value.
+    for (const type of ['input', 'change', 'blur'])
+      input.addEventListener(type, () => seen.push(`${type}:${input.value}`))
+
+    input.value = '150'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    input.dispatchEvent(new Event('blur'))
+    expect(seen).toEqual(['input:150', 'input:10', 'change:10', 'blur:10'])
+
+    seen.length = 0
+    input.value = '-3'
+    input.dispatchEvent(new Event('blur'))
+    expect(seen).toEqual(['input:0', 'change:0', 'blur:0'])
+  })
+
   it('does nothing on a disabled or read-only input', () => {
     const { input, increase, decrease } = setup('value="3" readonly')
 
