@@ -120,11 +120,19 @@ trait InteractsWithTable
             // A Collection property holds many values too: $set gives it an array, which Livewire hydrates back.
             $current = $current instanceof Arrayable ? $current->toArray() : ($current instanceof \Traversable ? iterator_to_array($current) : $current);
             // A value=>label map on a single-valued property: $set(name, []) would break its type.
-            $next = $value === null || ! is_array($current)
-                ? $this->tableFilterDefault($name)
-                : $this->tableFilterWithout($current, $value);
+            if ($value === null || ! is_array($current)) {
+                return ['wire:click' => '$set('.Js::from($name).', '.Js::from($this->tableFilterDefault($name)).')'];
+            }
 
-            return ['wire:click' => '$set('.Js::from($name).', '.Js::from($next).')'];
+            // The rest is read when clicked: a list rendered here goes stale once another badge closes (Livewire keeps
+            // a kept element's first expression), and would undo a deferred wire:model change.
+            $name = Js::from($name);
+            $value = Js::from((string) $value);
+
+            return ['x-on:click' => '$wire.$set('.$name.', ((values) => Array.isArray(values)'
+                .' ? values.filter((item) => String(item) !== '.$value.')'
+                .' : Object.fromEntries(Object.entries(values ?? {}).filter(([, item]) => String(item) !== '.$value.')))'
+                .'($wire.$get('.$name.')))'];
         }
 
         $query = Arr::except($this->currentQuery(), ['page']);

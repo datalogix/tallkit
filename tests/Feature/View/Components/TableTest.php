@@ -450,9 +450,11 @@ test('toolbar badges of a livewire filter with many values set it without their 
             BLADE;
         }
     })
-        ->assertSeeHtml('wire:click="$set(&#039;tags&#039;, '.e(Js::from(['js', 'go'])->toHtml()).')"')
-        ->assertSeeHtml('wire:click="$set(&#039;tags&#039;, '.e(Js::from(['php', 'go'])->toHtml()).')"')
-        ->assertSeeHtml('wire:click="$set(&#039;filters.ids&#039;, '.e(Js::from([1])->toHtml()).')"')
+        ->assertSeeHtml('x-on:click="'.e(tableFilterDropExpression('tags', 'php')).'"')
+        ->assertSeeHtml('x-on:click="'.e(tableFilterDropExpression('tags', 'js')).'"')
+        ->assertSeeHtml('x-on:click="'.e(tableFilterDropExpression('filters.ids', '2')).'"')
+        // The remaining values are read when clicked: what the badge rendered with goes stale after another closes.
+        ->assertDontSeeHtml('wire:click="$set(&#039;tags&#039;')
         ->assertSeeHtml('wire:key="tallkit-active-filter-tags-php"')
         ->assertSeeHtml('wire:key="tallkit-active-filter-tags-js"');
 });
@@ -474,8 +476,8 @@ test('toolbar badges of a livewire collection filter set it without their value,
             BLADE;
         }
     })
-        ->assertSeeHtml('wire:click="$set(&#039;tags&#039;, '.e(Js::from(['js', 'go'])->toHtml()).')"')
-        ->assertSeeHtml('wire:click="$set(&#039;tags&#039;, '.e(Js::from(['php', 'go'])->toHtml()).')"');
+        ->assertSeeHtml('x-on:click="'.e(tableFilterDropExpression('tags', 'php')).'"')
+        ->assertSeeHtml('x-on:click="'.e(tableFilterDropExpression('tags', 'js')).'"');
 
     $component->set('tags', ['js', 'go']);
 
@@ -693,3 +695,11 @@ test('column header buttons are named after their column and use the package foc
     app()->setLocale('pt_BR');
     $this->assertStringContainsString('aria-label="Ocultar coluna E-mail"', Blade::render('<tk:table toggleable :rows="$rows" :cols="[\'email\' => \'E-mail\']" />', ['rows' => [['email' => 'a@b.c']]]));
 });
+
+function tableFilterDropExpression(string $name, string $value): string
+{
+    $name = Js::from($name)->toHtml();
+    $value = Js::from($value)->toHtml();
+
+    return '$wire.$set('.$name.', ((values) => Array.isArray(values) ? values.filter((item) => String(item) !== '.$value.') : Object.fromEntries(Object.entries(values ?? {}).filter(([, item]) => String(item) !== '.$value.')))($wire.$get('.$name.')))';
+}
