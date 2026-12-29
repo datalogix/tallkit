@@ -27,6 +27,7 @@
         ->whereDoesntStartWith(['search:', 'search-form:', 'filters:', 'filters-button:', 'clear:', 'actions:', 'start:', 'active:', 'active-filter:'])
         ->classes('flex flex-col gap-4')
         ->merge($collapsed ? ['x-data' => '{ filtersOpen: '.Js::from($open).' }'] : [], escape: false)
+        ->merge($searchState ? [TALLKit::dataKey('table-toolbar-search') => $searchName] : [])
 }}>
     <div class="flex flex-wrap items-end gap-2 sm:flex-nowrap">
         @if (TALLKit::hasContent($search) || $searchState || ($hasFilters && ! $collapsed))

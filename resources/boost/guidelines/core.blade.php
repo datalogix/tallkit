@@ -100,7 +100,7 @@ Before writing markup, Alpine or JavaScript for any interface (a form, a field, 
   - modal
   - popover
   - loading
-  - empty (empty state with an action)
+  - empty (empty state with an action; `search="term"` for "no results" with a clear-search button)
   - loadable (loading/empty/error states)
   - fetchable (fetch a URL and show it)
 - Navigation:

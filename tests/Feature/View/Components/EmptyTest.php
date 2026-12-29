@@ -3,6 +3,8 @@
 namespace TALLKit\Tests\Feature\View\Components;
 
 use Illuminate\Support\Facades\Blade;
+use Livewire\Component;
+use Livewire\Livewire;
 
 test('empty text kbd and heading render nothing', function () {
     foreach (['<tk:kbd />', '<tk:heading />', '<tk:text />'] as $tag) {
@@ -40,4 +42,54 @@ test('empty puts no size attribute on an icon given as a slot', function () {
 
     $this->assertMatchesRegularExpression('/<div aria-hidden="true"[^>]*>\s*<span>I<\/span>/', $html);
     $this->assertStringNotContainsString(' size="', $html);
+});
+
+test('empty with search tells the term found nothing and links to the page without it', function () {
+    request()->query->replace(['search' => '<b>zz</b>', 'page' => '2', 'sortBy' => 'name']);
+
+    $html = Blade::render('<tk:empty search clear-search:class="xx-clear" />');
+
+    $this->assertStringContainsString('No results for “&lt;b&gt;zz&lt;/b&gt;”', $html);
+    $this->assertStringNotContainsString('<b>zz', $html);
+    $this->assertStringContainsString('Clear search', $html);
+    $this->assertStringContainsString('xx-clear', $html);
+    $this->assertStringContainsString('href="'.url('/').'?sortBy=name"', $html);
+    $this->assertStringNotContainsString(Blade::render('<tk:icon name="mdi:inbox-outline" />'), $html);
+
+    $titled = Blade::render('<tk:empty search title="Nothing here" />');
+
+    $this->assertStringContainsString('Nothing here', $titled);
+    $this->assertStringContainsString('Clear search', $titled);
+
+    $this->assertStringContainsString('No results for “abc”', Blade::render('<tk:empty term="abc" />'));
+    $this->assertStringNotContainsString('Clear search', Blade::render('<tk:empty term="abc" />'));
+
+    request()->query->replace([]);
+
+    $plain = Blade::render('<tk:empty search />');
+
+    $this->assertStringContainsString('No records found', $plain);
+    $this->assertStringNotContainsString('Clear search', $plain);
+
+    app()->setLocale('pt_BR');
+    request()->query->replace(['q' => 'zz']);
+
+    $this->assertStringContainsString('Nenhum resultado para “zz”', Blade::render('<tk:empty search="q" />'));
+    $this->assertStringContainsString('Limpar busca', Blade::render('<tk:empty search="q" />'));
+});
+
+test('empty with search resets the livewire property it names', function () {
+    Livewire::test(new class extends Component
+    {
+        public string $query = 'bia';
+
+        public function render()
+        {
+            return <<<'BLADE'
+                <div><tk:empty search="query" /></div>
+            BLADE;
+        }
+    })
+        ->assertSee('No results for “bia”')
+        ->assertSeeHtml('wire:click="$set(&#039;query&#039;, &#039;&#039;)"');
 });

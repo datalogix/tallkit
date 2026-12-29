@@ -455,6 +455,32 @@ test('toolbar badges of a livewire filter with many values set it without their 
         ->assertSeeHtml('wire:key="tallkit-active-filter-tags-js"');
 });
 
+test('table empty state names the toolbar search that found nothing', function () {
+    request()->query->replace(['find' => 'zz']);
+
+    $html = Blade::render(<<<'BLADE'
+        <tk:table :rows="[]" :cols="['name']">
+            <x-slot:toolbar><tk:table.toolbar searchable="find" /></x-slot:toolbar>
+        </tk:table>
+        BLADE);
+
+    $this->assertStringContainsString('No results for “zz”', $html);
+    $this->assertStringContainsString('Clear search', $html);
+
+    $custom = Blade::render(<<<'BLADE'
+        <tk:table :rows="[]" :cols="['name']" no-records="No people">
+            <x-slot:toolbar><tk:table.toolbar searchable="find" /></x-slot:toolbar>
+        </tk:table>
+        BLADE);
+
+    $this->assertStringContainsString('No people', $custom);
+    $this->assertStringContainsString('Clear search', $custom);
+
+    $unsearched = Blade::render('<tk:table :rows="[]" :cols="[\'name\']"><x-slot:toolbar><tk:table.toolbar /></x-slot:toolbar></tk:table>');
+
+    $this->assertStringContainsString('No records found', $unsearched);
+});
+
 test('toolbar search binds the livewire property it names', function () {
     Livewire::test(new class extends Component
     {

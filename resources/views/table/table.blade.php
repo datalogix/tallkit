@@ -71,6 +71,10 @@
     $hasRowExpanded = isset($expanded) || isset($rowExpanded) || Str::contains($slot, 'data-role="row-expanded"', true);
     $hasBulkActions = TALLKit::hasContent($bulkActions);
     $hasToolbar = TALLKit::hasContent($toolbar);
+    // The empty state names the toolbar's search when it found nothing.
+    $toolbarSearch = $hasToolbar && preg_match('/\s'.preg_quote(TALLKit::dataKey('table-toolbar-search'), '/').'="([^"]*)"/', (string) $toolbar, $toolbarSearchMatch)
+        ? html_entity_decode($toolbarSearchMatch[1], ENT_QUOTES)
+        : null;
     $hasRowSelection = $rowSelection || Str::contains($slot, 'data-role="row-selection"', true) || $selectAll || $hasBulkActions;
     $colspan = max(1, $cols->count() + ($hasRowSelection ? 1 : 0) + ($hasRowExpanded ? 1 : 0));
 
@@ -626,7 +630,7 @@
                         @endif
                     @empty
                         <tk:table.row.no-records
-                            :attributes="$attributes->prefixed('no-records:')"
+                            :attributes="$attributes->prefixed('no-records:')->merge($toolbarSearch !== null ? ['empty:search' => $toolbarSearch] : [])"
                             :x-bind:colspan="$resizable ? 'columnColspan()' : null"
                             :colspan="$colspan"
                         >
