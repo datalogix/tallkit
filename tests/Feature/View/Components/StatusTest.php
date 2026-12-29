@@ -105,7 +105,7 @@ test('status isolates the trend number so its sign stays in front in RTL', funct
 
     $this->assertStringContainsString('<bdi dir="ltr">-3%</bdi>', $trend(Blade::render('<tk:status value="1" trend="-3%" />')));
     $this->assertStringContainsString('<bdi dir="ltr">-2</bdi>', $trend(Blade::render('<tk:status value="1" :trend="-2" />')));
-    $this->assertMatchesRegularExpression('/<bdi dir="ltr">\+12<\/bdi> since yesterday/', $trend(Blade::render('<tk:status value="1" trend="+12 since yesterday" />')));
+    $this->assertMatchesRegularExpression('/<bdi dir="ltr">\+12<\/bdi>\s+since yesterday/', $trend(Blade::render('<tk:status value="1" trend="+12 since yesterday" />')));
 
     $text = $trend(Blade::render('<tk:status value="1" trend="Stable" />'));
     $this->assertStringContainsString('Stable', $text);

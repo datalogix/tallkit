@@ -99,8 +99,8 @@
                     weight
                 >
                     @if ($trendNumber !== null)
-                        <bdi dir="ltr">{{ $trendNumber[1] }}</bdi
-                        >{{ $trendNumber[2] }}
+                        <bdi dir="ltr">{{ $trendNumber[1] }}</bdi>
+                        {{ $trendNumber[2] }}
                     @elseif (! is_string($trend))
                         {{ $trend }}
                     @endif
