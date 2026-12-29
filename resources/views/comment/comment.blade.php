@@ -55,6 +55,7 @@
                 ->merge(TALLKit::stringOr($author) !== null && ! $attributes->has('avatar:name') ? ['name' => e($author)] : [], escape: false)
                 ->merge($hasAuthor && ! $attributes->has('avatar:alt') ? ['alt' => ''] : [])"
             :size="TALLKit::shiftSize(size: $size, move: -1)"
+            :square="false"
             class="shrink-0"
         />
     @endif

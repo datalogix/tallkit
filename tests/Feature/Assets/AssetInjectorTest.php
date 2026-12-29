@@ -3,11 +3,13 @@
 namespace TALLKit\Tests\Feature\Assets;
 
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Vite;
 use Livewire\Component;
 use Livewire\Livewire;
 use Symfony\Component\HttpFoundation\Response;
+use TALLKit\TALLKit;
 
 trait AssetInjectorRoutes
 {
@@ -189,3 +191,36 @@ class InjectorProbe extends Component
         return '<div>Probe</div>';
     }
 }
+
+test('warns once in debug when a request leaves the component slots unbalanced', function () {
+    $warnings = [];
+    Log::listen(function ($message) use (&$warnings) {
+        $warnings[] = [$message->level, $message->message];
+    });
+
+    config(['app.debug' => true]);
+    // What an earlier test left behind is the starting point.
+    TALLKit::$slotDepthAtRest = TALLKit::$slotDepth;
+    $this->get('/component')->assertOk();
+    expect($warnings)->toBe([]);
+
+    TALLKit::$slotDepth++;
+
+    try {
+        $this->get('/component')->assertOk();
+        $this->get('/component')->assertOk();
+        expect($warnings)->toHaveCount(1)
+            ->and($warnings[0][0])->toBe('warning')
+            ->and($warnings[0][1])->toContain('slot depth');
+
+        // Without debug, or for a failed response (an exception mid-render), nothing is logged.
+        TALLKit::$slotDepth++;
+        $this->get('/error');
+        config(['app.debug' => false]);
+        TALLKit::$slotDepth++;
+        $this->get('/component')->assertOk();
+        expect($warnings)->toHaveCount(1);
+    } finally {
+        TALLKit::$slotDepth -= 3;
+    }
+});

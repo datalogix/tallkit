@@ -19,3 +19,15 @@ test('label zero is rendered', function () {
     $this->assertMatchesRegularExpression('/>\s*0\s*</', Blade::render('<tk:tab label="0" />'));
     $this->assertStringContainsString('role="region"', Blade::render('<tk:carousel label="0" :slides="[[\'src\' => \'/a.jpg\']]" />'));
 });
+
+test('a nested accordion inherits the props of the item that holds it, an unrelated parent gives none', function () {
+    $nested = fn (string $inner) => '<tk:accordion size="sm"><tk:accordion.item label="A" reversed level="4"><tk:accordion><tk:accordion.item label="B"'.$inner.'>x</tk:accordion.item></tk:accordion></tk:accordion.item></tk:accordion>';
+
+    expect(Blade::render($nested('')))->toBe(Blade::render($nested(' size="sm" reversed level="4"')))
+        ->and(Blade::render($nested('')))->toContain('aria-level="4"');
+
+    $alone = Blade::render('<tk:accordion><tk:accordion.item label="B">x</tk:accordion.item></tk:accordion>');
+    app()->forgetScopedInstances();
+
+    expect(Blade::render('<tk:card size="lg" level="5" reversed><tk:accordion><tk:accordion.item label="B">x</tk:accordion.item></tk:accordion></tk:card>'))->toContain(trim($alone));
+});
