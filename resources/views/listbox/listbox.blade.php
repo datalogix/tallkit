@@ -30,6 +30,7 @@
     {{
         $attributes
             ->whereDoesntStartWith(['search:', 'items:', 'item:', 'no-records:'])
+            ->except(['aria-label', 'aria-labelledby', 'aria-describedby'])
             ->when($hasSearchable, fn ($attrs) => $attrs->classes('[:where(&)]:flex [:where(&)]:flex-col', TALLKit::gapBlock(size: $size, mode: 'small')))
     }}
 >
@@ -45,6 +46,7 @@
 
     <tk:listbox.items
         :attributes="$attributes->prefixed('items:', with: ['item:'])
+            ->merge($attributes->only(['aria-label', 'aria-labelledby', 'aria-describedby'])->translateAriaLabel()->getAttributes())
             ->when($hasSearchable, fn ($attrs) => $attrs->classes(TALLKit::sizeScaleClass(size: $size, name: 'max-h', values: ['48', '56', '64', '72', '80', '88', '96'])))"
         :aria-label="TALLKit::plainText($label) ?: null"
         :id="$listId"
