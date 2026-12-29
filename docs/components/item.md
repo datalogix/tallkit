@@ -140,6 +140,31 @@ With `sortable`, each row with a `key` gets a grip button at its start. Dragging
 </tk:item.group>
 ```
 
+### In a form
+
+```blade static
+<form
+    method="POST"
+    action="/steps"
+>
+    @csrf
+    <tk:item.group
+        sortable
+        name="steps"
+    >
+        @foreach ($steps as $step)
+            <tk:item
+                :key="$step->id"
+                :title="$step->title"
+            />
+        @endforeach
+    </tk:item.group>
+    <tk:button type="submit">Save</tk:button>
+</form>
+```
+
+With `name` (or `field:name`), a sortable group outside Livewire sends its order as one `steps[]` hidden input per key, in the order shown, so the request gets `['3', '1', '2']`. After a failed validation the rows come back in the order sent (from `old()`), and a form reset puts back the order the page loaded with.
+
 ### No rows
 
 ```blade
@@ -236,6 +261,7 @@ The `icon` slot takes any content, such as an avatar: one row per member, with t
 |------|------|---------|-------------|
 | `size` | string | `md` | Passed to every item. |
 | `sortable` | bool | `false` | Lets the user reorder the rows that have a `key`, by dragging their grip or with the keyboard. |
+| `name` | string | `null` | In a sortable group, sends the order in a form as one `name[]` input per key; see [In a form](#in-a-form). |
 | `empty` | string \| slot \| false | `No records found` | With no rows: the title of the [empty state](empty.md) shown instead, or a slot that replaces it. `false` renders nothing. |
 
 ## Slots

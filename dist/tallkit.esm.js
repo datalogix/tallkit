@@ -10252,7 +10252,7 @@ function span(nodes, index) {
 		[from, to] = [before, after];
 	}
 }
-function sortableList({ texts = {} } = {}) {
+function sortableList({ texts = {}, named = false, old = [] } = {}) {
 	const _bindableField = bindableField({
 		key: "sortable-field",
 		serialize() {
@@ -10278,6 +10278,11 @@ function sortableList({ texts = {} } = {}) {
 		_refocus: null,
 		init() {
 			_bindableField.init.call(this);
+			if (old.length) this.arrange(old);
+			if (named && !this.value.length) this.value = this.order();
+			if (this.field?.form) onFormReset(this.$root, this.field.form, () => {
+				if (JSON.stringify(this.value) !== JSON.stringify(this.order())) this.arrange(this.value);
+			});
 			this.$root.addEventListener("keydown", (event) => this.onKeydown(event));
 			this.$root.addEventListener("focusout", (event) => {
 				if (this._moving || !this.grabbed || this.grabbed.contains(event.relatedTarget)) return;
@@ -10349,10 +10354,12 @@ function sortableList({ texts = {} } = {}) {
 				range: span(nodes, index)
 			}] : []);
 			const ranges = new Map(slots.map(({ key, range }) => [key, range]));
+			order = [...new Set(order.map(String).filter((key) => ranges.has(key)))];
+			order.push(...slots.map(({ key }) => key).filter((key) => !order.includes(key)));
 			const arranged = [];
 			let cursor = 0;
-			slots.forEach(({ key, range: [from, to] }, index) => {
-				const [start, end] = ranges.get(order[index]) ?? ranges.get(key);
+			slots.forEach(({ range: [from, to] }, index) => {
+				const [start, end] = ranges.get(order[index]);
 				arranged.push(...nodes.slice(cursor, from), ...nodes.slice(start, end + 1));
 				cursor = to + 1;
 			});

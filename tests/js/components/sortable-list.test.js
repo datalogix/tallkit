@@ -26,9 +26,9 @@ const shape = (root) =>
     })
     .join('')
 
-function setup(markup = ['a', 'b', 'c'].map(row).join('')) {
+function setup(markup = ['a', 'b', 'c'].map(row).join(''), options = {}) {
   const root = html(`<div>${markup}</div>`)
-  const data = sortableList({ texts })
+  const data = sortableList({ texts, ...options })
 
   data.$watch = vi.fn()
   mount(data, root)
@@ -197,7 +197,8 @@ describe('sortable list', () => {
   it('keeps rows without a key in their place and counts only the sortable rows', async () => {
     const fixed = '<div data-fixed><button></button></div>'
     const { root, data, handle, key, sorted } = setup(`${row('x')}${fixed}${row('y')}`)
-    const shape = () => Array.from(root.children).map((child) => child.getAttribute('data-tallkit-sortable-item') ?? '-')
+    const shape = () =>
+      Array.from(root.children).map((child) => child.getAttribute('data-tallkit-sortable-item') ?? '-')
 
     key('ArrowUp', handle('y'), { altKey: true })
     expect(shape()).toEqual(['y', '-', 'x'])
@@ -209,5 +210,31 @@ describe('sortable list', () => {
     data.sorted('x')
     await Promise.resolve()
     expect(shape()).toEqual(['y', '-', 'x'])
+  })
+
+  it('starts a named order from the rows, restores the old one and follows a form reset', async () => {
+    document.body.innerHTML = `<form><div><input type="hidden" data-tallkit-sortable-field>${['a', 'b', 'c'].map(row).join('')}</div></form>`
+
+    const root = document.querySelector('form > div')
+    const data = Object.assign(sortableList({ texts, named: true, old: ['c', 'gone', 'a'] }), {
+      $root: root,
+      $el: root,
+      $watch: vi.fn(),
+      $nextTick: (callback) => queueMicrotask(callback)
+    })
+
+    data.init()
+    await Promise.resolve()
+    expect(data.order()).toEqual(['c', 'a', 'b'])
+    expect(data.value).toEqual(['c', 'a', 'b'])
+
+    const grip = root.querySelector('[data-tallkit-sortable-item="b"] button')
+    grip.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', altKey: true, bubbles: true }))
+    expect(data.value).toEqual(['c', 'b', 'a'])
+
+    root.closest('form').reset()
+    vi.runAllTimers()
+    expect(data.value).toEqual(['c', 'a', 'b'])
+    expect(data.order()).toEqual(['c', 'a', 'b'])
   })
 })

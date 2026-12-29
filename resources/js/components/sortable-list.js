@@ -1,4 +1,4 @@
-import { announce, dataKey, dataSelector, emit, format, onLivewireHook, onLivewireMorphed } from '../utils'
+import { announce, dataKey, dataSelector, emit, format, onFormReset, onLivewireHook, onLivewireMorphed } from '../utils'
 import { bindableField } from '../mixins/bindable-field'
 
 const isMarker = (node, text) => node?.nodeType === Node.COMMENT_NODE && node.textContent.trim() === text
@@ -24,7 +24,7 @@ function span(nodes, index) {
   }
 }
 
-export function sortableList({ texts = {} } = {}) {
+export function sortableList({ texts = {}, named = false, old = [] } = {}) {
   const _bindableField = bindableField({
     key: 'sortable-field',
     serialize() {
@@ -54,6 +54,16 @@ export function sortableList({ texts = {} } = {}) {
 
     init() {
       _bindableField.init.call(this)
+
+      if (old.length) this.arrange(old)
+      // Without a model, the order the name[] inputs send starts from the rows.
+      if (named && !this.value.length) this.value = this.order()
+      // A form reset puts back the order, not the rows.
+      if (this.field?.form) {
+        onFormReset(this.$root, this.field.form, () => {
+          if (JSON.stringify(this.value) !== JSON.stringify(this.order())) this.arrange(this.value)
+        })
+      }
 
       this.$root.addEventListener('keydown', (event) => this.onKeydown(event))
       this.$root.addEventListener('focusout', (event) => {
@@ -152,11 +162,15 @@ export function sortableList({ texts = {} } = {}) {
           : []
       )
       const ranges = new Map(slots.map(({ key, range }) => [key, range]))
+
+      // Keys without a row are left out, and rows missing from the order keep their turn after the others.
+      order = [...new Set(order.map(String).filter((key) => ranges.has(key)))]
+      order.push(...slots.map(({ key }) => key).filter((key) => !order.includes(key)))
       const arranged = []
       let cursor = 0
 
-      slots.forEach(({ key, range: [from, to] }, index) => {
-        const [start, end] = ranges.get(order[index]) ?? ranges.get(key)
+      slots.forEach(({ range: [from, to] }, index) => {
+        const [start, end] = ranges.get(order[index])
 
         arranged.push(...nodes.slice(cursor, from), ...nodes.slice(start, end + 1))
         cursor = to + 1

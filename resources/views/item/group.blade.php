@@ -6,14 +6,19 @@
 @php
     $sortable = filter_var($sortable, FILTER_VALIDATE_BOOLEAN);
     $models = $attributes->whereStartsWith(['wire:model', 'x-model']);
+    // In a plain form the order goes as one name[] input per key, and comes back from old() after a failed validation.
+    $name = $sortable ? ($attributes->get('field:name') ?? $attributes->get('name')) : null;
+    $listName = filled($name) ? Str::finish(Str::before($name, '[]'), '[]') : null;
+    $old = $listName ? TALLKit::fieldOldValue(TALLKit::errorKey(Str::before($name, '[]'))) : null;
+    $old = is_array($old) ? array_values(array_filter(array_map('strval', array_filter($old, 'is_scalar')), 'strlen')) : [];
 @endphp
 @if ($slot->hasActualContent())
     <div
         {{
             $attributes->withDataKey('item-group')
                 ->whereDoesntStartWith(['empty:', 'wire:model', 'x-model', 'field:'])
-                ->when($sortable, fn ($attrs) => $attrs->withDataKey('sortable')->merge([
-                    'x-data' => 'sortableList('.Js::from(['texts' => [
+                ->when($sortable, fn ($attrs) => $attrs->except('name')->withDataKey('sortable')->merge([
+                    'x-data' => 'sortableList('.Js::from(['named' => (bool) $listName, 'old' => $old, 'texts' => [
                         'grabbed' => __(':name grabbed, position :position of :total. Use the arrow keys to move it, Space to drop it, Escape to cancel.'),
                         'moved' => __(':name moved to position :position of :total.'),
                         'dropped' => __(':name dropped at position :position of :total.'),
@@ -33,12 +38,22 @@
                 )
         }}
     >
-        @if ($sortable && $models->isNotEmpty())
+        @if ($sortable && ($models->isNotEmpty() || $listName))
             {{-- First, so the last row keeps its place under the group's divide and corner rules. --}}
             <input
                 type="hidden"
-                {{ $attributes->prefixed('field:')->merge($models->getAttributes())->withDataKey('sortable-field') }}
+                {{ $attributes->prefixed('field:')->except('name')->merge($models->getAttributes())->withDataKey('sortable-field') }}
             />
+
+            @if ($listName && ! TALLKit::isRenderingLivewire())
+                <template x-for="key in value">
+                    <input
+                        type="hidden"
+                        name="{{ $listName }}"
+                        :value="key"
+                    />
+                </template>
+            @endif
         @endif
 
         {{ $slot }}
