@@ -35,7 +35,7 @@ tk:tree
 </tk:tree>
 ```
 
-Documents starts open, showing its two children, and Pictures closed. Each branch has a chevron that turns down when it opens; a leaf has none. A click on a branch, or Enter on it, opens or closes it, and the arrow keys move between the visible items.
+Under the label "Files", Documents starts open, showing its two children, and Pictures closed. Each branch has a chevron that turns down when it opens; a leaf has none. A click on a branch, or Enter on it, opens or closes it, and the arrow keys move between the visible items.
 
 ### Permissions with checkboxes
 
