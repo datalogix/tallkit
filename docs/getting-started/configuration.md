@@ -59,3 +59,7 @@ The labels, placeholders and other texts you pass to the components are translat
 ## Customizing the views
 
 A view placed in `resources/views/tallkit/`, mirroring the path it has in the package's `resources/views/`, replaces the package's version of that component. The folder is looked for when the app boots, so restart long-running processes (Octane, queue workers) after creating it. A copied view no longer gets the fixes of package updates; compare it with the package's version when you update. With [Blaze](#blaze) installed, the folder is compiled with it too, as the package's views are.
+
+### Upgrading overrides
+
+After updating the package, compare each view in `resources/views/tallkit/` with the package's version at the same path (`diff -r resources/views/tallkit vendor/datalogix/tallkit/resources/views`) and carry your changes over to the new one. The `TALLKit` methods a view calls are internal and may change in a minor release; the names the views of v1.3 and earlier called (`adjustSize`, `generateId`, `stringValue`, `inLivewire`, `unlessLivewire`, `generateClassBySize`, `resetStepperPosition`, the `dataKey` bag macro...) still work but are deprecated, and a copied view keeps missing the fixes and props added since it was copied.

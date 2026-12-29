@@ -142,8 +142,11 @@ trait InteractsWithField
         return true;
     }
 
-    public function pullFieldGroupErrors(?int $scope): array
+    // Without a scope (a view of v1.3 or earlier), the nearest field group's, which is what its view passes.
+    public function pullFieldGroupErrors(?int $scope = null): array
     {
+        $scope ??= $this->scopeData('tallkitFieldGroup')['scope'];
+
         return $this->pullScopeState('field-group-errors', $scope, []);
     }
 

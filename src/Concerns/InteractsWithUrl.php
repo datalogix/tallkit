@@ -121,7 +121,8 @@ trait InteractsWithUrl
         return $query;
     }
 
-    public function isCurrentHref(?string $href = null, bool $exact = false, bool $query = true): bool
+    // A null $exact or $query (views of v1.3 and earlier pass their unset props) is the default.
+    public function isCurrentHref(?string $href = null, ?bool $exact = false, ?bool $query = true): bool
     {
         $path = $this->hrefPath($href);
 
@@ -131,7 +132,7 @@ trait InteractsWithUrl
 
         $pattern = $exact || $path === '/' ? $path : [$path, "$path/*"];
 
-        if ($query) {
+        if ($query !== false) {
             parse_str((string) parse_url((string) $href, PHP_URL_QUERY), $wanted);
 
             $current = $wanted ? $this->currentQuery() : [];

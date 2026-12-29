@@ -8,6 +8,7 @@ use TALLKit\Concerns\InteractsWithAttributes;
 use TALLKit\Concerns\InteractsWithAvatar;
 use TALLKit\Concerns\InteractsWithColor;
 use TALLKit\Concerns\InteractsWithConfirm;
+use TALLKit\Concerns\InteractsWithDeprecated;
 use TALLKit\Concerns\InteractsWithEditor;
 use TALLKit\Concerns\InteractsWithElement;
 use TALLKit\Concerns\InteractsWithErrorBags;
@@ -42,6 +43,7 @@ class TALLKit
     use InteractsWithAvatar;
     use InteractsWithColor;
     use InteractsWithConfirm;
+    use InteractsWithDeprecated;
     use InteractsWithEditor;
     use InteractsWithElement;
     use InteractsWithErrorBags;
