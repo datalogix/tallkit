@@ -1,6 +1,8 @@
-@aware(['size'])
+@aware(['size', 'sortable'])
 @props([
     'size' => null,
+    'sortable' => null,
+    'key' => null,
     'icon' => null,
     'title' => null,
     'description' => null,
@@ -30,13 +32,22 @@
     };
     // The state the screen readers read after the row's text. A link or a button over the row is named by the title alone, so it points at it too.
     $stateId = $stretched && ($unread || $readTime) ? TALLKit::stableId('item-state') : null;
+    // Only a row with a key moves in a sortable group: the key is what the new order holds.
+    $sortKey = filter_var($sortable, FILTER_VALIDATE_BOOLEAN) && is_scalar($key) && $key !== '' ? (string) $key : null;
+    $sortName = $sortKey !== null ? (TALLKit::plainText($title) ?: $sortKey) : null;
 @endphp
 <tk:content
     :attributes="$attributes->withProps(get_defined_vars(), ['icon' => null, 'title' => null, 'description' => null])
         ->except([...array_keys($link->getAttributes()), ...($acting ? array_keys($action->getAttributes()) : [])])
-        ->whereDoesntStartWith(['bullet:', 'read:'])
+        ->whereDoesntStartWith(['bullet:', 'read:', 'handle:'])
         ->withDataKey('item')
         ->withDataKey('item-unread', $unread)
+        ->when($sortKey !== null, fn ($attrs) => $attrs->withDataKey('sortable-item', $sortKey)->withDataKey('sortable-name', $sortName)->merge([
+            'x-sort:item' => Js::from($sortKey),
+            // The icon slot holds the handle, a button: it must stay in the accessibility tree.
+            'icon:aria-hidden' => false,
+            'icon:class' => 'flex items-center '.TALLKit::gap(size: $size, mode: 'small'),
+        ]))
         ->merge(['container:class' => 'min-w-48', 'title:size' => TALLKit::shiftSize(size: $size), 'description:variant' => 'subtle'])
         ->when($isRead, fn ($attrs) => $attrs->merge(['title:class' => trim('[:where(&)]:font-normal '.$attrs->get('title:class'))], escape: false))
         ->when($stretched, fn ($attrs) => $attrs->except(['title:class', 'actions:class', ...($stateId ? ['title:aria-describedby'] : [])])->merge([
@@ -62,6 +73,32 @@
     :$actions
 >
     {{ $slot }}
+
+    @if ($sortKey !== null)
+        <x-slot:icon>
+            <tk:button
+                :attributes="$attributes->prefixed('handle:')->withDataKey('sortable-handle')->classes('relative z-10 cursor-grab active:cursor-grabbing')"
+                :size="TALLKit::shiftSize(size: $size, move: -1)"
+                variant="ghost"
+                icon="tabler:grip-vertical"
+                :aria-label="TALLKit::translated(__('Move :name', ['name' => $sortName]))"
+                :aria-description="__(
+                    'Press Space to grab the row, the arrow keys to move it and Space again to drop it. Alt with the arrow keys moves it at once.',
+                )"
+                :aria-pressed="'false'"
+                x-sort:handle
+            />
+            @if (TALLKit::isSlot(slot: $icon) && TALLKit::hasContent($icon))
+                <span aria-hidden="true">{{ $icon }}</span>
+            @elseif (TALLKit::hasContent($icon))
+                <tk:icon
+                    :attributes="$attributes->prefixed('icon:')"
+                    :$icon
+                    :$size
+                />
+            @endif
+        </x-slot:icon>
+    @endif
 
     {{-- After the actions: the dot of an unread row (or, with read-action, a button that takes its place on hover), and the state for screen readers. --}}
     @if ($unread || $readTime)

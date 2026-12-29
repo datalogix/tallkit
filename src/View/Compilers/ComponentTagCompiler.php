@@ -37,7 +37,7 @@ class ComponentTagCompiler
         'carousel' => ['fade', 'arrows', 'arrowsPosition', 'size'],
         'comment.group' => ['size', 'variant'],
         'data-list' => ['size', 'inline', 'divided', 'placeholder' => '—'],
-        'item.group' => ['size'],
+        'item.group' => ['size', 'sortable'],
         'kanban' => ['size'],
         'listbox' => ['size'],
         'menu' => ['size'],

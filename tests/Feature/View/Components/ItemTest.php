@@ -139,3 +139,69 @@ test('an empty item group renders an empty state', function () {
     $this->assertStringContainsString('<p>Nothing</p>', Blade::render('<tk:item.group><x-slot:empty><p>Nothing</p></x-slot:empty></tk:item.group>'));
     $this->assertSame('', trim(Blade::render('<tk:item.group :empty="false" />')));
 });
+
+test('sortable item group gives each keyed row a handle and reports the order', function () {
+    $html = Blade::render(<<<'BLADE'
+        <tk:item.group sortable>
+            <tk:item key="a" title="Email" icon="mdi:star" />
+            <tk:item :key="2" title="Password" />
+            <tk:item title="Fixed" />
+        </tk:item.group>
+    BLADE);
+
+    $this->assertStringContainsString('x-data="sortableList(', $html);
+    $this->assertStringContainsString('x-sort="sorted($item)"', $html);
+    $this->assertStringContainsString('x-sort:config="{ draggable: &#039;[data-tallkit-sortable-item]&#039; }"', $html);
+    $this->assertStringContainsString('data-tallkit-sortable="data-tallkit-sortable"', $html);
+    $this->assertStringContainsString("x-sort:item=\"'a'\"", $html);
+    $this->assertStringContainsString("x-sort:item=\"'2'\"", $html);
+    $this->assertSame(2, substr_count($html, 'x-sort:handle="x-sort:handle"'));
+    $this->assertSame(2, substr_count($html, 'data-tallkit-sortable-handle="'));
+    $this->assertStringContainsString('aria-label="Move Email"', $html);
+    $this->assertStringContainsString('aria-label="Move Password"', $html);
+    $this->assertStringContainsString('data-tallkit-sortable-name="Email"', $html);
+    $this->assertStringContainsString('aria-pressed="false"', $html);
+    $this->assertStringContainsString('aria-description="Press Space to grab the row', $html);
+    $this->assertStringContainsString('\u0022:name grabbed, position :position of :total.', $html);
+    $this->assertStringNotContainsString('data-tallkit-sortable-field', $html);
+    // The handle sits in the icon slot, which must not hide it from screen readers.
+    $this->assertDoesNotMatchRegularExpression('/aria-hidden="true"[^>]*>\s*<button/', $html);
+});
+
+test('sortable item group in portuguese', function () {
+    app()->setLocale('pt_BR');
+
+    $html = Blade::render('<tk:item.group sortable><tk:item key="a" title="Email" /></tk:item.group>');
+
+    $this->assertStringContainsString('aria-label="Mover E-mail"', $html);
+    $this->assertStringContainsString('aria-description="Pressione Espaço', $html);
+});
+
+test('sortable item group binds the order to a model through a hidden field', function () {
+    $html = Blade::render('<tk:item.group sortable x-model="order"><tk:item key="a" title="A" /></tk:item.group>');
+
+    $this->assertMatchesRegularExpression('/<input\s+type="hidden"\s+data-tallkit-sortable-field="data-tallkit-sortable-field" x-model="order"/', $html);
+    $this->assertLessThan(strpos($html, 'data-tallkit-item="'), strpos($html, 'data-tallkit-sortable-field'));
+    $this->assertSame(1, substr_count($html, 'x-model="order"'));
+});
+
+test('item outside a sortable group has no handle, even with a key', function () {
+    $html = Blade::render('<tk:item.group><tk:item key="a" title="A" /></tk:item.group>');
+
+    $this->assertStringNotContainsString('x-sort', $html);
+    $this->assertStringNotContainsString('data-tallkit-sortable', $html);
+    $this->assertStringNotContainsString('<button', $html);
+});
+
+test('sortable rows that link keep their handle above the stretched link', function () {
+    $html = Blade::render('<tk:item.group sortable="true"><tk:item key="a" title="A" href="/a" handle:class="opacity-50" /></tk:item.group>');
+
+    $this->assertMatchesRegularExpression('/<button[^>]*class="[^"]*relative z-10[^"]*opacity-50/', $html);
+    $this->assertStringContainsString('href="/a"', $html);
+});
+
+test('sortable row keeps an icon slot after its handle, hidden from screen readers', function () {
+    $html = Blade::render('<tk:item.group sortable><tk:item key="a" title="Ana"><x-slot:icon><img src="https://example.com/a.png" alt=""></x-slot:icon></tk:item></tk:item.group>');
+
+    $this->assertMatchesRegularExpression('/<\/button>\s*<span aria-hidden="true"><img src="https:\/\/example.com\/a.png" alt=""><\/span>/', $html);
+});

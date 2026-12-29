@@ -134,6 +134,7 @@ Before writing markup, Alpine or JavaScript for any interface (a form, a field, 
   - appearance (light/dark switch)
   - transition
   - tree (expandable hierarchy from `items` or nested `tree.item`; `selectable` binds one value, `checkable` binds the checked leaf values with tri-state branches)
+  - item.group `sortable` (rows with a `key` reordered by dragging their grip or with the keyboard; `wire:model` gets the keys in order, `sorted` event)
 
 ### Setup and behavior
 
