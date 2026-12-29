@@ -13,6 +13,7 @@
     'description' => null,
     'trend' => null,
     'trendInverse' => null,
+    'sparkline' => null,
 ])
 @php
     $trendSign = match (true) {
@@ -62,7 +63,7 @@
     "
 >
     <tk:content
-        :attributes="$attributes->withProps(get_defined_vars(), ['icon' => null, 'title' => null, 'description' => null])->whereDoesntStartWith(['container:', 'value:', 'trend:'])->classes('flex-col justify-center items-center [&_[data-tallkit-heading]]:mx-auto [&_[data-tallkit-heading]]:justify-center [&_[data-tallkit-heading]]:text-center')"
+        :attributes="$attributes->withProps(get_defined_vars(), ['icon' => null, 'title' => null, 'description' => null])->whereDoesntStartWith(['container:', 'value:', 'trend:', 'sparkline:'])->classes('flex-col justify-center items-center [&_[data-tallkit-heading]]:mx-auto [&_[data-tallkit-heading]]:justify-center [&_[data-tallkit-heading]]:text-center')"
         :$size
         :$append
         :$actions
@@ -105,6 +106,15 @@
                         {{ $trend }}
                     @endif
                 </tk:text>
+            @endif
+
+            @if ($sparkline)
+                <tk:sparkline
+                    :attributes="$attributes->prefixed('sparkline:')->classes('mx-auto mt-1 w-32 max-w-full')"
+                    :values="$sparkline"
+                    :color="$variant === 'solid' ? null : $color"
+                    :$size
+                />
             @endif
         </x-slot:prepend>
 

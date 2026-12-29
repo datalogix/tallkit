@@ -69,7 +69,8 @@ Before writing markup, Alpine or JavaScript for any interface (a form, a field, 
   - accordion
   - avatar
   - badge
-  - status (stat tile)
+  - status (stat tile; `:sparkline="[3, 5, 8]"` draws a small trend line under the value)
+  - sparkline (tiny SVG trend line, no script)
   - kbd
   - icon
   - display (read-only field)
