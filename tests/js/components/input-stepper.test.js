@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { inputStepper } from '../../../resources/js/components/input-stepper'
 import { dataKey } from '../../../resources/js/utils/naming'
-import { fakeAlpine, html, mount } from '../alpine'
+import { fakeAlpine, html, mount, nestedScope } from '../alpine'
 
 let data = null
 
@@ -132,5 +132,34 @@ describe('inputStepper', () => {
     const root = html('<span></span>')
 
     expect(() => mount(inputStepper(), root).destroy()).not.toThrow()
+  })
+
+  it('keeps two steppers in one parent x-data apart', () => {
+    const form = {}
+    const root = html(`
+      <form>
+        ${[1, 2]
+          .map(
+            (n) => `
+              <div ${dataKey('field-control')}>
+                <input type="number" id="n${n}" value="0" ${dataKey('input')}>
+                <span>
+                  <button ${dataKey('input-decrease')}></button>
+                  <button ${dataKey('input-increase')}></button>
+                </span>
+              </div>
+            `
+          )
+          .join('')}
+      </form>
+    `)
+    const steppers = [...root.querySelectorAll('span')].map((span) => mount(nestedScope(inputStepper(), form), span))
+    const [first, second] = root.querySelectorAll('input')
+
+    root.querySelectorAll('[data-tallkit-input-increase]')[0].click()
+    expect([first.value, second.value]).toEqual(['1', '0'])
+    expect(Object.keys(form)).toEqual([])
+
+    steppers.forEach((stepper) => stepper.destroy())
   })
 })

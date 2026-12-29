@@ -32,6 +32,7 @@ export function sidebar({
     // Declared so Alpine keeps them on this component: an undeclared key is written to the outermost x-data.
     _stopNavigating: null,
     _returnFocus: null,
+    screenLg: false,
     collapsed: false,
     wide: false,
 

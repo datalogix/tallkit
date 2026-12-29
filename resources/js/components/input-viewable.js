@@ -2,6 +2,7 @@ import { bind, emit, findFieldInput, keepAttributesOnMorph, listenWhileConnected
 
 export function inputViewable() {
   return {
+    _stopMorphHook: null,
     viewed: false,
     inputObserver: null,
     originalType: 'password',

@@ -14,6 +14,12 @@ const KEYS = { ArrowUp: 1, ArrowDown: -1, PageUp: 10, PageDown: -10 }
 
 export function inputStepper() {
   return {
+    input: null,
+    sync: null,
+    stop: null,
+    _stops: null,
+    _timer: null,
+
     destroy() {
       this.stop?.()
       this._stops?.forEach((stop) => stop())
