@@ -94,7 +94,7 @@ export function sidebar({
           },
 
           ['@keydown.escape.window'](event) {
-            if (this.isOpened() && !event.defaultPrevented && !isEscapeHandled(event)) this.close()
+            if (this.isOpened() && !event.defaultPrevented && !isEscapeHandled(event, this.$el)) this.close()
           },
 
           ['@keydown.tab'](event) {

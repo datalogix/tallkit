@@ -1192,9 +1192,11 @@ function sanitizeEditorjsData(data, sanitize, services) {
 	};
 }
 // resources/js/utils/escape-key.js
-var handled = /* @__PURE__ */ new WeakSet();
-function isEscapeHandled(event) {
-	return handled.has(event);
+var handled = /* @__PURE__ */ new WeakMap();
+function isEscapeHandled(event, within = null) {
+	const by = handled.get(event);
+	if (!by) return false;
+	return !(within && by.transient && within.contains(by.trigger));
 }
 var layers = [];
 function onEscape(event) {
@@ -1203,7 +1205,10 @@ function onEscape(event) {
 	if (!layers.length) window.removeEventListener("keydown", onEscape, true);
 	const top = layers[layers.length - 1];
 	if (!top) return;
-	handled.add(event);
+	handled.set(event, {
+		transient: !!top.transient,
+		trigger: top.ariaTrigger ?? null
+	});
 	const focusWasInside = top.popoverElement?.contains(document.activeElement);
 	top.close();
 	if (focusWasInside) top.ariaTrigger?.focus?.();
@@ -6674,13 +6679,15 @@ var closeTimer = null;
 var warmUntil = 0;
 var suppressed = null;
 var lastPointerType = "mouse";
+var pointerInput = false;
 var resizeObserver = null;
 var frame = null;
 var pruneScheduled = false;
 var layer = {
 	close: () => hide(),
 	popoverElement: null,
-	ariaTrigger: null
+	ariaTrigger: null,
+	transient: true
 };
 function installTooltips() {
 	if (installed$1) return;
@@ -6693,6 +6700,7 @@ function installTooltips() {
 	on("pointerout", onPointerOut);
 	on("pointerdown", onPointerDown);
 	on("click", onClick);
+	on("keydown", onKeyDown);
 	on("focusin", onFocusIn);
 	on("focusout", onFocusOut);
 	onLivewireCommit(({ succeed }) => succeed(() => {
@@ -6808,6 +6816,7 @@ function onPointerOut(event) {
 }
 function onPointerDown(event) {
 	lastPointerType = event.pointerType;
+	pointerInput = true;
 	if (current?.via === "click" && !holds(event.target)) hide();
 	if (event.pointerType === "touch") {
 		if (current && !current.trigger.contains(event.target)) hide();
@@ -6832,8 +6841,12 @@ function onClick(event) {
 	if (current?.trigger === trigger) hide();
 	else show(trigger, "touch");
 }
+function onKeyDown() {
+	pointerInput = false;
+}
 function onFocusIn(event) {
 	const trigger = triggerOf(event.target);
+	if (pointerInput) return;
 	if (trigger && !isManual(trigger) && !isClick(trigger) && event.target.matches?.(":focus-visible")) show(trigger, "focus");
 }
 function onFocusOut(event) {
@@ -9768,7 +9781,7 @@ function sidebar({ name = null, sticky = false, stashable = false, collapsible =
 						if ((event.detail?.name ?? null) === (name ?? null)) this.toggle();
 					},
 					["@keydown.escape.window"](event) {
-						if (this.isOpened() && !event.defaultPrevented && !isEscapeHandled(event)) this.close();
+						if (this.isOpened() && !event.defaultPrevented && !isEscapeHandled(event, this.$el)) this.close();
 					},
 					["@keydown.tab"](event) {
 						if (this.screenLg || !this.isOpened()) return;
