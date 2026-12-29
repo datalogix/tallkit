@@ -7,7 +7,7 @@
     'disabled' => null,
     'level' => 2,
     'region' => null,
-    // Written on the tag by ComponentTagCompiler: an accordion nested in this one finds it by it.
+    // Written on the tag by ComponentTagCompiler: an accordion nested in this one finds it by this scope.
     'tallkitAccordion' => null,
 ])
 <div

@@ -52,7 +52,7 @@ class ComponentTagCompiler
 
     // The keys a parent nested in one of its kind takes from the outer one when not written (documented: a nested
     // accordion inherits its item's props, a nested stepper the outer one's size and vertical). Each of these
-    // parents holds a marker on its tag (tallkit-accordion, the stepper's scope) by which the nested one finds it.
+    // parents holds a scope on its tag (tallkit-accordion, tallkit-stepper) by which the nested one finds it.
     public const NESTED_AWARE_PROPS = [
         'accordion' => ['size', 'collapse', 'reversed', 'border', 'disabled', 'level', 'region'],
         'stepper' => ['size', 'vertical'],
@@ -183,7 +183,7 @@ class ComponentTagCompiler
         }
 
         return match ($kind) {
-            'accordion' => $attributes.' tallkit-accordion',
+            'accordion' => $attributes.' :tallkit-accordion="app(\'tallkit\')->nextScope(\'tallkitAccordion\')"',
             'stepper' => $attributes.' :tallkit-stepper="app(\'tallkit\')->nextScope(\'tallkitStepper\')"',
             'field.group' => $attributes.' :tallkit-field-group="app(\'tallkit\')->nextScope(\'tallkitFieldGroup\')" :tallkit-field-group-depth="\\TALLKit\\TALLKit::$slotDepth"',
             default => $attributes,

@@ -27,6 +27,14 @@ class ScopeBoundarySteps extends Component
     }
 }
 
+class ScopeBoundaryNested extends Component
+{
+    public function render()
+    {
+        return '<div><tk:stepper><tk:stepper.step label="X" /></tk:stepper><tk:accordion><tk:accordion.item label="Y">y</tk:accordion.item></tk:accordion></div>';
+    }
+}
+
 class ScopeBoundaryGroup extends Component
 {
     public function render()
@@ -38,6 +46,7 @@ class ScopeBoundaryGroup extends Component
 beforeEach(function () {
     Livewire::component('scope-boundary-field', ScopeBoundaryField::class);
     Livewire::component('scope-boundary-steps', ScopeBoundarySteps::class);
+    Livewire::component('scope-boundary-nested', ScopeBoundaryNested::class);
 });
 
 test('a field in a livewire component inside a field group keeps its error', function () {
@@ -66,4 +75,12 @@ test('steps in a livewire component inside a stepper are not counted by it', fun
     $this->assertStringContainsString('Step 2 of 2 · B', $html);
     expect($statuses[1])->toBe(['completed', 'pending', 'pending', 'active'])
         ->and(array_keys(app('tallkit')->state('component-state')->getArrayCopy()))->each->not->toEndWith('|1');
+});
+
+test('a stepper or an accordion in a livewire component inherits nothing from one around it', function () {
+    $alone = preg_replace('/wire:(?:id|key)="[^"]+"|wire:snapshot="[^"]+"/', '', Blade::render('<livewire:scope-boundary-nested />'));
+    app()->forgetScopedInstances();
+    $html = preg_replace('/wire:(?:id|key)="[^"]+"|wire:snapshot="[^"]+"/', '', Blade::render('<tk:stepper size="lg" vertical><tk:stepper.step label="A"><tk:accordion size="lg" reversed><tk:accordion.item label="B"><livewire:scope-boundary-nested /></tk:accordion.item></tk:accordion></tk:stepper.step></tk:stepper>'));
+
+    $this->assertStringContainsString(trim($alone), $html);
 });

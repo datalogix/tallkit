@@ -66,21 +66,11 @@ trait InteractsWithScope
         return $missing ? new ($attributes::class)($attributes->getAttributes() + $missing) : $attributes;
     }
 
+    // Through its scope, so an outer one rendered by another Livewire component doesn't count.
     protected function nestedInOwnKind(string $component): bool
     {
         return isset(ComponentTagCompiler::NESTED_AWARE_PROPS[$component])
-            && $this->consumableData('tallkit'.Str::studly($component)) !== null;
-    }
-
-    protected function consumableData(string $key): mixed
-    {
-        foreach ($this->scopeReaders() as $read) {
-            if (($value = $read($key)) !== null) {
-                return $value;
-            }
-        }
-
-        return null;
+            && $this->scopeData('tallkit'.Str::studly($component))['scope'] !== null;
     }
 
     protected function scopeReaders(): array
