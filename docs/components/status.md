@@ -55,6 +55,34 @@ Three tiles in a row, each at least 10rem wide, wrapping on narrow screens. The 
 
 "-3%" under the value with a downward arrow, in green: with `trend-inverse`, falling is good.
 
+### With a sparkline
+
+```blade
+<tk:status.group>
+    <tk:status
+        value="R$ 12k"
+        title="Revenue"
+        color="green"
+        trend="+8%"
+        :sparkline="[8, 9, 7, 10, 11, 10, 12]"
+        sparkline:area
+    />
+    <tk:status
+        value="34"
+        title="Cancellations"
+        :sparkline="[50, 44, 46, 39, 36, 34]"
+    />
+    <tk:status
+        value="99.9%"
+        title="Uptime"
+        color="inverse"
+        :sparkline="[99.2, 99.8, 99.5, 99.9]"
+    />
+</tk:status.group>
+```
+
+A small line under each value shows how it got there, scaled from its lowest to its highest point and drawn in the color of the value; `sparkline:area` fills under the line. It is plain SVG, rendered on the server: no script and no chart library.
+
 ### With extra content
 
 ```blade
@@ -306,6 +334,7 @@ The trend's color comes from its sign: "+8%" is green with an upward arrow, "-2%
 | `title` | string \| slot | `null` | The text under the value, translated. |
 | `description` | string \| slot | `null` | Muted text under the title, translated. |
 | `trend` | string \| int \| float \| slot | `null` | A change shown under the value (`+8%`), with an arrow and a color from its sign: up and green for `+` or a positive number, down and red for `-` or a negative one, no arrow and no color for `0` or text without a sign. |
+| `sparkline` | array | `null` | Numbers drawn as a small line under the value, oldest first, with a [`tk:sparkline`](sparkline.md). |
 | `trendInverse` | bool | `false` | Swaps the colors, for a number that is better when it falls (cancellations, response time). |
 | `icon` | string \| slot | `null` | An icon before the texts. |
 | `color` | string | gray | A color name for the background and the value (`green`, `red`, `blue`...); with `card`, for the value only; with `outline`, for the border and the value; with `ghost`, for the value and the hover; with `solid`, for the background only. `inverse` inverts the soft tile (dark in light mode, light in dark mode). |
@@ -338,6 +367,7 @@ Classes and attributes on `tk:status` go to the texts block; the tile itself and
 | `container:` | `tk:status` | The tile (`container:class="min-h-32"`). |
 | `value:` | `tk:status` | The large value. |
 | `trend:` | `tk:status` | The trend text. |
+| `sparkline:` | `tk:status` | The [`tk:sparkline`](sparkline.md): its props (`sparkline:area`, `sparkline:min="0"`, `sparkline:label`) and attributes (`sparkline:class="h-12"`). |
 
 ```blade
 <tk:status
@@ -350,7 +380,7 @@ Classes and attributes on `tk:status` go to the texts block; the tile itself and
 
 ## Accessibility
 
-The value and texts are read in order, as plain text; a tile with `href` is a link whose name is its whole text. The value is not a heading: put a heading above the group when the dashboard needs one.
+The value and texts are read in order, as plain text; a tile with `href` is a link whose name is its whole text. The value is not a heading: put a heading above the group when the dashboard needs one. A sparkline is an image named by its first and last values ("Trend: from 50 to 34"), since the tile states only the last one; give it a better name with `sparkline:label`, or hide it from screen readers with `:sparkline:label="false"` when the texts already tell the story.
 
 ## Behavior notes
 
@@ -360,4 +390,5 @@ The value and texts are read in order, as plain text; a tile with `href` is a li
 
 - [Card](card.md): a box for any content.
 - [Badge](badge.md): a small label for a state.
-- [Chart](chart.md): the trend behind the numbers.
+- [Chart](chart.md): the trend behind the numbers, with axes and tooltips.
+- [Sparkline](sparkline.md): the same small line on its own, in a table cell or a card.

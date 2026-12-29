@@ -9,6 +9,7 @@ import {
   formatNumber,
   numberFormatter,
   numberSeparators,
+  stepNumber,
   toNumber
 } from '../../../resources/js/utils/number'
 
@@ -93,5 +94,41 @@ describe('numberFormatter', () => {
     expect(numberFormatter('en-US', { maximumFractionDigits: 1 })).toBe(formatter)
     expect(numberFormatter('pt-BR', { maximumFractionDigits: 1 })).not.toBe(formatter)
     expect(formatter.format(1234.56)).toBe('1,234.6')
+  })
+})
+
+describe('stepNumber', () => {
+  it('steps from the value by the step', () => {
+    expect(stepNumber('5')).toBe(6)
+    expect(stepNumber('5', { direction: -1 })).toBe(4)
+    expect(stepNumber('5', { times: 10 })).toBe(15)
+    expect(stepNumber('', {})).toBe(1)
+    expect(stepNumber('', { direction: -1 })).toBe(-1)
+  })
+
+  it('keeps the decimals of the step without float noise', () => {
+    expect(stepNumber('0.1', { step: '0.2' })).toBe(0.2)
+    expect(stepNumber('0.2', { step: '0.1' })).toBe(0.3)
+    expect(stepNumber('1.15', { step: '0.05', direction: -1 })).toBe(1.1)
+    expect(stepNumber('1', { step: '1e-2' })).toBe(1.01)
+  })
+
+  it('snaps a value off the step to the next multiple counted from min', () => {
+    expect(stepNumber('7', { step: '5' })).toBe(10)
+    expect(stepNumber('7', { step: '5', direction: -1 })).toBe(5)
+    expect(stepNumber('4', { step: '5', min: '2' })).toBe(7)
+    expect(stepNumber('4', { step: '5', min: '2', direction: -1 })).toBe(2)
+  })
+
+  it('clamps into min and max', () => {
+    expect(stepNumber('9', { max: '10', times: 10 })).toBe(10)
+    expect(stepNumber('', { min: '5' })).toBe(5)
+    expect(stepNumber('1', { min: '0', direction: -1, times: 10 })).toBe(0)
+  })
+
+  it('steps by one when the step is any or not a positive number', () => {
+    expect(stepNumber('1.5', { step: 'any' })).toBe(2)
+    expect(stepNumber('1', { step: '0' })).toBe(2)
+    expect(stepNumber('1', { step: '-2', direction: -1 })).toBe(0)
   })
 })

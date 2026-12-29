@@ -134,6 +134,22 @@ function toNumber(value, fallback = null) {
 function clamp(value, min, max) {
 	return Math.max(min, Math.min(value, max));
 }
+function decimalPlaces(value) {
+	const [, fraction = "", exponent = "0"] = /^-?\d*(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(String(value)) ?? [];
+	return Math.max(0, fraction.length - Number(exponent));
+}
+function stepNumber(value, { step = 1, min = null, max = null, direction = 1, times = 1 } = {}) {
+	const size = toNumber(step) > 0 ? toNumber(step) : 1;
+	const low = toNumber(min, -1e400);
+	const high = toNumber(max, 1e400);
+	const base = Number.isFinite(low) ? low : 0;
+	const position = (toNumber(value, 0) - base) / size;
+	const rounded = Math.round(position);
+	const aligned = Math.abs(position - rounded) < 1e-9;
+	const count = direction > 0 ? (aligned ? rounded : Math.floor(position)) + times : (aligned ? rounded : Math.ceil(position)) - times;
+	const places = Math.max(decimalPlaces(size), decimalPlaces(base));
+	return clamp(Number((base + count * size).toFixed(places)), low, high);
+}
 function configuredNumberSeparators() {
 	const { decimalSeparator, thousandsSeparator } = scriptOptions();
 	return {
@@ -1395,7 +1411,7 @@ var OTHER_KEYS = {
 	backspace: "Backspace",
 	delete: "Del"
 };
-var KEYS = {
+var KEYS$1 = {
 	slash: "/",
 	period: ".",
 	comma: ",",
@@ -1426,7 +1442,7 @@ function shortcutKeys(shortcut, apple = isApplePlatform()) {
 			"shift",
 			"meta"
 		].includes(key)) modifiers.add(key);
-		else if (key !== "") keys.push((apple ? APPLE_KEYS : OTHER_KEYS)[key] ?? KEYS[key] ?? (key.length === 1 ? key.toUpperCase() : key.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())));
+		else if (key !== "") keys.push((apple ? APPLE_KEYS : OTHER_KEYS)[key] ?? KEYS$1[key] ?? (key.length === 1 ? key.toUpperCase() : key.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())));
 	}
 	const names = apple ? {
 		ctrl: "⌃",
@@ -8624,6 +8640,109 @@ function highlightjs() {
 		}
 	};
 }
+// resources/js/components/input-stepper.js
+var input_stepper_exports = /* @__PURE__ */ __exportAll({ inputStepper: () => inputStepper });
+var REPEAT_DELAY = 400;
+var REPEAT_INTERVAL = 60;
+var KEYS = {
+	ArrowUp: 1,
+	ArrowDown: -1,
+	PageUp: 10,
+	PageDown: -10
+};
+function inputStepper() {
+	return {
+		destroy() {
+			this.stop?.();
+			this._stops?.forEach((stop) => stop());
+		},
+		init() {
+			const root = this.$el;
+			const input = findFieldInput(root);
+			if (!input) return;
+			const buttons = {
+				[-1]: queryData(root, "input-decrease"),
+				[1]: queryData(root, "input-increase")
+			};
+			this._stops = [];
+			const listen = (target, type, handler) => this._stops.push(listenWhileConnected(root, target, type, handler));
+			let pressed = false;
+			let held = false;
+			this.input = input;
+			this.sync = () => {
+				const value = toNumber(input.value);
+				const locked = input.disabled || input.readOnly;
+				buttons[-1].disabled = locked || value !== null && value <= toNumber(input.min, -1e400);
+				buttons[1].disabled = locked || value !== null && value >= toNumber(input.max, 1e400);
+			};
+			this.stop = () => {
+				clearTimeout(this._timer);
+				this._timer = null;
+				if (held) input.dispatchEvent(new Event("change", { bubbles: true }));
+				held = false;
+			};
+			Object.entries(buttons).forEach(([direction, button]) => {
+				listen(button, "mousedown", (event) => event.preventDefault());
+				listen(button, "pointerdown", (event) => {
+					if (event.button !== 0) return;
+					pressed = true;
+					this.stop();
+					const repeat = () => {
+						held = this.step(Number(direction), 1, false) || held;
+						this._timer = held ? setTimeout(repeat, REPEAT_INTERVAL) : null;
+					};
+					held = this.step(Number(direction), 1, false);
+					this._timer = setTimeout(repeat, REPEAT_DELAY);
+				});
+				listen(button, "click", () => {
+					if (!pressed) this.step(Number(direction));
+					pressed = false;
+				});
+			});
+			listen(window, "pointerup", () => this.stop());
+			listen(window, "pointercancel", () => this.stop());
+			listen(window, "blur", () => this.stop());
+			listen(root, "pointerenter", this.sync);
+			listen(input, "input", this.sync);
+			listen(input, "change", this.sync);
+			listen(input, "keydown", (event) => {
+				const amount = KEYS[event.key];
+				if (!amount || event.altKey || event.ctrlKey || event.metaKey) return;
+				event.preventDefault();
+				this.step(Math.sign(amount), Math.abs(amount) * (event.shiftKey && Math.abs(amount) === 1 ? 10 : 1));
+			});
+			listen(input, "blur", () => {
+				const value = toNumber(input.value);
+				if (value === null || input.readOnly) return;
+				const clamped = clamp(value, toNumber(input.min, -1e400), toNumber(input.max, 1e400));
+				if (clamped !== value) this.write(clamped, true);
+			});
+			this._stops.push(onLivewireCommit(({ component, succeed }) => {
+				if (component?.el?.contains(input)) succeed(() => this.$nextTick(this.sync));
+			}));
+			this.sync();
+		},
+		step(direction, times = 1, change = true) {
+			const input = this.input;
+			if (!input || input.disabled || input.readOnly) return false;
+			const next = stepNumber(input.value, {
+				step: input.step,
+				min: input.min,
+				max: input.max,
+				direction,
+				times
+			});
+			if (String(next) === input.value) return false;
+			this.write(next, change);
+			return true;
+		},
+		write(value, change) {
+			this.input.value = String(value);
+			this.input.dispatchEvent(new Event("input", { bubbles: true }));
+			if (change) this.input.dispatchEvent(new Event("change", { bubbles: true }));
+		}
+	};
+}
 // resources/js/components/input-viewable.js
 var input_viewable_exports = /* @__PURE__ */ __exportAll({ inputViewable: () => inputViewable });
 function inputViewable() {
@@ -12877,6 +12996,7 @@ function registerAlpineComponents(Alpine) {
 		full_calendar_exports,
 		header_exports,
 		highlightjs_exports,
+		input_stepper_exports,
 		input_viewable_exports,
 		kanban_exports,
 		label_exports,

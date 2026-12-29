@@ -133,3 +133,23 @@ test('inverse soft status is an inverted surface with a hover when linked', func
     $this->assertStringNotContainsString('--tallkit-soft', $tile);
     $this->assertStringContainsString('bg-(--tallkit-soft)', Blade::render('<tk:status color="blue" value="1" />'));
 });
+
+test('status sparkline draws the values under the value in the color of the tile', function () {
+    $html = Blade::render('<tk:status value="6" title="Sales" color="green" :sparkline="[3, 5, 6]" sparkline:area />');
+
+    $this->assertMatchesRegularExpression('/data-tallkit-heading.*<svg[^>]*data-tallkit-sparkline[^>]*>.*<polygon.*Sales/s', $html);
+    $this->assertMatchesRegularExpression('/<svg[^>]*tallkit-color-green[^>]*>/', $html);
+    $this->assertStringContainsString('aria-label="Trend: from 3 to 6"', $html);
+    $this->assertStringNotContainsString('sparkline:', $html);
+    $this->assertStringNotContainsString('area=', $html);
+
+    $solid = Blade::render('<tk:status value="6" variant="solid" color="green" :sparkline="[3, 6]" />');
+    $this->assertDoesNotMatchRegularExpression('/<svg[^>]*tallkit-color-green[^>]*>/', $solid);
+
+    $hidden = Blade::render('<tk:status value="6" :sparkline="[3, 6]" :sparkline:label="false" sparkline:class="h-12" />');
+    $this->assertMatchesRegularExpression('/<svg[^>]*aria-hidden="true"[^>]*h-12/s', $hidden);
+    $this->assertStringNotContainsString('role="img"', $hidden);
+
+    $this->assertStringNotContainsString('data-tallkit-sparkline', Blade::render('<tk:status value="6" />'));
+    $this->assertStringContainsString('data-tallkit-sparkline', Blade::render('<tk:status.group :items="[[\'value\' => 6, \'sparkline\' => [1, 6]]]" />'));
+});

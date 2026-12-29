@@ -11,6 +11,31 @@ export function clamp(value, min, max) {
   return Math.max(min, Math.min(value, max))
 }
 
+function decimalPlaces(value) {
+  const [, fraction = '', exponent = '0'] = /^-?\d*(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(String(value)) ?? []
+
+  return Math.max(0, fraction.length - Number(exponent))
+}
+
+// Steps from the nearest multiple of step counted from min (or 0), as a native number input does.
+export function stepNumber(value, { step = 1, min = null, max = null, direction = 1, times = 1 } = {}) {
+  const size = toNumber(step) > 0 ? toNumber(step) : 1
+  const low = toNumber(min, -Infinity)
+  const high = toNumber(max, Infinity)
+  const base = Number.isFinite(low) ? low : 0
+  const current = toNumber(value, 0)
+  const position = (current - base) / size
+  const rounded = Math.round(position)
+  const aligned = Math.abs(position - rounded) < 1e-9
+  const count =
+    direction > 0
+      ? (aligned ? rounded : Math.floor(position)) + times
+      : (aligned ? rounded : Math.ceil(position)) - times
+  const places = Math.max(decimalPlaces(size), decimalPlaces(base))
+
+  return clamp(Number((base + count * size).toFixed(places)), low, high)
+}
+
 function configuredNumberSeparators() {
   const { decimalSeparator, thousandsSeparator } = scriptOptions()
 
