@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Vite;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Livewire\Livewire;
 use Symfony\Component\HttpFoundation\Response;
@@ -32,6 +33,19 @@ trait AssetInjectorRoutes
         Route::get('/upper', fn () => '<HTML><BODY></BODY></HTML>');
         Route::get('/body-first', fn () => '</body></html>');
         Route::get('/livewire', fn () => Blade::render('<html><body>@livewire(\'tallkit-injector-probe\')</body></html>'));
+        Route::get('/slot-throws/{status}', fn (string $status) => Blade::render('<html><body><tk:card>@php throw match ($status) { "403" => new \\Illuminate\\Auth\\Access\\AuthorizationException, "404" => (new \\Illuminate\\Database\\Eloquent\\ModelNotFoundException)->setModel("User"), default => new \\Symfony\\Component\\HttpKernel\\Exception\\HttpException((int) $status) }; @endphp</tk:card></body></html>', ['status' => $status]));
+        // A view rendered (and failed) before the controller's validation threw.
+        Route::get('/validation', function () {
+            rescue(fn () => Blade::render('<tk:card>@php throw new \\RuntimeException; @endphp</tk:card>'), report: false);
+
+            throw ValidationException::withMessages(['name' => 'Required']);
+        });
+        Route::get('/rendered-exception', function () {
+            $e = rescue(fn () => Blade::render('<tk:card>@php throw new \\RuntimeException; @endphp</tk:card>'), fn ($e) => $e, false);
+
+            return response('<html><body>Handled</body></html>')->withException($e);
+        });
+        Route::get('/created', fn () => response(Blade::render('<html><body><tk:badge>Hi</tk:badge></body></html>'), 201));
         Route::get('/stream', fn () => response()->stream(fn () => print '<html><body></body></html>', 200, ['Content-Type' => 'text/html']));
     }
 }
@@ -224,3 +238,28 @@ test('warns once in debug when a request leaves the component slots unbalanced',
         TALLKit::$slotDepth -= 3;
     }
 });
+
+test('does not warn about the slot depth when an exception in a slot ends the request', function (string $status, int $expected) {
+    Log::spy();
+    config(['app.debug' => true]);
+    TALLKit::$slotDepthAtRest = TALLKit::$slotDepth;
+    $depth = TALLKit::$slotDepth;
+
+    try {
+        $this->get($status)->assertStatus($expected);
+        // A 2xx response with no exception that left the depth moved is still reported.
+        TALLKit::$slotDepth++;
+        $this->get('/created')->assertCreated();
+    } finally {
+        TALLKit::$slotDepth = $depth;
+        TALLKit::$slotDepthAtRest = $depth;
+    }
+
+    Log::shouldHaveReceived('warning')->once();
+})->with([
+    'authorization' => ['/slot-throws/403', 403],
+    'model not found' => ['/slot-throws/404', 404],
+    'http exception' => ['/slot-throws/418', 418],
+    'validation redirect' => ['/validation', 302],
+    'exception rendered as 200' => ['/rendered-exception', 200],
+]);

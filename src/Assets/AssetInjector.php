@@ -11,7 +11,9 @@ class AssetInjector
     {
         app('events')->listen(RequestHandled::class, function ($handled) {
             try {
-                app('tallkit')->checkSlotDepth(failed: $handled->response->isServerError());
+                // An exception thrown inside a slot (abort(403), a validation redirect) leaves the depth moved.
+                $response = $handled->response;
+                app('tallkit')->checkSlotDepth(failed: ! $response->isSuccessful() || ($response->exception ?? null) !== null);
                 self::handle($handled);
             } finally {
                 // Scoped bindings are only flushed by Octane and queue workers, not between requests (tests).
