@@ -193,4 +193,21 @@ describe('sortable list', () => {
       delete window.Livewire
     }
   })
+
+  it('keeps rows without a key in their place and counts only the sortable rows', async () => {
+    const fixed = '<div data-fixed><button></button></div>'
+    const { root, data, handle, key, sorted } = setup(`${row('x')}${fixed}${row('y')}`)
+    const shape = () => Array.from(root.children).map((child) => child.getAttribute('data-tallkit-sortable-item') ?? '-')
+
+    key('ArrowUp', handle('y'), { altKey: true })
+    expect(shape()).toEqual(['y', '-', 'x'])
+    expect(announced()).toBe('Row y moved, 1 of 2')
+    expect(sorted).toEqual([{ item: 'y', position: 0, order: ['y', 'x'] }])
+
+    root.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    root.append(root.querySelector('[data-fixed]'))
+    data.sorted('x')
+    await Promise.resolve()
+    expect(shape()).toEqual(['y', '-', 'x'])
+  })
 })
