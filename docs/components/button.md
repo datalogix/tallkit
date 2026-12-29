@@ -446,6 +446,7 @@ Disabled items are skipped by the arrow keys.
 - With `href` the button is a link: `action` is ignored and there is no spinner.
 - `aria-disabled="true"` blocks the click and gives the disabled look, keeping the button reachable with the keyboard; `disabled` takes it out of the tab order.
 - A `badge` makes a button with no text stop being square.
+- In a row that runs out of room (a header at phone width), a square button and the icons of any button keep their size (`shrink-0`); a button with text can still narrow. Add `shrink-0` to it, or `min-w-0` with a `truncate` label, to choose what gives.
 - `color` does nothing on `accent`, `inverse`, `info`, `success`, `danger`, `warning` and `none`, and the neutral colors (`slate`, `gray`, `zinc`, `stone`) do nothing on the tinted variants, which are neutral already.
 - A group only passes `size` down: `variant` is set on each button. `ghost` and `subtle` buttons are not joined, they keep their own corners.
 - A field (`tk:input`, `tk:select`...) inside a group is joined to the buttons, and its label is hidden visually but still read by screen readers.

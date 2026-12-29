@@ -63,6 +63,7 @@
                 [:where(&)]:disabled:opacity-disabled [:where(&)]:aria-disabled:opacity-disabled
                 [:where(&)]:aria-disabled:cursor-default [:where(&)]:disabled:cursor-default
                 [:where(&)]:transition [:where(&)]:overflow-hidden
+                [&_[data-tallkit-icon]]:shrink-0
                 forced-colors:border
             ',
             TALLKit::fontSize(size: $size),
@@ -72,8 +73,9 @@
                 default => [
                     TALLKit::roundedSize(size: $circle ? 'full': $size),
                     TALLKit::height(size: $size),
+                    // A squeezed row (a header at phone width) would narrow an icon-only button below its height.
                     $square
-                        ? TALLKit::width(size: $size)
+                        ? TALLKit::width(size: $size).' [:where(&)]:shrink-0'
                         : TALLKit::paddingInline(size: $size, mode: 'largest'),
                 ],
             },
