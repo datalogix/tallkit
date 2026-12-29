@@ -69,3 +69,10 @@ test('focus outlines inside a frame take the frame text color resolved on the fr
     $this->assertStringContainsString('--tallkit-frame-ring: var(--color-accent-foreground);', $css);
     $this->assertStringContainsString('outline-color: var(--tallkit-frame-ring);', $css);
 });
+
+test('the focus utilities set the outline style, so an outline-none next to them does not hide them', function () {
+    $css = File::get(__DIR__.'/../../resources/css/focus.css');
+
+    $this->assertStringContainsString('@apply outline-focus outline-2 outline-solid outline-offset-2;', $css);
+    $this->assertStringContainsString('@apply ring-focus/20 outline-focus ring-2 outline-2 outline-solid outline-offset-0;', $css);
+});

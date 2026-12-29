@@ -11,3 +11,10 @@ test('slider ticks carry their value and a mark without a label', function () {
     $this->assertMatchesRegularExpression('/data-value="0" '.TALLKit::dataKey('slider-tick').'[^>]*>\s*Min\s*</', $html);
     $this->assertMatchesRegularExpression('/data-value="50" '.TALLKit::dataKey('slider-tick').'[^>]*>\s*<span><\/span>/', $html);
 });
+
+test('the slider thumb outline gets a style of its own over the input outline-none', function () {
+    $html = Blade::render('<tk:slider name="v" />');
+
+    $this->assertStringContainsString('focus-visible:[&::-webkit-slider-thumb]:outline-solid', $html);
+    $this->assertStringContainsString('focus-visible:[&::-moz-range-thumb]:outline-solid', $html);
+});

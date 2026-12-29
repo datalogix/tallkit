@@ -103,10 +103,12 @@
                     outline-none
 
                     focus-visible:[&::-webkit-slider-thumb]:outline-2
+                    focus-visible:[&::-webkit-slider-thumb]:outline-solid
                     focus-visible:[&::-webkit-slider-thumb]:outline-offset-0
                     focus-visible:[&::-webkit-slider-thumb]:ring-2
 
                     focus-visible:[&::-moz-range-thumb]:outline-2
+                    focus-visible:[&::-moz-range-thumb]:outline-solid
                     focus-visible:[&::-moz-range-thumb]:outline-offset-0
                     focus-visible:[&::-moz-range-thumb]:ring-2
 
