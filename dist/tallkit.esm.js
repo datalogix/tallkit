@@ -1917,20 +1917,29 @@ function placeNextTo(panel, rect, { position = "bottom", align = "end", margin =
 }
 // resources/js/utils/refocus.js
 var STORE_KEY = storageKey("refocus");
-var LIFETIME = 3e3;
+var LIFETIME = 3e4;
 var RELOAD_LIFETIME = 1e4;
 var intent = null;
+var pressed = null;
+var moving = false;
 var installed$2 = false;
 var usable = (el) => !!el?.isConnected && !el.closest(`[hidden], [inert], ${dataSelector("dismissed")}`) && isRendered(el);
 var toolbars = () => Array.from(document.querySelectorAll(dataSelector("table-toolbar")));
 function filtersOf(toolbar) {
 	return Array.from(toolbar?.querySelectorAll(dataSelector("refocus", "filter")) ?? []);
 }
-function searchBox(name) {
-	return document.querySelector(dataSelector("table-toolbar-search", name))?.querySelector("input[type=search]") ?? document.querySelector(`input[type=search][name="${CSS.escape(name)}"]`);
+function searchBox(name, scope) {
+	const toolbar = document.querySelector(dataSelector("table-toolbar-search", name));
+	const slots = Array.from(document.querySelectorAll(dataSelector("table-toolbar-search-slot")));
+	const slotBox = [...slots.filter((slot) => scope?.contains(slot)), ...slots].map((slot) => Array.from(slot.querySelectorAll("input[type=search], input[type=text], input:not([type])")).find(usable)).find(Boolean);
+	return [
+		toolbar?.querySelector("input[type=search]"),
+		name ? document.querySelector(`input[type=search][name="${CSS.escape(name)}"]`) : null,
+		slotBox
+	].find(usable);
 }
-function target({ kind, toolbar: toolbarIndex, index, search, removed }) {
-	if (kind === "search") return searchBox(search);
+function target({ kind, toolbar: toolbarIndex, index, search, removed, scope }) {
+	if (kind === "search") return searchBox(search, scope);
 	const toolbar = toolbars()[toolbarIndex];
 	const left = filtersOf(toolbar).filter((el) => el !== removed && !removed?.contains(el) && usable(el));
 	return [
@@ -1950,11 +1959,45 @@ function refocus() {
 		intent = null;
 		return;
 	}
-	if (focusLost()) target(intent)?.focus();
+	if (!focusLost()) return;
+	moving = true;
+	try {
+		target(intent)?.focus();
+	} finally {
+		moving = false;
+	}
+}
+function settle(of, failed) {
+	queueMicrotask(() => {
+		if (intent !== of) return;
+		if (!failed) refocus();
+		if (intent === of && (failed || !of.removed || !usable(of.removed))) intent = null;
+	});
+}
+function bindCommit({ succeed, fail }) {
+	const of = intent;
+	if (!of || of.href) return;
+	succeed?.(() => settle(of, false));
+	fail?.(() => settle(of, true));
+}
+function forget$1(event) {
+	if (intent && !moving && !event.target.closest?.(dataSelector("refocus"))) intent = null;
 }
 function remember(event) {
-	if (event.type === "keydown" && (!["Enter", " "].includes(event.key) || event.ctrlKey || event.metaKey || event.altKey)) return;
 	const el = event.target.closest?.(dataSelector("refocus"));
+	if (event.type === "pointerdown") {
+		pressed = el;
+		return;
+	}
+	if (event.type === "pointerup") {
+		const same = el && el === pressed;
+		pressed = null;
+		if (!same) return;
+	}
+	if (event.type === "keydown") {
+		if (!["Enter", " "].includes(event.key) || event.ctrlKey || event.metaKey || event.altKey) return;
+		if (event.key === " " && el?.matches("a[href]")) return;
+	}
 	if (!el) return;
 	const kind = el.getAttribute(dataKey("refocus"));
 	const toolbar = el.closest(dataSelector("table-toolbar"));
@@ -1965,11 +2008,13 @@ function remember(event) {
 		index: Math.max(usableFilters.indexOf(el), 0),
 		search: el.getAttribute(dataKey("refocus-search")),
 		removed: el.closest(dataSelector("badge")) ?? el,
+		scope: el.closest(dataSelector("table-container")),
 		until: Date.now() + LIFETIME
 	};
 	const href = el.closest("a[href]")?.href;
 	if (href) {
-		const { removed, until, ...stored } = intent;
+		const { removed, until, scope, ...stored } = intent;
+		intent.href = href;
 		browserStorage("session").setText(STORE_KEY, JSON.stringify({
 			...stored,
 			href,
@@ -1988,9 +2033,11 @@ function restoreRefocus() {
 		intent = {
 			...stored,
 			removed: null,
+			scope: null,
 			until: Date.now() + LIFETIME
 		};
 		refocus();
+		intent = null;
 	} catch {}
 }
 function installRefocus() {
@@ -1998,9 +2045,12 @@ function installRefocus() {
 	installed$2 = true;
 	for (const type of [
 		"pointerdown",
+		"pointerup",
 		"keydown",
 		"click"
 	]) document.addEventListener(type, remember, true);
+	for (const type of ["pointerdown", "focusin"]) document.addEventListener(type, forget$1, true);
+	onLivewireCommit(bindCommit);
 	onLivewireMorphed(() => queueMicrotask(refocus));
 	onLivewireNavigated(() => queueMicrotask(restoreRefocus));
 	if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", restoreRefocus, { once: true });

@@ -328,7 +328,7 @@ test('toolbar shows inline filters, hides the clear button while nothing is filt
         </tk:table.toolbar>
         BLADE);
 
-    $this->assertStringContainsString('aria-label="Find"', $html);
+    $this->assertMatchesRegularExpression('/<div\s+class="contents"\s+data-tallkit-table-toolbar-search-slot\s*>\s*<input aria-label="Find"/', $html);
     $this->assertStringContainsString('Status filter', $html);
     $this->assertStringNotContainsString('filtersOpen', $html);
     $this->assertStringNotContainsString('Clear filters', $html);
