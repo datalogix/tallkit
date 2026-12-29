@@ -37,7 +37,7 @@ class ComponentTagCompiler
         'carousel' => ['fade', 'arrows', 'arrowsPosition', 'size'],
         'comment.group' => ['size', 'variant'],
         'data-list' => ['size', 'inline', 'divided', 'placeholder' => '—'],
-        'item.group' => ['size'],
+        'item.group' => ['size', 'sortable'],
         'kanban' => ['size'],
         'listbox' => ['size'],
         'menu' => ['size'],
@@ -48,6 +48,7 @@ class ComponentTagCompiler
         'stepper' => ['current', 'items', 'size', 'vertical'],
         'tab.group' => ['size', 'variant', 'color', 'orientation'],
         'timeline' => ['size', 'variant'],
+        'tree' => ['size', 'checkable'],
     ];
 
     // The keys a parent nested in one of its kind takes from the outer one when not written (documented: a nested
