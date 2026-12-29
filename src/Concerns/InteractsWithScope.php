@@ -2,6 +2,7 @@
 
 namespace TALLKit\Concerns;
 
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\View\ComponentAttributeBag;
 use Livewire\Mechanisms\ExtendBlade\ExtendBlade;
@@ -12,6 +13,20 @@ trait InteractsWithScope
 {
     // The component slots open at this point of the render (ComponentTagCompiler), on Blade and on Blaze alike.
     public static int $slotDepth = 0;
+
+    // Where the last request left it: an exception mid-render leaves it off, harmlessly (only differences count).
+    public static int $slotDepthAtRest = 0;
+
+    // In debug, a successful request that leaves it moved means a tag the compiler counted as opened was never closed
+    // (or the reverse), which breaks the field group deferral: logged once, never thrown.
+    public function checkSlotDepth(bool $failed = false): void
+    {
+        if (static::$slotDepth !== static::$slotDepthAtRest && ! $failed && config('app.debug')) {
+            Log::warning('TALLKit: the component slot depth moved by '.(static::$slotDepth - static::$slotDepthAtRest).' during the request. A component tag was compiled as opened and never closed (or the reverse): clear the compiled views (php artisan view:clear) and, if it persists, report the template.');
+        }
+
+        static::$slotDepthAtRest = static::$slotDepth;
+    }
 
     // A new id for each stepper or field group of the request: what one that failed to render left in the state
     // (its steps, its children's errors) is never read by the next.
