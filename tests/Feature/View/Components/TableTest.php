@@ -3,7 +3,9 @@
 namespace TALLKit\Tests\Feature\View\Components;
 
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Js;
 use Livewire\Component;
 use Livewire\Form;
 use Livewire\Livewire;
@@ -409,6 +411,48 @@ test('toolbar active filter badges reset the livewire property they name', funct
         ->assertSeeHtml('wire:click="$set(&#039;form.role&#039;, &#039;any&#039;)"')
         ->assertSeeHtml('wire:key="tallkit-active-filter-role"')
         ->assertSeeHtml('href="'.url('/'));
+});
+
+test('toolbar shows a badge per value of a filter with many, each dropping only its value', function () {
+    request()->query->replace(['tags' => ['php', 'js', 'go'], 'role' => 'admin', 'page' => '3']);
+
+    $html = Blade::render(<<<'BLADE'
+        <tk:table.toolbar :active="['tags' => ['php' => 'PHP', 'js' => 'JavaScript'], 'role' => 'Admin', 'empty' => []]">
+            <x-slot:filters>F</x-slot:filters>
+        </tk:table.toolbar>
+        BLADE);
+
+    $this->assertStringContainsString('Filters (2)', $html);
+    $this->assertStringContainsString('Remove PHP', $html);
+    $this->assertStringContainsString('Remove JavaScript', $html);
+    $this->assertStringContainsString('href="'.url('/').'?'.e(Arr::query(['tags' => ['js', 'go'], 'role' => 'admin'])).'"', $html);
+    $this->assertStringContainsString('href="'.url('/').'?'.e(Arr::query(['tags' => ['php', 'go'], 'role' => 'admin'])).'"', $html);
+    $this->assertSame(3, substr_count($html, 'x-on:dismissed='));
+
+    request()->query->replace(['tags' => ['php']]);
+
+    $this->assertStringContainsString('href="'.url('/').'"', Blade::render('<tk:table.toolbar :active="[\'tags\' => [\'php\' => \'PHP\']]" />'));
+});
+
+test('toolbar badges of a livewire filter with many values set it without their value', function () {
+    Livewire::test(new class extends Component
+    {
+        public array $tags = ['php', 'js', 'go'];
+
+        public array $filters = ['ids' => [1, 2]];
+
+        public function render()
+        {
+            return <<<'BLADE'
+                <div><tk:table.toolbar :active="['tags' => ['php' => 'PHP', 'js' => 'JS'], 'filters.ids' => [2 => 'Two']]" /></div>
+            BLADE;
+        }
+    })
+        ->assertSeeHtml('wire:click="$set(&#039;tags&#039;, '.e(Js::from(['js', 'go'])->toHtml()).')"')
+        ->assertSeeHtml('wire:click="$set(&#039;tags&#039;, '.e(Js::from(['php', 'go'])->toHtml()).')"')
+        ->assertSeeHtml('wire:click="$set(&#039;filters.ids&#039;, '.e(Js::from([1])->toHtml()).')"')
+        ->assertSeeHtml('wire:key="tallkit-active-filter-tags-php"')
+        ->assertSeeHtml('wire:key="tallkit-active-filter-tags-js"');
 });
 
 test('toolbar search binds the livewire property it names', function () {

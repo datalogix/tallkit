@@ -273,6 +273,51 @@ A bar above the table: a search box on the start side, and a "Filters" button, a
 
 The table does not filter the rows: the search and the filters are the app's state, and the app applies them (here the `with()` above; with a query, `->where('name', 'like', "%{$this->search}%")`). Outside Livewire, `searchable` is a `GET` form that keeps the other query parameters (the sort, the filters) and drops `page`, a `clearable` without a method is a link to the page with only `sortBy`, `sortDirection` and `perPage` left in its query string, and each badge of `active` closes through a link to the page without its query parameter (`:active="['status' => request('status')]"` drops `status`, and `page`).
 
+### Toolbar: a filter with many values
+
+```blade
+<tk:table
+    :rows="$developers"
+    :cols="['name' => 'Name', 'languages' => 'Languages']"
+>
+    <x-slot:toolbar>
+        <tk:table.toolbar :active="['languages' => collect($languages)->mapWithKeys(fn ($language) => [$language => $languageNames[$language]])]">
+            <x-slot:filters>
+                <tk:checkbox.group
+                    wire:model.live="languages"
+                    label="Languages"
+                    :options="$languageNames"
+                />
+            </x-slot:filters>
+        </tk:table.toolbar>
+    </x-slot:toolbar>
+</tk:table>
+```
+
+```php live
+public array $languages = ['php', 'js'];
+
+public array $languageNames = ['php' => 'PHP', 'js' => 'JavaScript', 'go' => 'Go'];
+
+public function with(): array
+{
+    $developers = collect([
+        ['id' => 1, 'name' => 'Ana Souza', 'languages' => ['php', 'js']],
+        ['id' => 2, 'name' => 'Bruno Reis', 'languages' => ['go']],
+        ['id' => 3, 'name' => 'Caio Lima', 'languages' => ['js']],
+    ]);
+
+    return [
+        'developers' => $developers
+            ->filter(fn ($developer) => $this->languages === [] || array_intersect($developer['languages'], $this->languages) !== [])
+            ->map(fn ($developer) => [...$developer, 'languages' => implode(', ', $developer['languages'])])
+            ->values(),
+    ];
+}
+```
+
+For a filter that holds several values, give `active` a map of each value to the text of its badge: here "PHP" and "JavaScript" badges, each closing only its own value (`$set('languages', ['js'])` for PHP). The filter still counts once in "Filters (1)". Outside Livewire, the badge links to the page without that one value in the query string (`?languages[]=php&languages[]=js` becomes `?languages[]=js`). When the values are their own texts, `array_combine($tags, $tags)` makes the map.
+
 ### Bulk actions
 
 ```blade
@@ -596,7 +641,7 @@ Each customer with an avatar and the order number under the name, the totals ali
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `searchable` | bool \| string | `false` | Adds a search box bound to `search`, or to the name given (`searchable="q"`): inside a Livewire component with that public property, by `wire:model.live` (300 ms debounce); otherwise as a `GET` form on that query parameter. |
-| `active` | int \| array | `null` | How many filters are on: the button reads "Filters (2)", and the clear button is hidden at `0` while the search is empty. An array names them, `['status' => 'Paid']`, by Livewire property or query parameter (dot notation reaches `filters.status`), and shows a closable badge with each text under the bar: closing one sets the property back to its declared value (`wire:click="$set('status', null)"`) inside Livewire, or follows a link without that query parameter. Empty texts are left out. |
+| `active` | int \| array | `null` | How many filters are on: the button reads "Filters (2)", and the clear button is hidden at `0` while the search is empty. An array names them, `['status' => 'Paid']`, by Livewire property or query parameter (dot notation reaches `filters.status`), and shows a closable badge with each text under the bar: closing one sets the property back to its declared value (`wire:click="$set('status', null)"`) inside Livewire, or follows a link without that query parameter. A filter holding several values takes a map of each value to its text (`['tags' => ['php' => 'PHP', 'js' => 'JavaScript']]`) and shows a badge per value, closing only that value. Empty texts are left out. |
 | `clearable` | bool \| string | `false` | Adds a "Clear filters" button: a string is the Livewire method it calls (`clearable="resetFilters"`); `true` is a link to the page with only the sort and the page size left in the query string. |
 | `collapsible` | bool | `true` | With `false`, the `filters` slot sits in the bar beside the search, with no Filters button. |
 | `open` | bool | `false` | Shows the filters panel when the page loads. |

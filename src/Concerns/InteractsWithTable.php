@@ -112,15 +112,29 @@ trait InteractsWithTable
         return url($this->currentPath()).($query === [] ? '' : '?'.Arr::query($query));
     }
 
-    public function tableFilterRemoval(string $name): array
+    // With a value, only that one leaves a filter holding many (tags[]=php&tags[]=js).
+    public function tableFilterRemoval(string $name, string|int|null $value = null): array
     {
         if ($this->isRenderingLivewire() && $this->isLivewirePropertyBindable($name)) {
-            return ['wire:click' => '$set('.Js::from($name).', '.Js::from($this->tableFilterDefault($name)).')'];
+            $next = $value === null
+                ? $this->tableFilterDefault($name)
+                : $this->tableFilterWithout(data_get($this->livewireComponent(), $name), $value);
+
+            return ['wire:click' => '$set('.Js::from($name).', '.Js::from($next).')'];
         }
 
-        $query = Arr::except($this->currentQuery(), [$name, 'page']);
+        $query = Arr::except($this->currentQuery(), ['page']);
+        $rest = $value === null ? [] : $this->tableFilterWithout($query[$name] ?? [], $value);
+        $query = $rest === [] ? Arr::except($query, [$name]) : [...$query, $name => $rest];
 
         return ['href' => url($this->currentPath()).($query === [] ? '' : '?'.Arr::query($query))];
+    }
+
+    protected function tableFilterWithout(mixed $values, string|int $value): array
+    {
+        $rest = array_filter(Arr::wrap($values), fn ($item) => (string) $item !== (string) $value);
+
+        return array_is_list(Arr::wrap($values)) ? array_values($rest) : $rest;
     }
 
     // The value the property is declared with, as reset() would give it back.
