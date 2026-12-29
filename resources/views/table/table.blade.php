@@ -225,7 +225,12 @@
                 :attributes="$attributes->prefixed('clear-selection:')->withDataKey('table-clear-selection')"
                 x-on:click="
                     resetSelection();
-                    $nextTick(() => ($root.querySelector('thead input[type=checkbox]:not(:disabled)') ?? $root.querySelector('tbody [data-role=row-selection]:not(:disabled)'))?.focus());
+                    $nextTick(() =>
+                        (
+                            $root.querySelector('thead input[type=checkbox]:not(:disabled)') ??
+                            $root.querySelector('tbody [data-role=row-selection]:not(:disabled)')
+                        )?.focus(),
+                    );
                 "
                 label="Clear selection"
                 variant="ghost"
