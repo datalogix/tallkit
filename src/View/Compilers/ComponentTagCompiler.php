@@ -2,6 +2,8 @@
 
 namespace TALLKit\View\Compilers;
 
+use Illuminate\Support\Str;
+
 // Rewrites <tk:foo>, <tallkit:foo> and <x-tk::foo> as <x-tallkit::foo> before Blade stores @php and @verbatim blocks,
 // so Blade, Livewire's wire:key precompiler and Blaze (which only reads x- and flux: tags) all see a standard tag.
 class ComponentTagCompiler
@@ -24,15 +26,48 @@ class ComponentTagCompiler
     ';
 
     // The props each of these parents gives the children in its slot through @aware. Its tag always holds them (the
-    // configured default when not written), or a child would climb to an unrelated parent's (a card's color) or, for
-    // a step, to an outer stepper's.
+    // configured default when not written, else the value given here), or a child would climb to an unrelated
+    // parent's (a card's color) or, for a step, to an outer stepper's. A key the parent reads itself through @aware
+    // (a menu's animation) stays out, or its own tag would hide the ancestor's.
     public const AWARE_PROPS = [
-        'stepper' => ['current', 'items'],
+        'accordion' => ['size', 'collapse', 'reversed', 'border', 'disabled', 'level', 'region'],
+        'avatar.group' => ['size', 'square'],
+        'breadcrumb' => ['size', 'separator'],
+        // size: for its arrows' buttons, which would take an unrelated parent's.
+        'carousel' => ['fade', 'arrows', 'arrowsPosition', 'size'],
+        'comment.group' => ['size', 'variant'],
+        'data-list' => ['size', 'inline', 'divided', 'placeholder' => '—'],
+        'item.group' => ['size'],
+        'kanban' => ['size'],
+        'listbox' => ['size'],
+        'menu' => ['size'],
         'nav' => ['list', 'size', 'variant', 'color', 'indicator'],
-        'tab.group' => ['size', 'variant', 'color', 'orientation'],
         'otp' => ['charset', 'private', 'size', 'color'],
+        'skeleton.group' => ['animate'],
         'status.group' => ['size', 'variant'],
+        'stepper' => ['current', 'items', 'size', 'vertical'],
+        'tab.group' => ['size', 'variant', 'color', 'orientation'],
+        'timeline' => ['size', 'variant'],
     ];
+
+    // The keys a parent nested in one of its kind takes from the outer one when not written (documented: a nested
+    // accordion inherits its item's props, a nested stepper the outer one's size and vertical). Each of these
+    // parents holds a marker on its tag (tallkit-accordion, the stepper's scope) by which the nested one finds it.
+    public const NESTED_AWARE_PROPS = [
+        'accordion' => ['size', 'collapse', 'reversed', 'border', 'disabled', 'level', 'region'],
+        'stepper' => ['size', 'vertical'],
+    ];
+
+    public static function awareProps(string $component): array
+    {
+        $props = [];
+
+        foreach (static::AWARE_PROPS[$component] ?? [] as $key => $value) {
+            \is_int($key) ? $props[$value] = null : $props[$key] = $value;
+        }
+
+        return $props;
+    }
 
     protected const OPEN_SLOT = '<?php \\TALLKit\\TALLKit::$slotDepth++; ?>';
 
@@ -129,8 +164,8 @@ class ComponentTagCompiler
         // Names only: a key inside a value (aria-label="Pick a color") isn't written on the tag.
         $names = \preg_replace('/"[^"]*"|\'[^\']*\'/', '""', $attributes);
         $missing = \array_values(\array_filter(
-            static::AWARE_PROPS[$kind] ?? [],
-            fn (string $key) => ! \preg_match('/(?<=\s):{0,2}\$?'.$key.'(?![\w\-:.])/', $names),
+            \array_keys(static::awareProps($kind)),
+            fn (string $key) => ! \preg_match('/(?<=\s):{0,2}\$?(?:'.$key.'|'.Str::kebab($key).')(?![\w\-:.])/', $names),
         ));
 
         // In the bag the tag forwards (or a new one), where @aware finds them on both engines: a key written on a tag
@@ -148,6 +183,7 @@ class ComponentTagCompiler
         }
 
         return match ($kind) {
+            'accordion' => $attributes.' tallkit-accordion',
             'stepper' => $attributes.' :tallkit-stepper="app(\'tallkit\')->nextScope(\'tallkitStepper\')"',
             'field.group' => $attributes.' :tallkit-field-group="app(\'tallkit\')->nextScope(\'tallkitFieldGroup\')" :tallkit-field-group-depth="\\TALLKit\\TALLKit::$slotDepth"',
             default => $attributes,

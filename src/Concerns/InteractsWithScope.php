@@ -2,8 +2,10 @@
 
 namespace TALLKit\Concerns;
 
+use Illuminate\Support\Str;
 use Illuminate\View\ComponentAttributeBag;
 use Livewire\Mechanisms\ExtendBlade\ExtendBlade;
+use TALLKit\View\Compilers\ComponentTagCompiler;
 use TALLKit\View\Compilers\PropsCompiler;
 
 trait InteractsWithScope
@@ -36,11 +38,12 @@ trait InteractsWithScope
         }
 
         $attributes ??= new ComponentAttributeBag;
-        $defaults = PropsCompiler::defaults($component);
+        $defaults = PropsCompiler::defaults($component) + ComponentTagCompiler::awareProps($component);
+        $inherited = $this->nestedInOwnKind($component) ? ComponentTagCompiler::NESTED_AWARE_PROPS[$component] : [];
         $missing = [];
 
         foreach ($keys as $key) {
-            if (! $attributes->has($key)) {
+            if (! $attributes->has($key) && ! $attributes->has(Str::kebab($key)) && ! in_array($key, $inherited, true)) {
                 $missing[$key] = $defaults[$key] ?? null;
             }
         }
@@ -48,13 +51,35 @@ trait InteractsWithScope
         return $missing ? new ($attributes::class)($attributes->getAttributes() + $missing) : $attributes;
     }
 
-    public function scopeData(string $scope, array $keys = []): array
+    protected function nestedInOwnKind(string $component): bool
+    {
+        return isset(ComponentTagCompiler::NESTED_AWARE_PROPS[$component])
+            && $this->consumableData('tallkit'.Str::studly($component)) !== null;
+    }
+
+    protected function consumableData(string $key): mixed
+    {
+        foreach ($this->scopeReaders() as $read) {
+            if (($value = $read($key)) !== null) {
+                return $value;
+            }
+        }
+
+        return null;
+    }
+
+    protected function scopeReaders(): array
     {
         // Read for every named field: the engines are looked up once per request.
-        $readers = app('tallkit.state')['scope-readers'] ??= [
+        return app('tallkit.state')['scope-readers'] ??= [
             ...(app()->bound('blaze.runtime') ? [app('blaze.runtime')->getConsumableData(...)] : []),
             app('view')->getConsumableComponentData(...),
         ];
+    }
+
+    public function scopeData(string $scope, array $keys = []): array
+    {
+        $readers = $this->scopeReaders();
 
         foreach ($readers as $read) {
             if (($id = $read($scope)) !== null) {

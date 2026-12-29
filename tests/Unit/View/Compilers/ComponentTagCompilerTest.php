@@ -85,12 +85,12 @@ test('the four tag prefixes compile to the same component', function () {
 
 test('a stepper and a field group get a scope on their tag, and a stepper its current and items', function () {
     $this->assertSame(
-        '<x-tallkit::stepper current="2" :attributes="app(\'tallkit\')->awareDefaults(\'stepper\', [\'items\'])" :tallkit-stepper="app(\'tallkit\')->nextScope(\'tallkitStepper\')">'.slotted('<x-tallkit::stepper.step />').'</x-tallkit::stepper>',
+        '<x-tallkit::stepper current="2" :attributes="app(\'tallkit\')->awareDefaults(\'stepper\', [\'items\', \'size\', \'vertical\'])" :tallkit-stepper="app(\'tallkit\')->nextScope(\'tallkitStepper\')">'.slotted('<x-tallkit::stepper.step />').'</x-tallkit::stepper>',
         ComponentTagCompiler::compile('<tk:stepper current="2"><tk:stepper.step /></tk:stepper>'),
     );
     $this->assertSame(
-        "<x-tallkit::stepper\n    :\$current :items=\"\$steps\" :tallkit-stepper=\"app('tallkit')->nextScope('tallkitStepper')\" />",
-        ComponentTagCompiler::compile("<tk:stepper\n    :\$current :items=\"\$steps\" />"),
+        "<x-tallkit::stepper\n    :\$current :items=\"\$steps\" :\$size vertical :tallkit-stepper=\"app('tallkit')->nextScope('tallkitStepper')\" />",
+        ComponentTagCompiler::compile("<tk:stepper\n    :\$current :items=\"\$steps\" :\$size vertical />"),
     );
     $this->assertSame(
         '<x-tallkit::field.group prefix="$" :tallkit-field-group="app(\'tallkit\')->nextScope(\'tallkitFieldGroup\')" :tallkit-field-group-depth="\\TALLKit\\TALLKit::$slotDepth">'.slotted('x').'</x-tallkit::field.group>',
@@ -100,7 +100,7 @@ test('a stepper and a field group get a scope on their tag, and a stepper its cu
 
 test('a stepper forwarding attributes gets the current and items its bag lacks', function () {
     $this->assertSame(
-        '<x-tallkit::stepper :attributes="app(\'tallkit\')->awareDefaults(\'stepper\', [\'current\', \'items\'], $attributes)" :tallkit-stepper="app(\'tallkit\')->nextScope(\'tallkitStepper\')" />',
+        '<x-tallkit::stepper :attributes="app(\'tallkit\')->awareDefaults(\'stepper\', [\'current\', \'items\', \'size\', \'vertical\'], $attributes)" :tallkit-stepper="app(\'tallkit\')->nextScope(\'tallkitStepper\')" />',
         ComponentTagCompiler::compile('<tk:stepper :attributes="$attributes" />'),
     );
 });
@@ -144,7 +144,7 @@ test('a key in the value of another attribute is not written on the tag', functi
             $attribute,
         );
     }
-})->with(fn () => collect(ComponentTagCompiler::AWARE_PROPS)->map(fn (array $keys, string $parent) => [$parent, $keys])->all());
+})->with(fn () => collect(ComponentTagCompiler::AWARE_PROPS)->map(fn (array $props, string $parent) => [$parent, array_keys(ComponentTagCompiler::awareProps($parent))])->all());
 
 test('a self-closing tag ending in an unquoted value opens no slot', function () {
     foreach (['<x-dynamic-component component=tallkit::badge/>', '<x-icon :size=4/>', '<flux:icon name=check/>', '<x-icon name=a/b />'] as $tag) {
