@@ -4,6 +4,7 @@ namespace TALLKit\Tests\Feature\View\Components;
 
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Js;
 use Livewire\Component;
@@ -454,6 +455,32 @@ test('toolbar badges of a livewire filter with many values set it without their 
         ->assertSeeHtml('wire:click="$set(&#039;filters.ids&#039;, '.e(Js::from([1])->toHtml()).')"')
         ->assertSeeHtml('wire:key="tallkit-active-filter-tags-php"')
         ->assertSeeHtml('wire:key="tallkit-active-filter-tags-js"');
+});
+
+test('toolbar badges of a livewire collection filter set it without their value, and the set keeps a collection', function () {
+    $component = Livewire::test(new class extends Component
+    {
+        public Collection $tags;
+
+        public function mount(): void
+        {
+            $this->tags = collect(['php', 'js', 'go']);
+        }
+
+        public function render()
+        {
+            return <<<'BLADE'
+                <div><tk:table.toolbar :active="['tags' => $tags->mapWithKeys(fn ($tag) => [$tag => strtoupper($tag)])]" /></div>
+            BLADE;
+        }
+    })
+        ->assertSeeHtml('wire:click="$set(&#039;tags&#039;, '.e(Js::from(['js', 'go'])->toHtml()).')"')
+        ->assertSeeHtml('wire:click="$set(&#039;tags&#039;, '.e(Js::from(['php', 'go'])->toHtml()).')"');
+
+    $component->set('tags', ['js', 'go']);
+
+    $this->assertInstanceOf(Collection::class, $component->get('tags'));
+    $this->assertSame(['js', 'go'], $component->get('tags')->all());
 });
 
 test('toolbar badge of a label map on a single-valued livewire filter resets it to its default', function () {
