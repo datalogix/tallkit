@@ -1496,7 +1496,7 @@
 	function keepAttributesOnMorph(match, names) {
 		return onLivewireMorphUpdating(({ el, toEl }) => {
 			if (!toEl?.setAttribute || !el?.getAttribute || !match(el)) return;
-			for (const name of typeof names === "function" ? names(el) : names) {
+			for (const name of typeof names === "function" ? names(el, toEl) : names) {
 				const value = el.getAttribute(name);
 				if (value !== null) toEl.setAttribute(name, value);
 			}
@@ -10209,7 +10209,7 @@
 						childList: true,
 						subtree: true
 					});
-					this._stopMorphHook = keepAttributesOnMorph((el) => tbody.contains(el) && el.closest("tbody") === tbody, (el) => {
+					this._stopMorphHook = keepAttributesOnMorph((el) => tbody.contains(el) && el.closest("tbody") === tbody, (el, toEl) => {
 						if (el.matches("tr[role=row]")) return [
 							"data-state",
 							"data-expanded",
@@ -10218,7 +10218,7 @@
 						];
 						if (el.matches("tr[data-role=row-expanded]")) return ["id"];
 						if (el.matches("button[data-role=row-expanded]")) return ["aria-expanded", "aria-controls"];
-						if (el.hasAttribute(capped)) return ["disabled", capped];
+						if (el.hasAttribute(capped)) return toEl.hasAttribute("disabled") ? [] : ["disabled", capped];
 						return [];
 					});
 				}

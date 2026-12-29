@@ -115,7 +115,7 @@ export function table({
         // One hook for the whole table, cheap for the elements of the rest of the page.
         this._stopMorphHook = keepAttributesOnMorph(
           (el) => tbody.contains(el) && el.closest('tbody') === tbody,
-          (el) => {
+          (el, toEl) => {
             if (el.matches('tr[role=row]'))
               return [
                 'data-state',
@@ -125,7 +125,8 @@ export function table({
               ]
             if (el.matches('tr[data-role=row-expanded]')) return ['id']
             if (el.matches('button[data-role=row-expanded]')) return ['aria-expanded', 'aria-controls']
-            if (el.hasAttribute(capped)) return ['disabled', capped]
+            // A box the server now disables is no longer ours to re-enable.
+            if (el.hasAttribute(capped)) return toEl.hasAttribute('disabled') ? [] : ['disabled', capped]
 
             return []
           }

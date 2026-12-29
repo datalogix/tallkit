@@ -27,7 +27,7 @@ export function keepAttributesOnMorph(match, names) {
   return onLivewireMorphUpdating(({ el, toEl }) => {
     if (!toEl?.setAttribute || !el?.getAttribute || !match(el)) return
 
-    for (const name of typeof names === 'function' ? names(el) : names) {
+    for (const name of typeof names === 'function' ? names(el, toEl) : names) {
       const value = el.getAttribute(name)
       if (value !== null) toEl.setAttribute(name, value)
     }

@@ -233,9 +233,10 @@ describe('table', () => {
 
     try {
       const { root, boxes } = setup({ maxSelection: 1 })
-      const morph = (el) => {
+      const morph = (el, attributes = {}) => {
         const toEl = el.cloneNode(false)
         ;[...toEl.attributes].forEach((attribute) => toEl.removeAttribute(attribute.name))
+        Object.entries(attributes).forEach(([name, value]) => toEl.setAttribute(name, value))
         hooks.forEach((hook) => hook({ el, toEl }))
         return toEl
       }
@@ -253,6 +254,12 @@ describe('table', () => {
 
       expect(morph(boxes[1]).disabled).toBe(true)
       expect(morph(boxes[0]).disabled).toBe(false)
+
+      // Disabled by the server now: the old cap must not come back and re-enable it later.
+      const locked = morph(boxes[1], { disabled: '' })
+
+      expect(locked.disabled).toBe(true)
+      expect(locked.hasAttribute('data-tallkit-selection-capped')).toBe(false)
 
       const header = root.querySelector('thead tr')
       header.dataset.state = 'checked'
