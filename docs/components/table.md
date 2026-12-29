@@ -316,7 +316,7 @@ public function with(): array
 }
 ```
 
-For a filter that holds several values, give `active` a map of each value to the text of its badge: here "PHP" and "JavaScript" badges, each closing only its own value (`$set('languages', ['js'])` for PHP). The filter still counts once in "Filters (1)". Outside Livewire, the badge links to the page without that one value in the query string (`?languages[]=php&languages[]=js` becomes `?languages[]=js`). When the values are their own texts, `array_combine($tags, $tags)` makes the map.
+For a filter that holds several values, give `active` a map of each value to the text of its badge: here "PHP" and "JavaScript" badges, each closing only its own value (`$set('languages', ['js'])` for PHP). The filter still counts once in "Filters (1)". Outside Livewire, the badge links to the page without that one value in the query string (`?languages[]=php&languages[]=js` becomes `?languages[]=js`). When the values are their own texts, `array_combine($tags, $tags)` makes the map. On a property that holds a single value (`public string $status = 'open'`), a map's badge sets it back to its declared value, as a plain text does.
 
 ### Bulk actions
 

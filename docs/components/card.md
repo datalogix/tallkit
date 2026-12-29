@@ -297,10 +297,11 @@ The body spaces its children by the size (`space-y-6` at `md`). A `space-y-*` cl
         title="Documentation"
         subtitle="Guides and every component."
     >
-        <tk:button
+        <tk:copyable
             size="sm"
+            icon="mdi:link-variant"
             label="Copy link"
-            x-on:click="navigator.clipboard.writeText('https://tallkit.datalogix.com.br/')"
+            content="https://tallkit.datalogix.com.br/"
         />
     </tk:card>
     <tk:card
@@ -313,7 +314,7 @@ The body spaces its children by the size (`space-y-6` at `md`). A `space-y-*` cl
 </div>
 ```
 
-`href` (or `route` with `parameters`) makes the whole card a link: a click anywhere on it follows the link, a hover tints it and keyboard focus draws the focus outline around it. The buttons, links and fields inside keep working on their own: "Copy link" copies without opening the page. As with [`tk:link`](link.md), an internal link gets `wire:navigate` (turn it off with `:navigate="false"`), and `target="_blank"` or `external` opens a new tab with `rel="noopener noreferrer"`. It works with every variant, color and `scheme`.
+`href` (or `route` with `parameters`) makes the whole card a link: a click anywhere on it follows the link, a hover tints it and keyboard focus draws the focus outline around it. The buttons, links and fields inside keep working on their own: "Copy link" (a [`tk:copyable`](copyable.md)) copies the address and shows its "Copied" feedback without opening the page. As with [`tk:link`](link.md), an internal link gets `wire:navigate` (turn it off with `:navigate="false"`), and `target="_blank"` or `external` opens a new tab with `rel="noopener noreferrer"`. It works with every variant, color and `scheme`.
 
 ### Sizes
 

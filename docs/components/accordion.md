@@ -200,7 +200,7 @@ Without `label`, the item renders its slot as is: the heading takes any markup, 
 </tk:accordion>
 ```
 
-An accordion inside an item; it inherits the props set on the item that holds it, here the border.
+An accordion inside an item; it inherits the props set on the item that holds it, here the border. Its headers sit one heading level below the outer ones (`aria-level="3"` here, up to 6) unless it is given its own `level`.
 
 ## Props
 
@@ -318,7 +318,7 @@ Disabled headers are skipped by the arrow keys, Home and End.
 - When the accordion is bound with `wire:model` / `x-model`, the bound value decides which items are open and `expanded` is ignored.
 - A value coming from `wire:model` / `x-model` on page load is applied without animation and without firing `opened` / `changed`.
 - With `exclusive`, if several items are marked `expanded`, only the first stays open.
-- A nested accordion inherits the props set on the item that holds it (`disabled`, `reversed`, `border`, `level`, `collapse`, `region`, `size`). To reset one, pass it on the nested accordion (e.g. `:disabled="false"`).
+- A nested accordion inherits the props set on the item that holds it (`disabled`, `reversed`, `border`, `collapse`, `region`, `size`), and takes the next heading `level` (the outer one + 1, at most 6; none when the outer one is `false`). To reset one, pass it on the nested accordion (e.g. `:disabled="false"`, `level="2"`).
 
 ## Related
 

@@ -94,18 +94,20 @@ var PAGE_OPTIONS = {
 	thousandsSeparator: "thousands-separator"
 };
 var LEGACY_NAMES = { timezone: "data-timezone" };
+var ownOption = (script, name) => script?.getAttribute(dataKey(name)) ?? script?.getAttribute(`data-${name}`) ?? null;
 var tagOptions = null;
 var options = null;
 var names = (key) => [dataKey(PAGE_OPTIONS[key]), LEGACY_NAMES[key]].filter(Boolean);
 function read(script) {
+	const tooltipJson = ownOption(script, "tooltip");
 	let tooltip = null;
 	try {
-		tooltip = script?.dataset.tooltip ? JSON.parse(script.dataset.tooltip) : null;
+		tooltip = tooltipJson ? JSON.parse(tooltipJson) : null;
 	} catch {
 		console.warn("[tallkit] The tooltip defaults on the script tag are not valid JSON.");
 	}
 	return {
-		loadAlpine: script?.dataset.loadAlpine !== "false",
+		loadAlpine: ownOption(script, "load-alpine") !== "false",
 		tooltip,
 		...Object.fromEntries(Object.keys(PAGE_OPTIONS).map((key) => [key, names(key).map((name) => script?.getAttribute(name)).find((value) => value != null) ?? null]))
 	};

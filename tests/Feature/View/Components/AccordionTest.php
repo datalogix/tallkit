@@ -20,11 +20,21 @@ test('label zero is rendered', function () {
     $this->assertStringContainsString('role="region"', Blade::render('<tk:carousel label="0" :slides="[[\'src\' => \'/a.jpg\']]" />'));
 });
 
+test('a nested accordion puts its headings one level below the outer ones', function () {
+    $levels = fn (string $html) => preg_match_all('/aria-level="(\d)"/', $html, $m) ? $m[1] : [];
+    $tree = fn (string $outer, string $inner) => '<tk:accordion'.$outer.'><tk:accordion.item label="A"><tk:accordion'.$inner.'><tk:accordion.item label="B"><tk:accordion><tk:accordion.item label="C">x</tk:accordion.item></tk:accordion></tk:accordion.item></tk:accordion></tk:accordion.item></tk:accordion>';
+
+    expect($levels(Blade::render($tree('', ''))))->toBe(['2', '3', '4'])
+        ->and($levels(Blade::render($tree(' level="5"', ''))))->toBe(['5', '6', '6'])
+        ->and($levels(Blade::render($tree('', ' level="2"'))))->toBe(['2', '2', '3'])
+        ->and($levels(Blade::render($tree(' :level="false"', ''))))->toBe([]);
+});
+
 test('a nested accordion inherits the props of the item that holds it, an unrelated parent gives none', function () {
     $nested = fn (string $inner) => '<tk:accordion size="sm"><tk:accordion.item label="A" reversed level="4"><tk:accordion><tk:accordion.item label="B"'.$inner.'>x</tk:accordion.item></tk:accordion></tk:accordion.item></tk:accordion>';
 
-    expect(Blade::render($nested('')))->toBe(Blade::render($nested(' size="sm" reversed level="4"')))
-        ->and(Blade::render($nested('')))->toContain('aria-level="4"');
+    expect(Blade::render($nested('')))->toBe(Blade::render($nested(' size="sm" reversed level="5"')))
+        ->and(Blade::render($nested('')))->toContain('aria-level="4"')->toContain('aria-level="5"');
 
     $alone = Blade::render('<tk:accordion><tk:accordion.item label="B">x</tk:accordion.item></tk:accordion>');
     app()->forgetScopedInstances();

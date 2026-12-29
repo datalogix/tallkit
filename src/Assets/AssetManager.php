@@ -23,10 +23,10 @@ class AssetManager
         $nonce = $options['nonce'] ?? Vite::cspNonce();
         $nonce = $nonce ? ' nonce="'.e($nonce).'"' : '';
 
-        $loadAlpine = config('tallkit.load_alpine', true) ? '' : ' data-load-alpine="false"';
+        $loadAlpine = config('tallkit.load_alpine', true) ? '' : ' '.app('tallkit')->dataKey('load-alpine').'="false"';
 
         $tooltip = array_filter((array) config('tallkit.tooltip', []), fn ($value) => $value !== null && $value !== '');
-        $tooltip = $tooltip ? " data-tooltip='".e(json_encode($tooltip))."'" : '';
+        $tooltip = $tooltip ? ' '.app('tallkit')->dataKey('tooltip')."='".e(json_encode($tooltip))."'" : '';
         $timezone = ' '.app('tallkit')->dataKey('timezone').'="'.e(config('app.timezone', 'UTC')).'"';
 
         // tallkit.number, so the script writes numbers with the separators PHP uses (formatNumber(), formatFileSize()).

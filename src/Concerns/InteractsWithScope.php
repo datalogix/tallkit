@@ -63,6 +63,15 @@ trait InteractsWithScope
             }
         }
 
+        // A nested accordion's headings sit one level below the outer ones, unless its tag writes one.
+        if ($component === 'accordion' && in_array('level', $inherited, true) && in_array('level', $keys, true)) {
+            $outer = $this->scopeData('tallkitAccordion', ['level'])['level'] ?? 2;
+
+            if (is_numeric($outer)) {
+                $missing['level'] = min(6, (int) $outer + 1);
+            }
+        }
+
         return $missing ? new ($attributes::class)($attributes->getAttributes() + $missing) : $attributes;
     }
 
