@@ -1,11 +1,12 @@
-import { listenWhileConnected } from '../utils'
+import { listenWhileConnected, onFormReset } from '../utils'
 
 // Countries whose numbers keep the leading 0 after the calling code (Italy, San Marino, Vatican City).
 const KEEPS_ZERO = ['it', 'sm', 'va']
 
-export function phone({ dials = {}, country = 'us', value = null } = {}) {
+export function phone({ dials = {}, mains = {}, country = 'us', value = null } = {}) {
   return {
     dials,
+    mains,
     country,
     local: '',
     value,
@@ -13,20 +14,31 @@ export function phone({ dials = {}, country = 'us', value = null } = {}) {
     init() {
       const input = this.$root.querySelector('input[type=tel]')
 
-      // Old input after a failed submit comes back as the full number.
-      if (!this.value && input?.value.trim().startsWith('+')) this.value = input.value.trim()
-
       this.read(this.value)
+
+      const initial = { country: this.country, local: this.local }
 
       this.$watch('value', (next) => {
         if (next !== this.compose()) this.read(next)
       })
       this.$watch('country', () => (this.value = this.compose()))
-      this.$watch('local', () => (this.value = this.compose()))
+      this.$watch('local', (next) => {
+        // A full number pasted or autofilled in the box picks its country instead of doubling the code.
+        const text = String(next ?? '').trim()
+
+        if (text.startsWith('+') && this.match(text.replace(/\D/g, ''))) return this.read(text)
+
+        this.value = this.compose()
+      })
 
       // The form sends the full number under the field's name, not the digits typed.
       listenWhileConnected(this.$root, input?.form, 'formdata', (event) => {
         if (input.name && !input.matches(':disabled')) event.formData.set(input.name, this.value ?? '')
+      })
+
+      onFormReset(this.$root, input?.form, () => {
+        this.country = initial.country
+        this.local = initial.local
       })
     },
 
@@ -48,6 +60,21 @@ export function phone({ dials = {}, country = 'us', value = null } = {}) {
       return `+${this.dials[this.country]}${KEEPS_ZERO.includes(this.country) ? digits : digits.replace(/^0+/, '')}`
     },
 
+    // Same order as TALLKit::phoneCountry(): the current country, the longest code, the main country of a shared one.
+    match(digits) {
+      if (this.dials[this.country] && digits.startsWith(this.dials[this.country])) return this.country
+
+      const found = Object.keys(this.dials).filter((code) => digits.startsWith(this.dials[code]))
+
+      if (!found.length) return null
+
+      const longest = Math.max(...found.map((code) => this.dials[code].length))
+      const best = found.filter((code) => this.dials[code].length === longest)
+      const main = this.mains[this.dials[best[0]]]
+
+      return best.includes(main) ? main : best[0]
+    },
+
     read(full) {
       const text = String(full ?? '').trim()
 
@@ -63,13 +90,7 @@ export function phone({ dials = {}, country = 'us', value = null } = {}) {
         return
       }
 
-      // The current country first (+1 and +44 are shared), then the longest calling code that matches.
-      const codes = Object.keys(this.dials)
-      const match =
-        (digits.startsWith(this.dials[this.country]) && this.country) ||
-        codes
-          .filter((code) => digits.startsWith(this.dials[code]))
-          .sort((a, b) => this.dials[b].length - this.dials[a].length)[0]
+      const match = this.match(digits)
 
       if (match) this.country = match
       this.local = match ? digits.slice(this.dials[match].length) : digits
