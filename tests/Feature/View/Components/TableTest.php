@@ -17,6 +17,23 @@ class TableToolbarFilters extends Form
     public string $role = 'any';
 }
 
+enum TableFilterStatus: string
+{
+    case Paid = 'paid';
+    case Open = 'open';
+
+    public function label(): string
+    {
+        return ucfirst($this->value).' status';
+    }
+}
+
+enum TableFilterKind
+{
+    case Admin;
+    case Guest;
+}
+
 beforeEach(function () {
     $this->rows = [['id' => 1, 'name' => 'Ana', 'active' => true, 'score' => 0], ['id' => 2, 'name' => 'Bia', 'active' => false, 'score' => 3]];
 });
@@ -450,9 +467,11 @@ test('toolbar badges of a livewire filter with many values set it without their 
             BLADE;
         }
     })
-        ->assertSeeHtml('wire:click="$set(&#039;tags&#039;, '.e(Js::from(['js', 'go'])->toHtml()).')"')
-        ->assertSeeHtml('wire:click="$set(&#039;tags&#039;, '.e(Js::from(['php', 'go'])->toHtml()).')"')
-        ->assertSeeHtml('wire:click="$set(&#039;filters.ids&#039;, '.e(Js::from([1])->toHtml()).')"')
+        ->assertSeeHtml('x-on:click="'.e(tableFilterDropExpression('tags', 'php')).'"')
+        ->assertSeeHtml('x-on:click="'.e(tableFilterDropExpression('tags', 'js')).'"')
+        ->assertSeeHtml('x-on:click="'.e(tableFilterDropExpression('filters.ids', '2')).'"')
+        // The remaining values are read when clicked: what the badge rendered with goes stale after another closes.
+        ->assertDontSeeHtml('wire:click="$set(&#039;tags&#039;')
         ->assertSeeHtml('wire:key="tallkit-active-filter-tags-php"')
         ->assertSeeHtml('wire:key="tallkit-active-filter-tags-js"');
 });
@@ -474,13 +493,52 @@ test('toolbar badges of a livewire collection filter set it without their value,
             BLADE;
         }
     })
-        ->assertSeeHtml('wire:click="$set(&#039;tags&#039;, '.e(Js::from(['js', 'go'])->toHtml()).')"')
-        ->assertSeeHtml('wire:click="$set(&#039;tags&#039;, '.e(Js::from(['php', 'go'])->toHtml()).')"');
+        ->assertSeeHtml('x-on:click="'.e(tableFilterDropExpression('tags', 'php')).'"')
+        ->assertSeeHtml('x-on:click="'.e(tableFilterDropExpression('tags', 'js')).'"');
 
     $component->set('tags', ['js', 'go']);
 
     $this->assertInstanceOf(Collection::class, $component->get('tags'));
     $this->assertSame(['js', 'go'], $component->get('tags')->all());
+});
+
+test('toolbar badges of livewire enum filters drop their case and show its label', function () {
+    Livewire::test(new class extends Component
+    {
+        public array $statuses = [TableFilterStatus::Paid, TableFilterStatus::Open];
+
+        public ?TableFilterStatus $status = TableFilterStatus::Open;
+
+        public function render()
+        {
+            return <<<'BLADE'
+                <div><tk:table.toolbar :active="['statuses' => $statuses, 'status' => $status]" /></div>
+            BLADE;
+        }
+    })
+        ->assertSeeHtml('x-on:click="'.e(tableFilterDropExpression('statuses', 'paid')).'"')
+        ->assertSeeHtml('x-on:click="'.e(tableFilterDropExpression('statuses', 'open')).'"')
+        ->assertSeeHtml('wire:key="tallkit-active-filter-statuses-paid"')
+        ->assertSeeHtml('aria-label="Remove Paid status"')
+        ->assertSeeHtml('aria-label="Remove Open status"')
+        ->assertSeeHtml('wire:click="$set(&#039;status&#039;, &#039;open&#039;)"')
+        ->assertSeeHtml('wire:key="tallkit-active-filter-status"');
+});
+
+test('toolbar badges of enum filters outside livewire link without their case', function () {
+    request()->query->replace(['statuses' => ['paid', 'open'], 'kinds' => ['Admin', 'Guest']]);
+
+    $html = Blade::render('<tk:table.toolbar :active="$active" />', ['active' => [
+        'statuses' => collect([TableFilterStatus::Paid]),
+        'kinds' => [TableFilterKind::Guest],
+    ]]);
+
+    $this->assertStringContainsString('Remove Paid status', $html);
+    $this->assertStringContainsString('Remove Guest', $html);
+    $this->assertStringContainsString('href="'.url('/').'?'.e(Arr::query(['statuses' => ['open'], 'kinds' => ['Admin', 'Guest']])).'"', $html);
+    $this->assertStringContainsString('href="'.url('/').'?'.e(Arr::query(['statuses' => ['paid', 'open'], 'kinds' => ['Admin']])).'"', $html);
+    $this->assertSame(url('/').'?'.Arr::query(['statuses' => ['open'], 'kinds' => ['Admin', 'Guest']]), TALLKit::tableFilterRemoval('statuses', TableFilterStatus::Paid)['href']);
+    $this->assertSame(url('/').'?'.Arr::query(['statuses' => ['paid', 'open'], 'kinds' => ['Guest']]), TALLKit::tableFilterRemoval('kinds', TableFilterKind::Admin)['href']);
 });
 
 test('toolbar badge of a label map on a single-valued livewire filter resets it to its default', function () {
@@ -687,9 +745,20 @@ test('column header buttons are named after their column and use the package foc
     $this->assertStringContainsString('aria-label="Hide E-mail column"', $html);
     $this->assertStringContainsString('aria-label="Resize E-mail column"', $html);
     $this->assertStringContainsString('aria-label="Hide Created At column"', $html);
+    $this->assertStringContainsString("? 'Unpin E-mail column' : 'Pin E-mail column'", $html);
     $this->assertMatchesRegularExpression('/<button[^>]*x-on:click="columnHide[^>]*class="[^"]*focus-visible:tallkit-focus-outline[^"]*focus-visible:opacity-100/', $html);
     $this->assertMatchesRegularExpression('/<button[^>]*x-on:click="columnTogglePin[^>]*class="[^"]*focus-visible:tallkit-focus-outline/', $html);
 
     app()->setLocale('pt_BR');
-    $this->assertStringContainsString('aria-label="Ocultar coluna E-mail"', Blade::render('<tk:table toggleable :rows="$rows" :cols="[\'email\' => \'E-mail\']" />', ['rows' => [['email' => 'a@b.c']]]));
+    $pt = Blade::render('<tk:table toggleable pinnable :rows="$rows" :cols="[\'email\' => \'E-mail\']" />', ['rows' => [['email' => 'a@b.c']]]);
+    $this->assertStringContainsString('aria-label="Ocultar coluna E-mail"', $pt);
+    $this->assertStringContainsString("? 'Desafixar coluna E-mail' : 'Fixar coluna E-mail'", $pt);
 });
+
+function tableFilterDropExpression(string $name, string $value): string
+{
+    $name = Js::from($name)->toHtml();
+    $value = Js::from($value)->toHtml();
+
+    return '$wire.$set('.$name.', ((values) => Array.isArray(values) ? values.filter((item) => String(item) !== '.$value.') : Object.fromEntries(Object.entries(values ?? {}).filter(([, item]) => String(item) !== '.$value.')))($wire.$get('.$name.')))';
+}
