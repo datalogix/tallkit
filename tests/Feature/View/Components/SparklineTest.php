@@ -45,6 +45,12 @@ test('sparkline area fills under the line', function () {
     $this->assertStringContainsString('fill-opacity="0.15"', $html);
 });
 
+test('sparkline area reads string booleans', function () {
+    $this->assertStringNotContainsString('<polygon', Blade::render('<tk:sparkline :values="[0, 10]" area="false" />'));
+    $this->assertStringNotContainsString('<polygon', Blade::render('<tk:sparkline :values="[0, 10]" area="0" />'));
+    $this->assertStringContainsString('<polygon', Blade::render('<tk:sparkline :values="[0, 10]" area="true" />'));
+});
+
 test('sparkline min and max fix the scale and clamp what falls outside', function () {
     $this->assertStringContainsString('points="0,30 50,16 100,2"', Blade::render('<tk:sparkline :values="[-5, 50, 200]" min="0" max="100" />'));
 });

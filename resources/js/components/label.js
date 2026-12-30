@@ -1,4 +1,4 @@
-import { bind, setFieldChecked, findInField } from '../utils'
+import { bind, setFieldChecked, findInField, focusLabelledTarget } from '../utils'
 
 export function label() {
   return {
@@ -11,6 +11,8 @@ export function label() {
             document.getElementById(this.$el.getAttribute('for'))
           )
             return
+
+          if (focusLabelledTarget(this.$el)) return
 
           let control = findInField(this.$el.parentElement, 'control')
 

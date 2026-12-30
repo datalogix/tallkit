@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { tree } from '../../../resources/js/components/tree'
+import { label } from '../../../resources/js/components/label'
 import { fakeAlpine, html, mount } from '../alpine'
 
 const item = (value, label, children = '', attrs = '') =>
@@ -223,5 +224,31 @@ describe('tree', () => {
     } finally {
       delete window.Livewire
     }
+  })
+
+  it('focuses the current item when its span label is clicked', () => {
+    const root = html(
+      '<div><span id="t-tree-label">Permissions</span>' +
+        markup.replace('<ul role="tree">', '<ul role="tree" id="t-tree" aria-labelledby="t-tree-label">') +
+        '</div>'
+    )
+    const data = tree()
+    data.$watch = vi.fn()
+    mount(data, root.querySelector('div'))
+    const caption = root.querySelector('#t-tree-label')
+    // fakeAlpine runs the handler with the element as `this`.
+    caption.$el = caption
+    mount(label(), caption)
+
+    data.setCurrent(root.querySelector('[data-tallkit-tree-item="reports"]'))
+    caption.click()
+
+    expect(document.activeElement?.getAttribute('data-tallkit-tree-item')).toBe('reports')
+
+    data.destroy()
+    document.activeElement.blur()
+    caption.click()
+
+    expect(document.activeElement).toBe(document.body)
   })
 })

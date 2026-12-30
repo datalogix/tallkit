@@ -76,3 +76,15 @@ test('the focus utilities set the outline style, so an outline-none next to them
     $this->assertStringContainsString('@apply outline-focus outline-2 outline-offset-2 outline-solid;', $css);
     $this->assertStringContainsString('@apply ring-focus/20 outline-focus ring-2 outline-2 outline-offset-0 outline-solid;', $css);
 });
+
+test('a selected or checked tree item keeps a highlight in forced colors', function () {
+    $css = preg_replace('/\s+/', ' ', File::get(__DIR__.'/../../resources/css/forced-colors.css'));
+
+    foreach ([
+        "[data-tallkit-tree] [aria-selected='true'] > [data-tallkit-tree-row],",
+        "[data-tallkit-tree] :is([aria-checked='true'], [aria-checked='mixed']) > [data-tallkit-tree-row] > [data-tallkit-tree-check] { forced-color-adjust: none; background-color: Highlight;",
+        "[data-tallkit-tree] [aria-selected='true']:focus-visible > [data-tallkit-tree-row] { outline-color: CanvasText; }",
+    ] as $rule) {
+        $this->assertStringContainsString($rule, $css);
+    }
+});
