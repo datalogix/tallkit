@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fileType, formatFileSize } from '../../../resources/js/utils/file'
+import { fileType, formatFileSize, formatUploadSize } from '../../../resources/js/utils/file'
 
 describe('formatFileSize', () => {
   afterEach(() => {
@@ -37,5 +37,27 @@ describe('fileType', () => {
     expect(fileType('Report.PDF', '', { document: ['pdf', 'docx'] })).toBe('document')
     expect(fileType('archive.zip', null, { document: ['pdf'] })).toBe('unknown')
     expect(fileType('README', null, { document: ['pdf'] })).toBe('unknown')
+  })
+})
+
+describe('formatUploadSize', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('floors a limit in kilobytes as the server hint does, in the page language', () => {
+    vi.stubGlobal('document', { documentElement: { lang: 'pt-BR' } })
+
+    expect(formatUploadSize(1536)).toBe('1,5 MB')
+    expect(formatUploadSize(2047)).toBe('1,9 MB')
+    expect(formatUploadSize(2048)).toBe('2 MB')
+    expect(formatUploadSize(1000)).toBe('1.000 KB')
+    expect(formatUploadSize(10000)).toBe('9,7 MB')
+    expect(formatUploadSize(20479)).toBe('19 MB')
+    expect(formatUploadSize(1)).toBe('1 KB')
+
+    vi.stubGlobal('document', { documentElement: { lang: 'en-US' } })
+
+    expect(formatUploadSize(1536)).toBe('1.5 MB')
   })
 })

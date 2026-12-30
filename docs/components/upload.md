@@ -235,7 +235,7 @@ public array $media = [];
 
 `hint` replaces the text built from the limits (`false` removes it), `droppable` set to `false` only opens the file dialog, and the slot replaces the content of the drop area.
 
-The built hint always tells the size limit. When the accepted types have different limits, it gives the one of each group: without `accept` or `max-size`, the default configuration reads "Images up to 5 MB, videos up to 50 MB, other files up to 20 MB"; with `accept="image/*,.pdf"`, "Images up to 5 MB, PDF up to 20 MB". With a single limit it stays short: "Max 5 MB each · Images".
+The built hint always tells the size limit. When the accepted types have different limits, it gives the one of each group: without `accept` or `max-size`, the default configuration reads "Images up to 5 MB, videos up to 50 MB, other files up to 20 MB"; with `accept="image/*,.pdf"`, "Images up to 5 MB, PDF up to 20 MB". With a single limit it stays short: "Max 5 MB each · Images". Sizes are written in the app locale ("Máx. 1,5 MB" in `pt_BR`) and rounded down, so 2047 KB reads 1.9 MB; the message for a file over the limit writes the size the same way.
 
 ### Limits from the Livewire rules
 

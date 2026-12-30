@@ -4,7 +4,7 @@ import {
   dataKey,
   emit,
   format,
-  formatFileSize,
+  formatUploadSize,
   hasBlurModel,
   onFormReset,
   queryData,
@@ -199,7 +199,7 @@ export async function uploadEditorFile(file, { type, upload, messages = {}, sign
   const limit = upload.maxSize?.[type]
 
   if (limit && file.size > limit * 1024) {
-    throw new Error(uploadMessage(messages, 'tooLarge', { size: formatFileSize(limit * 1024) }))
+    throw new Error(uploadMessage(messages, 'tooLarge', { size: formatUploadSize(limit) }))
   }
 
   const body = new FormData()

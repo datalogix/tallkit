@@ -1332,6 +1332,19 @@
 		if (exponent < units.length - 1 && Number((bytes / 1024 ** exponent).toFixed(exponent ? decimals : 0)) >= 1024) exponent++;
 		return `${formatNumber(bytes > 0 ? bytes / Math.pow(1024, exponent) : 0, { maximumFractionDigits: exponent === 0 ? 0 : decimals })} ${units[exponent]}`;
 	}
+	function formatUploadSize(kilobytes) {
+		const units = [
+			"KB",
+			"MB",
+			"GB",
+			"TB"
+		];
+		let size = kilobytes;
+		let index = 0;
+		for (; size / 1024 >= 1 && index < units.length - 1; index++) size /= 1024;
+		size = size < 10 ? Math.floor(size * 10) / 10 : Math.floor(size);
+		return `${formatNumber(size, { maximumFractionDigits: 1 })} ${units[index]}`;
+	}
 	function fileType(name, type, fileTypes = {}) {
 		if (type?.startsWith("image/")) return "image";
 		if (type?.startsWith("video/")) return "video";
@@ -8377,7 +8390,7 @@
 		if (!upload?.url) return readAsDataURL(file);
 		if (upload.maxSize && !(type in upload.maxSize)) throw new Error(uploadMessage(messages, "invalidType"));
 		const limit = upload.maxSize?.[type];
-		if (limit && file.size > limit * 1024) throw new Error(uploadMessage(messages, "tooLarge", { size: formatFileSize(limit * 1024) }));
+		if (limit && file.size > limit * 1024) throw new Error(uploadMessage(messages, "tooLarge", { size: formatUploadSize(limit) }));
 		const body = new FormData();
 		body.append("file", file, file.name);
 		if (limit) body.append("max_size", String(limit));
@@ -13483,7 +13496,7 @@
 			},
 			validate(file) {
 				const limit = maxSizes[fileType(file.name, file.type, fileTypes)] ?? maxSizes.default ?? maxSize;
-				if (limit && file.size > limit * 1024) return format$1(tooLargeMessage, { size: formatFileSize(limit * 1024) });
+				if (limit && file.size > limit * 1024) return format$1(tooLargeMessage, { size: formatUploadSize(limit) });
 				if (this.accept() && !this.matchesAccept(file, this.accept())) return invalidTypeMessage;
 				return null;
 			},
