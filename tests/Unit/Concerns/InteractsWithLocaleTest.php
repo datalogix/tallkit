@@ -46,6 +46,8 @@ test('locale region is the region of the locale, in lower case', function () {
     $this->assertSame('tw', TALLKit::localeRegion('zh_Hant_TW'));
     $this->assertSame('419', TALLKit::localeRegion('es-419'));
     $this->assertNull(TALLKit::localeRegion('en'));
+    $this->assertNull(TALLKit::localeRegion('en-u-ca-gregory'));
+    $this->assertSame('us', TALLKit::localeRegion('en-US-u-ca-gregory'));
     $this->assertNull(TALLKit::localeRegion('zh-Hant'));
 });
 
