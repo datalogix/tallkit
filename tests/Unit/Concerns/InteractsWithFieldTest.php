@@ -460,3 +460,16 @@ test('choiceSegments splits the options into runs of ungrouped options and group
         ['heading' => null, 'options' => ['b' => 'B', 'c' => 'C']],
     ], TALLKit::choiceSegments(['a' => 'A', 'Fruits' => ['f' => 'F'], 2024 => ['y' => 'Y'], 'b' => 'B', 'c' => 'C']));
 });
+
+test('field context drops an empty aria-label or aria-labelledby and keeps the label from the name', function () {
+    foreach (['', null, false, '  '] as $empty) {
+        $attributes = new ComponentAttributeBag(['name' => 'email', 'aria-label' => $empty, 'aria-labelledby' => $empty]);
+
+        $this->assertSame('Email', TALLKit::fieldContext($attributes)[2]);
+        $this->assertFalse($attributes->has('aria-label'));
+        $this->assertFalse($attributes->has('aria-labelledby'));
+    }
+
+    $this->assertTrue(TALLKit::hasAriaName(new ComponentAttributeBag(['aria-labelledby' => 'heading'])));
+    $this->assertFalse(TALLKit::hasAriaName(new ComponentAttributeBag(['aria-label' => false, 'aria-labelledby' => ''])));
+});

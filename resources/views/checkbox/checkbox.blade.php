@@ -44,7 +44,7 @@
                         'wire:model' => $wireModel,
                         'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
                         ...TALLKit::fieldInvalidAttributes($invalid),
-                        'aria-label' => TALLKit::hasContent($label, $slot) || $attributes->has('aria-labelledby') ? null : 'Checkbox',
+                        'aria-label' => TALLKit::hasContent($label, $slot) || TALLKit::hasAriaName($attributes) ? null : 'Checkbox',
                         'x-init' => $indeterminate ? '$el.indeterminate = true' : null,
                     ])
                     ->translateAriaLabel()

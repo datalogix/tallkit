@@ -70,7 +70,7 @@
                     ->merge([
                         ...TALLKit::fieldInvalidAttributes($invalid),
                         TALLKit::dataKey('group-target') => true,
-                        ...(TALLKit::hasContent($label) || $attributes->hasAny(['trigger:tooltip', 'aria-label', 'aria-labelledby']) ? [] : ['aria-label' => 'Pick color']),
+                        ...(TALLKit::hasContent($label) || TALLKit::hasAriaName($attributes) || $attributes->has('trigger:tooltip') ? [] : ['aria-label' => 'Pick color']),
                     ])
                     ->classes(
                         TALLKit::roundedSize(size: $size, mode: 'large'),

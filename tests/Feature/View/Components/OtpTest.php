@@ -56,3 +56,9 @@ test('an aria-label names the group and the boxes keep theirs', function () {
     $this->assertStringContainsString('aria-label="Digit 6 of 6"', $html);
     $this->assertStringNotContainsString('One-time passcode', $html);
 });
+
+test('an empty aria-label keeps the group named by the label from the name', function () {
+    $html = withoutClasses(Blade::render('<tk:otp name="code" :aria-label="null" />'));
+
+    $this->assertMatchesRegularExpression('/role="group"[^>]*aria-labelledby="tallkit-field-code-label"/', $html);
+});

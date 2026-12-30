@@ -197,3 +197,10 @@ test('input stepper keeps the other extras and the livewire binding', function (
         ->set('quantity', 4)
         ->assertSet('quantity', 4);
 });
+
+test('an empty aria-label keeps the label from the name and does not render', function () {
+    $html = Blade::render('<tk:input name="email" aria-label="" />');
+
+    $this->assertStringContainsString('>Email<', withoutClasses($html));
+    $this->assertStringNotContainsString('aria-label=""', $html);
+});

@@ -84,3 +84,9 @@ test('an aria-labelledby replaces the label from the name and the fallback name'
     $this->assertStringNotContainsString('aria-label="Checkbox"', $html);
     $this->assertStringNotContainsString('>Terms<', withoutClasses($html));
 });
+
+test('an empty aria-labelledby keeps the label from the name', function () {
+    $html = Blade::render('<tk:checkbox name="terms" :aria-labelledby="null" />');
+
+    $this->assertStringContainsString('>Terms<', withoutClasses($html));
+});

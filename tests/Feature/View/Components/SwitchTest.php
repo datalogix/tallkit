@@ -72,3 +72,10 @@ test('an aria-labelledby drops the fallback name', function () {
     $this->assertStringContainsString('aria-labelledby="heading"', $html);
     $this->assertStringNotContainsString('aria-label="Switch"', $html);
 });
+
+test('an empty aria-labelledby keeps the label from the name and does not render', function () {
+    $html = Blade::render('<tk:switch name="terms" aria-labelledby="" />');
+
+    $this->assertStringContainsString('>Terms<', withoutClasses($html));
+    $this->assertStringNotContainsString('aria-labelledby=""', $html);
+});

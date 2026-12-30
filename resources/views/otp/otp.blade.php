@@ -18,7 +18,7 @@
     $digitIndex = 0;
     $labelling = ['aria-label', 'aria-labelledby'];
     $groupName = match (true) {
-        $attributes->hasAny($labelling) => $attributes->only($labelling)->translateAriaLabel()->getAttributes(),
+        TALLKit::hasAriaName($attributes) => $attributes->only($labelling)->translateAriaLabel()->getAttributes(),
         TALLKit::hasContent($label) => ['aria-labelledby' => TALLKit::fieldLabelId($id)],
         default => ['aria-label' => __('One-time passcode')],
     };
