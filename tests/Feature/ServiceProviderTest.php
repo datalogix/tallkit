@@ -4,9 +4,13 @@ namespace TALLKit\Tests\Feature;
 
 use Composer\InstalledVersions;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Queue\Job;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Http\Request;
+use Illuminate\Queue\Events\JobExceptionOccurred;
+use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\RateLimiter;
@@ -392,8 +396,8 @@ test('the merged config is the package file', function () {
 });
 
 test('a queue job leaves no tag path or slot depth behind for the next one', function (string $event) {
-    $job = \Mockery::mock(\Illuminate\Contracts\Queue\Job::class);
-    $payload = $event === \Illuminate\Queue\Events\JobProcessed::class ? [$job] : [$job, new \RuntimeException('x')];
+    $job = \Mockery::mock(Job::class);
+    $payload = $event === JobProcessed::class ? [$job] : [$job, new \RuntimeException('x')];
 
     try {
         TALLKit::$tagPath = ['a', 'b'];
@@ -409,7 +413,7 @@ test('a queue job leaves no tag path or slot depth behind for the next one', fun
         TALLKit::$slotDepth = TALLKit::$slotDepthAtRest = 0;
     }
 })->with([
-    \Illuminate\Queue\Events\JobProcessed::class,
-    \Illuminate\Queue\Events\JobFailed::class,
-    \Illuminate\Queue\Events\JobExceptionOccurred::class,
+    JobProcessed::class,
+    JobFailed::class,
+    JobExceptionOccurred::class,
 ]);
