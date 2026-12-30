@@ -152,12 +152,12 @@
                     ',
                     'inverse' => '
                         [:where(&)]:bg-zinc-700
-                        [:where(&:not(:disabled,[aria-disabled=true]))]:hover:bg-zinc-600/75
-                        [:where(&)]:[&[data-active]]:bg-zinc-600/75
+                        [:where(&:not(:disabled,[aria-disabled=true]))]:hover:bg-zinc-600
+                        [:where(&)]:[&[data-active]]:bg-zinc-600
 
                         dark:[:where(&)]:bg-zinc-200
-                        dark:[:where(&:not(:disabled,[aria-disabled=true]))]:hover:bg-zinc-300/75
-                        dark:[:where(&)]:[&[data-active]]:bg-zinc-300/75
+                        dark:[:where(&:not(:disabled,[aria-disabled=true]))]:hover:bg-zinc-300
+                        dark:[:where(&)]:[&[data-active]]:bg-zinc-300
                     ',
                     'outline' => '
                         [:where(&)]:bg-white

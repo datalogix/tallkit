@@ -19,3 +19,12 @@ test('a rating is a group of radios, one per star', function () {
     $this->assertStringContainsString('aria-label="3.5 of 5"', $readonly);
     $this->assertStringNotContainsString('type="radio"', $readonly);
 });
+
+test('empty stars keep 3:1 against the page', function () {
+    foreach (['<tk:rating readonly :value="1" />', '<tk:rating name="r" />'] as $tag) {
+        $html = Blade::render($tag);
+
+        $this->assertStringNotContainsString('text-zinc-300', $html);
+        $this->assertStringContainsString('text-zinc-500', $html);
+    }
+});

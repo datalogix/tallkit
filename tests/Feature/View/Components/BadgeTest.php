@@ -120,7 +120,7 @@ test('badge variants: soft by default, solid, outline and subtle, with solid kep
 
     $subtle = $pill(Blade::render('<tk:badge variant="subtle" color="red">A</tk:badge>'));
     $this->assertStringContainsString('tallkit-color-red text-(--tallkit-text)', $subtle);
-    $this->assertStringContainsString('bg-zinc-800/5 dark:bg-white/10', $subtle);
+    $this->assertStringContainsString('bg-zinc-800/4 dark:bg-white/8', $subtle);
     $this->assertStringNotContainsString('border', $subtle);
     $this->assertStringContainsString('text-zinc-800 dark:text-white', $pill(Blade::render('<tk:badge variant="subtle" color="inverse">A</tk:badge>')));
     $this->assertStringNotContainsString('variant=', Blade::render('<tk:badge variant="subtle">A</tk:badge>'));
@@ -151,4 +151,10 @@ test('an inverse dot takes the inverse palette', function () {
 
     $this->assertStringContainsString('tallkit-color-inverse bg-(--tallkit-fill)', $html);
     $this->assertStringContainsString('bg-[var(--color-accent)]', Blade::render('<tk:badge dot color="accent" />'));
+});
+
+test('a subtle badge has a faint enough background for every palette text to keep 4.5:1', function () {
+    $html = Blade::render('<tk:badge variant="subtle" color="yellow">New</tk:badge>');
+
+    $this->assertStringContainsString('bg-zinc-800/4 dark:bg-white/8', $html);
 });

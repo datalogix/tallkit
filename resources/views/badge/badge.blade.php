@@ -112,7 +112,7 @@
                     },
                     $variant === 'outline'
                         ? '[&:is(a,button,:has(>[data-tallkit-badge-link]:hover))]:hover:bg-zinc-800/5 dark:[&:is(a,button,:has(>[data-tallkit-badge-link]:hover))]:hover:bg-white/10'
-                        : 'bg-zinc-800/5 dark:bg-white/10 [&:is(a,button,:has(>[data-tallkit-badge-link]:hover))]:hover:bg-zinc-800/10 dark:[&:is(a,button,:has(>[data-tallkit-badge-link]:hover))]:hover:bg-white/15',
+                        : 'bg-zinc-800/4 dark:bg-white/8 [&:is(a,button,:has(>[data-tallkit-badge-link]:hover))]:hover:bg-zinc-800/10 dark:[&:is(a,button,:has(>[data-tallkit-badge-link]:hover))]:hover:bg-white/15',
                 ),
                 default => match ($color) {
                     'accent' => '
