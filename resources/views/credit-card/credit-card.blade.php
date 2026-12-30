@@ -111,9 +111,8 @@
         aria-hidden="true"
     >
         <div class="absolute end-[5%] top-[7%] flex h-[21%] w-[20%]">
-            @foreach ($brands as $name => $brand)
-                @continue(! $brand['icon'])
-
+            {{-- Filtered rather than @continue(...), which leaves Livewire's morph markers unpaired. --}}
+            @foreach (array_filter($brands, fn ($brand) => $brand['icon']) as $name => $brand)
                 <div
                     class="[&>svg]:size-full size-full rounded-lg bg-white p-1.5"
                     x-show="brand() === {{ Js::from($name) }}"
