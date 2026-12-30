@@ -38,7 +38,7 @@ class ComponentTagCompiler
         'comment.group' => ['size', 'variant'],
         'data-list' => ['size', 'inline', 'divided', 'placeholder' => '—'],
         'item.group' => ['size', 'sortable'],
-        'kanban' => ['size'],
+        'kanban' => ['size', 'board' => true],
         'listbox' => ['size'],
         'menu' => ['size'],
         'nav' => ['list', 'size', 'variant', 'color', 'indicator'],

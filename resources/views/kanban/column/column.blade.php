@@ -67,6 +67,7 @@
     <div {{
         $attributes->prefixed('cards:')
             ->withDataKey('kanban-cards')
+            ->withDataKey('kanban-key', $key !== null ? (string) $key : null)
             ->merge([
                 'x-sort' => 'typeof moved === \'undefined\' || moved($item, $position, '.Js::from((string) $key).')',
                 // An expression, unlike x-sort:group: each board sorts within its own generated group.

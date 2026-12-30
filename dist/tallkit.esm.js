@@ -3402,7 +3402,7 @@ function isObjectLike(value) {
 function isDefined(value) {
 	return value !== void 0 && value !== null;
 }
-function isBlank$1(value) {
+function isBlank$2(value) {
 	return !value.trim().length;
 }
 function getTag(value) {
@@ -3643,7 +3643,7 @@ var FuseIndex = class {
 		return this.records.length;
 	}
 	_createStringRecord(doc, docIndex) {
-		if (!isDefined(doc) || isBlank$1(doc)) return null;
+		if (!isDefined(doc) || isBlank$2(doc)) return null;
 		return {
 			v: doc,
 			i: docIndex,
@@ -3665,7 +3665,7 @@ var FuseIndex = class {
 					const item = value[i];
 					if (!isDefined(item)) continue;
 					if (isString(item)) {
-						if (!isBlank$1(item)) {
+						if (!isBlank$2(item)) {
 							const subRecord = {
 								v: item,
 								i,
@@ -3675,7 +3675,7 @@ var FuseIndex = class {
 						}
 					} else if (isDefined(item.v)) {
 						const text = isString(item.v) ? item.v : toString(item.v);
-						if (!isBlank$1(text)) {
+						if (!isBlank$2(text)) {
 							const subRecord = {
 								v: text,
 								i: item.i,
@@ -3686,7 +3686,7 @@ var FuseIndex = class {
 					}
 				}
 				record.$[keyIndex] = subRecords;
-			} else if (isString(value) && !isBlank$1(value)) {
+			} else if (isString(value) && !isBlank$2(value)) {
 				const subRecord = {
 					v: value,
 					n: this.norm.get(value)
@@ -9058,15 +9058,204 @@ function inputViewable() {
 }
 // resources/js/components/kanban.js
 var kanban_exports = /* @__PURE__ */ __exportAll({ kanban: () => kanban });
-function kanban({ group = "kanban" } = {}) {
+var isMarker$1 = (node, text) => node?.nodeType === Node.COMMENT_NODE && node.textContent.trim() === text;
+var isBlank$1 = (node) => node?.nodeType === Node.TEXT_NODE && !node.textContent.trim();
+var keyOf$1 = (el) => el?.getAttribute(dataKey("kanban-key")) ?? "";
+function sibling(node, direction) {
+	let next = node[direction];
+	while (isBlank$1(next)) next = next[direction];
+	return next;
+}
+function span$1(card) {
+	let [first, last] = [card, card];
+	for (;;) {
+		const before = sibling(first, "previousSibling");
+		const after = sibling(last, "nextSibling");
+		if (!isMarker$1(before, "[if BLOCK]><![endif]") || !isMarker$1(after, "[if ENDBLOCK]><![endif]")) break;
+		[first, last] = [before, after];
+	}
+	const nodes = [first];
+	while (nodes.at(-1) !== last) nodes.push(nodes.at(-1).nextSibling);
+	return nodes;
+}
+function kanban({ group = "kanban", texts = {} } = {}) {
 	return {
 		group,
+		grabbed: null,
+		_origin: null,
+		_moving: false,
+		_refocus: null,
+		_stopMorph: null,
+		_stopMorphed: null,
+		init() {
+			this.$root.addEventListener("keydown", (event) => this._onCardKeydown(event));
+			this.$root.addEventListener("keyup", (event) => {
+				if (event.key === " " && this._cardOf(event.target)) event.preventDefault();
+			});
+			this.$root.addEventListener("focusout", (event) => {
+				if (this._moving || !this.grabbed || this.grabbed.contains(event.relatedTarget)) return;
+				this._dropCard();
+			});
+			this._stopMorph = onLivewireHook("morph", ({ el }) => {
+				if (!el?.contains(this.$root)) return;
+				const card = this._cardOf(document.activeElement);
+				this._refocus = card ? keyOf$1(card) : null;
+			});
+			this._stopMorphed = onLivewireMorphed(({ el }) => {
+				if (!el?.contains(this.$root) || this._refocus === null) return;
+				const key = this._refocus;
+				this._refocus = null;
+				if (document.activeElement && document.activeElement !== document.body) return;
+				this._lists().flatMap((list) => this._cards(list)).find((card) => keyOf$1(card) === key)?.focus();
+			});
+		},
+		destroy() {
+			this._stopMorph?.();
+			this._stopMorphed?.();
+		},
 		moved(card, position, column) {
 			emit(this.$root, "moved", {
 				card,
 				column,
 				position
 			});
+		},
+		_lists() {
+			return Array.from(this.$root.querySelectorAll(dataSelector("kanban-cards"))).filter((list) => list.closest(dataSelector("kanban")) === this.$root);
+		},
+		_cards(list) {
+			return Array.from(list.querySelectorAll(`:scope > ${dataSelector("kanban-card")}`));
+		},
+		_cardOf(el) {
+			const list = el?.parentElement;
+			return el?.hasAttribute?.(dataKey("kanban-key")) && el.hasAttribute(dataKey("kanban-card")) && list?.hasAttribute(dataKey("kanban-cards")) && list.closest(dataSelector("kanban")) === this.$root ? el : null;
+		},
+		_columnName(list) {
+			return (list.closest(dataSelector("kanban-column"))?.querySelector(`:scope > header ${dataSelector("heading")}`))?.textContent.trim() || keyOf$1(list);
+		},
+		_cardName(card) {
+			return card.getAttribute("aria-label") || card.innerText?.trim().replace(/\s+/g, " ") || keyOf$1(card);
+		},
+		_say(text, card) {
+			const list = card.parentElement;
+			const cards = this._cards(list);
+			announce(format$1(text, {
+				name: this._cardName(card),
+				column: this._columnName(list),
+				position: cards.indexOf(card) + 1,
+				total: cards.length
+			}));
+		},
+		_position(card) {
+			return Array.from(card.parentElement.children).filter((el) => el.tagName !== "TEMPLATE").indexOf(card);
+		},
+		_place(card, list, index) {
+			const others = this._cards(list).filter((other) => other !== card);
+			const nodes = span$1(card);
+			const active = document.activeElement;
+			let reference = null;
+			if (others[index]) reference = span$1(others[index])[0];
+			else if (others.length) reference = span$1(others.at(-1)).at(-1).nextSibling;
+			else reference = [...list.childNodes].reverse().find((node) => isMarker$1(node, "[if ENDBLOCK]><![endif]")) ?? null;
+			this._moving = true;
+			try {
+				nodes.forEach((node) => list.insertBefore(node, reference));
+				if (card.contains(active) && document.activeElement !== active) active.focus();
+			} finally {
+				this._moving = false;
+			}
+		},
+		_step(card, key) {
+			const list = card.parentElement;
+			const index = this._cards(list).indexOf(card);
+			const forward = isRtl(this.$root) ? "ArrowLeft" : "ArrowRight";
+			const backward = forward === "ArrowRight" ? "ArrowLeft" : "ArrowRight";
+			const last = this._cards(list).length - 1;
+			if (key === "ArrowUp" || key === "ArrowDown" || key === "Home" || key === "End") {
+				const to = {
+					ArrowUp: index - 1,
+					ArrowDown: index + 1,
+					Home: 0,
+					End: last
+				}[key];
+				if (to < 0 || to > last || to === index) return false;
+				this._place(card, list, to);
+				return true;
+			}
+			const lists = this._lists();
+			const target = lists[lists.indexOf(list) + (key === forward ? 1 : key === backward ? -1 : 0)];
+			if (!target || target === list) return false;
+			this._place(card, target, Math.min(index, this._cards(target).length));
+			return true;
+		},
+		_commitCard(card) {
+			this.moved(keyOf$1(card), this._position(card), keyOf$1(card.parentElement));
+		},
+		_grabCard(card) {
+			this.grabbed = card;
+			this._origin = {
+				list: card.parentElement,
+				index: this._cards(card.parentElement).indexOf(card)
+			};
+			card.setAttribute(dataKey("kanban-grabbed"), "");
+			this._say(texts.grabbed, card);
+		},
+		_dropCard() {
+			const card = this.grabbed;
+			if (!card) return;
+			const { list, index } = this._origin;
+			this._releaseCard();
+			this._say(texts.dropped, card);
+			if (card.parentElement !== list || this._cards(list).indexOf(card) !== index) this._commitCard(card);
+		},
+		_cancelCard() {
+			const card = this.grabbed;
+			if (!card) return;
+			const { list, index } = this._origin;
+			if (list.isConnected) this._place(card, list, index);
+			this._releaseCard();
+			this._say(texts.cancelled, card);
+		},
+		_releaseCard() {
+			this.grabbed?.removeAttribute(dataKey("kanban-grabbed"));
+			this.grabbed = null;
+			this._origin = null;
+		},
+		_onCardKeydown(event) {
+			const card = this._cardOf(event.target);
+			if (!card || event.ctrlKey || event.metaKey) return;
+			const moves = [
+				"ArrowUp",
+				"ArrowDown",
+				"ArrowLeft",
+				"ArrowRight",
+				"Home",
+				"End"
+			];
+			if (moves.includes(event.key) && event.altKey) {
+				event.preventDefault();
+				if (this.grabbed && this.grabbed !== card) this._dropCard();
+				if (this._step(card, event.key)) {
+					this._say(texts.moved, card);
+					if (this.grabbed !== card) this._commitCard(card);
+				}
+				return;
+			}
+			if (moves.includes(event.key) && this.grabbed === card) {
+				event.preventDefault();
+				if (this._step(card, event.key)) this._say(texts.moved, card);
+				return;
+			}
+			if (event.key === " " || event.key === "Enter" && !card.matches("a, button")) {
+				event.preventDefault();
+				this.grabbed === card ? this._dropCard() : this._grabCard(card);
+				return;
+			}
+			if (event.key === "Escape" && this.grabbed === card) {
+				event.preventDefault();
+				event.stopPropagation();
+				this._cancelCard();
+			}
 		}
 	};
 }
