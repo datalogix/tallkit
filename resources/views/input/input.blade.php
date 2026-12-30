@@ -122,7 +122,7 @@
                                 'color' => TALLKit::hasContent($prepend, $icon) ? '' : 'ps-1 pe-1',
                                 default => '',
                             },
-                            // The buttons replace the browser's own spinner.
+                            // The buttons replace the native spinner.
                             $stepper ? '[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none' : '',
                             $attributes->pull('input:class'),
                         )
@@ -166,7 +166,10 @@
                     @endif
 
                     @if ($stepper)
-                        <tk:input.stepper :attributes="$attributes->prefixed('stepper:')" :$size />
+                        <tk:input.stepper
+                            :attributes="$attributes->prefixed('stepper:')"
+                            :$size
+                        />
                     @endif
                 </x-slot:append>
             @endif

@@ -6,6 +6,7 @@ import {
   isRtl,
   onLivewireCommit,
   keepAttributesOnMorph,
+  keepIdsOnMorph,
   afterTransition,
   toMilliseconds,
   isRendered,
@@ -50,6 +51,7 @@ export function popover({
     resizeObserver: null,
     mutationObserver: null,
     _stopPopoverCommits: null,
+    _stopKeepIds: null,
     _syncObserver: null,
     _onBeforeToggle: null,
     _popoverId: null,
@@ -94,6 +96,8 @@ export function popover({
           this.boundSetPosition()
         })
       })
+
+      this._stopKeepIds = keepIdsOnMorph(() => [this.ariaTrigger, this.popoverElement])
 
       this._syncObserver = new MutationObserver((records) => {
         const relevant = records.some((record) =>
@@ -508,6 +512,7 @@ export function popover({
       this.stopOutsideClick()
       this.unbindPopoverTrigger()
       this._stopPopoverCommits?.()
+      this._stopKeepIds?.()
       this._syncObserver?.disconnect()
       this.popoverElement?.removeEventListener('beforetoggle', this._onBeforeToggle)
     },

@@ -4,6 +4,7 @@ namespace TALLKit\Assets;
 
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Support\Str;
+use TALLKit\TALLKit;
 
 class AssetInjector
 {
@@ -18,6 +19,8 @@ class AssetInjector
             } finally {
                 // Scoped bindings are only flushed by Octane and queue workers, not between requests (tests).
                 app()->forgetInstance('tallkit.state');
+                // What an exception thrown mid-render left there.
+                TALLKit::$tagPath = [];
             }
         });
     }

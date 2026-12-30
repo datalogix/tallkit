@@ -218,9 +218,8 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach (array_chunk($cells, 7) as $week)
-                            {{-- A week with no day in the range (before start or after end) takes no row. --}}
-                            @continue($monthKey.'-'.str_pad((string) max($week), 2, '0', STR_PAD_LEFT) < $startDay || $monthKey.'-'.str_pad((string) min(array_filter($week)), 2, '0', STR_PAD_LEFT) > $endDay)
+                        {{-- A week with no day in the range (before start or after end) takes no row; filtered rather than @continue(...), which leaves Livewire's morph markers unpaired. --}}
+                        @foreach (array_filter(array_chunk($cells, 7), fn ($week) => $monthKey.'-'.str_pad((string) max($week), 2, '0', STR_PAD_LEFT) >= $startDay && $monthKey.'-'.str_pad((string) min(array_filter($week)), 2, '0', STR_PAD_LEFT) <= $endDay) as $week)
                             <tr>
                                 @foreach (array_pad($week, 7, null) as $day)
                                     {!! $day ? $cell(gmmktime(0, 0, 0, $month->month, $day, $month->year)) : '<td class="'.$cellSize.'"></td>' !!}

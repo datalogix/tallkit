@@ -1568,6 +1568,16 @@ function keepAttributesOnMorph(match, names) {
 		}
 	});
 }
+function keepIdsOnMorph(nodes) {
+	return onLivewireMorphUpdating(({ el, toEl }) => {
+		if (!toEl?.children || !el?.children) return;
+		for (const node of nodes()) {
+			if (!node?.id || node.parentElement !== el) continue;
+			const incoming = toEl.children[Array.prototype.indexOf.call(el.children, node)];
+			if (incoming && !incoming.id && incoming.tagName === node.tagName) incoming.id = node.id;
+		}
+	});
+}
 var syncingCurrentLinks = false;
 function installCurrentLinkSync() {
 	if (syncingCurrentLinks) return;
@@ -2902,6 +2912,7 @@ function popover({ mode = "hover", position = "bottom", align = "end", matchTrig
 		resizeObserver: null,
 		mutationObserver: null,
 		_stopPopoverCommits: null,
+		_stopKeepIds: null,
 		_syncObserver: null,
 		_onBeforeToggle: null,
 		_popoverId: null,
@@ -2936,6 +2947,7 @@ function popover({ mode = "hover", position = "bottom", align = "end", matchTrig
 					this.boundSetPosition();
 				});
 			});
+			this._stopKeepIds = keepIdsOnMorph(() => [this.ariaTrigger, this.popoverElement]);
 			this._syncObserver = new MutationObserver((records) => {
 				if (records.some((record) => record.type === "childList" ? !this.popoverElement?.contains(record.target) : record.target === this.ariaTrigger || record.target === this.popoverElement)) this.refreshPopover();
 			});
@@ -3217,6 +3229,7 @@ function popover({ mode = "hover", position = "bottom", align = "end", matchTrig
 			this.stopOutsideClick();
 			this.unbindPopoverTrigger();
 			this._stopPopoverCommits?.();
+			this._stopKeepIds?.();
 			this._syncObserver?.disconnect();
 			this.popoverElement?.removeEventListener("beforetoggle", this._onBeforeToggle);
 		},

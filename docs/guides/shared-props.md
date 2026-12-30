@@ -39,7 +39,7 @@ Accepted by the form controls (`tk:input`, `tk:select`, `tk:autocomplete` and th
 | `suffix` | string \| slot | `null` | An attached block after the control. |
 | `placeholder` | string \| bool | `null` | The placeholder, translated. `true` uses the label. |
 | `value` | mixed | `null` | The initial value. Old input from a failed submit takes precedence. Inside Livewire use `wire:model` instead. |
-| `id` | string | from the name | The id of the control, which the label points to. |
+| `id` | string | from the name | The id of the control, which the label points to. A field without a name gets a generated one: inside a Livewire component it comes from where the tag is written, so a field shown or hidden by `@if` above it doesn't change it (Livewire's morph pairs elements by id, and a changed one is recreated, losing what is not on the server). The same tag rendered several times (a `@foreach`) is told apart by order: give those fields a `name` or an `id`. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. |
 | `color` | string | `null` | The color of the focus ring (on the slider, also the track). |
 | `invalid` | bool | from the errors | Forces the invalid state. By default the field is invalid when its name has a validation error. |
