@@ -4,9 +4,11 @@ import { rating } from '../../../resources/js/components/rating'
 import { html, mount } from '../alpine'
 
 function setup(clearable = true) {
-  const root = html(`<fieldset>${[1, 2, 3]
-    .map((star) => `<label><input type="radio" name="score" value="${star}" ${star === 2 ? 'checked' : ''}></label>`)
-    .join('')}</fieldset>`)
+  const root = html(
+    `<fieldset>${[1, 2, 3]
+      .map((star) => `<label><input type="radio" name="score" value="${star}" ${star === 2 ? 'checked' : ''}></label>`)
+      .join('')}</fieldset>`
+  )
   const changes = []
 
   root.addEventListener('change', () => changes.push(root.querySelector('input:checked')?.value ?? null))

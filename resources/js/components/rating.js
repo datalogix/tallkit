@@ -27,7 +27,8 @@ export function rating({ clearable = false } = {}) {
         if (!input) return
 
         // Space on a checked radio fires no click.
-        const checked = event.key === ' ' ? input.checked && input : this.$root.querySelector('input[type=radio]:checked')
+        const checked =
+          event.key === ' ' ? input.checked && input : this.$root.querySelector('input[type=radio]:checked')
 
         if (event.key !== ' ' && event.key !== 'Delete' && event.key !== 'Backspace') return
         if (!checked) return

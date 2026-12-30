@@ -29,7 +29,9 @@ describe('label click', () => {
   })
 
   it('focuses the date of a datetime picker from its legend', () => {
-    const root = html(`<div><fieldset><legend>When</legend><button type="button" ${dataKey('control')}>Pick</button></fieldset></div>`)
+    const root = html(
+      `<div><fieldset><legend>When</legend><button type="button" ${dataKey('control')}>Pick</button></fieldset></div>`
+    )
     const data = datetimePicker()
 
     data.$watch = () => {}
