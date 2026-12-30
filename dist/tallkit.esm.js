@@ -1517,30 +1517,95 @@ function linkTarget(e, apple = isApplePlatform()) {
 	if (e.button !== 0 || apple && e.ctrlKey) return null;
 	return e.ctrlKey || e.metaKey || e.shiftKey ? "_blank" : "_self";
 }
-function trimPath(path) {
-	return decodeURIComponent(path).replace(/^\/+|\/+$/g, "") || "/";
+function decode(text, plus = false) {
+	const bytes = [];
+	const raw = plus ? text.replace(/\+/g, " ") : text;
+	for (let i = 0; i < raw.length; i++) if (raw[i] === "%" && /^[0-9a-f]{2}$/i.test(raw.slice(i + 1, i + 3))) {
+		bytes.push(parseInt(raw.slice(i + 1, i + 3), 16));
+		i += 2;
+	} else bytes.push(...new TextEncoder().encode(raw[i]));
+	return new TextDecoder().decode(new Uint8Array(bytes));
 }
-function queryValues(params) {
-	const values = {};
-	for (const [key, value] of params) values[key] = key.endsWith("]") ? [...values[key] ?? [], value] : [value];
-	return values;
+function trimPath(path) {
+	return decode(path).replace(/^\/+|\/+$/g, "") || "/";
+}
+var isList = (value) => typeof value === "object" && value !== null;
+function nextIndex(list) {
+	const indexes = Object.keys(list).filter((key) => /^(0|[1-9]\d*)$/.test(key));
+	return String(indexes.length ? Math.max(...indexes.map(Number)) + 1 : 0);
+}
+function parseQuery$1(query) {
+	const result = Object.create(null);
+	for (const pair of query.split("&")) {
+		const at = pair.indexOf("=");
+		let name = decode(at < 0 ? pair : pair.slice(0, at), true).replace(/^ +/, "");
+		const value = decode(at < 0 ? "" : pair.slice(at + 1), true);
+		const open = name.indexOf("[");
+		const keys = [];
+		if (open < 0 || !name.includes("]", open)) keys.push(name.replace(/[ .[]/g, "_"));
+		else {
+			keys.push(name.slice(0, open).replace(/[ .]/g, "_"));
+			name = name.slice(open);
+			while (name.startsWith("[") && name.includes("]")) {
+				const close = name.indexOf("]");
+				keys.push(name.slice(1, close));
+				name = name.slice(close + 1);
+			}
+		}
+		if (keys[0] === "") continue;
+		let target = result;
+		keys.forEach((key, index) => {
+			if (key === "" && index > 0) key = nextIndex(target);
+			if (index === keys.length - 1) {
+				target[key] = value;
+				return;
+			}
+			if (!isList(target[key])) target[key] = Object.create(null);
+			target = target[key];
+		});
+	}
+	return result;
+}
+var NUMERIC = /^[ \t\n\r\v\f]*[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?[ \t\n\r\v\f]*$/;
+function looselyEqual(a, b) {
+	if (isList(a) !== isList(b)) return false;
+	if (!isList(a)) return a === b || NUMERIC.test(a) && NUMERIC.test(b) && Number(a) === Number(b);
+	const keys = Object.keys(a);
+	return keys.length === Object.keys(b).length && keys.every((key) => key in b && looselyEqual(a[key], b[key]));
+}
+function hrefParts(href, actual) {
+	if (/^([a-z][a-z0-9+.-]*:)?\/\//i.test(href)) {
+		const url = new URL(href, actual);
+		return {
+			hostname: url.hostname,
+			path: url.pathname,
+			query: url.search.slice(1)
+		};
+	}
+	const [, path, query = ""] = href.match(/^(?:[a-z][a-z0-9+.-]*:)?([^?#]*)(?:\?([^#]*))?/i);
+	return {
+		hostname: null,
+		path,
+		query
+	};
 }
 function isCurrentHref(href, exact = false, query = true, current = window.location.href) {
 	if (!href || href.startsWith("#")) return false;
 	let wanted, actual;
 	try {
 		actual = new URL(current);
-		wanted = new URL(href, actual);
+		wanted = hrefParts(href, actual);
 	} catch {
 		return false;
 	}
-	if (wanted.host.toLowerCase() !== actual.host.toLowerCase()) return false;
-	const path = trimPath(wanted.pathname);
+	if (wanted.hostname !== null && wanted.hostname.toLowerCase() !== actual.hostname.toLowerCase()) return false;
+	if (wanted.path === "" && wanted.hostname === null) return false;
+	const path = trimPath(wanted.path);
 	const now = trimPath(actual.pathname);
 	if (!(now === path || !exact && path !== "/" && now.startsWith(`${path}/`))) return false;
 	if (query === false) return true;
-	const actualValues = queryValues(actual.searchParams);
-	return Object.entries(queryValues(wanted.searchParams)).every(([key, values]) => (actualValues[key] ?? []).join("\0") === values.join("\0"));
+	const actualValues = parseQuery$1(actual.search.slice(1));
+	return Object.entries(parseQuery$1(wanted.query)).every(([key, value]) => isList(value) ? looselyEqual(value, actualValues[key] ?? null) : !isList(actualValues[key] ?? []) && actualValues[key] === value);
 }
 // resources/js/utils/livewire.js
 function hasLivewire() {

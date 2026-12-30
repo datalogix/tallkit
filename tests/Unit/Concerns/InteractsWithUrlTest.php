@@ -213,3 +213,17 @@ test('current href match gives the rule a persisted link follows in the browser'
     $this->assertNull(TALLKit::currentHrefMatch('#top'));
     $this->assertNull(TALLKit::currentHrefMatch('https://other.test/users'));
 });
+
+test('is current href matches the script on the shared fixture', function () {
+    $request = request();
+
+    try {
+        foreach (json_decode(file_get_contents(__DIR__.'/../../fixtures/current-href.json'), true) as $case) {
+            $this->app->instance('request', Request::create($case['current']));
+
+            $this->assertSame($case['expected'], TALLKit::isCurrentHref($case['href'], $case['exact'], $case['query']), "{$case['href']} at {$case['current']}");
+        }
+    } finally {
+        $this->app->instance('request', $request);
+    }
+});
