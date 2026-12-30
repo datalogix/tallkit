@@ -203,6 +203,16 @@ export function formatTypedDate(iso, locale) {
   return dateTimeFormatter(locale, EDITABLE_DATE).format(date)
 }
 
+// The typing mask as letters, in the locale's order and separators: "mm/dd/yyyy", "dd/mm/aaaa" in pt.
+export function typedDatePattern(locale, { day = 'dd', month = 'mm', year = 'yyyy' } = {}) {
+  const letters = { day, month, year }
+
+  return dateTimeFormatter(locale, EDITABLE_DATE)
+    .formatToParts(new Date(2000, 0, 2))
+    .map((part) => letters[part.type] ?? part.value)
+    .join('')
+}
+
 export function parseTypedDate(text, locale) {
   if (!text) return null
 

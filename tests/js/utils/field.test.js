@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest'
-import { requireValue } from '../../../resources/js/utils/field'
+import { requireValue, setValidityMessage, typedError } from '../../../resources/js/utils/field'
 import { dataKey } from '../../../resources/js/utils/naming'
 
 function setup(control, { proxy = false, message = 'Fill in this field.' } = {}) {
@@ -64,5 +64,38 @@ describe('requireValue', () => {
     expect(proxy.disabled).toBe(true)
 
     vi.useRealTimers()
+  })
+})
+
+describe('typedError', () => {
+  it('marks a typed value wrong and clears only the marks it set', () => {
+    document.body.innerHTML = '<input id="a"><input id="b" aria-invalid="true" data-invalid>'
+    const [a, b] = document.querySelectorAll('input')
+
+    typedError(a, 'Enter a valid date.')
+    expect([a.validationMessage, a.getAttribute('aria-invalid'), a.hasAttribute('data-invalid')]).toEqual([
+      'Enter a valid date.',
+      'true',
+      true
+    ])
+    typedError(a, null)
+    expect([a.validity.valid, a.hasAttribute('aria-invalid')]).toEqual([true, false])
+
+    typedError(b, 'Enter a valid date.')
+    typedError(b, null)
+    expect(b.getAttribute('aria-invalid')).toBe('true')
+  })
+
+  it('shares the custom validity with the required check, the typed message first', () => {
+    document.body.innerHTML = '<input>'
+    const input = document.querySelector('input')
+
+    setValidityMessage(input, 'required', 'Fill in this field.')
+    typedError(input, 'Enter a valid date.')
+    expect(input.validationMessage).toBe('Enter a valid date.')
+    typedError(input, null)
+    expect(input.validationMessage).toBe('Fill in this field.')
+    setValidityMessage(input, 'required', null)
+    expect(input.validity.valid).toBe(true)
   })
 })

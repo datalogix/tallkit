@@ -70,6 +70,45 @@ export function focusOnLabelClick(target, focus) {
   }
 }
 
+// Several checks share an element's custom validity: each one sets or clears its own message.
+export function setValidityMessage(el, key, message) {
+  if (!el?.setCustomValidity) return
+
+  const messages = (el._tallkitValidity ??= {})
+
+  if (message) messages[key] = message
+  else delete messages[key]
+
+  el.setCustomValidity(messages.typed ?? Object.values(messages)[0] ?? '')
+}
+
+// A message for a value typed in a field: its custom validity, aria-invalid while it is wrong, announced once.
+export function typedError(el, message) {
+  if (!el) return
+
+  if (!message) {
+    setValidityMessage(el, 'typed', null)
+
+    if (el._tallkitTypedMarked) {
+      el.removeAttribute('aria-invalid')
+      el.removeAttribute('data-invalid')
+      el._tallkitTypedMarked = false
+    }
+
+    return
+  }
+
+  if (el.validationMessage !== message) announce(message, 'assertive')
+
+  setValidityMessage(el, 'typed', message)
+
+  if (!el.hasAttribute('aria-invalid')) {
+    el.setAttribute('aria-invalid', 'true')
+    el.setAttribute('data-invalid', '')
+    el._tallkitTypedMarked = true
+  }
+}
+
 // A required picker keeps its value in a hidden input, which the browser never validates: the visible text input
 // takes the message, or a proxy input rendered by the server when the control is a button.
 export function requireValue(root, field) {
@@ -116,7 +155,7 @@ export function requireValue(root, field) {
 
     if (proxy()) proxy().disabled = !!control()?.disabled
 
-    target?.setCustomValidity?.(empty ? message : '')
+    setValidityMessage(target, 'required', empty ? message : null)
 
     if (!empty && marked) {
       control()?.removeAttribute('aria-invalid')

@@ -97,6 +97,10 @@
                 'locale' => $locale,
                 'format' => $format,
                 'confirm' => (bool) $confirm,
+                ...($trigger === 'input' && ! $multiple ? [
+                    'patternLetters' => ['day' => __('dd'), 'month' => __('mm'), 'year' => __('yyyy')],
+                    'typedMessages' => ['invalid' => __('Enter a valid date.'), 'unavailable' => __('This date is not available.')],
+                ] : []),
             ])
         }})"
         {{
@@ -183,10 +187,15 @@
                     @if ($multiple)
                         x-bind:value="formatted() ?? ''"
                     @else
+                        inputmode="numeric"
+                        @unless (TALLKit::hasContent($placeholder))
+                            x-bind:placeholder="typedPlaceholder()"
+                        @endunless
                         x-model="typed"
                         x-mask:dynamic="maskPattern()"
                         @focus="typing = true"
                         @keydown.enter.prevent="confirmTyped()"
+                        @keydown.tab="onFieldTab($event)"
                         @blur="onFieldBlur($event)"
                     @endif
                 />

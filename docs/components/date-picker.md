@@ -227,7 +227,7 @@ A Today button to jump to the current month, month and year selects instead of t
 | `weekNumbers` | bool | `false` | Adds a column with the ISO week number of each week. |
 | `locale` | string | the app locale | The language of the field text, the month and weekday names and the typing mask. Also sets the first day of the week. |
 
-Also accepts the [field props](../guides/shared-props.md#field-props) and the [field control props](../guides/shared-props.md#field-control-props). The default `placeholder` is "Select date", the default `icon` is a calendar, and `color` also colors the selected days and the Apply button. `disabled` disables the field; with `readonly` it shows the value but does not open.
+Also accepts the [field props](../guides/shared-props.md#field-props) and the [field control props](../guides/shared-props.md#field-control-props). The default `placeholder` is "Select date" (with `trigger="input"`, the typing pattern of the locale: `mm/dd/yyyy`, `dd/mm/aaaa` in Portuguese), the default `icon` is a calendar, and `color` also colors the selected days and the Apply button. `disabled` disables the field; with `readonly` it shows the value but does not open.
 
 `wire:model` and `x-model` bind the selection as a string: `2026-10-14`, `2026-10-01,2026-10-03` with `multiple`, or `2026-10-12/2026-10-15` with `range`; an empty selection is `''`. Inside a Livewire component the picker is bound by itself to the public property named by `name`. A property typed as `TALLKit\Livewire\DateRange` receives the range as a date range object, and a chosen preset is kept in it too (`$period->preset()`). Its methods are listed in [DateRange properties](#daterange-properties).
 
@@ -311,7 +311,7 @@ The button is labelled by the field label and the shown date (without a label, g
 | Enter, Space | Selects the focused day. |
 | Enter | In the text input, selects the typed date and closes the popover. |
 | Escape | Closes the popover and returns focus to the field. |
-| Tab | Moves through the popover's buttons; leaving the popover closes it. |
+| Tab | Moves through the popover's buttons; leaving the popover closes it. In the text input, closes the popover and moves to the next field (with `confirm`, into the popover). |
 
 ## Behavior notes
 
@@ -324,6 +324,7 @@ The button is labelled by the field label and the shown date (without a label, g
 - With `range`, a second click that would break `minRange`, `maxRange` or cross an unavailable day starts a new range from that day.
 - Presets that fall outside `min` / `max` or break `minRange`, `maxRange` or `unavailable` are disabled.
 - The popover opens on the month of the selection, then on `openTo`, then on the current month; `forceOpenTo` always uses `openTo`.
+- With `trigger="input"`, the input opens a number keyboard on phones (`inputmode="numeric"`). A typed date that does not exist (02/31) or that cannot be picked (outside `min` / `max`, unavailable) stays in the field when it is left, marked invalid with "Enter a valid date." or "This date is not available." (announced, and shown by the browser on submit, which it blocks); the value keeps the last valid date until it is fixed.
 - With `trigger="input"`, clicking the input opens the popover and keeps the focus in the input, so the date can still be typed; Arrow Down moves it to the calendar. Focusing the input with Tab does not open it.
 - A value longer than the button, such as several dates with `multiple`, is cut with an ellipsis; the field does not grow with it.
 - The selection survives Livewire updates of the page, and a value changed on the server through `wire:model` is shown.

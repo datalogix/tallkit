@@ -1127,6 +1127,14 @@ function formatTypedDate(iso, locale) {
 	if (!date) return "";
 	return dateTimeFormatter(locale, EDITABLE_DATE).format(date);
 }
+function typedDatePattern(locale, { day = "dd", month = "mm", year = "yyyy" } = {}) {
+	const letters = {
+		day,
+		month,
+		year
+	};
+	return dateTimeFormatter(locale, EDITABLE_DATE).formatToParts(new Date(2e3, 0, 2)).map((part) => letters[part.type] ?? part.value).join("");
+}
 function parseTypedDate(text, locale) {
 	if (!text) return null;
 	const digits = String(text).match(/\d+/g);
@@ -1399,6 +1407,32 @@ function focusOnLabelClick(target, focus) {
 		if (labelTargets.size === 0) document.removeEventListener("click", onLabelClick);
 	};
 }
+function setValidityMessage(el, key, message) {
+	if (!el?.setCustomValidity) return;
+	const messages = el._tallkitValidity ??= {};
+	if (message) messages[key] = message;
+	else delete messages[key];
+	el.setCustomValidity(messages.typed ?? Object.values(messages)[0] ?? "");
+}
+function typedError(el, message) {
+	if (!el) return;
+	if (!message) {
+		setValidityMessage(el, "typed", null);
+		if (el._tallkitTypedMarked) {
+			el.removeAttribute("aria-invalid");
+			el.removeAttribute("data-invalid");
+			el._tallkitTypedMarked = false;
+		}
+		return;
+	}
+	if (el.validationMessage !== message) announce(message, "assertive");
+	setValidityMessage(el, "typed", message);
+	if (!el.hasAttribute("aria-invalid")) {
+		el.setAttribute("aria-invalid", "true");
+		el.setAttribute("data-invalid", "");
+		el._tallkitTypedMarked = true;
+	}
+}
 function requireValue(root, field) {
 	const message = field?.getAttribute(dataKey("required-message"));
 	if (!message) return null;
@@ -1423,7 +1457,7 @@ function requireValue(root, field) {
 	return (empty) => {
 		const target = proxy() ?? control();
 		if (proxy()) proxy().disabled = !!control()?.disabled;
-		target?.setCustomValidity?.(empty ? message : "");
+		setValidityMessage(target, "required", empty ? message : null);
 		if (!empty && marked) {
 			control()?.removeAttribute("aria-invalid");
 			control()?.removeAttribute("data-invalid");
@@ -7599,7 +7633,7 @@ var DATE_STYLES = [
 	"short"
 ];
 var DEFAULT_FORMAT = "medium";
-function datePicker({ range = false, dateRange = false, multiple = null, format = null, trigger = null, openTo = null, forceOpenTo = null, confirm = null, ...calendarOptions } = {}) {
+function datePicker({ range = false, dateRange = false, multiple = null, format = null, trigger = null, openTo = null, forceOpenTo = null, confirm = null, patternLetters = {}, typedMessages = {}, ...calendarOptions } = {}) {
 	if (format && !DATE_STYLES.includes(format)) {
 		console.warn(`[tallkit] tk:date-picker received an invalid "format" ("${format}"). Expected one of: ${DATE_STYLES.join(", ")}. Falling back to "${DEFAULT_FORMAT}".`);
 		format = DEFAULT_FORMAT;
@@ -7638,6 +7672,7 @@ function datePicker({ range = false, dateRange = false, multiple = null, format 
 		preset: null,
 		typed: "",
 		typing: false,
+		typedInvalid: false,
 		destroy() {
 			_popover.destroy.call(this);
 			_calendar.destroy.call(this);
@@ -7750,12 +7785,21 @@ function datePicker({ range = false, dateRange = false, multiple = null, format 
 			const single = formatTypedDate("2000-01-02", this.locale).replace(/\d/g, "9");
 			return mode === "range" ? `${single} – ${single}` : single;
 		},
+		typedPlaceholder() {
+			const single = typedDatePattern(this.locale, patternLetters);
+			return mode === "range" ? `${single} – ${single}` : single;
+		},
+		setTypedError(message = null) {
+			this.typedInvalid = !!message;
+			typedError(queryData(this.$root, "input"), message);
+		},
 		requiredDigitCount() {
 			return mode === "range" ? 16 : 8;
 		},
 		syncTyped() {
 			if (!this.typable()) return;
 			this.typed = this.formattedEditable();
+			if (this.typedInvalid) this.setTypedError();
 		},
 		formattedEditable() {
 			if (mode === "range") {
@@ -7770,21 +7814,26 @@ function datePicker({ range = false, dateRange = false, multiple = null, format 
 			if (this.isDisabled()) return;
 			if (!this.typable()) return;
 			if (final && !this.typed.trim()) {
+				this.setTypedError();
 				if (this.firstSelectedIso()) {
 					this.clear();
 					this.dispatchPicked(this.value);
 				}
 				return;
 			}
-			if ((this.typed.match(/\d/g) ?? []).length < this.requiredDigitCount()) return;
+			const invalid = () => final && this.setTypedError(typedMessages.invalid ?? "Enter a valid date.");
+			const unavailable = () => final && this.setTypedError(typedMessages.unavailable ?? "This date is not available.");
+			if ((this.typed.match(/\d/g) ?? []).length < this.requiredDigitCount()) return invalid();
 			if (mode === "range") {
 				const [rawStart, rawEnd] = this.typed.split(/\s*[–—]\s*/);
 				const start = parseTypedDate(rawStart, this.locale);
 				const end = parseTypedDate(rawEnd, this.locale);
-				if (!start || !end) return;
+				if (!start || !end) return invalid();
 				const [lo, hi] = start <= end ? [start, end] : [end, start];
 				this.rangeAnchor = null;
-				if (!this.rangeAllowed(lo, hi) || this.value?.start === lo && this.value?.end === hi) return;
+				if (!this.rangeAllowed(lo, hi)) return unavailable();
+				this.setTypedError();
+				if (this.value?.start === lo && this.value?.end === hi) return;
 				this.value = {
 					start: lo,
 					end: hi
@@ -7795,18 +7844,19 @@ function datePicker({ range = false, dateRange = false, multiple = null, format 
 				this.dispatchPicked(this.value);
 			} else {
 				const iso = parseTypedDate(this.typed, this.locale);
-				if (iso && !this.isDayDisabled(iso)) {
-					this.value = iso;
-					this.focused = iso;
-					this.anchorMonth = startOfMonth(parseIsoDate(iso));
-					this.dispatchPicked(iso);
-				}
+				if (!iso) return invalid();
+				if (this.isDayDisabled(iso)) return unavailable();
+				this.setTypedError();
+				this.value = iso;
+				this.focused = iso;
+				this.anchorMonth = startOfMonth(parseIsoDate(iso));
+				this.dispatchPicked(iso);
 			}
 		},
 		confirmTyped() {
 			this.commitTyped(true);
 			this.typing = false;
-			this.syncTyped();
+			if (!this.typedInvalid) this.syncTyped();
 			if (!confirm) this.close();
 		},
 		onFieldBlur(event) {
@@ -7816,7 +7866,15 @@ function datePicker({ range = false, dateRange = false, multiple = null, format 
 			}
 			this.commitTyped(true);
 			this.typing = false;
-			this.syncTyped();
+			if (!this.typedInvalid) this.syncTyped();
+		},
+		onFieldTab(event) {
+			if (confirm || !this.isOpened()) return;
+			const next = focusTargetOutside(this.$root, { backward: event.shiftKey });
+			if (!next) return;
+			event.preventDefault();
+			this.close();
+			next.focus();
 		},
 		presetRange(key) {
 			if (mode !== "range") return null;
@@ -11683,7 +11741,7 @@ function timeElapsed() {
 var time_picker_exports = /* @__PURE__ */ __exportAll({ timePicker: () => timePicker });
 var FORMATS = ["12-hour", "24-hour"];
 var MINUTES_IN_DAY = 1440;
-function timePicker({ value = null, multiple = null, format = null, locale = null, interval = null, min = null, max = null, unavailable = null, openTo = null, trigger = null } = {}) {
+function timePicker({ value = null, multiple = null, format = null, locale = null, interval = null, min = null, max = null, unavailable = null, openTo = null, trigger = null, patternLetters = {}, typedMessages = {} } = {}) {
 	if (format && !FORMATS.includes(format)) {
 		console.warn(`[tallkit] tk:time-picker received an invalid "format" ("${format}"). Expected one of: ${FORMATS.join(", ")}. Falling back to the locale default.`);
 		format = null;
@@ -11724,6 +11782,7 @@ function timePicker({ value = null, multiple = null, format = null, locale = nul
 		value: null,
 		typed: "",
 		typing: false,
+		typedInvalid: false,
 		locale: resolveLocale(locale),
 		destroy() {
 			_popover.destroy.call(this);
@@ -11845,6 +11904,14 @@ function timePicker({ value = null, multiple = null, format = null, locale = nul
 		maskPattern() {
 			return this.usesHour12() ? "99:99 aa" : "99:99";
 		},
+		typedPlaceholder() {
+			const pattern = `${patternLetters.hour ?? "hh"}:${patternLetters.minute ?? "mm"}`;
+			return this.usesHour12() ? `${pattern} AM` : pattern;
+		},
+		setTypedError(message = null) {
+			this.typedInvalid = !!message;
+			typedError(queryData(this.$root, "input"), message);
+		},
 		editable(hhmm) {
 			if (!hhmm || !this.usesHour12()) return hhmm ?? "";
 			const [h, m] = hhmm.split(":").map(Number);
@@ -11853,29 +11920,46 @@ function timePicker({ value = null, multiple = null, format = null, locale = nul
 		syncTyped() {
 			if (!this.typable()) return;
 			this.typed = this.editable(this.value);
+			if (this.typedInvalid) this.setTypedError();
 		},
 		commitTyped(final = false) {
 			if (this.isDisabled()) return;
 			if (!this.typable()) return;
 			if (final && !this.typed.trim()) {
+				this.setTypedError();
 				if (this.value) {
 					this.clear();
 					this.dispatchPicked(this.value);
 				}
 				return;
 			}
-			if ((this.typed.match(/\d/g) ?? []).length < 4) return;
+			const invalid = () => final && this.setTypedError(typedMessages.invalid ?? "Enter a valid time.");
+			if ((this.typed.match(/\d/g) ?? []).length < 4) return invalid();
 			if (!final && this.usesHour12() && !/[ap]m?\s*$/i.test(this.typed)) return;
 			const parsed = parseTypedTime(this.typed);
-			if (parsed && !this.isTimeDisabled(parsed) && parsed !== this.value) {
+			if (!parsed) return invalid();
+			if (this.isTimeDisabled(parsed)) {
+				if (final) this.setTypedError(typedMessages.unavailable ?? "This time is not available.");
+				return;
+			}
+			this.setTypedError();
+			if (parsed !== this.value) {
 				this.value = parsed;
 				this.dispatchPicked(parsed);
 			}
 		},
+		onFieldTab(event) {
+			if (!this.isOpened()) return;
+			const next = focusTargetOutside(this.$root, { backward: event.shiftKey });
+			if (!next) return;
+			event.preventDefault();
+			this.close();
+			next.focus();
+		},
 		confirmTyped() {
 			this.commitTyped(true);
 			this.typing = false;
-			this.syncTyped();
+			if (!this.typedInvalid) this.syncTyped();
 			this.close();
 		},
 		onFieldBlur(event) {
@@ -11885,7 +11969,7 @@ function timePicker({ value = null, multiple = null, format = null, locale = nul
 			}
 			this.commitTyped(true);
 			this.typing = false;
-			this.syncTyped();
+			if (!this.typedInvalid) this.syncTyped();
 		},
 		clear() {
 			this.value = multiple ? [] : null;

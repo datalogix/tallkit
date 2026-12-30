@@ -23,3 +23,12 @@ test('a required time picker moves the check to the visible control', function (
     $this->assertMatchesRegularExpression('/type="text"[^>]*aria-required="true"/', $input);
     $this->assertStringNotContainsString('data-tallkit-required-proxy', $input);
 });
+
+test('a typed time picker shows the typing pattern and has its messages', function () {
+    $html = Blade::render('<tk:time-picker name="t" trigger="input" />');
+
+    $this->assertStringContainsString('x-bind:inputmode', $html);
+    $this->assertStringContainsString('x-bind:placeholder="typedPlaceholder()"', $html);
+    $this->assertStringContainsString('Enter a valid time.', $html);
+    $this->assertStringNotContainsString('typedPlaceholder', Blade::render('<tk:time-picker name="t" />'));
+});

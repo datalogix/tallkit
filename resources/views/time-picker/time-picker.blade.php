@@ -47,6 +47,10 @@
                 'unavailable' => $unavailable,
                 'openTo' => $openTo,
                 'trigger' => $dropdown === false ? 'input' : $trigger,
+                ...(($trigger === 'input' || $dropdown === false) && ! $multiple ? [
+                    'patternLetters' => ['hour' => __('hh'), 'minute' => __('mm')],
+                    'typedMessages' => ['invalid' => __('Enter a valid time.'), 'unavailable' => __('This time is not available.')],
+                ] : []),
             ])
         }})"
         {{
@@ -130,10 +134,15 @@
                     @if ($multiple)
                         x-bind:value="formatted() ?? ''"
                     @else
+                        x-bind:inputmode="usesHour12() ? 'text' : 'numeric'"
+                        @unless (TALLKit::hasContent($placeholder))
+                            x-bind:placeholder="typedPlaceholder()"
+                        @endunless
                         x-model="typed"
                         x-mask:dynamic="maskPattern()"
                         @focus="typing = true"
                         @keydown.enter.prevent="confirmTyped()"
+                        @keydown.tab="onFieldTab($event)"
                         @blur="onFieldBlur($event)"
                     @endif
                 />

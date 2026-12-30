@@ -9,7 +9,10 @@ import {
   addDays,
   addMonths,
   formatTypedDate,
-  parseTypedDate
+  parseTypedDate,
+  typedDatePattern,
+  typedError,
+  focusTargetOutside
 } from '../utils'
 import { popover } from './popover'
 import { calendar } from './calendar'
@@ -30,6 +33,8 @@ export function datePicker({
   openTo = null,
   forceOpenTo = null,
   confirm = null,
+  patternLetters = {},
+  typedMessages = {},
   ...calendarOptions
 } = {}) {
   if (format && !DATE_STYLES.includes(format)) {
@@ -69,6 +74,7 @@ export function datePicker({
     preset: null,
     typed: '',
     typing: false,
+    typedInvalid: false,
 
     destroy() {
       _popover.destroy.call(this)
@@ -236,6 +242,17 @@ export function datePicker({
       return mode === 'range' ? `${single} – ${single}` : single
     },
 
+    typedPlaceholder() {
+      const single = typedDatePattern(this.locale, patternLetters)
+
+      return mode === 'range' ? `${single} – ${single}` : single
+    },
+
+    setTypedError(message = null) {
+      this.typedInvalid = !!message
+      typedError(queryData(this.$root, 'input'), message)
+    },
+
     requiredDigitCount() {
       return mode === 'range' ? 16 : 8
     },
@@ -244,6 +261,7 @@ export function datePicker({
       if (!this.typable()) return
 
       this.typed = this.formattedEditable()
+      if (this.typedInvalid) this.setTypedError()
     },
 
     formattedEditable() {
@@ -264,6 +282,8 @@ export function datePicker({
       if (!this.typable()) return
 
       if (final && !this.typed.trim()) {
+        this.setTypedError()
+
         if (this.firstSelectedIso()) {
           this.clear()
           this.dispatchPicked(this.value)
@@ -272,20 +292,28 @@ export function datePicker({
         return
       }
 
-      if ((this.typed.match(/\d/g) ?? []).length < this.requiredDigitCount()) return
+      // While typing, an unfinished date waits; once the field is left, it is wrong.
+      const invalid = () => final && this.setTypedError(typedMessages.invalid ?? 'Enter a valid date.')
+      const unavailable = () => final && this.setTypedError(typedMessages.unavailable ?? 'This date is not available.')
+
+      if ((this.typed.match(/\d/g) ?? []).length < this.requiredDigitCount()) return invalid()
 
       if (mode === 'range') {
         const [rawStart, rawEnd] = this.typed.split(/\s*[–—]\s*/)
         const start = parseTypedDate(rawStart, this.locale)
         const end = parseTypedDate(rawEnd, this.locale)
 
-        if (!start || !end) return
+        if (!start || !end) return invalid()
 
         const [lo, hi] = start <= end ? [start, end] : [end, start]
 
         this.rangeAnchor = null
 
-        if (!this.rangeAllowed(lo, hi) || (this.value?.start === lo && this.value?.end === hi)) return
+        if (!this.rangeAllowed(lo, hi)) return unavailable()
+
+        this.setTypedError()
+
+        if (this.value?.start === lo && this.value?.end === hi) return
 
         this.value = { start: lo, end: hi }
         this.hoverIso = null
@@ -295,19 +323,22 @@ export function datePicker({
       } else {
         const iso = parseTypedDate(this.typed, this.locale)
 
-        if (iso && !this.isDayDisabled(iso)) {
-          this.value = iso
-          this.focused = iso
-          this.anchorMonth = startOfMonth(parseIsoDate(iso))
-          this.dispatchPicked(iso)
-        }
+        if (!iso) return invalid()
+        if (this.isDayDisabled(iso)) return unavailable()
+
+        this.setTypedError()
+        this.value = iso
+        this.focused = iso
+        this.anchorMonth = startOfMonth(parseIsoDate(iso))
+        this.dispatchPicked(iso)
       }
     },
 
     confirmTyped() {
       this.commitTyped(true)
       this.typing = false
-      this.syncTyped()
+      // A wrong date stays in the field with its message, rather than going back to the last one.
+      if (!this.typedInvalid) this.syncTyped()
 
       if (!confirm) this.close()
     },
@@ -320,7 +351,20 @@ export function datePicker({
 
       this.commitTyped(true)
       this.typing = false
-      this.syncTyped()
+      if (!this.typedInvalid) this.syncTyped()
+    },
+
+    // Tab leaves the field for the next one instead of going through the open calendar, which closes after a frame.
+    onFieldTab(event) {
+      if (confirm || !this.isOpened()) return
+
+      const next = focusTargetOutside(this.$root, { backward: event.shiftKey })
+
+      if (!next) return
+
+      event.preventDefault()
+      this.close()
+      next.focus()
     },
 
     presetRange(key) {
