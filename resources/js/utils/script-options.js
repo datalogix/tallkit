@@ -6,7 +6,8 @@ const PAGE_OPTIONS = {
   thousandsSeparator: 'thousands-separator'
 }
 
-// Before the prefix, the script tag wrote data-timezone, data-load-alpine and data-tooltip.
+// Before the prefix, the script tag wrote data-timezone, data-load-alpine and data-tooltip; then data-tallkit-tooltip,
+// the tooltip triggers' name.
 const LEGACY_NAMES = { timezone: 'data-timezone' }
 
 const ownOption = (script, name) => script?.getAttribute(dataKey(name)) ?? script?.getAttribute(`data-${name}`) ?? null
@@ -17,7 +18,7 @@ let options = null
 const names = (key) => [dataKey(PAGE_OPTIONS[key]), LEGACY_NAMES[key]].filter(Boolean)
 
 function read(script) {
-  const tooltipJson = ownOption(script, 'tooltip')
+  const tooltipJson = script?.getAttribute(dataKey('tooltip-defaults')) ?? ownOption(script, 'tooltip')
   let tooltip = null
 
   try {

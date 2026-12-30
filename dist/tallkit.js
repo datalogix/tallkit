@@ -103,7 +103,7 @@
 	var options = null;
 	var names = (key) => [dataKey(PAGE_OPTIONS[key]), LEGACY_NAMES[key]].filter(Boolean);
 	function read(script) {
-		const tooltipJson = ownOption(script, "tooltip");
+		const tooltipJson = script?.getAttribute(dataKey("tooltip-defaults")) ?? ownOption(script, "tooltip");
 		let tooltip = null;
 		try {
 			tooltip = tooltipJson ? JSON.parse(tooltipJson) : null;
@@ -6956,7 +6956,7 @@
 		focus: 2,
 		manual: 3
 	};
-	var TRIGGER = dataSelector("tooltip");
+	var TRIGGER = `${dataSelector("tooltip")}:not(script)`;
 	var CSS_VARIABLES = ["--tallkit-tooltip-max-width", "--tallkit-tooltip-duration"];
 	var SCRIPT_TIP_PREFIX = `${PREFIX}-tip-js-`;
 	var config = { ...DEFAULTS };

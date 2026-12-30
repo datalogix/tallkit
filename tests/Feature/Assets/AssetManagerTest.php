@@ -65,7 +65,7 @@ test('scripts with tooltip config drops empty values', function () {
     config(['tallkit.tooltip' => ['delay' => 100, 'position' => null, 'align' => '', 'arrow' => false]]);
 
     $this->assertStringContainsString(
-        " data-tallkit-tooltip='".e(json_encode(['delay' => 100, 'arrow' => false]))."'",
+        " data-tallkit-tooltip-defaults='".e(json_encode(['delay' => 100, 'arrow' => false]))."'",
         AssetManager::scripts(),
     );
 });
@@ -84,7 +84,7 @@ test('scripts url is relative and keeps the base path', function () {
 test('scripts escapes tooltip values', function () {
     config(['tallkit.tooltip' => ['class' => "a'b<c"]]);
 
-    $this->assertStringContainsString(" data-tallkit-tooltip='".e(json_encode(['class' => "a'b<c"]))."'", AssetManager::scripts());
+    $this->assertStringContainsString(" data-tallkit-tooltip-defaults='".e(json_encode(['class' => "a'b<c"]))."'", AssetManager::scripts());
     $this->assertStringNotContainsString("a'b", AssetManager::scripts());
 });
 
