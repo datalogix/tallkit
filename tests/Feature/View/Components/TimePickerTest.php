@@ -32,3 +32,8 @@ test('a typed time picker shows the typing pattern and has its messages', functi
     $this->assertStringContainsString('Enter a valid time.', $html);
     $this->assertStringNotContainsString('typedPlaceholder', Blade::render('<tk:time-picker name="t" />'));
 });
+
+test('the shown time keeps its order in a right-to-left page', function () {
+    $this->assertStringContainsString('<bdi x-text="formatted()"></bdi>', Blade::render('<tk:time-picker name="t" />'));
+    $this->assertStringContainsString('[unicode-bidi:plaintext]', Blade::render('<tk:time-picker name="t" trigger="input" />'));
+});

@@ -124,7 +124,8 @@
                                 'readonly' => ($multiple || $readonly) ?: null,
                             ])
                             ->classes(
-                                'tallkit-field-control-base w-full',
+                                // The text's own direction, so 1:45 PM stays in order in a right-to-left page.
+                                'tallkit-field-control-base w-full [unicode-bidi:plaintext]',
                                 TALLKit::fontSize(size: $size, mode: 'large'),
                                 TALLKit::height(size: $size),
                                 TALLKit::paddingStart(size: $size, mode: 'large'),
@@ -182,13 +183,12 @@
                     >{{ $placeholderText }}</span>
                     <span
                         x-show="formatted()"
-                        x-text="formatted()"
                         {{
                             $attributes->prefixed('formatted:')
                                 ->merge(['id' => $id.'-value'])
                                 ->classes('min-w-0 flex-1 line-clamp-1 whitespace-normal text-start')
                         }}
-                    ></span>
+                    >{{-- Isolated, so 1:45 PM stays in order in a right-to-left page. --}}<bdi x-text="formatted()"></bdi></span>
                 </tk:button>
             @endif
         </tk:field.control>

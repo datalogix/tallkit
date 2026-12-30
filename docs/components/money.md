@@ -159,6 +159,7 @@ A text input with `inputmode="decimal"` (`numeric` with no decimals), so phones 
 - A value set on the server, or changed by a Livewire update, is shown formatted in the field.
 - A value with more decimals than `precision` is rounded half up for display.
 - In `cents` mode, amounts too large for a JavaScript number are sent as strings of digits, without losing precision.
+- In a right-to-left page the currency symbol keeps its own order (R$, not $R).
 
 ## Related
 

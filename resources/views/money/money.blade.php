@@ -40,14 +40,17 @@
         $amount = $as === 'cents' ? $value / (10 ** $precision) : $value;
         $value = number_format((float) $amount, $precision, $delimiter, $thousands ?? '');
     }
+
+    // Isolated, so R$ stays R$ in a right-to-left page.
+    $shownSymbol = TALLKit::hasContent($symbol) ? new \Illuminate\Support\HtmlString('<bdi>'.e(is_string($symbol) ? $symbol : TALLKit::plainText($symbol)).'</bdi>') : null;
 @endphp
 <tk:input
     :attributes="$attributes->whereDoesntStartWith(['wire:model', 'value'])->withFieldProps(get_defined_vars(), TALLKit::fieldControlProps())->except('wireModel')"
     :$name
     :$value
     :$placeholder
-    :prepend="$prepend ?? ($position === 'prepend' ? $symbol : null)"
-    :append="$append ?? ($position === 'append' ? $symbol : null)"
+    :prepend="$prepend ?? ($position === 'prepend' ? $shownSymbol : null)"
+    :append="$append ?? ($position === 'append' ? $shownSymbol : null)"
     :old="false"
     :mask="false"
     :wire-model="false"

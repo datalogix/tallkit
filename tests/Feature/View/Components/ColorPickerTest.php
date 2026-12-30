@@ -26,3 +26,7 @@ test('an empty aria-label on a button picker keeps the label from the name', fun
     $this->assertStringContainsString('>Brand<', $html);
     $this->assertStringNotContainsString('aria-label=""', $html);
 });
+
+test('the color text stays left to right in a right-to-left page', function () {
+    $this->assertMatchesRegularExpression('/type="text"\s+dir="ltr"/', Blade::render('<tk:color-picker name="c" />'));
+});

@@ -139,6 +139,7 @@
 
                 <input
                     type="text"
+                    dir="ltr"
                     autocomplete="off"
                     placeholder="{{ $placeholderText }}"
                     @focus="$el.select()"
