@@ -77,7 +77,7 @@
                 default => 'backdrop:bg-black/50',
             },
             match ($variant) {
-                default => 'fixed m-auto overflow-auto [:where(&)]:max-w-xl [:where(&)]:min-w-xs',
+                default => 'fixed m-auto overflow-auto [:where(&)]:max-w-xl [:where(&)]:min-w-[min(20rem,100%)]',
                 'flyout' => match ($position) {
                     'top' => 'fixed m-0 min-w-[100vw] border-b',
                     'bottom' => 'fixed m-0 min-w-[100vw] border-t',

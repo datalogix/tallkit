@@ -34,7 +34,7 @@
 
     <tk:command
         :attributes="$attributes->whereDoesntStartWith(['trigger:', 'modal:'])
-            ->classes('[:where(&)]:w-md')
+            ->classes('[:where(&)]:w-md [:where(&)]:max-w-full')
         "
         :x-on:selected="$closeOnSelect !== false ? 'close' : null"
         :$size
