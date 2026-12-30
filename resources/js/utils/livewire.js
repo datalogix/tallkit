@@ -36,19 +36,78 @@ export function keepAttributesOnMorph(match, names) {
 }
 
 // Livewire's morph pairs siblings by id: an element given an id in the browser, which the server's HTML lacks, would be
-// replaced on every update (losing focus and listeners). Its parent hands the id to the incoming element first.
-export function keepIdsOnMorph(nodes) {
-  return onLivewireMorphUpdating(({ el, toEl }) => {
-    if (!toEl?.children || !el?.children) return
+// replaced on every update (losing focus and listeners). The root hands the ids to the incoming tree before its
+// children are morphed. One hook for every root: a hook per root would run for each updated element of the page.
+const idKeepers = new WeakMap()
+let keepingIds = false
 
-    for (const node of nodes()) {
-      if (!node?.id || node.parentElement !== el) continue
+function incomingPath(root, node) {
+  const path = []
 
-      const incoming = toEl.children[Array.prototype.indexOf.call(el.children, node)]
+  for (let el = node; el !== root; el = el.parentElement) {
+    if (!el?.parentElement) return null
 
-      if (incoming && !incoming.id && incoming.tagName === node.tagName) incoming.id = node.id
+    path.unshift(el)
+  }
+
+  return path
+}
+
+function incomingNode(root, toRoot, node, edge) {
+  const path = incomingPath(root, node)
+
+  if (!path) return null
+
+  let to = toRoot
+
+  for (const [depth, el] of path.entries()) {
+    const parent = el.parentElement
+
+    if (depth === 0 && edge === 'last') {
+      to = to.lastElementChild
+    } else if (depth === 0 && edge === 'first') {
+      to = to.firstElementChild
+    } else {
+      if (to.children.length !== parent.children.length) return null
+
+      to = to.children[Array.prototype.indexOf.call(parent.children, el)]
     }
-  })
+
+    if (!to || to.tagName !== el.tagName) return null
+    if (depth === 0 && edge === 'last' && !to.hasAttribute('popover')) return null
+  }
+
+  return to
+}
+
+function keepIds({ el, toEl }) {
+  const nodes = idKeepers.get(el)
+
+  if (!nodes || !toEl?.children) return
+
+  for (const [node, edge] of nodes()) {
+    if (!node?.id || !el.contains(node)) continue
+
+    const incoming = node === el ? toEl : incomingNode(el, toEl, node, edge)
+
+    if (!incoming || incoming.id || toEl.querySelector(`#${CSS.escape(node.id)}`)) continue
+
+    incoming.id = node.id
+  }
+}
+
+// nodes() gives [element, 'first' | 'last' | null] pairs: how the root's child holding the element is found again.
+export function keepIdsOnMorph(root, nodes) {
+  if (!keepingIds && window.Livewire) {
+    keepingIds = true
+    onLivewireMorphUpdating(keepIds)
+  }
+
+  idKeepers.set(root, nodes)
+
+  return () => {
+    if (idKeepers.get(root) === nodes) idKeepers.delete(root)
+  }
 }
 
 let syncingCurrentLinks = false

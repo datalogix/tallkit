@@ -1577,15 +1577,52 @@
 			}
 		});
 	}
-	function keepIdsOnMorph(nodes) {
-		return onLivewireMorphUpdating(({ el, toEl }) => {
-			if (!toEl?.children || !el?.children) return;
-			for (const node of nodes()) {
-				if (!node?.id || node.parentElement !== el) continue;
-				const incoming = toEl.children[Array.prototype.indexOf.call(el.children, node)];
-				if (incoming && !incoming.id && incoming.tagName === node.tagName) incoming.id = node.id;
+	var idKeepers = /* @__PURE__ */ new WeakMap();
+	var keepingIds = false;
+	function incomingPath(root, node) {
+		const path = [];
+		for (let el = node; el !== root; el = el.parentElement) {
+			if (!el?.parentElement) return null;
+			path.unshift(el);
+		}
+		return path;
+	}
+	function incomingNode(root, toRoot, node, edge) {
+		const path = incomingPath(root, node);
+		if (!path) return null;
+		let to = toRoot;
+		for (const [depth, el] of path.entries()) {
+			const parent = el.parentElement;
+			if (depth === 0 && edge === "last") to = to.lastElementChild;
+			else if (depth === 0 && edge === "first") to = to.firstElementChild;
+			else {
+				if (to.children.length !== parent.children.length) return null;
+				to = to.children[Array.prototype.indexOf.call(parent.children, el)];
 			}
-		});
+			if (!to || to.tagName !== el.tagName) return null;
+			if (depth === 0 && edge === "last" && !to.hasAttribute("popover")) return null;
+		}
+		return to;
+	}
+	function keepIds({ el, toEl }) {
+		const nodes = idKeepers.get(el);
+		if (!nodes || !toEl?.children) return;
+		for (const [node, edge] of nodes()) {
+			if (!node?.id || !el.contains(node)) continue;
+			const incoming = node === el ? toEl : incomingNode(el, toEl, node, edge);
+			if (!incoming || incoming.id || toEl.querySelector(`#${CSS.escape(node.id)}`)) continue;
+			incoming.id = node.id;
+		}
+	}
+	function keepIdsOnMorph(root, nodes) {
+		if (!keepingIds && window.Livewire) {
+			keepingIds = true;
+			onLivewireMorphUpdating(keepIds);
+		}
+		idKeepers.set(root, nodes);
+		return () => {
+			if (idKeepers.get(root) === nodes) idKeepers.delete(root);
+		};
 	}
 	var syncingCurrentLinks = false;
 	function installCurrentLinkSync() {
@@ -2956,7 +2993,7 @@
 						this.boundSetPosition();
 					});
 				});
-				this._stopKeepIds = keepIdsOnMorph(() => [this.ariaTrigger, this.popoverElement]);
+				this._stopKeepIds = keepIdsOnMorph(this.$root, () => [[this.ariaTrigger, this.trigger === this.$root.firstElementChild ? "first" : null], [this.popoverElement, "last"]]);
 				this._syncObserver = new MutationObserver((records) => {
 					if (records.some((record) => record.type === "childList" ? !this.popoverElement?.contains(record.target) : record.target === this.ariaTrigger || record.target === this.popoverElement)) this.refreshPopover();
 				});
