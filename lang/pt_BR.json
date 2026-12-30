@@ -35,7 +35,7 @@
     "Analytics": "Estatísticas",
     "Apply": "Aplicar",
     "Are you sure?": "Tem certeza?",
-    "At most :max results can be selected at once.": "No máximo :max resultados podem ser selecionados de uma vez.",
+    "At most :max result can be selected at once.|At most :max results can be selected at once.": "No máximo :max resultado pode ser selecionado de uma vez.|No máximo :max resultados podem ser selecionados de uma vez.",
     "Audio": "Áudio",
     "audio": "áudio",
     "Away": "Ausente",
