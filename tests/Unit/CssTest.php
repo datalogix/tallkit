@@ -88,3 +88,42 @@ test('a selected or checked tree item keeps a highlight in forced colors', funct
         $this->assertStringContainsString($rule, $css);
     }
 });
+
+test('field placeholders keep 4.5:1 on every dark surface and stay apart from the value', function () {
+    $css = File::get(__DIR__.'/../../resources/css/fields.css');
+
+    $this->assertStringContainsString('dark:text-white dark:placeholder-zinc-300', $css);
+});
+
+test('heatmap days pick black or white text from the blended level', function () {
+    $css = File::get(__DIR__.'/../../resources/css/layout.css');
+
+    $this->assertStringContainsString('@supports (color: color(from red xyz-d65 x y z))', $css);
+    $this->assertStringContainsString('clamp(0, (0.1791 - y) * 100000, 1)', $css);
+    $this->assertStringContainsString('color: var(--tallkit-heatmap-fallback, inherit);', $css);
+});
+
+test('forced colors keep segmented choices, slider fill, picked swatch and heatmap levels apart', function () {
+    $css = File::get(__DIR__.'/../../resources/css/forced-colors.css');
+
+    foreach ([
+        '[data-tallkit-segmented] [data-tallkit-field]:has(:checked) > [data-tallkit-label]',
+        '[data-tallkit-slider]::before',
+        "[data-tallkit-color-picker-swatch][aria-pressed='true']",
+        'background-color: color-mix(in srgb, Highlight var(--tallkit-heatmap-level), Canvas);',
+    ] as $rule) {
+        $this->assertStringContainsString($rule, $css);
+    }
+});
+
+test('an open stashed sidebar locks the page scroll, as a modal dialog does', function () {
+    $css = File::get(__DIR__.'/../../resources/css/layout.css');
+
+    $this->assertStringContainsString('html:has(dialog[open]:modal, [data-tallkit-sidebar][data-stashed][data-show-stashed-sidebar])', $css);
+});
+
+test('the indeterminate progress sweeps along the inline axis', function () {
+    $css = File::get(__DIR__.'/../../resources/css/animation.css');
+
+    $this->assertMatchesRegularExpression('/@keyframes tallkit-progress-indeterminate \{[^@]*margin-inline-start: -40%[^@]*margin-inline-start: 100%/', $css);
+});

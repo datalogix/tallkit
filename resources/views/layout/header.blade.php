@@ -8,10 +8,22 @@
     $attributes
         ->whereDoesntStartWith([
             'header:', 'area:', 'brand:', 'menu:', 'spacer:',
-            'appearance:', 'sidebar', 'main:',
+            'appearance:', 'sidebar', 'main:', 'skip-link:',
         ])
         ->classes('min-h-screen')
 }}>
+    <a
+        {{
+            $attributes->prefixed('skip-link:')
+                ->merge(['href' => '#'.($attributes->prefixed('main:')->get('id') ?? 'main-content')])
+                ->classes('
+            sr-only focus:not-sr-only focus:fixed focus:top-2 focus:start-2 focus:z-50
+            focus:rounded-md focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:shadow-lg
+            focus:bg-white focus:text-zinc-800 dark:focus:bg-zinc-800 dark:focus:text-white
+            focus-visible:tallkit-focus-outline
+            ')
+        }}
+    >{{ __('Skip to content') }}</a>
     <tk:header :attributes="$attributes->prefixed('header:')->classes(['flex-col items-start' => TALLKit::hasContent($header ?? null)])">
         <div {{ $attributes->prefixed('area:')->classes('flex-1 w-full flex items-center gap-2') }}>
             <tk:sidebar.toggle :attributes="$attributes->prefixed('sidebar-open:')->classes('lg:hidden')" />

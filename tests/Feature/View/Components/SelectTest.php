@@ -52,3 +52,9 @@ test('radio translates a caller aria-label once', function () {
     $this->assertStringContainsString('aria-label="B"', $html);
     $this->assertStringNotContainsString('TWICE', $html);
 });
+
+test('select placeholder uses the field placeholder colors', function () {
+    $html = Blade::render('<tk:select :options="[1]" />');
+
+    $this->assertStringContainsString('dark:has-[option.placeholder:checked]:text-zinc-300', $html);
+});

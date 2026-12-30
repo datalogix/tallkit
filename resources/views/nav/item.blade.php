@@ -57,7 +57,7 @@
                     hover:data-current:text-[var(--color-accent-content)]
                     hover:data-current:bg-[color-mix(in_oklab,_var(--color-accent-content),_transparent_90%)]
                 ',
-                $color !== null => 'tallkit-color-'.$color.' data-current:text-(--tallkit-text) hover:data-current:bg-(--tallkit-soft)',
+                $color !== null => 'tallkit-color-'.$color.' data-current:text-(--tallkit-on-soft) hover:data-current:bg-(--tallkit-soft)',
                 default => TALLKit::neutralText(variant: 'strong', prefix: 'data-current:'),
             },
         ])

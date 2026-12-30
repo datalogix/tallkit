@@ -1,6 +1,6 @@
 @utility tallkit-field-control-base {
   @apply block w-full flex-1 appearance-none [print-color-adjust:exact];
-  @apply text-zinc-700 placeholder-zinc-500 dark:text-zinc-300 dark:placeholder-zinc-400;
+  @apply text-zinc-700 placeholder-zinc-500 dark:text-white dark:placeholder-zinc-300;
   @apply disabled:cursor-not-allowed disabled:resize-none;
 }
 

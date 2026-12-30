@@ -97,7 +97,7 @@ Here `--color-brand-*` are shades your `@theme` defines; any color value works. 
 | `--tallkit-soft`, `--tallkit-soft-hover`, `--tallkit-on-soft` | Soft, translucent backgrounds (badges, soft buttons, selected items) and their text. |
 | `--tallkit-faint` | The lightest background, such as a hovered subtle button. |
 | `--tallkit-border` | Tinted borders (alerts, badges, outline buttons). |
-| `--tallkit-fill`, `--tallkit-on-fill` | Filled parts: a checked checkbox or radio, a selected day, a carousel indicator. |
+| `--tallkit-fill`, `--tallkit-on-fill` | Filled parts: a checked checkbox or radio, a selected day, a carousel indicator, the underline of a selected `line` tab (keep it at 3:1 on the page). |
 | `--tallkit-ring`, `--tallkit-ring-soft` | The focus outline and the soft ring around it. |
 | `--tallkit-pastel`, `--tallkit-on-pastel` | Pastel backgrounds, such as an avatar's initials, and their text. |
 | `--tallkit-frame`, `--tallkit-on-frame` | The background of a header or footer with this color as its `variant`, and its text; with `inverse`, also a card, alert or status tile. |

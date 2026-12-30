@@ -36,7 +36,7 @@ test('tab group color reaches the selected tab in every variant', function () {
 
     $line = $tab('line', 'blue');
     $this->assertStringContainsString('tallkit-color-blue', $line);
-    $this->assertStringContainsString('[&[data-selected]]:border-(--tallkit-solid)', $line);
+    $this->assertStringContainsString('[&[data-selected]]:border-(--tallkit-fill)', $line);
     $this->assertStringNotContainsString('[&[data-selected]]:border-zinc-800', $line);
 
     $pills = $tab('pills', 'blue');
@@ -52,4 +52,32 @@ test('tabs take the inverse palette as color', function () {
     $html = Blade::render('<tk:tab.group color="inverse"><tk:tab.tabs><tk:tab name="a" label="A" /></tk:tab.tabs></tk:tab.group>');
 
     $this->assertStringContainsString('tallkit-color-inverse [&[data-selected]]:bg-(--tallkit-solid)', $html);
+});
+
+test('a colored segmented tab keeps its text readable on the dark selected surface', function () {
+    $html = Blade::render('<tk:tab.group variant="segmented" color="indigo"><tk:tab.tabs><tk:tab name="a" label="A" /></tk:tab.tabs></tk:tab.group>');
+
+    $this->assertStringContainsString('dark:[&[data-selected]]:text-(--tallkit-on-soft)', $html);
+});
+
+test('a colored line tab underlines in the fill shade, which keeps 3:1 in every palette', function () {
+    $html = Blade::render('<tk:tab.group variant="line" color="yellow"><tk:tab.tabs><tk:tab name="a" label="A" /></tk:tab.tabs></tk:tab.group>');
+
+    $this->assertStringContainsString('[&[data-selected]]:border-(--tallkit-fill)', $html);
+    $this->assertStringNotContainsString('[&[data-selected]]:border-(--tallkit-solid)', $html);
+});
+
+test('vertical tabs put their borders on the inline end side, for right-to-left pages', function () {
+    $tabs = fn (string $variant) => Blade::render('<tk:tab.group orientation="vertical" variant="'.$variant.'"><tk:tab.tabs><tk:tab name="a" label="A" /></tk:tab.tabs></tk:tab.group>');
+
+    $line = $tabs('line');
+    $this->assertStringContainsString('-me-px border-e-2', $line);
+    $this->assertStringContainsString('flex-col border-e', $line);
+
+    $default = $tabs('default');
+    $this->assertStringContainsString('rounded-s-lg border border-e-0', $default);
+
+    foreach ([$line, $default] as $html) {
+        $this->assertDoesNotMatchRegularExpression('/[\s"](-mr-px|border-r(-\d)?|rounded-l-lg)[\s"]/', $html);
+    }
 });

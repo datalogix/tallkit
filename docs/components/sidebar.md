@@ -115,7 +115,7 @@ public array $menu = [
 ];
 ```
 
-On large screens a button with a double chevron narrows the sidebar to a 4rem column with the brand logo and the nav icons; each nav item then shows its name as a tooltip on the right. Clicking it again brings the labels back. The choice is kept in the browser for the next visits. Content of your own hides with the `in-data-collapsed:` variant (`in-data-collapsed:hidden`). Below `lg` the sidebar always shows its labels.
+On large screens a button with a double chevron narrows the sidebar to a 4rem column with the brand logo and the nav icons; each nav item then shows its name as a tooltip beside it, on the right (on the left in right-to-left pages). Clicking it again brings the labels back. The choice is kept in the browser for the next visits. Content of your own hides with the `in-data-collapsed:` variant (`in-data-collapsed:hidden`). Below `lg` the sidebar always shows its labels.
 
 ### From your own code
 
@@ -263,7 +263,7 @@ The default width (`w-64`), padding, gap, background and border give way to clas
 
 ## Accessibility
 
-The toggle has `aria-controls` pointing to the sidebar and an `aria-expanded` that follows it. While the drawer is closed on a small screen the sidebar is `inert`, so its links are out of the tab order. Opening it moves the focus to its first focusable element; closing it returns the focus to where it was.
+The toggle has `aria-controls` pointing to the sidebar and an `aria-expanded` that follows it. While the drawer is closed on a small screen the sidebar is `inert`, so its links are out of the tab order. Opening it moves the focus to its first focusable element; closing it returns the focus to where it was. While open on a small screen the drawer is a modal dialog (`role="dialog"`, `aria-modal="true"`, named "Sidebar" unless it has an `aria-label` or `aria-labelledby` of its own), the rest of the page is `inert` (the backdrop excepted) and the page doesn't scroll behind it; all of it is undone when the drawer closes, the screen widens or `wire:navigate` leaves the page.
 
 | Key | Action |
 |-----|--------|

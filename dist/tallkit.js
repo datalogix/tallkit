@@ -10760,7 +10760,7 @@
 	}
 	// resources/js/components/sidebar.js
 	var sidebar_exports = /* @__PURE__ */ __exportAll({ sidebar: () => sidebar });
-	function sidebar({ name = null, sticky = false, stashable = false, collapsible = false, scrollToCurrent = true } = {}) {
+	function sidebar({ name = null, sticky = false, stashable = false, collapsible = false, scrollToCurrent = true, label = null } = {}) {
 		const _toggleable = toggleable();
 		const _sticky = stickable();
 		return {
@@ -10768,6 +10768,7 @@
 			..._sticky,
 			_stopNavigating: null,
 			_returnFocus: null,
+			_inerted: null,
 			screenLg: false,
 			collapsed: false,
 			wide: false,
@@ -10783,15 +10784,28 @@
 				if (stashable) {
 					this.$el.removeAttribute("data-mobile-cloak");
 					this.screenLg = window.innerWidth >= 1024;
+					const role = this.$el.getAttribute("role");
+					const named = this.$el.hasAttribute("aria-label") || this.$el.hasAttribute("aria-labelledby");
+					const drawer = () => !this.screenLg && this.isOpened();
 					bind(this.$el, {
 						[":data-stashed"]() {
 							return !this.screenLg;
 						},
+						[":role"]() {
+							return drawer() ? "dialog" : role;
+						},
+						[":aria-modal"]() {
+							return drawer() ? "true" : null;
+						},
+						...named ? {} : { [":aria-label"]() {
+							return drawer() ? label : null;
+						} },
 						[":inert"]() {
 							return !this.screenLg && !this.isOpened();
 						},
 						["x-resize.document"]() {
 							this.screenLg = window.innerWidth >= 1024;
+							this._inertOutside(drawer());
 						},
 						[`@${eventName("sidebar-close")}.window`](event) {
 							if ((event.detail?.name ?? null) === (name ?? null)) this.close();
@@ -10824,6 +10838,7 @@
 				this.$el.setAttribute("data-show-stashed-sidebar", "");
 				_toggleable.open.call(this);
 				this._dispatchState();
+				this._inertOutside(stashable && !this.screenLg);
 				if (!wasOpened) {
 					this._focusInside();
 					if (scrollToCurrent) this.$nextTick(() => this.scrollToCurrent());
@@ -10866,7 +10881,7 @@
 						const label = item.getAttribute("aria-label") ?? item.textContent.trim();
 						if (label) {
 							item.setAttribute(dataKey("tooltip"), label);
-							item.setAttribute(dataKey("tooltip-position"), "right");
+							item.setAttribute(dataKey("tooltip-position"), "end");
 							item.setAttribute(dataKey("sidebar-tooltip"), "");
 						}
 					} else if (!this.collapsed && own) {
@@ -10881,6 +10896,7 @@
 				this.$el.removeAttribute("data-show-stashed-sidebar");
 				_toggleable.close.call(this);
 				this._dispatchState();
+				this._inertOutside(false);
 				if (wasOpened) this._focusBack();
 			},
 			scrollToCurrent() {
@@ -10923,6 +10939,20 @@
 				this._returnFocus = null;
 				target?.focus?.();
 			},
+			_inertOutside(on) {
+				if (!on) {
+					this._inerted?.forEach((el) => el.inert = false);
+					this._inerted = null;
+					return;
+				}
+				if (this._inerted) return;
+				this._inerted = [];
+				for (let el = this.$el; el.parentElement && el !== document.body; el = el.parentElement) for (const sibling of el.parentElement.children) {
+					if (sibling === el || sibling.inert || sibling.matches(`${dataSelector("sidebar-backdrop")}, script, style, template`)) continue;
+					sibling.inert = true;
+					this._inerted.push(sibling);
+				}
+			},
 			_dispatchState() {
 				emit(window, eventName("sidebar-state"), {
 					name: name ?? null,
@@ -10932,6 +10962,7 @@
 			destroy() {
 				if (sticky) _sticky.destroy.call(this);
 				this._stopNavigating?.();
+				this._inertOutside(false);
 			}
 		};
 	}

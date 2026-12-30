@@ -749,6 +749,7 @@ test('column header buttons are named after their column and use the package foc
     $this->assertStringContainsString("? 'Unpin E-mail column' : 'Pin E-mail column'", $html);
     $this->assertMatchesRegularExpression('/<button[^>]*x-on:click="columnHide[^>]*class="[^"]*focus-visible:tallkit-focus-outline[^"]*focus-visible:opacity-100/', $html);
     $this->assertMatchesRegularExpression('/<button[^>]*x-on:click="columnTogglePin[^>]*class="[^"]*focus-visible:tallkit-focus-outline/', $html);
+    $this->assertMatchesRegularExpression('/role="separator"[^>]*aria-label="Resize E-mail column"[^>]*class="[^"]*focus-visible:tallkit-focus-outline/', $html);
 
     app()->setLocale('pt_BR');
     $pt = Blade::render('<tk:table toggleable pinnable :rows="$rows" :cols="[\'email\' => \'E-mail\']" />', ['rows' => [['email' => 'a@b.c']]]);

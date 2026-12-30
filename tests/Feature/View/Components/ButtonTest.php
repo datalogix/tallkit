@@ -146,3 +146,12 @@ test('an icon-only button and the icon of any button keep their size in a squeez
     $this->assertStringNotContainsString('[:where(&)]:shrink-0', $labeled);
     $this->assertStringContainsString('[&_[data-tallkit-icon]]:shrink-0', $labeled);
 });
+
+test('an inverse button keeps its text readable on hover', function () {
+    $html = Blade::render('<tk:button variant="inverse">Go</tk:button>');
+
+    $this->assertStringContainsString(':hover:bg-zinc-600 ', $html);
+    $this->assertStringContainsString(':hover:bg-zinc-300 ', $html);
+    $this->assertStringNotContainsString('bg-zinc-600/75', $html);
+    $this->assertStringNotContainsString('bg-zinc-300/75', $html);
+});

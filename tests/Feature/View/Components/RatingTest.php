@@ -28,3 +28,12 @@ test('a rating takes the old input over its value', function () {
     $this->assertMatchesRegularExpression('/value="4"[^>]*checked/', $html);
     $this->assertDoesNotMatchRegularExpression('/value="2"[^>]*checked/', $html);
 });
+
+test('empty stars keep 3:1 against the page', function () {
+    foreach (['<tk:rating readonly :value="1" />', '<tk:rating name="r" />'] as $tag) {
+        $html = Blade::render($tag);
+
+        $this->assertStringNotContainsString('text-zinc-300', $html);
+        $this->assertStringContainsString('text-zinc-500', $html);
+    }
+});

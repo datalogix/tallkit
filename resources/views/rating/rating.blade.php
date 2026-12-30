@@ -15,7 +15,8 @@
     $max = max(1, (int) ($max ?? 5));
     // Stars take the palette's 400, the bright shade, rather than the darker text one.
     $filled = TALLKit::isColor($color ?? 'yellow') ? 'tallkit-color-'.($color ?? 'yellow').' text-(--tallkit-400)' : TALLKit::text(color: $color);
-    $empty = 'text-zinc-300 dark:text-zinc-600';
+    // An empty star is all that shows the scale: 3:1 against the page, as any graphic.
+    $empty = 'text-zinc-500';
     $starSize = TALLKit::shiftSize(size: $size, move: 1);
 @endphp
 @if ($readonly)

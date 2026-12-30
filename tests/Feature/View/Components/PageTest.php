@@ -116,7 +116,7 @@ test('page header takes a prepend, a switcher as the title and a row of facts', 
     $this->assertTrue(strpos($html, 'Client since 2021') < strpos($html, 'facts-x'));
     $this->assertMatchesRegularExpression('/<ul[^>]*class="[^"]*facts-x/', $html);
     $this->assertSame(4, substr_count(Str::after($html, 'facts-x'), '<li'));
-    $this->assertMatchesRegularExpression('/<a[^>]*target="_blank"[^>]*href="https:\/\/acme.com"[^>]*rel="noopener noreferrer"/', $html);
+    $this->assertMatchesRegularExpression('/<a[^>]*target="_blank" rel="noopener noreferrer" href="https:\/\/acme.com"/', $html);
     $this->assertMatchesRegularExpression('/<a(?![^>]*target=)[^>]*href="\/projects"/', $html);
     $this->assertMatchesRegularExpression('/<a(?![^>]*target=)[^>]*href="\/\/docs.acme.com"/', $html);
     $this->assertMatchesRegularExpression('/<span[^>]*data-tallkit-text[^>]*>.*?São Paulo/s', $html);

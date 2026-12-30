@@ -42,20 +42,21 @@
     $accent = ! TALLKit::isColor($color);
 
     // The levels are steps of opacity of one color, so any palette works. Written out whole for Tailwind to find them.
+    // The level's share of the color lets layout.css pick black or white text from the blended background.
     $steps = [
-        20 => ['bg-(--tallkit-fill)/20', 'bg-accent/20'],
-        25 => ['bg-(--tallkit-fill)/25', 'bg-accent/25'],
-        35 => ['bg-(--tallkit-fill)/35', 'bg-accent/35'],
-        40 => ['bg-(--tallkit-fill)/40', 'bg-accent/40'],
-        50 => ['bg-(--tallkit-fill)/50', 'bg-accent/50'],
-        60 => ['bg-(--tallkit-fill)/60 text-(--tallkit-on-fill)', 'bg-accent/60 text-accent-foreground'],
-        65 => ['bg-(--tallkit-fill)/65 text-(--tallkit-on-fill)', 'bg-accent/65 text-accent-foreground'],
-        75 => ['bg-(--tallkit-fill)/75 text-(--tallkit-on-fill)', 'bg-accent/75 text-accent-foreground'],
-        80 => ['bg-(--tallkit-fill)/80 text-(--tallkit-on-fill)', 'bg-accent/80 text-accent-foreground'],
-        100 => ['bg-(--tallkit-fill) text-(--tallkit-on-fill)', 'bg-accent text-accent-foreground'],
+        20 => ['bg-(--tallkit-fill)/20 [--tallkit-heatmap-level:20%]', 'bg-accent/20 [--tallkit-heatmap-level:20%]'],
+        25 => ['bg-(--tallkit-fill)/25 [--tallkit-heatmap-level:25%]', 'bg-accent/25 [--tallkit-heatmap-level:25%]'],
+        35 => ['bg-(--tallkit-fill)/35 [--tallkit-heatmap-level:35%]', 'bg-accent/35 [--tallkit-heatmap-level:35%]'],
+        40 => ['bg-(--tallkit-fill)/40 [--tallkit-heatmap-level:40%]', 'bg-accent/40 [--tallkit-heatmap-level:40%]'],
+        50 => ['bg-(--tallkit-fill)/50 [--tallkit-heatmap-level:50%]', 'bg-accent/50 [--tallkit-heatmap-level:50%]'],
+        60 => ['bg-(--tallkit-fill)/60 [--tallkit-heatmap-level:60%] [--tallkit-heatmap-fallback:var(--tallkit-on-fill)]', 'bg-accent/60 [--tallkit-heatmap-level:60%] [--tallkit-heatmap-fallback:var(--color-accent-foreground)]'],
+        65 => ['bg-(--tallkit-fill)/65 [--tallkit-heatmap-level:65%] [--tallkit-heatmap-fallback:var(--tallkit-on-fill)]', 'bg-accent/65 [--tallkit-heatmap-level:65%] [--tallkit-heatmap-fallback:var(--color-accent-foreground)]'],
+        75 => ['bg-(--tallkit-fill)/75 [--tallkit-heatmap-level:75%] [--tallkit-heatmap-fallback:var(--tallkit-on-fill)]', 'bg-accent/75 [--tallkit-heatmap-level:75%] [--tallkit-heatmap-fallback:var(--color-accent-foreground)]'],
+        80 => ['bg-(--tallkit-fill)/80 [--tallkit-heatmap-level:80%] [--tallkit-heatmap-fallback:var(--tallkit-on-fill)]', 'bg-accent/80 [--tallkit-heatmap-level:80%] [--tallkit-heatmap-fallback:var(--color-accent-foreground)]'],
+        100 => ['bg-(--tallkit-fill) [--tallkit-heatmap-level:100%] [--tallkit-heatmap-fallback:var(--tallkit-on-fill)]', 'bg-accent [--tallkit-heatmap-level:100%] [--tallkit-heatmap-fallback:var(--color-accent-foreground)]'],
     ];
     $opacities = [1 => [100], 2 => [50, 100], 3 => [35, 65, 100], 4 => [25, 50, 75, 100], 5 => [20, 40, 60, 80, 100]][$levels];
-    $levelClasses = ['bg-zinc-100 dark:bg-white/10', ...array_map(fn ($opacity) => $steps[$opacity][$accent ? 1 : 0], $opacities)];
+    $levelClasses = ['bg-zinc-100 dark:bg-white/10', ...array_map(fn ($opacity) => 'tallkit-heatmap-level '.$steps[$opacity][$accent ? 1 : 0], $opacities)];
     $level = fn ($count) => $count > 0 && $max > 0 ? max(1, (int) ceil($count / $max * $levels)) : 0;
     // What each color of the legend stands for: level k holds the counts above (k - 1) / levels of the peak, up to
     // k / levels of it. Whole counts give whole bounds ("4–6"); a level no whole count reaches has none.
@@ -124,7 +125,7 @@
     $attributes
         ->withDataKey('heatmap')
         ->whereDoesntStartWith(['month:', 'caption:', 'weekday:', 'cell:', 'day:', 'legend:'])
-        ->classes($accent ? null : 'tallkit-color-'.$color, TALLKit::fontSize(size: $size, mode: 'small'))
+        ->classes($accent ? null : 'tallkit-color-'.$color.' [--tallkit-heatmap-color:var(--tallkit-fill)]', TALLKit::fontSize(size: $size, mode: 'small'))
 }}>
     @if ($weeks)
         @php

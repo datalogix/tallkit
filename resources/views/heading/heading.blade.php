@@ -64,9 +64,9 @@
                     [:where(&)]:transition-opacity
                     group-hover/heading:opacity-100
                     focus-visible:opacity-100
-                    [:where(&)]:text-zinc-400
-                    [:where(&)]:hover:text-zinc-600
-                    dark:[:where(&)]:text-zinc-500
+                    [:where(&)]:text-zinc-500
+                    [:where(&)]:hover:text-zinc-700
+                    dark:[:where(&)]:text-zinc-400
                     dark:[:where(&)]:hover:text-zinc-300
                     ')
                 }}

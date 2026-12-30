@@ -78,3 +78,10 @@ test('heading suffix flows with the text and does not break', function () {
     $this->assertSame('<p data-tallkit-heading="data-tallkit-heading" ><span >only</span></p> ', tags(Blade::render('<tk:heading suffix="only" />')));
     $this->assertMatchesRegularExpression('/<span\s+class="(?![^"]*align-middle)[^"]*\[:where\(&\)\]:ms-auto[^"]*"\s*>\s*Ctrl/', Blade::render('<tk:button label="Save" suffix="Ctrl" />'));
 });
+
+test('the heading anchor keeps 4.5:1 once shown', function () {
+    $html = Blade::render('<tk:heading anchor>Title</tk:heading>');
+
+    $this->assertMatchesRegularExpression('/\[:where\(&\)\]:text-zinc-500\s.*dark:\[:where\(&\)\]:text-zinc-400/s', $html);
+    $this->assertStringNotContainsString('[:where(&)]:text-zinc-400', preg_replace('/dark:\S+/', '', $html));
+});

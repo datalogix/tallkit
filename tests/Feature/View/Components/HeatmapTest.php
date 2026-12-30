@@ -12,7 +12,7 @@ test('heatmap draws each month as a table of days colored by their count, with a
     $this->assertMatchesRegularExpression('/<caption[^>]*>\s*December 2026\s*<\/caption>/', $html);
     $this->assertSame(7, substr_count($html, 'scope="col"'));
     $this->assertSame(31, substr_count($html, 'c-x'));
-    $this->assertMatchesRegularExpression('/<td[^>]*class="[^"]*bg-\(--tallkit-fill\) text-\(--tallkit-on-fill\)[^"]*"[^>]*title="December 1, 2026: 4"/', $html);
+    $this->assertMatchesRegularExpression('/<td[^>]*class="[^"]*bg-\(--tallkit-fill\) \[--tallkit-heatmap-level:100%\][^"]*"[^>]*title="December 1, 2026: 4"/', $html);
     $this->assertMatchesRegularExpression('/<td[^>]*class="[^"]*bg-\(--tallkit-fill\)\/50[^"]*"[^>]*title="December 4, 2026: 2"/', $html);
     $this->assertStringContainsString('<span class="sr-only">December 2, 2026: 0</span>', $html);
     $this->assertMatchesRegularExpression('/aria-hidden="true"\s*>\s*Less/', $html);
@@ -21,7 +21,7 @@ test('heatmap draws each month as a table of days colored by their count, with a
 test('heatmap scales its levels by the peak of the days it shows, not of the values outside the range', function () {
     $html = Blade::render('<tk:heatmap start="2026-12-01" end="2026-12-31" :values="$values" />', ['values' => ['2026-11-30' => 100, '2026-12-01' => 2, '2026-12-02' => 1, '2027-01-01' => 50]]);
 
-    $this->assertMatchesRegularExpression('/<td[^>]*class="[^"]*bg-accent text-accent-foreground[^"]*"[^>]*title="December 1, 2026: 2"/', $html);
+    $this->assertMatchesRegularExpression('/<td[^>]*class="[^"]*bg-accent \[--tallkit-heatmap-level:100%\][^"]*"[^>]*title="December 1, 2026: 2"/', $html);
     $this->assertMatchesRegularExpression('/<td[^>]*class="[^"]*bg-accent\/50[^"]*"[^>]*title="December 2, 2026: 1"/', $html);
     $this->assertStringNotContainsString('November 30', $html);
 });
@@ -144,4 +144,21 @@ test('heatmap renders in the fallback locale for a locale ICU and carbon reject'
 
     $this->assertStringContainsString('December 1, 2026: 1', $html);
     $this->assertStringContainsString('title="Monday"', $html);
+});
+
+test('heatmap levels carry their share of the color, from which the day text is picked', function () {
+    $html = Blade::render('<tk:heatmap :values="$values" color="amber" start="2026-12-01" end="2026-12-31" />', ['values' => ['2026-12-01' => 1, '2026-12-02' => 2, '2026-12-03' => 3, '2026-12-04' => 4]]);
+
+    $this->assertStringContainsString('[--tallkit-heatmap-color:var(--tallkit-fill)]', $html);
+
+    foreach (['25%', '50%', '75%', '100%'] as $level) {
+        $this->assertMatchesRegularExpression('/<td class="[^"]*tallkit-heatmap-level[^"]*\[--tallkit-heatmap-level:'.$level.'\]/', $html);
+    }
+
+    $this->assertStringContainsString('[--tallkit-heatmap-fallback:var(--tallkit-on-fill)]', $html);
+    $this->assertStringNotContainsString(' text-(--tallkit-on-fill)', $html);
+
+    $accent = Blade::render('<tk:heatmap :values="$values" start="2026-12-01" end="2026-12-31" />', ['values' => ['2026-12-01' => 1]]);
+    $this->assertStringNotContainsString('--tallkit-heatmap-color', $accent);
+    $this->assertStringContainsString('[--tallkit-heatmap-fallback:var(--color-accent-foreground)]', $accent);
 });

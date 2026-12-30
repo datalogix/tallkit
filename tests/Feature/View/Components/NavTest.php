@@ -111,7 +111,7 @@ test('nav color accent is the accent variant', function () {
 test('nav color colors the current item and the indicator in its palette', function () {
     $html = Blade::render('<tk:nav color="inverse" :persist="false"><tk:nav.item href="/a" current>A</tk:nav.item></tk:nav>');
 
-    $this->assertStringContainsString('tallkit-color-inverse data-current:text-(--tallkit-text)', $html);
+    $this->assertStringContainsString('tallkit-color-inverse data-current:text-(--tallkit-on-soft)', $html);
     $this->assertStringContainsString('tallkit-color-inverse bg-(--tallkit-soft)', $html);
 
     $lines = Blade::render('<tk:nav color="red" indicator="line-bottom" :persist="false"><tk:nav.item href="/a" current>A</tk:nav.item></tk:nav>');
@@ -134,7 +134,7 @@ test('nav items take their variant and color from their nav only', function () {
     $this->assertStringNotContainsString($current, Blade::render('<tk:card color="accent">'.$item.'</tk:card>'));
 
     $inCard = Blade::render('<tk:card color="red"><tk:nav color="inverse" :persist="false"><tk:nav.item href="/a" current>A</tk:nav.item></tk:nav></tk:card>');
-    $this->assertStringContainsString('tallkit-color-inverse data-current:text-(--tallkit-text)', $inCard);
+    $this->assertStringContainsString('tallkit-color-inverse data-current:text-(--tallkit-on-soft)', $inCard);
     $this->assertStringContainsString($current, Blade::render('<tk:card color="red"><tk:nav variant="accent" :persist="false"><tk:nav.item href="/a" current>A</tk:nav.item></tk:nav></tk:card>'));
 });
 
@@ -149,4 +149,17 @@ test('nav defaults reach its items', function () {
     // The defaults are read once per request.
     app()->forgetScopedInstances();
     $this->assertStringContainsString('tallkit-color-red data-current', Blade::render('<tk:nav :persist="false"><tk:nav.item href="/a" current>A</tk:nav.item></tk:nav>'));
+});
+
+test('a colored current nav item takes the text shade made for soft backgrounds', function () {
+    $html = Blade::render('<tk:nav color="orange"><tk:nav.item href="/a" current>A</tk:nav.item></tk:nav>');
+
+    $this->assertStringContainsString('data-current:text-(--tallkit-on-soft)', $html);
+    $this->assertStringNotContainsString('data-current:text-(--tallkit-text)', $html);
+});
+
+test('an expandable nav group points its chevron along the reading direction', function () {
+    $html = Blade::render('<tk:nav list><tk:nav.group expandable label="G"><tk:nav.item href="/a">A</tk:nav.item></tk:nav.group></tk:nav>');
+
+    $this->assertStringContainsString('rtl:-scale-x-100 group-data-[open]/disclosure:rotate-90 rtl:group-data-[open]/disclosure:-rotate-90', $html);
 });

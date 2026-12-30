@@ -26,7 +26,6 @@
 @php
     $linked = TALLKit::hasContent($href) || TALLKit::hasContent($route);
     $linkLabel = $linked ? TALLKit::plainText($attributes->plainText('aria-label'), $title, $subtitle) : '';
-    $newTab = $attributes->get('target') === '_blank' || in_array($external, [true, '_blank'], true);
 @endphp
 <div
     {{
@@ -58,8 +57,8 @@
             :attributes="$attributes->prefixed('link:')
                 ->merge(array_filter([
                     'target' => $attributes->get('target'),
-                    'rel' => $attributes->get('rel') ?? ($newTab ? 'noopener noreferrer' : null),
-                ]), escape: false)
+                    'rel' => $attributes->get('rel'),
+                ], fn ($value) => $value !== null), escape: false)
                 ->classes('absolute inset-0 rounded-[inherit] focus-visible:outline-none hover:bg-current/5 transition-colors')
             "
             :$href

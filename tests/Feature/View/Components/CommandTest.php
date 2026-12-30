@@ -27,3 +27,9 @@ test('command modal default trigger shows its shortcut', function () {
     $this->assertStringNotContainsString('<kbd', Blade::render('<tk:command.modal />'));
     $this->assertStringNotContainsString('<kbd', Blade::render('<tk:command.modal shortcut="mod.k"><button>Mine</button></tk:command.modal>'));
 });
+
+test('the command palette in a modal shrinks to the viewport', function () {
+    $html = Blade::render('<tk:command.modal><tk:listbox.item>One</tk:listbox.item></tk:command.modal>');
+
+    $this->assertStringContainsString('[:where(&)]:w-md [:where(&)]:max-w-full', $html);
+});

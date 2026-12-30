@@ -334,7 +334,7 @@ Calling a Livewire action:
 
 ## Customization
 
-On `tk:command`, classes and attributes go to the bordered box around the search box and the list. On `tk:command.modal` they go to that same box inside the modal, which is `w-md` wide unless a width class is given. To reach another element, prefix the attribute:
+On `tk:command`, classes and attributes go to the bordered box around the search box and the list. On `tk:command.modal` they go to that same box inside the modal, which is `w-md` wide (narrower on a smaller screen) unless a width class is given. To reach another element, prefix the attribute:
 
 | Prefix | Tag | Goes to |
 |--------|-----|---------|

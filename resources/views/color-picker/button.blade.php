@@ -67,6 +67,7 @@
             >
                 <tk:button
                     :attributes="$attributes->prefixed('option:')
+                        ->withDataKey('color-picker-swatch')
                         ->classes(
                             '
                                 tallkit-control-transition

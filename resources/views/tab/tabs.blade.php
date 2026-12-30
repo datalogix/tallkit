@@ -28,10 +28,10 @@
                     fn ($attrs) => $attrs->classes(
                         'flex-col',
                         match ($variant) {
-                            'line' => 'border-r',
+                            'line' => 'border-e',
                             'pills' => 'w-full',
                             'segmented' => '',
-                            default => 'border-r'
+                            default => 'border-e'
                         },
                     ),
                     fn ($attrs) => $attrs->classes(

@@ -11,11 +11,14 @@
     'square' => null,
     'overlay' => null,
     'thresholds' => null,
+    'indeterminate' => null,
 ])
 @php
     $displayValue = "Math.max(0, Math.min(100, Number({$variable}) || 0))";
     $percent = max(0, min(100, (float) $value));
     $overlay = in_array($overlay, ['top', 'bottom', 'fill'], true) ? $overlay : null;
+    $indeterminate = TALLKit::isAttributeEnabled($indeterminate);
+    $variable = $indeterminate ? null : $variable;
 
     if ($overlay) {
         $square ??= true;
@@ -26,6 +29,8 @@
     $decorative = $label === false;
     $hasTitle = ! $overlay && TALLKit::hasContent($title);
     $hasValueText = TALLKit::hasContent($valueText);
+    // No amount to show: the percent only stays as a value text.
+    $position = $indeterminate && ! $hasValueText ? 'none' : $position;
     $titleId = $hasTitle ? ($attributes->get('title:id') ?? TALLKit::stableId('progress-title')) : null;
     $valueInRow = $hasTitle && $position === null;
     $position = $valueInRow ? 'none' : $position;
@@ -84,7 +89,9 @@
             role="progressbar"
             aria-valuemin="0"
             aria-valuemax="100"
-            aria-valuenow="{{ (int) round($percent) }}"
+            @unless ($indeterminate)
+                aria-valuenow="{{ (int) round($percent) }}"
+            @endunless
             @if ($variable)
                 x-bind:aria-valuenow="Math.round({{ $displayValue }})"
             @endif
@@ -119,9 +126,14 @@
                     ->when($variable && $stops->isNotEmpty(), fn ($attrs) => $attrs->merge([
                         'x-bind:class' => '('.Js::from($stops).'.find(([limit]) => (Number('.$variable.') || 0) >= limit) || [0, '.Js::from($barColor).'])[1]',
                     ]))
-                    ->unless($variable, fn ($attrs) => $attrs->style('width: '.$percent.'%'))
+                    ->unless($variable || $indeterminate, fn ($attrs) => $attrs->style('width: '.$percent.'%'))
                     ->classes([
-                        'w-0 h-full transition-[width] ease-linear motion-reduce:transition-none',
+                        'w-0 h-full transition-[width] ease-linear motion-reduce:transition-none' => ! $indeterminate,
+                        // A segment sweeping across; with reduced motion, the whole track pulses in place.
+                        '
+                            w-2/5 h-full animate-[tallkit-progress-indeterminate_1.5s_ease-in-out_infinite]
+                            motion-reduce:w-full motion-reduce:animate-pulse
+                        ' => $indeterminate,
                         'rounded-full' => ! $square,
                         $variable && $stops->isNotEmpty() ? null : (($stops->first(fn ($stop) => (float) $value >= $stop[0]) ?? [0, $barColor])[1]),
                     ])

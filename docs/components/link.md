@@ -182,7 +182,7 @@ A native `<a>` with `href`, so it is reached with Tab and opened with Enter. The
 
 - Without `href` or `route`, it renders a `<p>` with the link style and nothing to click.
 - Links to a file (`.pdf`, `.zip`...) and external links skip `wire:navigate`.
-- A link opened in a new tab (`external` or `target="_blank"`) gets `rel="noopener noreferrer"`, unless it sets its own `rel`.
+- A link opened in a new tab (`external` or `target="_blank"`) gets `rel="noopener noreferrer"`, unless it sets its own `rel` (`rel=""` leaves it out). The same goes for every component that renders a link through [`tk:element`](element.md): buttons, nav, menu and breadcrumb items, cards.
 
 ## Related
 

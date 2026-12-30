@@ -13,7 +13,7 @@
     role="menuitem"
     :icon:size="TALLKit::shiftSize(size: $size)"
     :icon-trailing:size="TALLKit::shiftSize(size: $size)"
-    :icon-trailing:class="'text-zinc-400 [[data-tallkit-icon]:hover_&]:text-current'"
+    :icon-trailing:class="'text-zinc-500 dark:text-zinc-400 [[data-tallkit-icon]:hover_&]:text-current'"
     :badge:size="TALLKit::shiftSize(size: $size)"
     :content:class="TALLKit::classes(
         'block flex-1 min-w-0 truncate leading-none text-start',

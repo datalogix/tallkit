@@ -34,15 +34,16 @@ test('radio group variants wrap each option group, its heading outside, and the 
     foreach (['cards' => 'grid gap-2', 'segmented' => 'inline-flex flex-wrap'] as $variant => $wrapper) {
         $html = Blade::render('<tk:radio.group label="L" variant="'.$variant.'" :$options />', $grouped);
 
-        $this->assertSame(2, substr_count($html, '<div class="'.$wrapper));
-        $this->assertMatchesRegularExpression('/data-tallkit-heading[^>]*>\s*Fruits.*<div class="'.preg_quote($wrapper, '/').'[^"]*">.*Apple.*<\/div>.*data-tallkit-heading[^>]*>\s*Vegetables.*<div class="'.preg_quote($wrapper, '/').'[^"]*">.*Kale.*Leek/s', $html);
+        $open = '<div (?:data-tallkit-segmented="data-tallkit-segmented" )?class="'.preg_quote($wrapper, '/');
+        $this->assertSame(2, preg_match_all('/'.$open.'/', $html));
+        $this->assertMatchesRegularExpression('/data-tallkit-heading[^>]*>\s*Fruits.*'.$open.'[^"]*">.*Apple.*<\/div>.*data-tallkit-heading[^>]*>\s*Vegetables.*'.$open.'[^"]*">.*Kale.*Leek/s', $html);
     }
 
     $options = ['options' => ['b' => 'Beta']];
-    $this->assertSame(1, substr_count(Blade::render('<tk:radio.group label="L" variant="segmented" :$options><tk:radio label="Alpha" value="a" /></tk:radio.group>', $options), '<div class="inline-flex flex-wrap'));
+    $this->assertSame(1, substr_count(Blade::render('<tk:radio.group label="L" variant="segmented" :$options><tk:radio label="Alpha" value="a" /></tk:radio.group>', $options), '<div data-tallkit-segmented="data-tallkit-segmented" class="inline-flex flex-wrap'));
 
     $slotFirst = Blade::render('<tk:radio.group label="L" variant="segmented" :$options><tk:radio label="Alpha" value="a" /></tk:radio.group>', $grouped);
-    $this->assertSame(3, substr_count($slotFirst, '<div class="inline-flex flex-wrap'));
+    $this->assertSame(3, substr_count($slotFirst, '<div data-tallkit-segmented="data-tallkit-segmented" class="inline-flex flex-wrap'));
     $this->assertMatchesRegularExpression('/Alpha.*Fruits.*Apple/s', $slotFirst);
 
     $plain = Blade::render('<tk:radio.group label="L" :$options />', $grouped);
@@ -59,4 +60,10 @@ test('an aria-labelledby replaces the label from the name and the fallback name'
 
 test('an empty aria-labelledby keeps the fallback name', function () {
     $this->assertStringContainsString('aria-label="Radio"', Blade::render('<tk:radio value="pro" :aria-labelledby="false" />'));
+});
+
+test('segmented radio and checkbox groups mark their options box for forced colors', function () {
+    $this->assertStringContainsString('data-tallkit-segmented', Blade::render('<tk:radio.group name="p" variant="segmented" :options="[1, 2]" />'));
+    $this->assertStringContainsString('data-tallkit-segmented', Blade::render('<tk:checkbox.group name="d" variant="segmented" :options="[1, 2]" />'));
+    $this->assertStringNotContainsString('data-tallkit-segmented', Blade::render('<tk:radio.group name="p" variant="cards" :options="[1, 2]" />'));
 });

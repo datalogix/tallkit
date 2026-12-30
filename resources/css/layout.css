@@ -39,7 +39,7 @@
   }
 }
 
-html:has(dialog[open]:modal) {
+html:has(dialog[open]:modal, [data-tallkit-sidebar][data-stashed][data-show-stashed-sidebar]) {
   overflow: hidden;
 }
 
@@ -118,6 +118,40 @@ html[data-tallkit-modal-gutter]:has(dialog[open]:modal) {
         [class*='overflow-y-scroll']
       ) {
       pointer-events: auto;
+    }
+  }
+}
+
+/*
+  A heatmap day takes black or white text, whichever contrasts more with its level of the color over the page
+  (white, zinc-900 in dark mode; --tallkit-heatmap-surface for another surface): at 0.1791 of luminance both
+  give 4.58:1, so one of them always passes. Browsers without relative colors keep the level's own text color.
+*/
+@layer components {
+  .tallkit-heatmap-level {
+    --tallkit-heatmap-canvas: var(--tallkit-heatmap-surface, var(--color-white));
+
+    color: var(--tallkit-heatmap-fallback, inherit);
+
+    @variant dark {
+      --tallkit-heatmap-canvas: var(--tallkit-heatmap-surface, var(--color-zinc-900));
+    }
+  }
+
+  @supports (color: color(from red xyz-d65 x y z)) {
+    .tallkit-heatmap-level {
+      --tallkit-heatmap-white: clamp(0, (0.1791 - y) * 100000, 1);
+
+      color: color(
+        from
+          color-mix(
+            in srgb,
+            var(--tallkit-heatmap-color, var(--color-accent)) var(--tallkit-heatmap-level),
+            var(--tallkit-heatmap-canvas)
+          )
+          xyz-d65 calc(0.9505 * var(--tallkit-heatmap-white)) var(--tallkit-heatmap-white)
+          calc(1.089 * var(--tallkit-heatmap-white))
+      );
     }
   }
 }

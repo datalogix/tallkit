@@ -221,3 +221,10 @@ test('simple pagination binds the page size in livewire', function () {
         ->assertSee('Page 1')
         ->assertSeeHtml('wire:model.live="perPage"');
 });
+
+test('pagination keeps the document order in right-to-left pages and flips its arrows', function () {
+    $html = Blade::render('<tk:pagination :paginator="$paginator" />', ['paginator' => new LengthAwarePaginator(range(1, 10), 97, 10, 3)]);
+
+    $this->assertStringNotContainsString('rtl:flex-row-reverse', $html);
+    $this->assertSame(4, substr_count($html, 'rtl:-scale-x-100'));
+});

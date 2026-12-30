@@ -98,3 +98,9 @@ test('a required combobox moves the check to the combobox', function () {
     $this->assertMatchesRegularExpression('/role="combobox"[^>]*aria-required="true"/s', $input);
     $this->assertStringNotContainsString('data-tallkit-required-proxy', $input);
 });
+
+test('combobox placeholder text uses the field placeholder colors', function () {
+    foreach (['<tk:combobox :options="[1]" />', '<tk:combobox multiple :options="[1]" />'] as $tag) {
+        $this->assertStringContainsString('text-zinc-500 dark:text-zinc-300', Blade::render($tag));
+    }
+});

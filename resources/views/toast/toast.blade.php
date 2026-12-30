@@ -140,8 +140,8 @@
                         <div
                             {{ $attributes->prefixed('message:')->classes('font-normal') }}
                             :class="toast.invert
-                                ? 'text-zinc-400 dark:text-zinc-500'
-                                : 'text-zinc-500 dark:text-zinc-400'"
+                                ? 'text-zinc-300 dark:text-zinc-500'
+                                : 'text-zinc-500 dark:text-zinc-300'"
                             x-show="toast.title && toast.message"
                             x-effect="showContent($el, toast.message, toast.html)"
                         ></div>
@@ -207,7 +207,7 @@
                     />
                     <div
                         x-show="toast.progress && toast.duration"
-                        {{ $attributes->prefixed('progress:')->classes('h-full absolute inset-0 pointer-events-none origin-left')->withDataKey('toast-progress') }}
+                        {{ $attributes->prefixed('progress:')->classes('h-full absolute inset-0 pointer-events-none origin-left rtl:origin-right')->withDataKey('toast-progress') }}
                         :class="toast.invert ? 'bg-black/15 dark:bg-black/5' : 'bg-black/2 dark:bg-black/5'"
                     ></div>
                 </tk:transition>

@@ -30,3 +30,7 @@ test('an empty aria-label on a button picker keeps the label from the name', fun
 test('the color text stays left to right in a right-to-left page', function () {
     $this->assertMatchesRegularExpression('/type="text"\s+dir="ltr"/', Blade::render('<tk:color-picker name="c" />'));
 });
+
+test('color picker swatches are marked for the forced colors outline of the picked one', function () {
+    $this->assertStringContainsString('data-tallkit-color-picker-swatch', Blade::render('<tk:color-picker name="c" />'));
+});

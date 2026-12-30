@@ -46,3 +46,10 @@ test('modal confirm danger variant asks about a deletion with a red confirm, del
     $this->assertStringContainsString('Are you sure?', $default);
     $this->assertStringNotContainsString('tallkit-color-red', $default);
 });
+
+test('a default modal never gets wider than the viewport', function () {
+    $html = Blade::render('<tk:modal name="m">Body</tk:modal>');
+
+    $this->assertStringContainsString('[:where(&)]:min-w-[min(20rem,100%)]', $html);
+    $this->assertStringNotContainsString('min-w-xs', $html);
+});

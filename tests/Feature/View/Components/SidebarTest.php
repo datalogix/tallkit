@@ -99,3 +99,11 @@ test('sidebar scheme forces the color scheme of its content, whatever the varian
 
     $this->assertStringNotContainsString('tallkit-scheme-dark', Blade::render('<tk:sidebar variant="inverse" scheme="dark">A</tk:sidebar>'));
 });
+
+test('a stashable sidebar passes the translated name of its drawer dialog', function () {
+    $this->assertStringContainsString('\u0022label\u0022:\u0022Sidebar\u0022', Blade::render('<tk:sidebar stashable>Menu</tk:sidebar>'));
+    $this->assertStringContainsString('\u0022label\u0022:null', Blade::render('<tk:sidebar>Menu</tk:sidebar>'));
+
+    app()->setLocale('pt_BR');
+    $this->assertStringContainsString('Barra lateral', Blade::render('<tk:sidebar stashable>Menu</tk:sidebar>'));
+});

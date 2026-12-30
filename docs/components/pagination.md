@@ -353,6 +353,8 @@ Classes and attributes on the tag go to the outer element. To reach the parts, p
 
 A `<nav>` named "Pagination navigation". The current page has `aria-current="page"`; each button has a name ("Go to page 3", "Next page"); the disabled ends have `aria-disabled`. The page size select is named "Items per page", and the page field "Page". The `<nav>` has `tabindex="-1"`: a click on a pagination button moves the focus to it, since the pressed button is disabled while the page loads, and Tab continues from there.
 
+In right-to-left pages the buttons run from right to left, first page at the right, and the arrows point the other way, so the visual order matches the reading and Tab order.
+
 ## Behavior notes
 
 - The breakpoints follow the width of the pagination, not of the screen (container queries): below 56rem the page numbers and the gaps are hidden, and below 36rem the first and last buttons too, leaving the previous and next buttons and a short "Total: 97 results". The buttons stay on one line and the text wraps beside them. The pagination takes the full width of its parent (`w-full`); in a flex row, give it the width it should use (`class="flex-1"`).

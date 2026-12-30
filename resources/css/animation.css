@@ -23,6 +23,17 @@
   }
 }
 
+/* A margin, not a translate: it runs from the inline start in right-to-left pages too. */
+@keyframes tallkit-progress-indeterminate {
+  0% {
+    margin-inline-start: -40%;
+  }
+
+  100% {
+    margin-inline-start: 100%;
+  }
+}
+
 @layer components {
   .tallkit-tilt-shaking {
     animation: tallkit-tilt-shaking 0.2s;

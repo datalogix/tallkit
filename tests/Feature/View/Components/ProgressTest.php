@@ -70,3 +70,25 @@ test('progress title id is the same on every render', function () {
 
     expect($render())->toContain('id="tallkit-progress-title-1"')->toBe($render());
 });
+
+test('an indeterminate progress has no value, no percentage and a sweeping bar', function () {
+    $html = Blade::render('<tk:progress indeterminate :value="40" title="Importing" />');
+
+    $this->assertStringContainsString('role="progressbar"', $html);
+    $this->assertStringNotContainsString('aria-valuenow', $html);
+    $this->assertStringNotContainsString('40%', $html);
+    $this->assertStringNotContainsString('width:', $html);
+    $this->assertStringContainsString('animate-[tallkit-progress-indeterminate_1.5s_ease-in-out_infinite]', $html);
+    $this->assertStringContainsString('motion-reduce:animate-pulse', $html);
+    $this->assertStringNotContainsString('transition-[width]', $html);
+
+    $html = Blade::render('<tk:progress indeterminate value-text="Waiting for the server" />');
+    $this->assertStringContainsString('aria-valuetext="Waiting for the server"', $html);
+    $this->assertMatchesRegularExpression('/>\s*Waiting for the server\s*</', $html);
+
+    $html = Blade::render('<tk:progress indeterminate variable="done" />');
+    $this->assertStringNotContainsString('aria-valuenow', $html);
+    $this->assertStringNotContainsString('x-data', $html);
+
+    $this->assertStringContainsString('aria-valuenow="40"', Blade::render('<tk:progress :value="40" :indeterminate="false" />'));
+});
