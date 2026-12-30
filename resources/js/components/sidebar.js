@@ -20,7 +20,8 @@ export function sidebar({
   sticky = false,
   stashable = false,
   collapsible = false,
-  scrollToCurrent = true
+  scrollToCurrent = true,
+  label = null
 } = {}) {
   const _toggleable = toggleable()
   const _sticky = stickable()
@@ -32,6 +33,7 @@ export function sidebar({
     // Declared so Alpine keeps them on this component: an undeclared key is written to the outermost x-data.
     _stopNavigating: null,
     _returnFocus: null,
+    _inerted: null,
     screenLg: false,
     collapsed: false,
     wide: false,
@@ -68,10 +70,31 @@ export function sidebar({
 
         this.screenLg = window.innerWidth >= 1024
 
+        const role = this.$el.getAttribute('role')
+        const named = this.$el.hasAttribute('aria-label') || this.$el.hasAttribute('aria-labelledby')
+        const drawer = () => !this.screenLg && this.isOpened()
+
         bind(this.$el, {
           [':data-stashed']() {
             return !this.screenLg
           },
+
+          // The open drawer is a modal dialog over the page: screen readers leave the rest of the page out.
+          [':role']() {
+            return drawer() ? 'dialog' : role
+          },
+
+          [':aria-modal']() {
+            return drawer() ? 'true' : null
+          },
+
+          ...(named
+            ? {}
+            : {
+                [':aria-label']() {
+                  return drawer() ? label : null
+                }
+              }),
 
           [':inert']() {
             return !this.screenLg && !this.isOpened()
@@ -79,6 +102,7 @@ export function sidebar({
 
           ['x-resize.document']() {
             this.screenLg = window.innerWidth >= 1024
+            this._inertOutside(drawer())
           },
 
           [`@${eventName('sidebar-close')}.window`](event) {
@@ -132,6 +156,7 @@ export function sidebar({
       this.$el.setAttribute('data-show-stashed-sidebar', '')
       _toggleable.open.call(this)
       this._dispatchState()
+      this._inertOutside(stashable && !this.screenLg)
 
       if (!wasOpened) {
         this._focusInside()
@@ -198,6 +223,7 @@ export function sidebar({
       this.$el.removeAttribute('data-show-stashed-sidebar')
       _toggleable.close.call(this)
       this._dispatchState()
+      this._inertOutside(false)
 
       if (wasOpened) this._focusBack()
     },
@@ -273,6 +299,33 @@ export function sidebar({
       target?.focus?.()
     },
 
+    // aria-modal alone leaves the page in Chrome's accessibility tree: the rest of the page is inert while the drawer is open.
+    _inertOutside(on) {
+      if (!on) {
+        this._inerted?.forEach((el) => (el.inert = false))
+        this._inerted = null
+        return
+      }
+
+      if (this._inerted) return
+
+      this._inerted = []
+
+      for (let el = this.$el; el.parentElement && el !== document.body; el = el.parentElement) {
+        for (const sibling of el.parentElement.children) {
+          if (
+            sibling === el ||
+            sibling.inert ||
+            sibling.matches(`${dataSelector('sidebar-backdrop')}, script, style, template`)
+          )
+            continue
+
+          sibling.inert = true
+          this._inerted.push(sibling)
+        }
+      }
+    },
+
     _dispatchState() {
       emit(window, eventName('sidebar-state'), { name: name ?? null, opened: this.opened })
     },
@@ -283,6 +336,7 @@ export function sidebar({
       }
 
       this._stopNavigating?.()
+      this._inertOutside(false)
     }
   }
 }

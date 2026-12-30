@@ -115,3 +115,9 @@ test('forced colors keep segmented choices, slider fill, picked swatch and heatm
         $this->assertStringContainsString($rule, $css);
     }
 });
+
+test('an open stashed sidebar locks the page scroll, as a modal dialog does', function () {
+    $css = File::get(__DIR__.'/../../resources/css/layout.css');
+
+    $this->assertStringContainsString('html:has(dialog[open]:modal, [data-tallkit-sidebar][data-stashed][data-show-stashed-sidebar])', $css);
+});

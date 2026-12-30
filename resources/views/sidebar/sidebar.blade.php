@@ -43,6 +43,7 @@
             'stashable' => $stashable,
             'collapsible' => (bool) $collapsible,
             'scrollToCurrent' => (bool) $scrollToCurrent,
+            'label' => $stashable ? __('Sidebar') : null,
         ])
     }})"
     data-mobile-cloak

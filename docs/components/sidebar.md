@@ -263,7 +263,7 @@ The default width (`w-64`), padding, gap, background and border give way to clas
 
 ## Accessibility
 
-The toggle has `aria-controls` pointing to the sidebar and an `aria-expanded` that follows it. While the drawer is closed on a small screen the sidebar is `inert`, so its links are out of the tab order. Opening it moves the focus to its first focusable element; closing it returns the focus to where it was.
+The toggle has `aria-controls` pointing to the sidebar and an `aria-expanded` that follows it. While the drawer is closed on a small screen the sidebar is `inert`, so its links are out of the tab order. Opening it moves the focus to its first focusable element; closing it returns the focus to where it was. While open on a small screen the drawer is a modal dialog (`role="dialog"`, `aria-modal="true"`, named "Sidebar" unless it has an `aria-label` or `aria-labelledby` of its own), the rest of the page is `inert` (the backdrop excepted) and the page doesn't scroll behind it; all of it is undone when the drawer closes, the screen widens or `wire:navigate` leaves the page.
 
 | Key | Action |
 |-----|--------|
