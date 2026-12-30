@@ -19,3 +19,12 @@ test('a rating is a group of radios, one per star', function () {
     $this->assertStringContainsString('aria-label="3.5 of 5"', $readonly);
     $this->assertStringNotContainsString('type="radio"', $readonly);
 });
+
+test('a rating takes the old input over its value', function () {
+    withOldInput(['score' => '4']);
+
+    $html = Blade::render('<tk:rating name="score" value="2" />');
+
+    $this->assertMatchesRegularExpression('/value="4"[^>]*checked/', $html);
+    $this->assertDoesNotMatchRegularExpression('/value="2"[^>]*checked/', $html);
+});

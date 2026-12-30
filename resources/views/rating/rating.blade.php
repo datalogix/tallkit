@@ -50,6 +50,7 @@
         // The binding goes on each radio, whole: on the fieldset it checks nothing and loses its modifiers.
         $modelAttributes = $attributes->whereStartsWith(['wire:model', 'x-model'])->getAttributes() ?: array_filter(['wire:model' => $wireModel]);
         $required = $attributes->isEnabled('required') ?: null;
+        $value = TALLKit::fieldOldValue($fieldName, $value);
     @endphp
     <tk:fieldset
         :$label

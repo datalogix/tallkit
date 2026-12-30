@@ -10130,17 +10130,30 @@
 	function rating({ clearable = false } = {}) {
 		return { init() {
 			if (!clearable) return;
+			const clear = (input) => {
+				input.checked = false;
+				if (input._x_model) input._x_model.set(null);
+				else input.dispatchEvent(new Event("change", { bubbles: true }));
+			};
 			let wasChecked = false;
 			this.$root.addEventListener("pointerdown", (event) => {
 				wasChecked = !!event.target.closest("label")?.querySelector("input:checked");
+			});
+			this.$root.addEventListener("keydown", (event) => {
+				const input = event.target.closest("input[type=radio]");
+				wasChecked = false;
+				if (!input) return;
+				const checked = event.key === " " ? input.checked && input : this.$root.querySelector("input[type=radio]:checked");
+				if (event.key !== " " && event.key !== "Delete" && event.key !== "Backspace") return;
+				if (!checked) return;
+				event.preventDefault();
+				clear(checked);
 			});
 			this.$root.addEventListener("click", (event) => {
 				const input = event.target.closest("input[type=radio]");
 				if (!input || !wasChecked) return;
 				wasChecked = false;
-				input.checked = false;
-				if (input._x_model) input._x_model.set(null);
-				else input.dispatchEvent(new Event("change", { bubbles: true }));
+				clear(input);
 			});
 		} };
 	}
