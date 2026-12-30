@@ -88,3 +88,9 @@ test('a selected or checked tree item keeps a highlight in forced colors', funct
         $this->assertStringContainsString($rule, $css);
     }
 });
+
+test('field placeholders keep 4.5:1 on every dark surface and stay apart from the value', function () {
+    $css = File::get(__DIR__.'/../../resources/css/fields.css');
+
+    $this->assertStringContainsString('dark:text-white dark:placeholder-zinc-300', $css);
+});

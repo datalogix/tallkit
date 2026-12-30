@@ -85,3 +85,9 @@ test('combobox aria-labelledby beats the label id', function () {
     $this->assertMatchesRegularExpression('/<div(?=[^>]*role="combobox")(?=[^>]*aria-labelledby="other")/', $html);
     $this->assertSame(1, substr_count($html, 'aria-labelledby="other"'));
 });
+
+test('combobox placeholder text uses the field placeholder colors', function () {
+    foreach (['<tk:combobox :options="[1]" />', '<tk:combobox multiple :options="[1]" />'] as $tag) {
+        $this->assertStringContainsString('text-zinc-500 dark:text-zinc-300', Blade::render($tag));
+    }
+});
