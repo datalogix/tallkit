@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { followLink, isCurrentHref, linkTarget } from '../../../resources/js/utils/link'
+import currentHrefCases from '../../fixtures/current-href.json'
 
 function link(attributes = {}) {
   const a = document.createElement('a')
@@ -88,5 +89,11 @@ describe('isCurrentHref', () => {
     expect(isCurrentHref('/users?tags[]=x&tags[]=y', false, true, at)).toBe(true)
     expect(isCurrentHref('/users?tags[]=x', false, true, at)).toBe(false)
     expect(isCurrentHref('/users?dup=2', false, true, at)).toBe(true)
+  })
+})
+
+describe('isCurrentHref on the fixture shared with TALLKit::isCurrentHref()', () => {
+  it.each(currentHrefCases)('$href at $current (exact $exact, query $query) is $expected', (c) => {
+    expect(isCurrentHref(c.href, c.exact, c.query, c.current)).toBe(c.expected)
   })
 })

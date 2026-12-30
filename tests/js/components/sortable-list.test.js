@@ -237,4 +237,33 @@ describe('sortable list', () => {
     expect(data.value).toEqual(['c', 'a', 'b'])
     expect(data.order()).toEqual(['c', 'a', 'b'])
   })
+
+  it('keeps the keys of rows the page hides in their places of the model', () => {
+    const { data, handle, key, sorted } = setup(['a', 'b', 'd'].map(row).join(''))
+
+    data.value = ['a', 'b', 'c', 'd']
+    key('ArrowDown', handle('b'), { altKey: true })
+
+    expect(data.order()).toEqual(['a', 'd', 'b'])
+    expect(data.value).toEqual(['a', 'd', 'c', 'b'])
+    expect(sorted).toEqual([{ item: 'b', position: 2, order: ['a', 'd', 'c', 'b'] }])
+  })
+
+  it('puts a key the model lacks after the row before it', () => {
+    const { data, handle, key } = setup(['a', 'n', 'b'].map(row).join(''))
+
+    data.value = ['a', 'h', 'b']
+    key('ArrowUp', handle('b'), { altKey: true })
+
+    expect(data.value).toEqual(['a', 'h', 'b', 'n'])
+  })
+
+  it('keeps a new row after the row before it', () => {
+    const { data, handle, key } = setup(['a', 'n', 'b', 'c'].map(row).join(''))
+
+    data.value = ['a', 'h', 'b', 'c']
+    key('ArrowUp', handle('c'), { altKey: true })
+
+    expect(data.value).toEqual(['a', 'n', 'h', 'c', 'b'])
+  })
 })

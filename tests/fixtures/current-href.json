@@ -1,0 +1,576 @@
+[
+    {
+        "current": "http://localhost/users",
+        "href": "/users",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users/",
+        "href": "/users",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users/5",
+        "href": "/users",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users/5",
+        "href": "/users",
+        "exact": true,
+        "query": true,
+        "expected": false
+    },
+    {
+        "current": "http://localhost/users",
+        "href": "/users/",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/usersx",
+        "href": "/users",
+        "exact": false,
+        "query": true,
+        "expected": false
+    },
+    {
+        "current": "http://localhost/",
+        "href": "/",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users",
+        "href": "/",
+        "exact": false,
+        "query": true,
+        "expected": false
+    },
+    {
+        "current": "http://localhost/caf%C3%A9",
+        "href": "/café",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/caf%C3%A9",
+        "href": "/caf%C3%A9",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/a%2Fb",
+        "href": "/a/b",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/a%20b",
+        "href": "/a b",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/a+b",
+        "href": "/a b",
+        "exact": false,
+        "query": true,
+        "expected": false
+    },
+    {
+        "current": "http://localhost/sale/50%",
+        "href": "/sale/50%",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/sale/50%25",
+        "href": "/sale/50%25",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?status=active",
+        "href": "/users?status=active",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?status=active&page=2",
+        "href": "/users?status=active",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?status=inactive",
+        "href": "/users?status=active",
+        "exact": false,
+        "query": true,
+        "expected": false
+    },
+    {
+        "current": "http://localhost/users",
+        "href": "/users?status=active",
+        "exact": false,
+        "query": true,
+        "expected": false
+    },
+    {
+        "current": "http://localhost/users?status=inactive",
+        "href": "/users?status=active",
+        "exact": false,
+        "query": false,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?a=1&a=2",
+        "href": "/users?a=2",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?a=1&a=2",
+        "href": "/users?a=1",
+        "exact": false,
+        "query": true,
+        "expected": false
+    },
+    {
+        "current": "http://localhost/users?a[]=1&a[]=2",
+        "href": "/users?a[]=1&a[]=2",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?a[]=2&a[]=1",
+        "href": "/users?a[]=1&a[]=2",
+        "exact": false,
+        "query": true,
+        "expected": false
+    },
+    {
+        "current": "http://localhost/users?a%5B%5D=1",
+        "href": "/users?a[]=1",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?f[status]=active&f[role]=admin",
+        "href": "/users?f[status]=active",
+        "exact": false,
+        "query": true,
+        "expected": false
+    },
+    {
+        "current": "http://localhost/users?f[status]=active",
+        "href": "/users?f[status]=active",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?f[status]=a&f[status]=b",
+        "href": "/users?f[status]=b",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?a.b=1",
+        "href": "/users?a.b=1",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?a_b=1",
+        "href": "/users?a.b=1",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?q=a+b",
+        "href": "/users?q=a%20b",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?page",
+        "href": "/users?page=",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?x=1",
+        "href": "/users?",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users#top",
+        "href": "/users#top",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users",
+        "href": "#top",
+        "exact": false,
+        "query": true,
+        "expected": false
+    },
+    {
+        "current": "http://localhost/users",
+        "href": "http://localhost/users",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users",
+        "href": "http://LOCALHOST/users",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users",
+        "href": "https://localhost/users",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users",
+        "href": "http://localhost:8000/users",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost:8000/users",
+        "href": "http://localhost/users",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users",
+        "href": "http://other.test/users",
+        "exact": false,
+        "query": true,
+        "expected": false
+    },
+    {
+        "current": "http://localhost/users",
+        "href": "//localhost/users",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/admin/users",
+        "href": "users",
+        "exact": false,
+        "query": true,
+        "expected": false
+    },
+    {
+        "current": "http://localhost/users",
+        "href": "users",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/admin/users",
+        "href": "../users",
+        "exact": false,
+        "query": true,
+        "expected": false
+    },
+    {
+        "current": "http://localhost/Users",
+        "href": "/users",
+        "exact": false,
+        "query": true,
+        "expected": false
+    },
+    {
+        "current": "http://localhost/users//5",
+        "href": "/users",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users",
+        "href": "/users?a=1&a[]=2",
+        "exact": false,
+        "query": true,
+        "expected": false
+    },
+    {
+        "current": "http://localhost/users?a[x][y]=1",
+        "href": "/users?a[x][y]=1",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?a[x][y]=1&a[x][z]=2",
+        "href": "/users?a[x][y]=1",
+        "exact": false,
+        "query": true,
+        "expected": false
+    },
+    {
+        "current": "http://localhost/users?a=1",
+        "href": "/users?a[]=1",
+        "exact": false,
+        "query": true,
+        "expected": false
+    },
+    {
+        "current": "http://localhost/users?a[]=1",
+        "href": "/users?a=1",
+        "exact": false,
+        "query": true,
+        "expected": false
+    },
+    {
+        "current": "http://localhost/users?a[0]=1",
+        "href": "/users?a[]=1",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?a[]=1",
+        "href": "/users?a[0]=1",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?tab=%C3%A9",
+        "href": "/users?tab=é",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?x=1%",
+        "href": "/users?x=1%",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users",
+        "href": "mailto:a@b.c",
+        "exact": false,
+        "query": true,
+        "expected": false
+    },
+    {
+        "current": "http://localhost/users",
+        "href": "javascript:void(0)",
+        "exact": false,
+        "query": true,
+        "expected": false
+    },
+    {
+        "current": "http://localhost/users",
+        "href": "?status=active",
+        "exact": false,
+        "query": true,
+        "expected": false
+    },
+    {
+        "current": "http://localhost/users?f[a]=1&f[b]=2",
+        "href": "/users?f[b]=2&f[a]=1",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?n=01",
+        "href": "/users?n=1",
+        "exact": false,
+        "query": true,
+        "expected": false
+    },
+    {
+        "current": "http://localhost/users?n[]=01",
+        "href": "/users?n[]=1",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?a+b=1",
+        "href": "/users?a b=1",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?a[b.c=1",
+        "href": "/users?a_b.c=1",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?a[x]y=1",
+        "href": "/users?a[x]=1",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?a=1&a[x]=2",
+        "href": "/users?a[x]=2",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?a[x]=2&a=1",
+        "href": "/users?a=1",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users",
+        "href": "/users?=1",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?x=a&&y=b",
+        "href": "/users?y=b",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?x=1",
+        "href": "/users?x=1#top",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users/5",
+        "href": "/users/",
+        "exact": true,
+        "query": true,
+        "expected": false
+    },
+    {
+        "current": "http://localhost/",
+        "href": "/?x=1",
+        "exact": false,
+        "query": false,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?a[b[c=1",
+        "href": "/users?a_b_c=1",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?h[i][j=3",
+        "href": "/users?h[i]=3",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?k[l=m]=4",
+        "href": "/users?k_l=m]%3D4",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?n.[o]=5",
+        "href": "/users?n_[o]=5",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?%20p=6",
+        "href": "/users?p=6",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?r[%20s]=7",
+        "href": "/users?r[s]=7",
+        "exact": false,
+        "query": true,
+        "expected": false
+    },
+    {
+        "current": "http://localhost/users?v=1e1",
+        "href": "/users?v[]=10",
+        "exact": false,
+        "query": true,
+        "expected": false
+    },
+    {
+        "current": "http://localhost/users?v[]=1e1",
+        "href": "/users?v[]=10",
+        "exact": false,
+        "query": true,
+        "expected": true
+    },
+    {
+        "current": "http://localhost/users?v[]=abc",
+        "href": "/users?v[]=ABC",
+        "exact": false,
+        "query": true,
+        "expected": false
+    },
+    {
+        "current": "http://localhost/users?v[a]=1",
+        "href": "/users?v[]=1",
+        "exact": false,
+        "query": true,
+        "expected": false
+    }
+]

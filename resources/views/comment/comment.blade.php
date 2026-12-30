@@ -86,7 +86,7 @@
             </div>
         @endif
 
-        @if (TALLKit::hasContent($body) || $slot->hasActualContent())
+        @if (TALLKit::hasContent($body) || TALLKit::hasContent($slot))
             <div {{
                 $attributes->prefixed('body:')
                     ->classes(

@@ -3,7 +3,7 @@
     :sortable="false"
     align="center"
 >
-    @if ($slot->hasActualContent())
+    @if (TALLKit::hasContent($slot))
         {{ $slot }}
     @else
         <tk:checkbox

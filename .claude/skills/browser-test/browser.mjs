@@ -242,7 +242,16 @@ try {
     measureInit(selector, runs = 7) {
       return page.eval(`(async () => {
         const el = document.querySelector(${JSON.stringify(selector)})
-        const html = el.innerHTML
+        // The elements x-for and x-if rendered would be put back as plain markup, evaluated outside their scope.
+        const rendered = [
+          ...[...el.querySelectorAll('*')].filter((node) => '_x_refreshXForScope' in node),
+          ...[...el.querySelectorAll('template')].map((template) => template._x_currentIfEl).filter(Boolean)
+        ]
+        rendered.forEach((node) => node.setAttribute('data-measure-rendered', ''))
+        const copy = el.cloneNode(true)
+        rendered.forEach((node) => node.removeAttribute('data-measure-rendered'))
+        copy.querySelectorAll('[data-measure-rendered]').forEach((node) => node.remove())
+        const html = copy.innerHTML
         let best = Infinity
 
         for (let run = 0; run < ${runs}; run++) {

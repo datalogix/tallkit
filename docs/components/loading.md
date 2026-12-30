@@ -136,6 +136,7 @@ The spinner has an `aria-label`. By default it is a polite live region, so scree
 ## Behavior notes
 
 - The animations are SVG masks over the text color: they need no JavaScript and follow dark mode with the text.
+- With reduced motion (`prefers-reduced-motion: reduce`) the spinner stands still on one frame of its variant and slowly fades in and out instead.
 
 ## Related
 

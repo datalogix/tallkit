@@ -10,6 +10,7 @@ use Illuminate\Support\Js;
 use Livewire\Component;
 use Livewire\Form;
 use Livewire\Livewire;
+use Livewire\WithPagination;
 use TALLKit\Facades\TALLKit;
 
 class TableToolbarFilters extends Form
@@ -762,3 +763,70 @@ function tableFilterDropExpression(string $name, string $value): string
 
     return '$wire.$set('.$name.', ((values) => Array.isArray(values) ? values.filter((item) => String(item) !== '.$value.') : Object.fromEntries(Object.entries(values ?? {}).filter(([, item]) => String(item) !== '.$value.')))($wire.$get('.$name.')))';
 }
+
+test('a livewire table with sort properties sorts by setting them, keeping the scroll and the focus', function () {
+    $component = Livewire::test(new class extends Component
+    {
+        use WithPagination;
+
+        public ?string $sortBy = 'name';
+
+        public string $sortDirection = 'asc';
+
+        public function render()
+        {
+            return <<<'BLADE'
+                <div><tk:table :rows="[['name' => 'Ana', 'email' => 'a@x.com']]" sortable /></div>
+            BLADE;
+        }
+    });
+
+    $component
+        ->assertSeeHtml('wire:click="'.e("\$set('sortBy', 'name', false); \$set('sortDirection', 'desc', false); resetPage()").'"')
+        ->assertSeeHtml('wire:click="'.e("\$set('sortBy', 'email', false); \$set('sortDirection', 'asc', false); resetPage()").'"')
+        ->assertSeeHtml('aria-sort="ascending"')
+        ->assertSeeHtml('data-tallkit-refocus="sort"')
+        ->assertSeeHtml('data-tallkit-refocus-sort="email"')
+        ->assertDontSeeHtml('sortBy=');
+
+    $component->set('sortDirection', 'desc')->assertSeeHtml('aria-sort="descending"');
+});
+
+test('a livewire table without sort properties sorts through a link that keeps the scroll', function () {
+    $html = Livewire::test(new class extends Component
+    {
+        public function render()
+        {
+            return <<<'BLADE'
+                <div><tk:table :rows="[['name' => 'Ana']]" sortable /></div>
+            BLADE;
+        }
+    })->html();
+
+    $this->assertMatchesRegularExpression('/<a(?=[^>]*wire:navigate\.preserve-scroll)(?=[^>]*wire:current\.ignore)(?=[^>]*data-tallkit-refocus="sort")[^>]*href="[^"]*sortBy=name/', $html);
+    $this->assertDoesNotMatchRegularExpression('/wire:navigate[\s>=]/', $html);
+});
+
+test('a livewire table with sort properties and no pagination commits the sort', function () {
+    Livewire::test(new class extends Component
+    {
+        public ?string $sortBy = null;
+
+        public string $sortDirection = 'asc';
+
+        public function render()
+        {
+            return <<<'BLADE'
+                <div><tk:table :rows="[['name' => 'Ana']]" sortable /></div>
+            BLADE;
+        }
+    })->assertSeeHtml('wire:click="'.e("\$set('sortBy', 'name', false); \$set('sortDirection', 'asc', false); \$commit()").'"');
+});
+
+test('a table outside livewire sorts through a link that brings the focus back to its header', function () {
+    $html = Blade::render('<tk:table :rows="[[\'name\' => \'Ana\']]" sortable />');
+
+    $this->assertMatchesRegularExpression('/<a(?=[^>]*data-tallkit-refocus-sort="name")[^>]*href="[^"]*sortBy=name/', $html);
+    $this->assertStringNotContainsString('preserve-scroll', $html);
+    $this->assertNull(TALLKit::tableSortAction('name', 'asc'));
+});

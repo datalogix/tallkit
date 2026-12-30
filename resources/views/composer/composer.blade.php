@@ -12,7 +12,7 @@
 ])
 @php
     [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
-    $value = TALLKit::fieldOldValue($fieldName, $value ?? ($slot->hasActualContent() ? html_entity_decode(trim($slot), ENT_QUOTES) : null));
+    $value = TALLKit::fieldOldValue($fieldName, $value ?? (TALLKit::hasContent($slot) ? html_entity_decode(trim($slot), ENT_QUOTES) : null));
 @endphp
 <tk:field.wrapper
     :$name

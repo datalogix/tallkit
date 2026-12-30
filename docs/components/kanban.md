@@ -268,6 +268,7 @@ On a button card, Space grabs the card instead of clicking it; Enter still click
 
 ## Behavior notes
 
+- A card dropped in a new place slides there in 150ms, unless the user asked for reduced motion (`prefers-reduced-motion: reduce`).
 - Dropping a card moves it in the page right away. Save the move in `moved` and render the board in the new order: on the next Livewire update the board shows what the server sends.
 - The columns don't change their counts by themselves; they show what you pass.
 - `tk:kanban` runs its own Alpine component: put an `x-data` you need on an element around it, not on the board, which would replace it and stop both `moved` and the keyboard.

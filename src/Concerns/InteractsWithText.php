@@ -56,12 +56,19 @@ trait InteractsWithText
     public function hasContent(mixed ...$values): bool
     {
         foreach ($values as $value) {
-            if ($this->isSlot($value) ? $value->hasActualContent() : $value !== false && filled($value)) {
+            if ($this->isSlot($value) ? $value->hasActualContent($this->withoutComments(...)) : $value !== false && filled($value)) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    // A Livewire fragment marker stands for content the update didn't render again (a skipped @island, a slot of a
+    // child component): dropping it with the other comments would remove that content from the page.
+    protected function withoutComments(string $html): string
+    {
+        return trim((string) preg_replace('/<!--(?!\[if (?:END)?FRAGMENT:)[\s\S]*?-->/', '', $html));
     }
 
     public function isSlot(mixed $slot): bool

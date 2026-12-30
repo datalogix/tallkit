@@ -27,7 +27,8 @@ const MARGIN = 4
 const ARROW_MARGIN = 10
 const INTERACTIVE = 'a[href], button, input, select, textarea, summary, [role=button], [role=link]'
 const HOLD = { hover: 0, touch: 1, click: 1, focus: 2, manual: 3 }
-const TRIGGER = dataSelector('tooltip')
+// An older package script tag carries its tooltip defaults under the trigger's name.
+const TRIGGER = `${dataSelector('tooltip')}:not(script)`
 const CSS_VARIABLES = ['--tallkit-tooltip-max-width', '--tallkit-tooltip-duration']
 const SCRIPT_TIP_PREFIX = `${PREFIX}-tip-js-`
 

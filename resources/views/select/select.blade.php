@@ -109,7 +109,7 @@
                 />
             @endif
 
-            @if ($slot->hasActualContent())
+            @if (TALLKit::hasContent($slot))
                 {{ $slot }}
             @else
                 @foreach ($options as $optionItemValue => $optionItemLabel)

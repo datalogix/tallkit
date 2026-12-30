@@ -27,7 +27,7 @@ describe('script options', () => {
     readScriptOptions(
       tag({
         'data-tallkit-load-alpine': 'false',
-        'data-tallkit-tooltip': '{"delay":100}',
+        'data-tallkit-tooltip-defaults': '{"delay":100}',
         'data-tallkit-timezone': 'America/Sao_Paulo',
         'data-tallkit-decimal-separator': ',',
         'data-tallkit-thousands-separator': ''
@@ -90,6 +90,17 @@ describe('script options', () => {
     document.head.append(tag({ 'data-timezone': 'UTC' }), tag({ 'data-tallkit-timezone': 'Europe/Lisbon' }))
 
     expect(scriptOptions().timezone).toBe('Europe/Lisbon')
+  })
+
+  it('still reads the tooltip defaults under the name of an older tag', async () => {
+    const { readScriptOptions } = await load()
+
+    expect(readScriptOptions(tag({ 'data-tallkit-tooltip': '{"delay":100}' })).tooltip).toEqual({ delay: 100 })
+    expect(
+      readScriptOptions(
+        tag({ 'data-tallkit-tooltip': '{"delay":100}', 'data-tallkit-tooltip-defaults': '{"delay":5}' })
+      ).tooltip
+    ).toEqual({ delay: 5 })
   })
 
   it('still reads the unprefixed alpine and tooltip names of an older tag, after the prefixed ones', async () => {

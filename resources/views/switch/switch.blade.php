@@ -28,7 +28,7 @@
     :$align
     :$name
     :attributes="$attributes->withFieldProps(get_defined_vars())->except('label')"
-    :label="$slot->hasActualContent() ? $slot : $label"
+    :label="TALLKit::hasContent($slot) ? $slot : $label"
 >
     @if ($hasStateLabel)
         <div {{

@@ -103,7 +103,7 @@
 	var options = null;
 	var names = (key) => [dataKey(PAGE_OPTIONS[key]), LEGACY_NAMES[key]].filter(Boolean);
 	function read(script) {
-		const tooltipJson = ownOption(script, "tooltip");
+		const tooltipJson = script?.getAttribute(dataKey("tooltip-defaults")) ?? ownOption(script, "tooltip");
 		let tooltip = null;
 		try {
 			tooltip = tooltipJson ? JSON.parse(tooltipJson) : null;
@@ -1526,30 +1526,95 @@
 		if (e.button !== 0 || apple && e.ctrlKey) return null;
 		return e.ctrlKey || e.metaKey || e.shiftKey ? "_blank" : "_self";
 	}
-	function trimPath(path) {
-		return decodeURIComponent(path).replace(/^\/+|\/+$/g, "") || "/";
+	function decode(text, plus = false) {
+		const bytes = [];
+		const raw = plus ? text.replace(/\+/g, " ") : text;
+		for (let i = 0; i < raw.length; i++) if (raw[i] === "%" && /^[0-9a-f]{2}$/i.test(raw.slice(i + 1, i + 3))) {
+			bytes.push(parseInt(raw.slice(i + 1, i + 3), 16));
+			i += 2;
+		} else bytes.push(...new TextEncoder().encode(raw[i]));
+		return new TextDecoder().decode(new Uint8Array(bytes));
 	}
-	function queryValues(params) {
-		const values = {};
-		for (const [key, value] of params) values[key] = key.endsWith("]") ? [...values[key] ?? [], value] : [value];
-		return values;
+	function trimPath(path) {
+		return decode(path).replace(/^\/+|\/+$/g, "") || "/";
+	}
+	var isList = (value) => typeof value === "object" && value !== null;
+	function nextIndex(list) {
+		const indexes = Object.keys(list).filter((key) => /^(0|[1-9]\d*)$/.test(key));
+		return String(indexes.length ? Math.max(...indexes.map(Number)) + 1 : 0);
+	}
+	function parseQuery$1(query) {
+		const result = Object.create(null);
+		for (const pair of query.split("&")) {
+			const at = pair.indexOf("=");
+			let name = decode(at < 0 ? pair : pair.slice(0, at), true).replace(/^ +/, "");
+			const value = decode(at < 0 ? "" : pair.slice(at + 1), true);
+			const open = name.indexOf("[");
+			const keys = [];
+			if (open < 0 || !name.includes("]", open)) keys.push(name.replace(/[ .[]/g, "_"));
+			else {
+				keys.push(name.slice(0, open).replace(/[ .]/g, "_"));
+				name = name.slice(open);
+				while (name.startsWith("[") && name.includes("]")) {
+					const close = name.indexOf("]");
+					keys.push(name.slice(1, close));
+					name = name.slice(close + 1);
+				}
+			}
+			if (keys[0] === "") continue;
+			let target = result;
+			keys.forEach((key, index) => {
+				if (key === "" && index > 0) key = nextIndex(target);
+				if (index === keys.length - 1) {
+					target[key] = value;
+					return;
+				}
+				if (!isList(target[key])) target[key] = Object.create(null);
+				target = target[key];
+			});
+		}
+		return result;
+	}
+	var NUMERIC = /^[ \t\n\r\v\f]*[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?[ \t\n\r\v\f]*$/;
+	function looselyEqual(a, b) {
+		if (isList(a) !== isList(b)) return false;
+		if (!isList(a)) return a === b || NUMERIC.test(a) && NUMERIC.test(b) && Number(a) === Number(b);
+		const keys = Object.keys(a);
+		return keys.length === Object.keys(b).length && keys.every((key) => key in b && looselyEqual(a[key], b[key]));
+	}
+	function hrefParts(href, actual) {
+		if (/^([a-z][a-z0-9+.-]*:)?\/\//i.test(href)) {
+			const url = new URL(href, actual);
+			return {
+				hostname: url.hostname,
+				path: url.pathname,
+				query: url.search.slice(1)
+			};
+		}
+		const [, path, query = ""] = href.match(/^(?:[a-z][a-z0-9+.-]*:)?([^?#]*)(?:\?([^#]*))?/i);
+		return {
+			hostname: null,
+			path,
+			query
+		};
 	}
 	function isCurrentHref(href, exact = false, query = true, current = window.location.href) {
 		if (!href || href.startsWith("#")) return false;
 		let wanted, actual;
 		try {
 			actual = new URL(current);
-			wanted = new URL(href, actual);
+			wanted = hrefParts(href, actual);
 		} catch {
 			return false;
 		}
-		if (wanted.host.toLowerCase() !== actual.host.toLowerCase()) return false;
-		const path = trimPath(wanted.pathname);
+		if (wanted.hostname !== null && wanted.hostname.toLowerCase() !== actual.hostname.toLowerCase()) return false;
+		if (wanted.path === "" && wanted.hostname === null) return false;
+		const path = trimPath(wanted.path);
 		const now = trimPath(actual.pathname);
 		if (!(now === path || !exact && path !== "/" && now.startsWith(`${path}/`))) return false;
 		if (query === false) return true;
-		const actualValues = queryValues(actual.searchParams);
-		return Object.entries(queryValues(wanted.searchParams)).every(([key, values]) => (actualValues[key] ?? []).join("\0") === values.join("\0"));
+		const actualValues = parseQuery$1(actual.search.slice(1));
+		return Object.entries(parseQuery$1(wanted.query)).every(([key, value]) => isList(value) ? looselyEqual(value, actualValues[key] ?? null) : !isList(actualValues[key] ?? []) && actualValues[key] === value);
 	}
 	// resources/js/utils/livewire.js
 	function hasLivewire() {
@@ -1577,15 +1642,52 @@
 			}
 		});
 	}
-	function keepIdsOnMorph(nodes) {
-		return onLivewireMorphUpdating(({ el, toEl }) => {
-			if (!toEl?.children || !el?.children) return;
-			for (const node of nodes()) {
-				if (!node?.id || node.parentElement !== el) continue;
-				const incoming = toEl.children[Array.prototype.indexOf.call(el.children, node)];
-				if (incoming && !incoming.id && incoming.tagName === node.tagName) incoming.id = node.id;
+	var idKeepers = /* @__PURE__ */ new WeakMap();
+	var keepingIds = false;
+	function incomingPath(root, node) {
+		const path = [];
+		for (let el = node; el !== root; el = el.parentElement) {
+			if (!el?.parentElement) return null;
+			path.unshift(el);
+		}
+		return path;
+	}
+	function incomingNode(root, toRoot, node, edge) {
+		const path = incomingPath(root, node);
+		if (!path) return null;
+		let to = toRoot;
+		for (const [depth, el] of path.entries()) {
+			const parent = el.parentElement;
+			if (depth === 0 && edge === "last") to = to.lastElementChild;
+			else if (depth === 0 && edge === "first") to = to.firstElementChild;
+			else {
+				if (to.children.length !== parent.children.length) return null;
+				to = to.children[Array.prototype.indexOf.call(parent.children, el)];
 			}
-		});
+			if (!to || to.tagName !== el.tagName) return null;
+			if (depth === 0 && edge === "last" && !to.hasAttribute("popover")) return null;
+		}
+		return to;
+	}
+	function keepIds({ el, toEl }) {
+		const nodes = idKeepers.get(el);
+		if (!nodes || !toEl?.children) return;
+		for (const [node, edge] of nodes()) {
+			if (!node?.id || !el.contains(node)) continue;
+			const incoming = node === el ? toEl : incomingNode(el, toEl, node, edge);
+			if (!incoming || incoming.id || toEl.querySelector(`#${CSS.escape(node.id)}`)) continue;
+			incoming.id = node.id;
+		}
+	}
+	function keepIdsOnMorph(root, nodes) {
+		if (!keepingIds && window.Livewire) {
+			keepingIds = true;
+			onLivewireMorphUpdating(keepIds);
+		}
+		idKeepers.set(root, nodes);
+		return () => {
+			if (idKeepers.get(root) === nodes) idKeepers.delete(root);
+		};
 	}
 	var syncingCurrentLinks = false;
 	function installCurrentLinkSync() {
@@ -1968,8 +2070,13 @@
 			slotBox
 		].find(usable);
 	}
-	function target({ kind, toolbar: toolbarIndex, index, search, removed, scope }) {
+	function sortControl(column, scope) {
+		const controls = Array.from(document.querySelectorAll(dataSelector("refocus-sort", column)));
+		return [...controls.filter((el) => scope?.contains(el)), ...controls].find(usable);
+	}
+	function target({ kind, toolbar: toolbarIndex, index, search, sort, removed, scope }) {
 		if (kind === "search") return searchBox(search, scope);
+		if (kind === "sort") return sortControl(sort, scope);
 		const toolbar = toolbars()[toolbarIndex];
 		const left = filtersOf(toolbar).filter((el) => el !== removed && !removed?.contains(el) && usable(el));
 		return [
@@ -2001,7 +2108,7 @@
 		queueMicrotask(() => {
 			if (intent !== of) return;
 			if (!failed) refocus();
-			if (intent === of && (failed || !of.removed || !usable(of.removed))) intent = null;
+			if (intent === of && (failed || of.kind === "sort" || !of.removed || !usable(of.removed))) intent = null;
 		});
 	}
 	function bindCommit({ succeed, fail }) {
@@ -2037,6 +2144,7 @@
 			toolbar: toolbars().indexOf(toolbar),
 			index: Math.max(usableFilters.indexOf(el), 0),
 			search: el.getAttribute(dataKey("refocus-search")),
+			sort: el.getAttribute(dataKey("refocus-sort")),
 			removed: el.closest(dataSelector("badge")) ?? el,
 			scope: el.closest(dataSelector("table-container")),
 			until: Date.now() + LIFETIME
@@ -2956,7 +3064,7 @@
 						this.boundSetPosition();
 					});
 				});
-				this._stopKeepIds = keepIdsOnMorph(() => [this.ariaTrigger, this.popoverElement]);
+				this._stopKeepIds = keepIdsOnMorph(this.$root, () => [[this.ariaTrigger, this.trigger === this.$root.firstElementChild ? "first" : null], [this.popoverElement, "last"]]);
 				this._syncObserver = new MutationObserver((records) => {
 					if (records.some((record) => record.type === "childList" ? !this.popoverElement?.contains(record.target) : record.target === this.ariaTrigger || record.target === this.popoverElement)) this.refreshPopover();
 				});
@@ -6919,7 +7027,7 @@
 		focus: 2,
 		manual: 3
 	};
-	var TRIGGER = dataSelector("tooltip");
+	var TRIGGER = `${dataSelector("tooltip")}:not(script)`;
 	var CSS_VARIABLES = ["--tallkit-tooltip-max-width", "--tallkit-tooltip-duration"];
 	var SCRIPT_TIP_PREFIX = `${PREFIX}-tip-js-`;
 	var config = { ...DEFAULTS };
@@ -10609,6 +10717,17 @@
 			[from, to] = [before, after];
 		}
 	}
+	function mergeOrder(previous, shown) {
+		const visible = new Set(shown);
+		const known = new Set(previous);
+		const queue = shown.filter((key) => known.has(key));
+		const merged = [...new Set(previous)].map((key) => visible.has(key) ? queue.shift() : key);
+		shown.forEach((key, index) => {
+			if (known.has(key)) return;
+			merged.splice(index ? merged.indexOf(shown[index - 1]) + 1 : 0, 0, key);
+		});
+		return merged;
+	}
 	function sortableList({ texts = {}, named = false, old = [] } = {}) {
 		const _bindableField = bindableField({
 			key: "sortable-field",
@@ -10695,12 +10814,13 @@
 			},
 			commit(row) {
 				if (!row) return;
-				const order = this.order();
+				const shown = this.order();
 				const item = keyOf(row);
+				const order = mergeOrder((this.value ?? []).map(String), shown);
 				this.value = order;
 				emit(this.$root, "sorted", {
 					item,
-					position: order.indexOf(item),
+					position: shown.indexOf(item),
 					order
 				});
 			},
@@ -11305,6 +11425,7 @@
 			},
 			columnSortConfig() {
 				return {
+					animation: prefersReducedMotion() ? 0 : 150,
 					onMove: (event) => event.related.hasAttribute(dataKey("column-key")) && !this.columnAnchored.includes(event.related.getAttribute(dataKey("column-key"))),
 					onStart: (event) => {
 						document.body.classList.add("sorting");

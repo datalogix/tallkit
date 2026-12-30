@@ -8,7 +8,7 @@
     'actions' => null,
 ])
 @php
-    $hasContent = $slot->hasActualContent();
+    $hasContent = TALLKit::hasContent($slot);
     $hasIcon = TALLKit::hasContent($icon);
     $hasPrepend = TALLKit::hasContent($prepend);
     $hasTitle = TALLKit::hasContent($title);

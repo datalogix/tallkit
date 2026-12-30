@@ -32,7 +32,7 @@
     $href = TALLKit::safeHref($href);
     $ariaLabel = $ariaLabel === true || $ariaLabel === null
         ? (in_array($as, ['a', 'button'], true) || $href || $type || $action || $attributes->has('role')
-            ? TALLKit::stringOr($label, $slot->hasActualContent() ? null : $tooltip)
+            ? TALLKit::stringOr($label, TALLKit::hasContent($slot) ? null : $tooltip)
             : null)
         : $ariaLabel;
     // Translated once: the content, the aria-label and the tooltip's name reuse the result.
@@ -140,12 +140,12 @@
 @endif
 @php($parts[] = ob_get_clean())
 @php(ob_start())
-@if ($attributes->prefixed('content:')->isNotEmpty() && ($slot->hasActualContent() || TALLKit::hasContent($label)))
+@if ($attributes->prefixed('content:')->isNotEmpty() && (TALLKit::hasContent($slot) || TALLKit::hasContent($label)))
     <tk:element
         :attributes="$attributes->prefixed('content:')"
         :$label
     > {{ $slot }} </tk:element>
-@elseif ($slot->hasActualContent() || $label === true)
+@elseif (TALLKit::hasContent($slot) || $label === true)
     {{ $slot }}
 @elseif (TALLKit::isSlot(slot: $label))
     {{ $label }}

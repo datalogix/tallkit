@@ -327,3 +327,34 @@ describe('refocus after Clear filters', () => {
     expect(document.activeElement.id).toBe('search')
   })
 })
+
+describe('refocus after sorting a table', () => {
+  const header = (tag, column) =>
+    `<th><${tag} ${tag === 'a' ? `href="${location.href}"` : ''} id="sort-${column}" ${dataKey('refocus')}="sort" ${dataKey('refocus-sort')}="${column}">${column}</${tag}></th>`
+
+  it('focuses the header sorted again after wire:navigate', async () => {
+    document.body.innerHTML = `<table>${header('a', 'name')}${header('a', 'email')}</table>`
+    document.getElementById('sort-email').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    document.body.innerHTML = `<table>${header('a', 'name')}${header('a', 'email')}</table>`
+
+    document.dispatchEvent(new Event('livewire:navigated'))
+    await Promise.resolve()
+
+    expect(document.activeElement.id).toBe('sort-email')
+  })
+
+  it('gives the focus back to the header a Livewire sort replaced, once', async () => {
+    document.body.innerHTML = `<table>${header('button', 'name')}</table>`
+    document.getElementById('sort-name').click()
+    const sorting = request()
+    document.body.innerHTML = `<table>${header('button', 'name')}</table>`
+    await sorting.answer()
+
+    expect(document.activeElement.id).toBe('sort-name')
+
+    document.activeElement.blur()
+    await morph()
+
+    expect(document.activeElement.id).not.toBe('sort-name')
+  })
+})

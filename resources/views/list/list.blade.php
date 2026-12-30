@@ -6,7 +6,7 @@
 @php
     $tag = $marker === 'decimal' ? 'ol' : 'ul';
 @endphp
-@if (collect($items)->isNotEmpty() || $slot->hasActualContent())
+@if (collect($items)->isNotEmpty() || TALLKit::hasContent($slot))
     <{{ $tag }}
         {{
             $attributes

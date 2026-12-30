@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { installTooltips } from '../../resources/js/tooltip'
+import { installTooltips, tooltip } from '../../resources/js/tooltip'
 import { dataKey } from '../../resources/js/utils/naming'
 
 const shown = vi.fn()
@@ -46,5 +46,19 @@ describe('tooltip on focus', () => {
     document.getElementById('close').focus()
 
     expect(shown).not.toHaveBeenCalled()
+  })
+})
+
+describe('tooltip descriptions', () => {
+  it('leave the script tag that carries the tooltip defaults alone', () => {
+    document.body.innerHTML = `<script ${dataKey('tooltip')}='{"delay":100}'></script><button ${dataKey('tooltip')}="Save">x</button>`
+
+    tooltip.refresh()
+
+    const script = document.querySelector('script')
+
+    expect(script.hasAttribute('aria-describedby')).toBe(false)
+    expect(script.hasAttribute(dataKey('tooltip-id'))).toBe(false)
+    expect(document.querySelector('button').hasAttribute('aria-describedby')).toBe(true)
   })
 })

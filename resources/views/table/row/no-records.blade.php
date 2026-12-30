@@ -11,7 +11,7 @@
     >
         <tk:empty
             :attributes="$attributes->prefixed('empty:')"
-            :title="$slot->hasActualContent() ? $slot : null"
+            :title="TALLKit::hasContent($slot) ? $slot : null"
             :$actions
         />
     </tk:table.cell>

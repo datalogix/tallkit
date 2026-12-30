@@ -4,9 +4,13 @@ namespace TALLKit\Tests\Feature;
 
 use Composer\InstalledVersions;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Queue\Job;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Http\Request;
+use Illuminate\Queue\Events\JobExceptionOccurred;
+use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\RateLimiter;
@@ -347,7 +351,7 @@ test('asset route and scripts', function () {
 
     $script = TALLKitFacade::scripts();
 
-    $this->assertMatchesRegularExpression('#^<script src="/tallkit/tallkit\.js\?id=[^"]*" data-navigate-once data-tallkit-tooltip=\'[^\']+\' data-tallkit-timezone="UTC"></script>$#', $script);
+    $this->assertMatchesRegularExpression('#^<script src="/tallkit/tallkit\.js\?id=[^"]*" data-navigate-once data-tallkit-tooltip-defaults=\'[^\']+\' data-tallkit-timezone="UTC"></script>$#', $script);
     $this->assertStringContainsString(e(json_encode(array_filter(config('tallkit.tooltip'), fn ($value) => $value !== null && $value !== ''))), $script);
 
     config(['tallkit.load_alpine' => false, 'tallkit.tooltip' => []]);
@@ -390,3 +394,26 @@ test('routes are not registered when cached', function () {
 test('the merged config is the package file', function () {
     $this->assertSame(require __DIR__.'/../../config/tallkit.php', config('tallkit'));
 });
+
+test('a queue job leaves no tag path or slot depth behind for the next one', function (string $event) {
+    $job = \Mockery::mock(Job::class);
+    $payload = $event === JobProcessed::class ? [$job] : [$job, new \RuntimeException('x')];
+
+    try {
+        TALLKit::$tagPath = ['a', 'b'];
+        TALLKit::$slotDepth = TALLKit::$slotDepthAtRest = 3;
+
+        event(new $event('sync', ...$payload));
+
+        $this->assertSame([], TALLKit::$tagPath);
+        $this->assertSame(0, TALLKit::$slotDepth);
+        $this->assertSame(0, TALLKit::$slotDepthAtRest);
+    } finally {
+        TALLKit::$tagPath = [];
+        TALLKit::$slotDepth = TALLKit::$slotDepthAtRest = 0;
+    }
+})->with([
+    JobProcessed::class,
+    JobFailed::class,
+    JobExceptionOccurred::class,
+]);

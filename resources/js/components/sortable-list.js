@@ -24,6 +24,22 @@ function span(nodes, index) {
   }
 }
 
+// The rows shown take the places their keys held in the model, so keys of rows the page hides (an @if) keep theirs.
+function mergeOrder(previous, shown) {
+  const visible = new Set(shown)
+  const known = new Set(previous)
+  const queue = shown.filter((key) => known.has(key))
+  const merged = [...new Set(previous)].map((key) => (visible.has(key) ? queue.shift() : key))
+
+  shown.forEach((key, index) => {
+    if (known.has(key)) return
+
+    merged.splice(index ? merged.indexOf(shown[index - 1]) + 1 : 0, 0, key)
+  })
+
+  return merged
+}
+
 export function sortableList({ texts = {}, named = false, old = [] } = {}) {
   const _bindableField = bindableField({
     key: 'sortable-field',
@@ -144,11 +160,12 @@ export function sortableList({ texts = {}, named = false, old = [] } = {}) {
     commit(row) {
       if (!row) return
 
-      const order = this.order()
+      const shown = this.order()
       const item = keyOf(row)
+      const order = mergeOrder((this.value ?? []).map(String), shown)
 
       this.value = order
-      emit(this.$root, 'sorted', { item, position: order.indexOf(item), order })
+      emit(this.$root, 'sorted', { item, position: shown.indexOf(item), order })
     },
 
     // Puts the rows in this order in the places the keyed rows hold in nodes, each with its Livewire markers, which

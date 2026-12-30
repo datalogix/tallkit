@@ -17,7 +17,7 @@
     aria-label="{{ __('Search') }}"
 >
     <x-slot:trigger>
-        @if (! $slot->hasActualContent())
+        @if (! TALLKit::hasContent($slot))
             <tk:button
                 :attributes="$attributes->prefixed('trigger:')->merge(
                     TALLKit::hasContent($shortcut) && ! $attributes->has('trigger:kbd') ? ['kbd' => $shortcut, 'kbd:shortcut' => $shortcut] : [],

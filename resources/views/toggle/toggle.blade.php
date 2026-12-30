@@ -19,7 +19,7 @@
     $iconOn ??= $icon;
     $iconOff ??= $icon;
     $hasStateLabel = TALLKit::hasContent($labelOn, $labelOff);
-    $content = $slot->hasActualContent() ? $slot : $label;
+    $content = TALLKit::hasContent($slot) ? $slot : $label;
     $hasContent = TALLKit::hasContent($content) || $hasStateLabel;
     $isColored = $color && TALLKit::isColor($color) && ! in_array($color, ['slate', 'gray', 'zinc', 'stone'], true);
 

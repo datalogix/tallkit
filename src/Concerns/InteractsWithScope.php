@@ -28,6 +28,13 @@ trait InteractsWithScope
         static::$slotDepthAtRest = static::$slotDepth;
     }
 
+    // A queue worker renders job after job in one process: what an exception thrown mid-render left there.
+    public static function resetRenderState(): void
+    {
+        static::$tagPath = [];
+        static::$slotDepth = static::$slotDepthAtRest = 0;
+    }
+
     // A new id for each stepper or field group of the request: what one that failed to render left in the state
     // (its steps, its children's errors) is never read by the next.
     public function nextScope(string $scope): int

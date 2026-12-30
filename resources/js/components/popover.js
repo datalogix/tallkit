@@ -97,7 +97,10 @@ export function popover({
         })
       })
 
-      this._stopKeepIds = keepIdsOnMorph(() => [this.ariaTrigger, this.popoverElement])
+      this._stopKeepIds = keepIdsOnMorph(this.$root, () => [
+        [this.ariaTrigger, this.trigger === this.$root.firstElementChild ? 'first' : null],
+        [this.popoverElement, 'last']
+      ])
 
       this._syncObserver = new MutationObserver((records) => {
         const relevant = records.some((record) =>

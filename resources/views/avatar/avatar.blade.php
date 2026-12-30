@@ -19,7 +19,7 @@
     $colorSeed = $attributes->pull('color:seed');
     $initials = match (true) {
         TALLKit::hasContent($initials) => trim((string) $initials),
-        $slot->hasActualContent() => null,
+        TALLKit::hasContent($slot) => null,
         default => TALLKit::avatarInitials(value: $name ?? $email ?? $username, singleInitials: $singleInitials),
     };
     $src ??= data_get($user, 'image') ?: TALLKit::avatarUrl(value: $email ?? $username, ttl: $ttl);
@@ -117,7 +117,7 @@
                 ])
         }} />
     @endif
-    @if ((TALLKit::hasContent($initials) || $slot->hasActualContent()) && ! $icon)
+    @if ((TALLKit::hasContent($initials) || TALLKit::hasContent($slot)) && ! $icon)
         <span {{ $attributes->prefixed('initials:')->classes('select-none truncate m-px')->merge(['hidden' => (bool) $src]) }}>
             {{ TALLKit::hasContent($initials) ? $initials : $slot }}
         </span>

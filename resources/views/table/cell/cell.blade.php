@@ -47,6 +47,6 @@
                 default => 'text-start justify-start',
             })
     }}>
-        {{ $slot->hasActualContent() ? $slot : TALLKit::translate($label) }}
+        {{ TALLKit::hasContent($slot) ? $slot : TALLKit::translate($label) }}
     </div>
 </td>

@@ -117,7 +117,7 @@
     </tk:element>
     <span class="sr-only">{{ $stepState }}</span>
 
-    @if ($slot->hasActualContent())
+    @if (TALLKit::hasContent($slot))
         <tk:stepper.line
             :attributes="$attributes->prefixed('line:')
                 ->classes(match ($status) {
@@ -138,7 +138,7 @@
     <tk:stepper.line
         :attributes="$attributes->prefixed('line:')
             ->classes([
-                'py-2' => $slot->hasActualContent(),
+                'py-2' => TALLKit::hasContent($slot),
                 match ($status) {
                     'completed' => match ($color) {
                         'accent' => 'bg-[var(--color-accent)]',

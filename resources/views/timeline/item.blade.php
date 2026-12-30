@@ -120,7 +120,7 @@
             variant="subtle"
         />
 
-        @if ($slot->hasActualContent())
+        @if (TALLKit::hasContent($slot))
             <div class="mt-2">{{ $slot }}</div>
         @endif
     </div>

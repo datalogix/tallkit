@@ -21,11 +21,11 @@
     $segments = TALLKit::choiceSegments($options);
 
     // The slot's options go first, in the wrapper of the first ungrouped options, or in one of their own.
-    if ($slot->hasActualContent() && ($segments === [] || $segments[0]['heading'] !== null)) {
+    if (TALLKit::hasContent($slot) && ($segments === [] || $segments[0]['heading'] !== null)) {
         array_unshift($segments, ['heading' => null, 'options' => []]);
     }
 @endphp
-@if ($slot->hasActualContent() || filled($options))
+@if (TALLKit::hasContent($slot) || filled($options))
     <tk:fieldset
         :$label
         :$size
