@@ -99,4 +99,24 @@
     outline: 2px dashed Highlight;
     outline-offset: -2px;
   }
+
+  [data-tallkit-tree] [aria-selected='true'] > [data-tallkit-tree-row],
+  [data-tallkit-tree]
+    :is([aria-checked='true'], [aria-checked='mixed'])
+    > [data-tallkit-tree-row]
+    > [data-tallkit-tree-check] {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+
+  /* The row opts out of forced colors, so its label and icon must not keep their palette colors. */
+  [data-tallkit-tree] [aria-selected='true'] > [data-tallkit-tree-row] * {
+    color: inherit;
+  }
+
+  [data-tallkit-tree] [aria-selected='true']:focus-visible > [data-tallkit-tree-row] {
+    outline-color: CanvasText;
+  }
 }
