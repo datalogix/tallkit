@@ -50,7 +50,7 @@
 
     $gripAttributes = TALLKit::attributesMerge(['x-show' => $canPin ? '! isColumnPinned('.Js::from($key).')' : null]);
 
-    $hasHandle = isset($handle) && $handle->hasActualContent();
+    $hasHandle = isset($handle) && TALLKit::hasContent($handle);
     $hasControls = $canPin || $canDrag || $canResize || $canHide || $hasHandle;
 @endphp
 <th

@@ -9,7 +9,7 @@
 ])
 @php
     // Written out whole, so Tailwind finds each class.
-    $clampClass = $slot->hasActualContent() || TALLKit::hasContent($label) ? match ((int) $clamp) {
+    $clampClass = TALLKit::hasContent($slot) || TALLKit::hasContent($label) ? match ((int) $clamp) {
         1 => 'line-clamp-1',
         2 => 'line-clamp-2',
         3 => 'line-clamp-3',

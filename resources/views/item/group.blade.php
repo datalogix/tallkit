@@ -12,7 +12,7 @@
     $old = $listName ? TALLKit::fieldOldValue(TALLKit::errorKey(Str::before($name, '[]'))) : null;
     $old = is_array($old) ? array_values(array_filter(array_map('strval', array_filter($old, 'is_scalar')), 'strlen')) : [];
 @endphp
-@if ($slot->hasActualContent())
+@if (TALLKit::hasContent($slot))
     <div
         {{
             $attributes->withDataKey('item-group')
@@ -59,7 +59,7 @@
         {{ $slot }}
     </div>
 @elseif ($empty !== false)
-    @if ($empty instanceof \Illuminate\View\ComponentSlot && $empty->hasActualContent())
+    @if ($empty instanceof \Illuminate\View\ComponentSlot && TALLKit::hasContent($empty))
         {{ $empty }}
     @else
         <tk:empty

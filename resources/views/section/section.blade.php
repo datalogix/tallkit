@@ -62,14 +62,14 @@
             (
                 $separator === null &&
                 ($hasTitle && $hasDetails || $hasActions) &&
-                ($slot->hasActualContent() || TALLKit::hasContent($content))
+                (TALLKit::hasContent($slot) || TALLKit::hasContent($content))
             )
         )
             <tk:separator :attributes="$attributes->prefixed('separator:')" />
         @endif
     @endif
 
-    @if ($slot->hasActualContent() || TALLKit::hasContent($content))
+    @if (TALLKit::hasContent($slot) || TALLKit::hasContent($content))
         <div {{
             $attributes->prefixed('content:')
                 ->withDataKey('section-content')

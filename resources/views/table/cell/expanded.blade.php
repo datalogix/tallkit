@@ -2,7 +2,7 @@
     :attributes="$attributes->whereDoesntStartWith(['button:'])->except('align')->classes('p-1! w-8')"
     align="center"
 >
-    @if (! $slot->hasActualContent())
+    @if (! TALLKit::hasContent($slot))
         <tk:button
             :attributes="$attributes->prefixed('button:')"
             aria-label="Row details"

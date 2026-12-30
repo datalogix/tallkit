@@ -65,7 +65,7 @@
                 )
             "
         >
-            @if ($slot->hasActualContent())
+            @if (TALLKit::hasContent($slot))
                 {{ $slot }}
             @elseif (count($groups) > 1)
                 @foreach ($groups as $group)

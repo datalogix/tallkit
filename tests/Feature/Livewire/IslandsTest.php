@@ -52,3 +52,12 @@ test('a field inside an island keeps its id when only the island renders', funct
     $this->assertSame([$mounted[1]], islandFieldIds($fragment));
     $this->assertSame([], TALLKit::$tagPath);
 });
+
+test('an island inside a component tag stays when the whole component renders again', function () {
+    $component = Livewire::test(IslandsForm::class);
+
+    $component->call('$refresh');
+    $html = $component->html();
+
+    $this->assertMatchesRegularExpression('/data-tallkit-card[^>]*>.*<!--\\[if FRAGMENT:[^\\]]+\\]><!\\[endif\\]-->/s', $html);
+});

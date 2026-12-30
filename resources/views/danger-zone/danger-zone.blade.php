@@ -16,7 +16,7 @@
     aria-live="off"
 >
     <x-slot:append>
-        @if (! $slot->hasActualContent())
+        @if (! TALLKit::hasContent($slot))
             <tk:modal.confirm
                 :attributes="$attributes->prefixed('modal:')"
                 variant="delete"

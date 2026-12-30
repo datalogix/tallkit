@@ -14,7 +14,7 @@
     $hasPrependOrAppend = $hasPrepend || $hasAppend;
     $tag = $as ?? ($for ? 'label' : 'span');
 @endphp
-@if ($slot->hasActualContent() || TALLKit::hasContent($label))
+@if (TALLKit::hasContent($slot) || TALLKit::hasContent($label))
     @if ($hasPrependOrAppend)
         <div {{
             $attributes->prefixed('area:')

@@ -7,7 +7,7 @@
 @php
     $shortcut = TALLKit::hasContent($shortcut) ? (string) $shortcut : (TALLKit::isShortcut($label) ? $label : null);
 @endphp
-@if ($slot->hasActualContent() || TALLKit::hasContent($label) || $shortcut !== null)
+@if (TALLKit::hasContent($slot) || TALLKit::hasContent($label) || $shortcut !== null)
     <tk:element
         kind="kbd"
         as="kbd"

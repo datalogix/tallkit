@@ -9,7 +9,7 @@
     x-data="fetchable({{ Js::from(['url' => $url, 'data' => $data, 'auto' => $auto, 'options' => $options]) }})"
     :attributes="$attributes->whereDoesntStartWith(['chart:', 'json:'])"
 >
-    @if ($slot->hasActualContent())
+    @if (TALLKit::hasContent($slot))
         {{ $slot }}
     @elseif ($chart)
         <tk:chart

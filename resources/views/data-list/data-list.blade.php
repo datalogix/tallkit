@@ -10,7 +10,7 @@
 @php
     $items = collect($items);
 @endphp
-@if ($items->isNotEmpty() || $slot->hasActualContent())
+@if ($items->isNotEmpty() || TALLKit::hasContent($slot))
     <dl {{
         $attributes
             ->withDataKey('data-list')
@@ -45,7 +45,7 @@
         @endforeach
     </dl>
 @elseif ($empty !== false)
-    @if ($empty instanceof \Illuminate\View\ComponentSlot && $empty->hasActualContent())
+    @if ($empty instanceof \Illuminate\View\ComponentSlot && TALLKit::hasContent($empty))
         {{ $empty }}
     @else
         <tk:empty

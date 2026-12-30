@@ -9,7 +9,7 @@
     'placeholder' => '—',
 ])
 @php
-    $value = $slot->hasActualContent() ? $slot : $value;
+    $value = TALLKit::hasContent($slot) ? $slot : $value;
     $hasValue = TALLKit::hasContent($value);
 @endphp
 @if ($hasValue || $placeholder !== false)

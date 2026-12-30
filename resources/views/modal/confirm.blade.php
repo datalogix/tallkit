@@ -28,7 +28,7 @@
         'danger' => 'This action is permanent and cannot be undone. All related data will be lost.',
     }"
 >
-    @if ($slot->hasActualContent())
+    @if (TALLKit::hasContent($slot))
         <x-slot:trigger>{{ $slot }}</x-slot:trigger>
     @endif
 

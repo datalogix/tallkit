@@ -27,7 +27,7 @@
         : [];
     $own = fn ($attrs) => TALLKit::withTooltip($attrs, $tip, describe: (bool) $named)->merge($focusable);
 @endphp
-@if ($image || $svg || $slot->hasActualContent())
+@if ($image || $svg || TALLKit::hasContent($slot))
     @if ($image)
         <img
             src="{{ $image }}"

@@ -31,3 +31,8 @@ test('has content', function () {
     $this->assertFalse(TALLKit::hasContent(null));
     $this->assertFalse(TALLKit::hasContent([]));
 });
+
+test('has content counts the fragment markers livewire leaves for content it skipped', function () {
+    $this->assertTrue(TALLKit::hasContent(new ComponentSlot('<!--[if FRAGMENT:eyJ0eXBlIjoiaXNsYW5kIn0]><![endif]--><!--[if ENDFRAGMENT:eyJ0eXBlIjoiaXNsYW5kIn0]><![endif]-->')));
+    $this->assertFalse(TALLKit::hasContent(new ComponentSlot(" <!-- c -->\n<!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--> ")));
+});

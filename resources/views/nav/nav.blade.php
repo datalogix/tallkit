@@ -13,7 +13,7 @@
     $list = (bool) $list;
     $persistKey = 'nav-indicator-'.($attributes->get('id') ?? TALLKit::stableId('nav'));
 @endphp
-@if ($slot->hasActualContent() || collect($items)->isNotEmpty())
+@if (TALLKit::hasContent($slot) || collect($items)->isNotEmpty())
     @if (Str::of($slot)->trim()->startsWith('<'.'nav'))
         {{ $slot }}
     @else

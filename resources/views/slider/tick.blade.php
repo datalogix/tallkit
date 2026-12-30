@@ -20,7 +20,7 @@
     :$label
     :$size
 >
-    @if ($slot->hasActualContent() || TALLKit::hasContent($label))
+    @if (TALLKit::hasContent($slot) || TALLKit::hasContent($label))
         {{ $slot }}
     @else
         <span class="h-1.5 w-px bg-black/25 dark:bg-white/25"></span>

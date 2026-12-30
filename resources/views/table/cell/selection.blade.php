@@ -2,7 +2,7 @@
     :attributes="$attributes->whereDoesntStartWith(['checkbox:'])->except('align')->classes('p-2! w-8')"
     align="center"
 >
-    @if ($slot->hasActualContent())
+    @if (TALLKit::hasContent($slot))
         {{ $slot }}
     @else
         <tk:checkbox

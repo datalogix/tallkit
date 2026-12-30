@@ -8,7 +8,7 @@
     @selected($selected)
     @isset($value) value="{{ $value }}" @endisset
 >
-    @if ($slot->hasActualContent())
+    @if (TALLKit::hasContent($slot))
         {{ $slot }}
     @elseif (is_array($label) || (is_object($label) && ! $label instanceof \Illuminate\Contracts\Support\Htmlable))
         @json($label)
