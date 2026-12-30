@@ -35,6 +35,22 @@ export function keepAttributesOnMorph(match, names) {
   })
 }
 
+// Livewire's morph pairs siblings by id: an element given an id in the browser, which the server's HTML lacks, would be
+// replaced on every update (losing focus and listeners). Its parent hands the id to the incoming element first.
+export function keepIdsOnMorph(nodes) {
+  return onLivewireMorphUpdating(({ el, toEl }) => {
+    if (!toEl?.children || !el?.children) return
+
+    for (const node of nodes()) {
+      if (!node?.id || node.parentElement !== el) continue
+
+      const incoming = toEl.children[Array.prototype.indexOf.call(el.children, node)]
+
+      if (incoming && !incoming.id && incoming.tagName === node.tagName) incoming.id = node.id
+    }
+  })
+}
+
 let syncingCurrentLinks = false
 
 export function installCurrentLinkSync() {
