@@ -3,6 +3,7 @@
 namespace TALLKit\Tests\Feature\View\Components;
 
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Vite;
 use TALLKit\Facades\TALLKit;
 
 test('appearance puts the nonce on its style and script', function () {
@@ -69,4 +70,13 @@ test('appearance menu item keeps the menu open and holds the selector', function
     $this->assertMatchesRegularExpression('/<div[^<]*role="menuitem"[^<]*data-keep-open/', $html);
     $this->assertMatchesRegularExpression('/Theme\s*<\/span>\s*<div\s'.TALLKit::dataKey('button-group').'/', $html);
     $this->assertMatchesRegularExpression('/xx-selector[^"]*"[^<]*role="radiogroup"/', $html);
+});
+
+test('appearance falls back to the vite nonce', function () {
+    Vite::useCspNonce('vite-nonce');
+
+    $html = Blade::render('<tk:appearance />');
+
+    $this->assertMatchesRegularExpression('/<style[^>]*nonce="vite-nonce"/', $html);
+    $this->assertMatchesRegularExpression('/<script[^>]*nonce="vite-nonce"/', $html);
 });

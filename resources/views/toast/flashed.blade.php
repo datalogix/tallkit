@@ -2,6 +2,7 @@
     'nonce' => null,
 ])
 @php
+    $nonce ??= Vite::cspNonce();
     $toasts = TALLKit::pullFlashedToasts();
 @endphp
 {{-- Outside the area: a persisted toast area ignores its new markup. --}}

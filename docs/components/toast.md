@@ -249,7 +249,7 @@ JavaScript only, passed by name (`tallkit.toast({ message, swipe: false })`):
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `nonce` | string | `null` | The CSP nonce of its script. |
+| `nonce` | string | the Vite nonce | The CSP nonce of its script. Without one, `Vite::cspNonce()`. |
 
 ## Customization
 

@@ -3,6 +3,7 @@
 namespace TALLKit\Tests\Feature\View\Components;
 
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Vite;
 use TALLKit\Facades\TALLKit;
 
 test('flashed toasts render a safe script with nonce', function () {
@@ -23,4 +24,13 @@ test('toast container marks each toast with its id', function () {
     $html = Blade::render('<tk:toast :flashed="false" />');
 
     $this->assertStringContainsString('x-bind:'.TALLKit::dataKey('toast-id').'="toast.id"', $html);
+});
+
+test('flashed toasts fall back to the vite nonce', function () {
+    $this->startSession();
+    Vite::useCspNonce('vite-nonce');
+
+    TALLKit::flashToast(['title' => 'Saved']);
+
+    $this->assertStringContainsString('nonce="vite-nonce"', Blade::render('<tk:toast.flashed />'));
 });

@@ -67,7 +67,7 @@ The package itself loads Alpine only when the page has none once the document ha
 
 The console shows `Refused to execute inline script` or `Refused to load the script` errors from the browser, and the components are inert or the dark mode script does not run.
 
-- **The nonce**: give your app a nonce with `Vite::useCspNonce()` in a middleware, as for Vite's own tags. The package script tag, the dark mode script of [`tk:appearance`](../components/appearance.md) and the inline scripts of [`tk:html`](../guides/html.md) take it, and the tags the package adds later take the page's. Without Vite's nonce, pass one yourself: `@tallkitScripts(['nonce' => $nonce])`, `<tk:html :nonce="$nonce">`, `<tk:appearance :nonce="$nonce" />`.
+- **The nonce**: give your app a nonce with `Vite::useCspNonce()` in a middleware, as for Vite's own tags. The package script tag, the dark mode script of [`tk:appearance`](../components/appearance.md), the flashed toasts of [`tk:toast.flashed`](../components/toast.md), the [`tk:google`](../components/google.md) tags and the inline scripts of [`tk:html`](../guides/html.md) take it, and the tags the package adds later take the page's. Without Vite's nonce, pass one yourself: `@tallkitScripts(['nonce' => $nonce])`, `<tk:html :nonce="$nonce">`, `<tk:appearance :nonce="$nonce" />`.
 - **The hosts**: the package loads Alpine from `unpkg.com` when the page has none, and the charts, editors, highlight.js and the calendar load their libraries from `cdn.jsdelivr.net` and `esm.sh`. [Scripts & assets](../getting-started/scripts.md#content-security-policy) lists every directive and host.
 
 ## A Blade directive inside a tag breaks the view

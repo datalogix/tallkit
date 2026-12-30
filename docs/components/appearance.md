@@ -129,11 +129,11 @@ An avatar that opens a menu. The first row is "Theme", with the selector at its 
 
 ```blade
 <head>
-    <tk:appearance nonce="abc123" />
+    <tk:appearance />
 </head>
 ```
 
-In a layout that does not use `tk:html`, put the tag in the `<head>`, before the stylesheets. It prints a small inline script that adds the `dark` class to `<html>` before the first paint, so a dark page never flashes light.
+In a layout that does not use `tk:html`, put the tag in the `<head>`, before the stylesheets. It prints a small inline script that adds the `dark` class to `<html>` before the first paint, so a dark page never flashes light. Its `<style>` and `<script>` take the nonce of `Vite::useCspNonce()`; without one, pass it with `nonce`.
 
 ## Initial appearance
 
@@ -159,7 +159,7 @@ A browser where the user has not chosen an appearance follows the operating syst
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `nonce` | string | none | The CSP nonce set on the inline `<style>` and `<script>`. |
+| `nonce` | string | the Vite nonce | The CSP nonce set on the inline `<style>` and `<script>`. Without one, `Vite::cspNonce()`. |
 | `initial` | string | `config('tallkit.appearance')` | The appearance used while the user has not chosen one: `system`, `light` or `dark`. Any other value is `system`. |
 
 In `tk:html` the tag is controlled by the `appearance` prop: `true` (default) includes it with the page nonce, a string is used as the nonce, and `false` leaves it out. Attributes prefixed with `appearance:` on `tk:html` go to it (`appearance:initial="light"`).

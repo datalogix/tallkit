@@ -3,6 +3,7 @@
 namespace TALLKit\Tests\Feature\View\Components;
 
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Vite;
 
 test('google tags escape the id into scripts', function () {
     foreach (['gtag', 'gtm'] as $tag) {
@@ -66,4 +67,17 @@ test('google fonts noscript renders only the fallback stylesheet', function () {
     $html = tags(Blade::render('<tk:google.fonts families="Inter" noscript />'));
 
     $this->assertMatchesRegularExpression('/^\s*<noscript>\s*<link rel="stylesheet" href="https:\/\/fonts.googleapis.com\/css2\?family=Inter" \/>\s*<\/noscript>\s*$/', $html);
+});
+
+test('google tags fall back to the vite nonce', function () {
+    Vite::useCspNonce('vite-nonce');
+    config(['services.google' => ['gtag' => 'G-1', 'gtm' => 'GTM-1']]);
+
+    foreach (['gtag' => 2, 'gtm' => 1, 'consent' => 1, 'fonts families="Inter"' => 1] as $tag => $scripts) {
+        $html = Blade::render("<tk:google.{$tag} />");
+
+        $this->assertSame($scripts, substr_count($html, 'nonce="vite-nonce"'), $tag);
+    }
+
+    $this->assertStringContainsString('nonce="abc"', Blade::render('<tk:google.gtm nonce="abc" />'));
 });

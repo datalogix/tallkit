@@ -126,14 +126,14 @@ Privacy laws such as the LGPD and the GDPR expect a way to change the choice lat
 | `preload` | bool | `false` | Adds a `preload` hint for the stylesheet. |
 | `useStylesheet` | bool | `false` | Writes a `<link rel="stylesheet">` in place of the script that adds it. |
 | `noscript` | bool | `false` | Renders only a `<noscript>` with the stylesheet link, for the `<body>`. |
-| `nonce` | string | `null` | The CSP nonce for the script. |
+| `nonce` | string | the Vite nonce | The CSP nonce for the script. Without one, `Vite::cspNonce()`. |
 
 ### `tk:google.gtag`
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `id` | string \| bool | `true` | The measurement id (`G-XXXXXXX`). `true` reads `config('services.google.gtag')`; with no id nothing is rendered. |
-| `nonce` | string | `null` | The CSP nonce for the scripts. |
+| `nonce` | string | the Vite nonce | The CSP nonce for the scripts. Without one, `Vite::cspNonce()`. |
 
 ### `tk:google.gtm`
 
@@ -141,13 +141,13 @@ Privacy laws such as the LGPD and the GDPR expect a way to change the choice lat
 |------|------|---------|-------------|
 | `id` | string \| bool | `true` | The container id (`GTM-XXXXXXX`). `true` reads `config('services.google.gtm')`; with no id nothing is rendered. |
 | `noscript` | bool | `false` | Renders the `<noscript>` iframe in place of the script. |
-| `nonce` | string | `null` | The CSP nonce for the script. |
+| `nonce` | string | the Vite nonce | The CSP nonce for the script. Without one, `Vite::cspNonce()`. |
 
 ### `tk:google.consent`
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `nonce` | string | `null` | The CSP nonce for the script. |
+| `nonce` | string | the Vite nonce | The CSP nonce for the script. Without one, `Vite::cspNonce()`. |
 | `region` | array \| string | `null` | Region codes (ISO 3166-1, as `BR` or `US-CA`, or a comma-separated string) where every signal starts denied; elsewhere they start granted. Without it, they start denied everywhere. |
 
 ## Events
