@@ -56,3 +56,9 @@ test('an aria-labelledby replaces the label from the name and the fallback name'
     $this->assertStringContainsString('aria-labelledby="heading"', $html);
     $this->assertStringNotContainsString('aria-label="Radio"', $html);
 });
+
+test('segmented radio and checkbox groups mark their options box for forced colors', function () {
+    $this->assertStringContainsString('data-tallkit-segmented', Blade::render('<tk:radio.group name="p" variant="segmented" :options="[1, 2]" />'));
+    $this->assertStringContainsString('data-tallkit-segmented', Blade::render('<tk:checkbox.group name="d" variant="segmented" :options="[1, 2]" />'));
+    $this->assertStringNotContainsString('data-tallkit-segmented', Blade::render('<tk:radio.group name="p" variant="cards" :options="[1, 2]" />'));
+});

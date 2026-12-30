@@ -48,7 +48,7 @@
             @endif
 
             @if ($variant)
-                <div {{ $attributes->prefixed('options:')->classes(TALLKit::choiceGroupClasses($variant)) }}>
+                <div {{ $attributes->prefixed('options:')->withDataKey($variant === 'segmented' ? 'segmented' : null)->classes(TALLKit::choiceGroupClasses($variant)) }}>
             @endif
 
             @if ($loop->first)

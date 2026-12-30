@@ -102,3 +102,16 @@ test('heatmap days pick black or white text from the blended level', function ()
     $this->assertStringContainsString('clamp(0, (0.1791 - y) * 100000, 1)', $css);
     $this->assertStringContainsString('color: var(--tallkit-heatmap-fallback, inherit);', $css);
 });
+
+test('forced colors keep segmented choices, slider fill, picked swatch and heatmap levels apart', function () {
+    $css = File::get(__DIR__.'/../../resources/css/forced-colors.css');
+
+    foreach ([
+        '[data-tallkit-segmented] [data-tallkit-field]:has(:checked) > [data-tallkit-label]',
+        '[data-tallkit-slider]::before',
+        "[data-tallkit-color-picker-swatch][aria-pressed='true']",
+        'background-color: color-mix(in srgb, Highlight var(--tallkit-heatmap-level), Canvas);',
+    ] as $rule) {
+        $this->assertStringContainsString($rule, $css);
+    }
+});

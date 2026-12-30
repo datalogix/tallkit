@@ -19,3 +19,7 @@ test('an aria-label on a button picker names the trigger', function () {
     $this->assertMatchesRegularExpression('/<button(?=[^>]*data-tallkit-control)[^>]*aria-label="Brand &amp; color"/', $html);
     $this->assertSame(1, substr_count($html, ' aria-label="Brand &amp; color"'));
 });
+
+test('color picker swatches are marked for the forced colors outline of the picked one', function () {
+    $this->assertStringContainsString('data-tallkit-color-picker-swatch', Blade::render('<tk:color-picker name="c" />'));
+});

@@ -119,4 +119,41 @@
   [data-tallkit-tree] [aria-selected='true']:focus-visible > [data-tallkit-tree-row] {
     outline-color: CanvasText;
   }
+
+  /* A segmented option's input is hidden: its label shows the checked state. */
+  [data-tallkit-segmented] [data-tallkit-field]:has(:checked) > [data-tallkit-label] {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+
+  /* The fill is a pseudo-element background, which forced colors drop. */
+  [data-tallkit-slider]::before {
+    forced-color-adjust: none;
+    background-color: Highlight;
+  }
+
+  /* The swatch is its own color: the ring around the picked one is a box-shadow, which forced colors drop. */
+  [data-tallkit-color-picker-swatch] {
+    forced-color-adjust: none;
+  }
+
+  [data-tallkit-color-picker-swatch][aria-pressed='true'] {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  /* Heatmap levels are shares of one color, which forced colors flatten: they become shares of Highlight. */
+  [data-tallkit-heatmap] .tallkit-heatmap-level {
+    --tallkit-heatmap-color: Highlight;
+    --tallkit-heatmap-surface: Canvas;
+
+    forced-color-adjust: none;
+    background-color: color-mix(in srgb, Highlight var(--tallkit-heatmap-level), Canvas);
+  }
+
+  [data-tallkit-heatmap] :is(td[title], [aria-hidden='true'] > span) {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
 }
