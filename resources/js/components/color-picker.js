@@ -1,4 +1,4 @@
-import { formatColor, normalizeColor, parseColor, setFieldValue } from '../utils'
+import { formatColor, normalizeColor, onFormReset, parseColor, setFieldValue } from '../utils'
 import { bindableField } from '../mixins/bindable-field'
 
 export function colorPicker({ value = null, format = null } = {}) {
@@ -22,6 +22,13 @@ export function colorPicker({ value = null, format = null } = {}) {
       if (this.value) this.value = normalizeColor(this.value, this.format) ?? this.value
 
       _bindableField.init.call(this)
+
+      // A reset puts the native color input back on its empty default (#000000): x-bind:value only runs on a change.
+      onFormReset(this.$root, this.field?.form, () => {
+        const native = this.$root.querySelector('input[type=color]')
+
+        if (native) native.value = this.hexValue()
+      })
     },
 
     shownValue() {

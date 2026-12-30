@@ -295,7 +295,7 @@ Focusing the text input selects its content.
 - Clicking the native color input keeps the panel open; clicking a swatch closes it unless `keepOpen` is set.
 - The Clear button in the panel is hidden while the value is empty. With the text input, clearing also empties the input and puts the focus in it.
 - `disabled` and `readonly` disable the color button, so the panel cannot be opened; `readonly` keeps the text input focusable but not editable.
-- A form reset brings back the value the picker started with.
+- A form reset brings back the value the picker started with, in the custom color input too.
 - Inside a Livewire component, bind the picker with `wire:model`. Unbound (`:wire-model="false"`), the text input starts empty even with a `value`, and with `trigger="button"` the next Livewire update empties the hidden input while the button still shows the color.
 
 ## Related

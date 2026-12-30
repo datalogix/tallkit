@@ -6483,6 +6483,10 @@ function colorPicker({ value = null, format = null } = {}) {
 		init() {
 			if (this.value) this.value = normalizeColor(this.value, this.format) ?? this.value;
 			_bindableField.init.call(this);
+			onFormReset(this.$root, this.field?.form, () => {
+				const native = this.$root.querySelector("input[type=color]");
+				if (native) native.value = this.hexValue();
+			});
 		},
 		shownValue() {
 			return this.draft ?? this.value;
