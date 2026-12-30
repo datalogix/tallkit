@@ -1387,6 +1387,9 @@ function focusLabelledTarget(label) {
 	}
 	return false;
 }
+function hasLabelFocus(target) {
+	return labelTargets.has(target);
+}
 function focusOnLabelClick(target, focus) {
 	if (!target?.id) return () => {};
 	if (labelTargets.size === 0) document.addEventListener("click", onLabelClick);
@@ -7953,6 +7956,11 @@ function datetimePicker({ value = null, defaultTime = null, range = false } = {}
 		value,
 		init() {
 			this.read(this.value);
+			this.$root.addEventListener("click", (event) => {
+				if (event.target.closest("legend")?.parentElement !== this.$root.querySelector("fieldset")) return;
+				const control = queryData(this.$root, "control");
+				if (control && !control.disabled) control.focus();
+			});
 			this.$watch("value", (next) => {
 				if (next !== this.compose()) this.read(next);
 			});
@@ -8303,12 +8311,20 @@ function editorField() {
 		_modelEffect: null,
 		_lockObserver: null,
 		_ariaObserver: null,
+		_stopLabelFocus: null,
 		input: null,
 		_lastSynced: null,
 		initField() {
 			this.input = queryData(this.$root, "control");
 			this._stopBlur?.();
 			this._stopBlur = hasBlurModel(this.input) ? blurOnFocusLeave(this.$root, this.input) : null;
+			this._stopLabelFocus?.();
+			this._stopLabelFocus = focusOnLabelClick(this.input, () => {
+				const editor = this.getEditor?.();
+				if (this.lockState() === "disabled") return;
+				if (editor?.commands?.focus) editor.commands.focus();
+				else editor?.focus?.();
+			});
 			const prop = wireModel(this.input);
 			if (!prop) onFormReset(this.$root, this.input?.form, () => {
 				if (this.isCompleted()) this.applyExternalValue(this.input.value);
@@ -8361,6 +8377,8 @@ function editorField() {
 			this._lockObserver = null;
 			this._ariaObserver?.disconnect();
 			this._ariaObserver = null;
+			this._stopLabelFocus?.();
+			this._stopLabelFocus = null;
 			if (this._modelEffect) window.Alpine.release(this._modelEffect);
 			this._modelEffect = null;
 		},
@@ -9111,7 +9129,8 @@ var label_exports = /* @__PURE__ */ __exportAll({ label: () => label });
 function label() {
 	return { init() {
 		bind(this.$el, { ["@click"]() {
-			if (this.$el.tagName.toLowerCase() === "label" && this.$el.hasAttribute("for") && document.getElementById(this.$el.getAttribute("for"))) return;
+			const target = this.$el.tagName.toLowerCase() === "label" && this.$el.hasAttribute("for") ? document.getElementById(this.$el.getAttribute("for")) : null;
+			if (target && (isRendered(target) && target.type !== "hidden" || hasLabelFocus(target))) return;
 			if (focusLabelledTarget(this.$el)) return;
 			let control = findInField(this.$el.parentElement, "control");
 			if (control && !control.matches("input, select, textarea, [contenteditable=\"\"], [contenteditable=\"true\"], [role=\"textbox\"]")) control = control.querySelector("input, select, textarea, [contenteditable=\"\"], [contenteditable=\"true\"], [role=\"textbox\"]");

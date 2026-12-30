@@ -52,6 +52,10 @@ export function focusLabelledTarget(label) {
   return false
 }
 
+export function hasLabelFocus(target) {
+  return labelTargets.has(target)
+}
+
 export function focusOnLabelClick(target, focus) {
   if (!target?.id) return () => {}
 

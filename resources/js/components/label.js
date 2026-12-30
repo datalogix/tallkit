@@ -1,16 +1,17 @@
-import { bind, setFieldChecked, findInField, focusLabelledTarget } from '../utils'
+import { bind, setFieldChecked, findInField, focusLabelledTarget, hasLabelFocus, isRendered } from '../utils'
 
 export function label() {
   return {
     init() {
       bind(this.$el, {
         ['@click']() {
-          if (
-            this.$el.tagName.toLowerCase() === 'label' &&
-            this.$el.hasAttribute('for') &&
-            document.getElementById(this.$el.getAttribute('for'))
-          )
-            return
+          const target =
+            this.$el.tagName.toLowerCase() === 'label' && this.$el.hasAttribute('for')
+              ? document.getElementById(this.$el.getAttribute('for'))
+              : null
+
+          // The browser focuses a rendered target, and a hidden one that registered a focus handles the click itself.
+          if (target && ((isRendered(target) && target.type !== 'hidden') || hasLabelFocus(target))) return
 
           if (focusLabelledTarget(this.$el)) return
 

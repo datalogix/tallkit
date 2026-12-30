@@ -150,7 +150,7 @@ Classes on the tag go to the field control; other attributes go to the hidden fi
 
 ## Accessibility
 
-The editing area is a `role="textbox"` with `aria-multiline`, named by the label and described by the help text and the error, with `aria-invalid` when the field is invalid. The toolbar buttons have translated names ("Bold", "Heading"...). Tab moves the focus out of the editor instead of inserting a tab.
+The editing area is a `role="textbox"` with `aria-multiline`, named by the label and described by the help text and the error, with `aria-invalid` when the field is invalid. The toolbar buttons have translated names ("Bold", "Heading"...). Tab moves the focus out of the editor instead of inserting a tab. A click on the label focuses the editing area.
 
 ## Behavior notes
 
