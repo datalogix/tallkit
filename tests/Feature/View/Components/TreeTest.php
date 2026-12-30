@@ -170,13 +170,48 @@ test('tree keys the items it renders from data inside livewire', function () {
     })->tap(function ($test) {
         $html = $test->html();
 
-        $this->assertMatchesRegularExpression('/data-tallkit-tree-item="users" wire:key="perms-users"/', $html);
-        $this->assertMatchesRegularExpression('/data-tallkit-tree-item="users.view" wire:key="perms-users-users.view"/', $html);
-        $this->assertMatchesRegularExpression('/data-tallkit-tree-item="settings" wire:key="perms-settings"/', $html);
-        $this->assertMatchesRegularExpression('/data-tallkit-tree-item="a" wire:key="Docs-a"/', $html);
+        $this->assertMatchesRegularExpression('/data-tallkit-tree-item="users" wire:key="tallkit-tree-item-users"/', $html);
+        $this->assertMatchesRegularExpression('/data-tallkit-tree-item="users.view" wire:key="tallkit-tree-item-users-users.view"/', $html);
+        $this->assertMatchesRegularExpression('/data-tallkit-tree-item="settings" wire:key="tallkit-tree-item-settings"/', $html);
+        $this->assertMatchesRegularExpression('/data-tallkit-tree-item="a" wire:key="tallkit-tree-item-Docs-a"/', $html);
     });
 
     $this->assertStringNotContainsString('wire:key', Blade::render('<tk:tree :items="[[\'id\' => \'a\', \'label\' => \'A\']]" />'));
+});
+
+test('tree keys its items by their value path, not by a generated id that moves with the fields before it', function () {
+    $render = fn (bool $extra) => Livewire::test(new class extends Component
+    {
+        public bool $extra = false;
+
+        public array $items = [
+            ['id' => 'users', 'label' => 'Users', 'children' => [['id' => 'view', 'label' => 'View']]],
+            ['id' => 'reports', 'label' => 'Reports', 'children' => [['id' => 'view', 'label' => 'View']]],
+        ];
+
+        public function render()
+        {
+            return <<<'BLADE'
+                <div>
+                    @if ($extra)
+                        <tk:input />
+                    @endif
+                    <tk:tree :items="$items" />
+                </div>
+            BLADE;
+        }
+    })->set('extra', $extra)->html();
+
+    preg_match_all('/data-tallkit-tree-item="[^"]+" wire:key="([^"]+)"/', $render(false), $keys);
+
+    $this->assertSame(['tallkit-tree-item-users', 'tallkit-tree-item-users-view', 'tallkit-tree-item-reports', 'tallkit-tree-item-reports-view'], $keys[1]);
+
+    preg_match_all('/data-tallkit-tree-item="[^"]+" wire:key="([^"]+)"/', $render(true), $shifted);
+
+    $this->assertSame($keys[1], $shifted[1]);
+
+    // Livewire's morph keys an element by its id without a wire:key: the generated id would swap the list.
+    $this->assertMatchesRegularExpression('/<ul id="[^"]+" role="tree" wire:key="tallkit-tree-list"/', $render(true));
 });
 
 test('tree shows its label, description and help as a field and is named by them', function () use ($items) {

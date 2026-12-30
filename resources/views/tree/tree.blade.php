@@ -74,9 +74,11 @@
                 @endif
             @endif
 
+            {{-- Livewire's morph keys an element by its id when it has no wire:key: a generated id that moved would swap the list under the script. --}}
             <ul {{
                 $attributes->prefixed('tree:', with: $labelling)
                     ->except('aria-describedby')
+                    ->wireKey(TALLKit::elementId(prefix: 'tree', name: 'list'))
                     ->ariaLabel($named || TALLKit::hasContent($label) ? null : TALLKit::labelFromName($fieldName))
                     ->merge([
                         'id' => $id,
@@ -89,9 +91,10 @@
             }}>
                 {{ $slot }}
 
+                {{-- Keyed by value path: Livewire only needs keys unique among siblings, and a generated tree id moves with the fields rendered before it. --}}
                 @foreach (collect($items) as $item)
                     <tk:tree.item
-                        :attributes="$attributes->prefixed('item:')->wireKey($id.'-'.($item['id'] ?? $item['value'] ?? $loop->index))"
+                        :attributes="$attributes->prefixed('item:')->wireKey(TALLKit::elementId(prefix: 'tree', name: 'item').'-'.($item['id'] ?? $item['value'] ?? $loop->index))"
                         :value="$item['id'] ?? $item['value'] ?? null"
                         :label="$item['label'] ?? null"
                         :icon="$item['icon'] ?? null"
