@@ -222,3 +222,13 @@ test('with tooltip merges attributes and described by', function () {
     $this->assertSame('hint', $undescribed->get('aria-describedby'));
     $this->assertSame('Save', $undescribed->get('data-tallkit-tooltip'));
 });
+
+test('a shortcut kbd carries its translated keys for each platform', function () {
+    app()->setLocale('pt_BR');
+
+    $attributes = TALLKit::parseTooltip('Save', new ComponentAttributeBag(['tooltip:kbd' => 'mod.space']))['attributes'];
+
+    $this->assertSame('mod.space', $attributes['data-tallkit-tooltip-kbd']);
+    $this->assertSame(['apple' => '⌘Espaço', 'other' => 'Ctrl Espaço'], json_decode($attributes['data-tallkit-tooltip-kbd-keys'], true));
+    $this->assertArrayNotHasKey('data-tallkit-tooltip-kbd-keys', TALLKit::parseTooltip('Save', new ComponentAttributeBag(['tooltip:kbd' => 'Ctrl+S']))['attributes']);
+});

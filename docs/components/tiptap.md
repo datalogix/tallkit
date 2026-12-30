@@ -83,7 +83,7 @@ Also accepts the [field props](../guides/shared-props.md#field-props) and the [f
 | Tag | Event | Detail | When |
 |-----|-------|--------|------|
 | `tk:tiptap` | `rendered` | `{ editor }`, the Tiptap instance | The editor is ready. Dispatched on the hidden field; does not bubble. |
-| `tk:tiptap` | `upload-failed` | `{ error, file, type, message }` | An image or video could not be uploaded. Dispatched on the hidden field; bubbles and is cancelable. Unless `preventDefault()` is called, `message` is shown in a toast, or in `window.alert` when the page has no toast area. |
+| `tk:tiptap` | `upload-failed` | `{ error, file, type, message }` | An image or video could not be uploaded. Dispatched on the hidden field; bubbles and is cancelable. Unless `preventDefault()` is called, `message` is shown in a toast, or in `window.alert` when the page has no toast area. An expired page (419) or too many uploads (429) give a message of their own, in the app's language. |
 | `tk:tiptap` | `started`, `completed`, `failed` | | Tiptap starts loading, is ready, or could not be loaded or started. Dispatched on the editor box (listen with the `editor:` prefix); do not bubble. |
 
 ```blade

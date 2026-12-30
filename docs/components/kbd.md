@@ -126,7 +126,7 @@ With `shortcut`, the keys of the other platform are hidden with `display: none`,
 
 - With no label, no slot content and no `shortcut`, nothing is rendered.
 - The server cannot know the user's platform, so a `shortcut` renders the keys of both and shows the ones its guess picks: Apple when the request's `Sec-CH-UA-Platform` header or user agent names macOS or iOS, the others otherwise. The script then marks the real platform on `<html>` (`data-tallkit-platform="apple"` or `"other"`), and CSS shows the matching keys. When the guess is right, which is the usual case, nothing moves; it only changes on a page cached for another platform or a browser that hides its own.
-- Keys are named as each platform writes them: Apple joins ⌃ ⌥ ⇧ ⌘ and the key with no space ("⌥⇧N", "⌘↩"), the others write Ctrl, Alt, Shift, Meta and the key with spaces ("Alt Shift N", "Ctrl Enter"). `slash`, `comma`, `period`, `minus`, `equal`, the arrows, `escape` (Esc) and `space` have their own names; a single letter is upper-cased.
+- Keys are named as each platform writes them: Apple joins ⌃ ⌥ ⇧ ⌘ and the key with no space ("⌥⇧N", "⌘↩"), the others write Ctrl, Alt, Shift, Meta and the key with spaces ("Alt Shift N", "Ctrl Enter"). `slash`, `comma`, `period`, `minus`, `equal`, the arrows, `escape` (Esc) and `space` have their own names; a single letter is upper-cased. The word names (Ctrl, Alt, Shift, Meta, Space, Esc, Enter, Tab, Backspace, Del, and a key like `page-down` as "Page Down") are translation keys, so `pt_BR` shows "Ctrl Espaço"; a tooltip's `tooltip:kbd` shortcut uses the same names.
 
 ## Related
 

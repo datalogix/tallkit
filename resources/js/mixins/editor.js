@@ -180,8 +180,13 @@ function readAsDataURL(file) {
 const FALLBACK_MESSAGES = {
   tooLarge: 'The file may not be larger than :size.',
   invalidType: 'This file type is not allowed.',
-  failed: 'The file could not be uploaded.'
+  failed: 'The file could not be uploaded.',
+  expired: 'The page has expired. Reload it and try again.',
+  tooManyUploads: 'Too many uploads at once. Wait a moment and try again.'
 }
+
+// Laravel's own messages for these are English and technical (CSRF token mismatch.).
+const STATUS_MESSAGES = { 419: 'expired', 429: 'tooManyUploads' }
 
 function uploadMessage(messages, key, replace = {}) {
   return format(messages?.[key] ?? FALLBACK_MESSAGES[key], replace)
@@ -219,7 +224,9 @@ export async function uploadEditorFile(file, { type, upload, messages = {}, sign
   const result = await response.json().catch(() => ({}))
 
   if (!response.ok || !result.url) {
-    throw new Error(result.message || uploadMessage(messages, 'failed'))
+    const own = STATUS_MESSAGES[response.status]
+
+    throw new Error(own ? uploadMessage(messages, own) : result.message || uploadMessage(messages, 'failed'))
   }
 
   return result.url

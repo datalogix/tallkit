@@ -7305,7 +7305,12 @@
 	}
 	function kbdText(trigger) {
 		const kbd = option(trigger, "kbd");
-		return isShortcut(kbd) ? shortcutKeys(kbd) : kbd;
+		if (!isShortcut(kbd)) return kbd;
+		try {
+			const keys = JSON.parse(option(trigger, "kbd-keys") ?? "null");
+			if (keys) return keys[isApplePlatform() ? "apple" : "other"] ?? shortcutKeys(kbd);
+		} catch {}
+		return shortcutKeys(kbd);
 	}
 	function fill(trigger) {
 		const text = queryData(panel, "tooltip-panel-text");
@@ -8518,7 +8523,13 @@
 	var FALLBACK_MESSAGES = {
 		tooLarge: "The file may not be larger than :size.",
 		invalidType: "This file type is not allowed.",
-		failed: "The file could not be uploaded."
+		failed: "The file could not be uploaded.",
+		expired: "The page has expired. Reload it and try again.",
+		tooManyUploads: "Too many uploads at once. Wait a moment and try again."
+	};
+	var STATUS_MESSAGES = {
+		419: "expired",
+		429: "tooManyUploads"
 	};
 	function uploadMessage(messages, key, replace = {}) {
 		return format$1(messages?.[key] ?? FALLBACK_MESSAGES[key], replace);
@@ -8544,7 +8555,10 @@
 			throw new Error(uploadMessage(messages, "failed"), { cause: e });
 		});
 		const result = await response.json().catch(() => ({}));
-		if (!response.ok || !result.url) throw new Error(result.message || uploadMessage(messages, "failed"));
+		if (!response.ok || !result.url) {
+			const own = STATUS_MESSAGES[response.status];
+			throw new Error(own ? uploadMessage(messages, own) : result.message || uploadMessage(messages, "failed"));
+		}
 		return result.url;
 	}
 	function reportUploadFailed(el, error, { file, type, messages = {}, notify = true } = {}) {

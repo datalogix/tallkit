@@ -48,3 +48,13 @@ describe('tooltip on focus', () => {
     expect(shown).not.toHaveBeenCalled()
   })
 })
+
+describe('tooltip kbd', () => {
+  it('shows the key names the server translated for the platform', () => {
+    document.body.innerHTML = `<button id="save" ${dataKey('tooltip')}="Save" ${dataKey('tooltip-kbd')}="mod.space" ${dataKey('tooltip-kbd-keys')}='{"apple":"⌘Espaço","other":"Ctrl Espaço"}'>x</button>`
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }))
+    document.getElementById('save').focus()
+
+    expect(document.querySelector(`[${dataKey('tooltip-panel-kbd')}]`).textContent).toBe('Ctrl Espaço')
+  })
+})

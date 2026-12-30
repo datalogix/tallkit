@@ -39,13 +39,14 @@ trait InteractsWithKeyboard
         // Apple's order is ⌃⌥⇧⌘, the others write Ctrl, Alt, Shift and then the key.
         $names = $apple
             ? ['ctrl' => '⌃', 'alt' => '⌥', 'shift' => '⇧', 'meta' => '⌘']
-            : ['ctrl' => 'Ctrl', 'alt' => 'Alt', 'shift' => 'Shift', 'meta' => 'Meta'];
+            : ['ctrl' => __('Ctrl'), 'alt' => __('Alt'), 'shift' => __('Shift'), 'meta' => __('Meta')];
 
         $parts = [...array_values(array_intersect_key($names, $modifiers)), ...$keys];
 
         return implode($apple ? '' : ' ', $parts);
     }
 
+    // The same names as shortcutKeys() in resources/js/utils/shortcut.js, which shows what the server translated.
     protected function shortcutKeyName(string $key, bool $apple): string
     {
         return match ($key) {
@@ -55,17 +56,17 @@ trait InteractsWithKeyboard
             'equal' => '=',
             'minus' => '-',
             'underscore' => '_',
-            'space', 'spacebar' => 'Space',
-            'esc', 'escape' => 'Esc',
-            'enter' => $apple ? '↩' : 'Enter',
-            'tab' => $apple ? '⇥' : 'Tab',
-            'backspace' => $apple ? '⌫' : 'Backspace',
-            'delete' => $apple ? '⌦' : 'Del',
+            'space', 'spacebar' => __('Space'),
+            'esc', 'escape' => __('Esc'),
+            'enter' => $apple ? '↩' : __('Enter'),
+            'tab' => $apple ? '⇥' : __('Tab'),
+            'backspace' => $apple ? '⌫' : __('Backspace'),
+            'delete' => $apple ? '⌦' : __('Del'),
             'up', 'arrow-up' => '↑',
             'down', 'arrow-down' => '↓',
             'left', 'arrow-left' => '←',
             'right', 'arrow-right' => '→',
-            default => mb_strlen($key) === 1 ? mb_strtoupper($key) : ucwords(str_replace('-', ' ', $key)),
+            default => mb_strlen($key) === 1 ? mb_strtoupper($key) : __(ucwords(str_replace('-', ' ', $key))),
         };
     }
 }

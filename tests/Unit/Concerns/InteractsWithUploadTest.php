@@ -242,6 +242,8 @@ test('editor upload messages', function () {
         'tooLarge' => 'The file may not be larger than :size.',
         'invalidType' => 'This file type is not allowed.',
         'failed' => 'The file could not be uploaded.',
+        'expired' => 'The page has expired. Reload it and try again.',
+        'tooManyUploads' => 'Too many uploads at once. Wait a moment and try again.',
     ], TALLKit::editorUploadMessages());
 });
 
