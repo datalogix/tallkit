@@ -6,6 +6,9 @@ use Illuminate\Support\Str;
 
 trait InteractsWithNaming
 {
+    // The keys of the package tags rendering at this point (ComponentTagCompiler), reset for each Livewire component.
+    public static array $tagPath = [];
+
     private const SLUG_ASCII = ['a' => 'àáâãäåÀÁÂÃÄÅ', 'c' => 'çÇ', 'e' => 'èéêëÈÉÊË', 'i' => 'ìíîïÌÍÎÏ', 'n' => 'ñÑ', 'o' => 'òóôõöÒÓÔÕÖ', 'u' => 'ùúûüÙÚÛÜ', 'y' => 'ýÿÝ'];
 
     public function dataKey(string $name): string
@@ -94,15 +97,18 @@ trait InteractsWithNaming
         $name = $name === null ? null : $this->slugPart($this->idSeparators($name));
         $name = $name === '' ? null : $name;
         $scope = $this->isRenderingLivewire() ? $this->livewireComponent()?->getId() : null;
+        // Inside Livewire, an id without a name comes from where its tag is written, not from a count of the ones
+        // before it: the morph keys elements by id, and a field shown by @if above would replace every one after it.
+        $place = $scope !== null && $name === null ? $this->shortHash(implode('/', static::$tagPath)) : null;
         $counts = $this->state('ids');
-        $key = $prefix.'|'.$scope.'|'.$name.'|'.$suffix;
+        $key = $prefix.'|'.$scope.'|'.($name ?? $place).'|'.$suffix;
 
         do {
             $count = $counts[$key] = ($counts[$key] ?? 0) + 1;
             $id = $this->elementId(
                 prefix: $scope ? "{$prefix}-{$scope}" : $prefix,
-                name: $name ?? (string) $count,
-                suffix: implode('-', array_filter([$name !== null && $count > 1 ? $count : null, $suffix])),
+                name: $name ?? $place ?? (string) $count,
+                suffix: implode('-', array_filter([($name ?? $place) !== null && $count > 1 ? $count : null, $suffix])),
             );
         } while (isset($counts['#'.$id]));
 

@@ -19,6 +19,7 @@ use TALLKit\Http\Controllers\UploadController;
 use TALLKit\Livewire\ComponentMixins;
 use TALLKit\Livewire\DateRangeSynth;
 use TALLKit\Livewire\NotificationActions;
+use TALLKit\Livewire\TagPaths;
 use TALLKit\Livewire\ToastRedirects;
 use TALLKit\View\BladeDirectives;
 use TALLKit\View\Compilers\ComponentTagCompiler;
@@ -54,6 +55,7 @@ class TALLKitServiceProvider extends ServiceProvider
 
             NotificationActions::register();
             ToastRedirects::register();
+            TagPaths::register();
 
             $this->bootLivewireUploads();
         }
@@ -110,7 +112,7 @@ class TALLKitServiceProvider extends ServiceProvider
         // Before Blade stores the @php blocks and compiles the tags, and before Blaze's own hook (added once booted):
         // the source shown by <tk:preview>, then the tags, then @props.
         $bladeCompiler->prepareStringsForCompilationUsing(fn ($value) => PreviewSourceCompiler::compile($value));
-        $bladeCompiler->prepareStringsForCompilationUsing(fn ($value) => ComponentTagCompiler::compile($value));
+        $bladeCompiler->prepareStringsForCompilationUsing(fn ($value) => ComponentTagCompiler::compile($value, $bladeCompiler->getPath()));
 
         // Once the component tags are compiled, by Blaze or Blade.
         $bladeCompiler->precompiler(fn ($value) => ScopeCompiler::compile($value));

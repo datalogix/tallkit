@@ -74,11 +74,21 @@ class ComponentTagCompiler
 
     protected const CLOSE_SLOT = '<?php \\TALLKit\\TALLKit::$slotDepth--; ?>';
 
-    public static function compile(string $value): string
+    protected const CLOSE_TAG = '<?php \\array_pop(\\TALLKit\\TALLKit::$tagPath); ?>';
+
+    // The file being compiled and the number of package tags written in it so far: each tag gets a key of its own.
+    protected static string $file = '';
+
+    protected static int $tags = 0;
+
+    public static function compile(string $value, ?string $path = null): string
     {
         if (! \preg_match('/<\/?\s*'.static::TAG_PREFIX.'/', $value)) {
             return $value;
         }
+
+        static::$file = $path === null || $path === '' ? '' : \substr(\md5(static::relativePath($path)), 0, 6);
+        static::$tags = 0;
 
         $parts = \preg_split('/(\{\{--.*?--\}\}|(?<!@)@verbatim\b.*?@endverbatim\b|(?<!@)@php\b(?!\s*\().*?@endphp\b)/s', $value, -1, PREG_SPLIT_DELIM_CAPTURE);
 
@@ -91,6 +101,28 @@ class ComponentTagCompiler
         }
 
         return \implode('', $parts);
+    }
+
+    // The same key on every server of a deployment, wherever the app sits.
+    protected static function relativePath(string $path): string
+    {
+        $base = \rtrim(base_path(), '/\\').DIRECTORY_SEPARATOR;
+
+        return \str_starts_with($path, $base) ? \substr($path, \strlen($base)) : $path;
+    }
+
+    // Each package tag pushes its key while it renders (its slot included), so a generated id inside Livewire comes
+    // from where its tag is written rather than from how many came before it: a field shown by @if above another
+    // doesn't change the other's id, which Livewire's morph uses as the element's key.
+    protected static function openTag(string $name): string
+    {
+        if (! \str_starts_with($name, 'x-tallkit::')) {
+            return '';
+        }
+
+        $key = (static::$file !== '' ? static::$file.':' : '').++static::$tags;
+
+        return '<?php \\TALLKit\\TALLKit::$tagPath[] = \''.$key.'\'; ?>';
     }
 
     protected static function compileTags(string $value): string
@@ -124,13 +156,15 @@ class ComponentTagCompiler
             $kind = static::tagKind($matches['name']);
             $attributes = static::tagAttributes($kind, $matches['attributes']);
 
+            $push = static::openTag($matches['name']);
+
             if (($matches['self'] ?? '') !== '') {
-                return '<'.$matches['name'].$attributes.$matches['end'];
+                return $push.'<'.$matches['name'].$attributes.$matches['end'].($push !== '' ? static::CLOSE_TAG : '');
             }
 
-            $open[] = ['name' => $matches['name'], 'kind' => $kind];
+            $open[] = ['name' => $matches['name'], 'kind' => $kind, 'pushed' => $push !== ''];
 
-            return '<'.$matches['name'].$attributes.$matches['end'].($kind !== 'slot' ? static::OPEN_SLOT : '');
+            return $push.'<'.$matches['name'].$attributes.$matches['end'].($kind !== 'slot' ? static::OPEN_SLOT : '');
         }, $value);
     }
 
@@ -151,9 +185,10 @@ class ComponentTagCompiler
 
         for ($index = \count($open) - 1; $index >= 0; $index--) {
             if ($slot ? $open[$index]['kind'] === 'slot' : $open[$index]['name'] === $name) {
-                \array_splice($open, $index);
+                // Tags left open inside it (malformed) are closed with it.
+                $pushed = \count(\array_filter(\array_splice($open, $index), fn (array $tag) => $tag['pushed']));
 
-                return ($slot ? '' : static::CLOSE_SLOT).$tag;
+                return ($slot ? '' : static::CLOSE_SLOT).$tag.\str_repeat(static::CLOSE_TAG, $pushed);
             }
         }
 
