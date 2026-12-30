@@ -81,7 +81,7 @@ Before writing markup, Alpine or JavaScript for any interface (a form, a field, 
   - timeline (event history)
   - heatmap (counts per day as a calendar of colored cells, or a grid of weeks)
   - comment (a thread of comments with avatar, author and time, in a `comment.group` with a reply slot)
-  - kanban (draggable cards in columns)
+  - kanban (cards moved between columns by dragging or with the keyboard)
   - item (settings rows, linked record rows, rows that run an action)
   - file (a stored file as a link, a group of them, or its inline preview)
   - flag (country flag)
