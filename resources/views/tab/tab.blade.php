@@ -43,7 +43,7 @@
                             [&[data-selected]]:border-[var(--color-accent)]
                             [&[data-selected]]:text-[var(--color-accent-content)]
                         ',
-                        TALLKit::isColor($color) => 'tallkit-color-'.$color.' [&[data-selected]]:border-(--tallkit-solid) [&[data-selected]]:text-(--tallkit-text)',
+                        TALLKit::isColor($color) => 'tallkit-color-'.$color.' [&[data-selected]]:border-(--tallkit-fill) [&[data-selected]]:text-(--tallkit-text)',
                         default => '[&[data-selected]]:border-zinc-800 dark:[&[data-selected]]:border-white',
                     },
                 ),
@@ -52,7 +52,8 @@
                     'rounded-md [&[data-selected]]:bg-white dark:[&[data-selected]]:bg-white/20',
                     match (true) {
                         $color === 'accent' => '[&[data-selected]]:text-[var(--color-accent-content)]',
-                        TALLKit::isColor($color) => 'tallkit-color-'.$color.' [&[data-selected]]:text-(--tallkit-text)',
+                        // Dark mode's 400 text sinks into the translucent white of the selected tab.
+                        TALLKit::isColor($color) => 'tallkit-color-'.$color.' [&[data-selected]]:text-(--tallkit-text) dark:[&[data-selected]]:text-(--tallkit-on-soft)',
                         default => null,
                     },
                 ),
