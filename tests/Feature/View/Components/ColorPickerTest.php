@@ -19,3 +19,14 @@ test('an aria-label on a button picker names the trigger', function () {
     $this->assertMatchesRegularExpression('/<button(?=[^>]*data-tallkit-control)[^>]*aria-label="Brand &amp; color"/', $html);
     $this->assertSame(1, substr_count($html, ' aria-label="Brand &amp; color"'));
 });
+
+test('an empty aria-label on a button picker keeps the label from the name', function () {
+    $html = withoutClasses(Blade::render('<tk:color-picker trigger="button" name="brand" aria-label="" />'));
+
+    $this->assertStringContainsString('>Brand<', $html);
+    $this->assertStringNotContainsString('aria-label=""', $html);
+});
+
+test('the color text stays left to right in a right-to-left page', function () {
+    $this->assertMatchesRegularExpression('/type="text"\s+dir="ltr"/', Blade::render('<tk:color-picker name="c" />'));
+});

@@ -100,3 +100,29 @@ test('resolve locale writes the case the script writes', function () {
     $this->assertSame('es-419', TALLKit::resolveLocale('ES-419'));
     $this->assertSame('en-US-u-ca-gregory', TALLKit::resolveLocale('en-us-u-CA-gregory'));
 });
+
+test('phone parts pick the current country, the longest code, then the main country of a shared one', function () {
+    $dials = ['as' => '1', 'gg' => '44', 'gb' => '44', 'pt' => '351', 'us' => '1', 'br' => '55'];
+    $mains = ['1' => 'us', '44' => 'gb'];
+
+    $this->assertSame(['us', '2025550123'], TALLKit::phoneParts('+1 202 555 0123', $dials, 'br', $mains));
+    $this->assertSame(['gb', '7911123456'], TALLKit::phoneParts('+447911123456', $dials, 'br', $mains));
+    $this->assertSame(['gg', '7911123456'], TALLKit::phoneParts('+447911123456', $dials, 'gg', $mains));
+    $this->assertSame(['as', '2025550123'], TALLKit::phoneParts('+12025550123', $dials, 'br'));
+    $this->assertSame(['pt', '912345678'], TALLKit::phoneParts('+351 912 345 678', $dials, 'br', $mains));
+    $this->assertSame(['br', '999'], TALLKit::phoneParts('+999', $dials, 'br', $mains));
+    $this->assertSame(['br', '11987654321'], TALLKit::phoneParts('(11) 98765-4321', $dials, 'br', $mains));
+    $this->assertSame(['br', ''], TALLKit::phoneParts(null, $dials, 'br', $mains));
+    $this->assertNull(TALLKit::phoneCountry('999', $dials, 'br'));
+});
+
+test('countries mark the main country of a shared calling code', function () {
+    $countries = TALLKit::countries();
+
+    foreach (collect($countries)->groupBy('dial')->filter(fn ($group) => $group->count() > 1) as $dial => $group) {
+        $this->assertSame(1, $group->where('main', true)->count(), "+{$dial}");
+    }
+
+    $this->assertTrue($countries['us']['main']);
+    $this->assertFalse($countries['ca']['main']);
+});

@@ -3,6 +3,7 @@ import {
   csrfHeaders,
   dataKey,
   emit,
+  focusOnLabelClick,
   format,
   formatUploadSize,
   hasBlurModel,
@@ -56,6 +57,7 @@ export function editorField() {
     _modelEffect: null,
     _lockObserver: null,
     _ariaObserver: null,
+    _stopLabelFocus: null,
     input: null,
     _lastSynced: null,
 
@@ -64,6 +66,16 @@ export function editorField() {
 
       this._stopBlur?.()
       this._stopBlur = hasBlurModel(this.input) ? blurOnFocusLeave(this.$root, this.input) : null
+
+      // The label points at the hidden field: a click on it focuses the editor instead.
+      this._stopLabelFocus?.()
+      this._stopLabelFocus = focusOnLabelClick(this.input, () => {
+        const editor = this.getEditor?.()
+
+        if (this.lockState() === 'disabled') return
+        if (editor?.commands?.focus) editor.commands.focus()
+        else editor?.focus?.()
+      })
 
       const prop = wireModel(this.input)
 
@@ -134,6 +146,8 @@ export function editorField() {
       this._lockObserver = null
       this._ariaObserver?.disconnect()
       this._ariaObserver = null
+      this._stopLabelFocus?.()
+      this._stopLabelFocus = null
 
       if (this._modelEffect) window.Alpine.release(this._modelEffect)
       this._modelEffect = null

@@ -6,7 +6,9 @@ import {
   timeToMinutes,
   parseTypedTime,
   resolveLocale,
-  toNumber
+  toNumber,
+  typedError,
+  focusTargetOutside
 } from '../utils'
 import { popover } from './popover'
 import { bindableField } from '../mixins/bindable-field'
@@ -25,7 +27,9 @@ export function timePicker({
   max = null,
   unavailable = null,
   openTo = null,
-  trigger = null
+  trigger = null,
+  patternLetters = {},
+  typedMessages = {}
 } = {}) {
   if (format && !FORMATS.includes(format)) {
     console.warn(
@@ -76,6 +80,7 @@ export function timePicker({
     value: null,
     typed: '',
     typing: false,
+    typedInvalid: false,
 
     locale: resolveLocale(locale),
 
@@ -245,6 +250,17 @@ export function timePicker({
       return this.usesHour12() ? '99:99 aa' : '99:99'
     },
 
+    typedPlaceholder() {
+      const pattern = `${patternLetters.hour ?? 'hh'}:${patternLetters.minute ?? 'mm'}`
+
+      return this.usesHour12() ? `${pattern} AM` : pattern
+    },
+
+    setTypedError(message = null) {
+      this.typedInvalid = !!message
+      typedError(queryData(this.$root, 'input'), message)
+    },
+
     editable(hhmm) {
       if (!hhmm || !this.usesHour12()) return hhmm ?? ''
 
@@ -257,6 +273,7 @@ export function timePicker({
       if (!this.typable()) return
 
       this.typed = this.editable(this.value)
+      if (this.typedInvalid) this.setTypedError()
     },
 
     commitTyped(final = false) {
@@ -264,6 +281,8 @@ export function timePicker({
       if (!this.typable()) return
 
       if (final && !this.typed.trim()) {
+        this.setTypedError()
+
         if (this.value) {
           this.clear()
           this.dispatchPicked(this.value)
@@ -272,21 +291,46 @@ export function timePicker({
         return
       }
 
-      if ((this.typed.match(/\d/g) ?? []).length < 4) return
+      // While typing, an unfinished time waits; once the field is left, it is wrong.
+      const invalid = () => final && this.setTypedError(typedMessages.invalid ?? 'Enter a valid time.')
+
+      if ((this.typed.match(/\d/g) ?? []).length < 4) return invalid()
       if (!final && this.usesHour12() && !/[ap]m?\s*$/i.test(this.typed)) return
 
       const parsed = parseTypedTime(this.typed)
 
-      if (parsed && !this.isTimeDisabled(parsed) && parsed !== this.value) {
+      if (!parsed) return invalid()
+      if (this.isTimeDisabled(parsed)) {
+        if (final) this.setTypedError(typedMessages.unavailable ?? 'This time is not available.')
+        return
+      }
+
+      this.setTypedError()
+
+      if (parsed !== this.value) {
         this.value = parsed
         this.dispatchPicked(parsed)
       }
     },
 
+    // Tab leaves the field for the next one instead of going through the open list, which closes after a frame.
+    onFieldTab(event) {
+      if (!this.isOpened()) return
+
+      const next = focusTargetOutside(this.$root, { backward: event.shiftKey })
+
+      if (!next) return
+
+      event.preventDefault()
+      this.close()
+      next.focus()
+    },
+
     confirmTyped() {
       this.commitTyped(true)
       this.typing = false
-      this.syncTyped()
+      // A wrong time stays in the field with its message, rather than going back to the last one.
+      if (!this.typedInvalid) this.syncTyped()
       this.close()
     },
 
@@ -298,7 +342,7 @@ export function timePicker({
 
       this.commitTyped(true)
       this.typing = false
-      this.syncTyped()
+      if (!this.typedInvalid) this.syncTyped()
     },
 
     clear() {

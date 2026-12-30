@@ -1264,6 +1264,14 @@ function formatTypedDate(iso, locale) {
 	if (!date) return "";
 	return dateTimeFormatter(locale, EDITABLE_DATE).format(date);
 }
+function typedDatePattern(locale, { day = "dd", month = "mm", year = "yyyy" } = {}) {
+	const letters = {
+		day,
+		month,
+		year
+	};
+	return dateTimeFormatter(locale, EDITABLE_DATE).formatToParts(new Date(2e3, 0, 2)).map((part) => letters[part.type] ?? part.value).join("");
+}
 function parseTypedDate(text, locale) {
 	if (!text) return null;
 	const digits = String(text).match(/\d+/g);
@@ -1537,6 +1545,9 @@ function focusLabelledTarget(label) {
 	}
 	return false;
 }
+function hasLabelFocus(target) {
+	return labelTargets.has(target);
+}
 function focusOnLabelClick(target, focus) {
 	if (!target?.id) return () => {};
 	if (labelTargets.size === 0) document.addEventListener("click", onLabelClick);
@@ -1544,6 +1555,64 @@ function focusOnLabelClick(target, focus) {
 	return () => {
 		labelTargets.delete(target);
 		if (labelTargets.size === 0) document.removeEventListener("click", onLabelClick);
+	};
+}
+function setValidityMessage(el, key, message) {
+	if (!el?.setCustomValidity) return;
+	const messages = el._tallkitValidity ??= {};
+	if (message) messages[key] = message;
+	else delete messages[key];
+	el.setCustomValidity(messages.typed ?? Object.values(messages)[0] ?? "");
+}
+function typedError(el, message) {
+	if (!el) return;
+	if (!message) {
+		setValidityMessage(el, "typed", null);
+		if (el._tallkitTypedMarked) {
+			el.removeAttribute("aria-invalid");
+			el.removeAttribute("data-invalid");
+			el._tallkitTypedMarked = false;
+		}
+		return;
+	}
+	if (el.validationMessage !== message) announce(message, "assertive");
+	setValidityMessage(el, "typed", message);
+	if (!el.hasAttribute("aria-invalid")) {
+		el.setAttribute("aria-invalid", "true");
+		el.setAttribute("data-invalid", "");
+		el._tallkitTypedMarked = true;
+	}
+}
+function requireValue(root, field) {
+	const message = field?.getAttribute(dataKey("required-message"));
+	if (!message) return null;
+	const control = () => {
+		const found = queryData(root, "control");
+		return found?.matches("input") ? found : queryData(found, "input") ?? found;
+	};
+	const proxy = () => queryData(root, "required-proxy");
+	let marked = false;
+	root.addEventListener("invalid", (event) => {
+		if (event.target !== proxy()) return;
+		event.preventDefault();
+		const target = control();
+		if (!target) return;
+		target.setAttribute("aria-invalid", "true");
+		target.setAttribute("data-invalid", "");
+		marked = true;
+		if (Array.from(event.target.form?.elements ?? []).find((el) => el.willValidate && !el.validity.valid) !== event.target) return;
+		setTimeout(() => target.focus());
+		announce(message, "assertive");
+	}, true);
+	return (empty) => {
+		const target = proxy() ?? control();
+		if (proxy()) proxy().disabled = !!control()?.disabled;
+		setValidityMessage(target, "required", empty ? message : null);
+		if (!empty && marked) {
+			control()?.removeAttribute("aria-invalid");
+			control()?.removeAttribute("data-invalid");
+			marked = false;
+		}
 	};
 }
 // resources/js/utils/shortcut.js
@@ -5576,6 +5645,8 @@ function bindableField({ key, property = "value", serialize = function() {
 		init() {
 			this.field = queryData(this.$root, key);
 			if (!this.field) return;
+			const required = requireValue(this.$root, this.field);
+			const syncRequired = () => required?.(String(serialize.call(this) ?? "") === "");
 			const prop = this.$wire ? wireModel(this.field) : null;
 			const modifiers = modelModifiers(prop?.modifier);
 			if (prop) {
@@ -5615,7 +5686,9 @@ function bindableField({ key, property = "value", serialize = function() {
 			if (hasBlurModel(this.field)) blurOnFocusLeave(this.$root, this.field, prop && toWire ? () => {
 				if (modifiers.live) this.$wire.$commit();
 			} : void 0);
+			this.$nextTick(syncRequired);
 			this.$watch(property, () => {
+				syncRequired();
 				if (prop && toWire) {
 					const next = toWire.call(this);
 					if (JSON.stringify(next) === JSON.stringify(this.$wire.get(prop.name) ?? null)) return;
@@ -6668,6 +6741,10 @@ function colorPicker({ value = null, format = null } = {}) {
 		init() {
 			if (this.value) this.value = normalizeColor(this.value, this.format) ?? this.value;
 			_bindableField.init.call(this);
+			onFormReset(this.$root, this.field?.form, () => {
+				const native = this.$root.querySelector("input[type=color]");
+				if (native) native.value = this.hexValue();
+			});
 		},
 		shownValue() {
 			return this.draft ?? this.value;
@@ -7823,7 +7900,7 @@ var DATE_STYLES = [
 	"short"
 ];
 var DEFAULT_FORMAT = "medium";
-function datePicker({ range = false, dateRange = false, multiple = null, format = null, trigger = null, openTo = null, forceOpenTo = null, confirm = null, ...calendarOptions } = {}) {
+function datePicker({ range = false, dateRange = false, multiple = null, format = null, trigger = null, openTo = null, forceOpenTo = null, confirm = null, patternLetters = {}, typedMessages = {}, ...calendarOptions } = {}) {
 	if (format && !DATE_STYLES.includes(format)) {
 		console.warn(`[tallkit] tk:date-picker received an invalid "format" ("${format}"). Expected one of: ${DATE_STYLES.join(", ")}. Falling back to "${DEFAULT_FORMAT}".`);
 		format = DEFAULT_FORMAT;
@@ -7862,6 +7939,7 @@ function datePicker({ range = false, dateRange = false, multiple = null, format 
 		preset: null,
 		typed: "",
 		typing: false,
+		typedInvalid: false,
 		destroy() {
 			_popover.destroy.call(this);
 			_calendar.destroy.call(this);
@@ -7974,12 +8052,21 @@ function datePicker({ range = false, dateRange = false, multiple = null, format 
 			const single = formatTypedDate("2000-01-02", this.locale).replace(/\d/g, "9");
 			return mode === "range" ? `${single} – ${single}` : single;
 		},
+		typedPlaceholder() {
+			const single = typedDatePattern(this.locale, patternLetters);
+			return mode === "range" ? `${single} – ${single}` : single;
+		},
+		setTypedError(message = null) {
+			this.typedInvalid = !!message;
+			typedError(queryData(this.$root, "input"), message);
+		},
 		requiredDigitCount() {
 			return mode === "range" ? 16 : 8;
 		},
 		syncTyped() {
 			if (!this.typable()) return;
 			this.typed = this.formattedEditable();
+			if (this.typedInvalid) this.setTypedError();
 		},
 		formattedEditable() {
 			if (mode === "range") {
@@ -7994,21 +8081,26 @@ function datePicker({ range = false, dateRange = false, multiple = null, format 
 			if (this.isDisabled()) return;
 			if (!this.typable()) return;
 			if (final && !this.typed.trim()) {
+				this.setTypedError();
 				if (this.firstSelectedIso()) {
 					this.clear();
 					this.dispatchPicked(this.value);
 				}
 				return;
 			}
-			if ((this.typed.match(/\d/g) ?? []).length < this.requiredDigitCount()) return;
+			const invalid = () => final && this.setTypedError(typedMessages.invalid ?? "Enter a valid date.");
+			const unavailable = () => final && this.setTypedError(typedMessages.unavailable ?? "This date is not available.");
+			if ((this.typed.match(/\d/g) ?? []).length < this.requiredDigitCount()) return invalid();
 			if (mode === "range") {
 				const [rawStart, rawEnd] = this.typed.split(/\s*[–—]\s*/);
 				const start = parseTypedDate(rawStart, this.locale);
 				const end = parseTypedDate(rawEnd, this.locale);
-				if (!start || !end) return;
+				if (!start || !end) return invalid();
 				const [lo, hi] = start <= end ? [start, end] : [end, start];
 				this.rangeAnchor = null;
-				if (!this.rangeAllowed(lo, hi) || this.value?.start === lo && this.value?.end === hi) return;
+				if (!this.rangeAllowed(lo, hi)) return unavailable();
+				this.setTypedError();
+				if (this.value?.start === lo && this.value?.end === hi) return;
 				this.value = {
 					start: lo,
 					end: hi
@@ -8019,18 +8111,19 @@ function datePicker({ range = false, dateRange = false, multiple = null, format 
 				this.dispatchPicked(this.value);
 			} else {
 				const iso = parseTypedDate(this.typed, this.locale);
-				if (iso && !this.isDayDisabled(iso)) {
-					this.value = iso;
-					this.focused = iso;
-					this.anchorMonth = startOfMonth(parseIsoDate(iso));
-					this.dispatchPicked(iso);
-				}
+				if (!iso) return invalid();
+				if (this.isDayDisabled(iso)) return unavailable();
+				this.setTypedError();
+				this.value = iso;
+				this.focused = iso;
+				this.anchorMonth = startOfMonth(parseIsoDate(iso));
+				this.dispatchPicked(iso);
 			}
 		},
 		confirmTyped() {
 			this.commitTyped(true);
 			this.typing = false;
-			this.syncTyped();
+			if (!this.typedInvalid) this.syncTyped();
 			if (!confirm) this.close();
 		},
 		onFieldBlur(event) {
@@ -8040,7 +8133,15 @@ function datePicker({ range = false, dateRange = false, multiple = null, format 
 			}
 			this.commitTyped(true);
 			this.typing = false;
-			this.syncTyped();
+			if (!this.typedInvalid) this.syncTyped();
+		},
+		onFieldTab(event) {
+			if (confirm || !this.isOpened()) return;
+			const next = focusTargetOutside(this.$root, { backward: event.shiftKey });
+			if (!next) return;
+			event.preventDefault();
+			this.close();
+			next.focus();
 		},
 		presetRange(key) {
 			if (mode !== "range") return null;
@@ -8180,6 +8281,11 @@ function datetimePicker({ value = null, defaultTime = null, range = false } = {}
 		value,
 		init() {
 			this.read(this.value);
+			this.$root.addEventListener("click", (event) => {
+				if (event.target.closest("legend")?.parentElement !== this.$root.querySelector("fieldset")) return;
+				const control = queryData(this.$root, "control");
+				if (control && !control.disabled) control.focus();
+			});
 			this.$watch("value", (next) => {
 				if (next !== this.compose()) this.read(next);
 			});
@@ -8530,12 +8636,20 @@ function editorField() {
 		_modelEffect: null,
 		_lockObserver: null,
 		_ariaObserver: null,
+		_stopLabelFocus: null,
 		input: null,
 		_lastSynced: null,
 		initField() {
 			this.input = queryData(this.$root, "control");
 			this._stopBlur?.();
 			this._stopBlur = hasBlurModel(this.input) ? blurOnFocusLeave(this.$root, this.input) : null;
+			this._stopLabelFocus?.();
+			this._stopLabelFocus = focusOnLabelClick(this.input, () => {
+				const editor = this.getEditor?.();
+				if (this.lockState() === "disabled") return;
+				if (editor?.commands?.focus) editor.commands.focus();
+				else editor?.focus?.();
+			});
 			const prop = wireModel(this.input);
 			if (!prop) onFormReset(this.$root, this.input?.form, () => {
 				if (this.isCompleted()) this.applyExternalValue(this.input.value);
@@ -8588,6 +8702,8 @@ function editorField() {
 			this._lockObserver = null;
 			this._ariaObserver?.disconnect();
 			this._ariaObserver = null;
+			this._stopLabelFocus?.();
+			this._stopLabelFocus = null;
 			if (this._modelEffect) window.Alpine.release(this._modelEffect);
 			this._modelEffect = null;
 		},
@@ -9247,7 +9363,30 @@ function inputStepper() {
 					sync();
 				}
 			});
-			this._stops.push(() => delete input.value);
+			["stepUp", "stepDown"].forEach((name) => {
+				input[name] = function(...args) {
+					HTMLInputElement.prototype[name].apply(this, args);
+					sync();
+				};
+			});
+			const number = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "valueAsNumber");
+			Object.defineProperty(input, "valueAsNumber", {
+				configurable: true,
+				get() {
+					return number.get.call(this);
+				},
+				set(next) {
+					number.set.call(this, next);
+					sync();
+				}
+			});
+			this._stops.push(() => {
+				delete input.value;
+				delete input.valueAsNumber;
+				delete input.stepUp;
+				delete input.stepDown;
+			});
+			this._stops.push(onFormReset(root, input.form, sync));
 			listen(root, "pointerenter", this.sync);
 			listen(input, "input", this.sync);
 			listen(input, "change", this.sync);
@@ -9536,7 +9675,8 @@ var label_exports = /* @__PURE__ */ __exportAll({ label: () => label });
 function label() {
 	return { init() {
 		bind(this.$el, { ["@click"]() {
-			if (this.$el.tagName.toLowerCase() === "label" && this.$el.hasAttribute("for") && document.getElementById(this.$el.getAttribute("for"))) return;
+			const target = this.$el.tagName.toLowerCase() === "label" && this.$el.hasAttribute("for") ? document.getElementById(this.$el.getAttribute("for")) : null;
+			if (target && (isRendered(target) && target.type !== "hidden" || hasLabelFocus(target))) return;
 			if (focusLabelledTarget(this.$el)) return;
 			let control = findInField(this.$el.parentElement, "control");
 			if (control && !control.matches("input, select, textarea, [contenteditable=\"\"], [contenteditable=\"true\"], [role=\"textbox\"]")) control = control.querySelector("input, select, textarea, [contenteditable=\"\"], [contenteditable=\"true\"], [role=\"textbox\"]");
@@ -10255,23 +10395,35 @@ var KEEPS_ZERO = [
 	"sm",
 	"va"
 ];
-function phone({ dials = {}, country = "us", value = null } = {}) {
+function phone({ dials = {}, mains = {}, country = "us", value = null } = {}) {
 	return {
 		dials,
+		mains,
 		country,
 		local: "",
 		value,
 		init() {
 			const input = this.$root.querySelector("input[type=tel]");
-			if (!this.value && input?.value.trim().startsWith("+")) this.value = input.value.trim();
 			this.read(this.value);
+			const initial = {
+				country: this.country,
+				local: this.local
+			};
 			this.$watch("value", (next) => {
 				if (next !== this.compose()) this.read(next);
 			});
 			this.$watch("country", () => this.value = this.compose());
-			this.$watch("local", () => this.value = this.compose());
+			this.$watch("local", (next) => {
+				const text = String(next ?? "").trim();
+				if (text.startsWith("+") && this.match(text.replace(/\D/g, ""))) return this.read(text);
+				this.value = this.compose();
+			});
 			listenWhileConnected(this.$root, input?.form, "formdata", (event) => {
 				if (input.name && !input.matches(":disabled")) event.formData.set(input.name, this.value ?? "");
+			});
+			onFormReset(this.$root, input?.form, () => {
+				this.country = initial.country;
+				this.local = initial.local;
 			});
 		},
 		label() {
@@ -10282,6 +10434,15 @@ function phone({ dials = {}, country = "us", value = null } = {}) {
 			const digits = String(this.local ?? "").replace(/\D/g, "");
 			if (!digits || !this.dials[this.country]) return null;
 			return `+${this.dials[this.country]}${KEEPS_ZERO.includes(this.country) ? digits : digits.replace(/^0+/, "")}`;
+		},
+		match(digits) {
+			if (this.dials[this.country] && digits.startsWith(this.dials[this.country])) return this.country;
+			const found = Object.keys(this.dials).filter((code) => digits.startsWith(this.dials[code]));
+			if (!found.length) return null;
+			const longest = Math.max(...found.map((code) => this.dials[code].length));
+			const best = found.filter((code) => this.dials[code].length === longest);
+			const main = this.mains[this.dials[best[0]]];
+			return best.includes(main) ? main : best[0];
 		},
 		read(full) {
 			const text = String(full ?? "").trim();
@@ -10294,8 +10455,7 @@ function phone({ dials = {}, country = "us", value = null } = {}) {
 				this.local = digits;
 				return;
 			}
-			const codes = Object.keys(this.dials);
-			const match = digits.startsWith(this.dials[this.country]) && this.country || codes.filter((code) => digits.startsWith(this.dials[code])).sort((a, b) => this.dials[b].length - this.dials[a].length)[0];
+			const match = this.match(digits);
 			if (match) this.country = match;
 			this.local = match ? digits.slice(this.dials[match].length) : digits;
 		}
@@ -10562,17 +10722,30 @@ var rating_exports = /* @__PURE__ */ __exportAll({ rating: () => rating });
 function rating({ clearable = false } = {}) {
 	return { init() {
 		if (!clearable) return;
+		const clear = (input) => {
+			input.checked = false;
+			if (input._x_model) input._x_model.set(null);
+			else input.dispatchEvent(new Event("change", { bubbles: true }));
+		};
 		let wasChecked = false;
 		this.$root.addEventListener("pointerdown", (event) => {
 			wasChecked = !!event.target.closest("label")?.querySelector("input:checked");
+		});
+		this.$root.addEventListener("keydown", (event) => {
+			const input = event.target.closest("input[type=radio]");
+			wasChecked = false;
+			if (!input) return;
+			const checked = event.key === " " ? input.checked && input : this.$root.querySelector("input[type=radio]:checked");
+			if (event.key !== " " && event.key !== "Delete" && event.key !== "Backspace") return;
+			if (!checked) return;
+			event.preventDefault();
+			clear(checked);
 		});
 		this.$root.addEventListener("click", (event) => {
 			const input = event.target.closest("input[type=radio]");
 			if (!input || !wasChecked) return;
 			wasChecked = false;
-			input.checked = false;
-			if (input._x_model) input._x_model.set(null);
-			else input.dispatchEvent(new Event("change", { bubbles: true }));
+			clear(input);
 		});
 	} };
 }
@@ -12046,7 +12219,7 @@ function timeElapsed() {
 var time_picker_exports = /* @__PURE__ */ __exportAll({ timePicker: () => timePicker });
 var FORMATS = ["12-hour", "24-hour"];
 var MINUTES_IN_DAY = 1440;
-function timePicker({ value = null, multiple = null, format = null, locale = null, interval = null, min = null, max = null, unavailable = null, openTo = null, trigger = null } = {}) {
+function timePicker({ value = null, multiple = null, format = null, locale = null, interval = null, min = null, max = null, unavailable = null, openTo = null, trigger = null, patternLetters = {}, typedMessages = {} } = {}) {
 	if (format && !FORMATS.includes(format)) {
 		console.warn(`[tallkit] tk:time-picker received an invalid "format" ("${format}"). Expected one of: ${FORMATS.join(", ")}. Falling back to the locale default.`);
 		format = null;
@@ -12087,6 +12260,7 @@ function timePicker({ value = null, multiple = null, format = null, locale = nul
 		value: null,
 		typed: "",
 		typing: false,
+		typedInvalid: false,
 		locale: resolveLocale(locale),
 		destroy() {
 			_popover.destroy.call(this);
@@ -12208,6 +12382,14 @@ function timePicker({ value = null, multiple = null, format = null, locale = nul
 		maskPattern() {
 			return this.usesHour12() ? "99:99 aa" : "99:99";
 		},
+		typedPlaceholder() {
+			const pattern = `${patternLetters.hour ?? "hh"}:${patternLetters.minute ?? "mm"}`;
+			return this.usesHour12() ? `${pattern} AM` : pattern;
+		},
+		setTypedError(message = null) {
+			this.typedInvalid = !!message;
+			typedError(queryData(this.$root, "input"), message);
+		},
 		editable(hhmm) {
 			if (!hhmm || !this.usesHour12()) return hhmm ?? "";
 			const [h, m] = hhmm.split(":").map(Number);
@@ -12216,29 +12398,46 @@ function timePicker({ value = null, multiple = null, format = null, locale = nul
 		syncTyped() {
 			if (!this.typable()) return;
 			this.typed = this.editable(this.value);
+			if (this.typedInvalid) this.setTypedError();
 		},
 		commitTyped(final = false) {
 			if (this.isDisabled()) return;
 			if (!this.typable()) return;
 			if (final && !this.typed.trim()) {
+				this.setTypedError();
 				if (this.value) {
 					this.clear();
 					this.dispatchPicked(this.value);
 				}
 				return;
 			}
-			if ((this.typed.match(/\d/g) ?? []).length < 4) return;
+			const invalid = () => final && this.setTypedError(typedMessages.invalid ?? "Enter a valid time.");
+			if ((this.typed.match(/\d/g) ?? []).length < 4) return invalid();
 			if (!final && this.usesHour12() && !/[ap]m?\s*$/i.test(this.typed)) return;
 			const parsed = parseTypedTime(this.typed);
-			if (parsed && !this.isTimeDisabled(parsed) && parsed !== this.value) {
+			if (!parsed) return invalid();
+			if (this.isTimeDisabled(parsed)) {
+				if (final) this.setTypedError(typedMessages.unavailable ?? "This time is not available.");
+				return;
+			}
+			this.setTypedError();
+			if (parsed !== this.value) {
 				this.value = parsed;
 				this.dispatchPicked(parsed);
 			}
 		},
+		onFieldTab(event) {
+			if (!this.isOpened()) return;
+			const next = focusTargetOutside(this.$root, { backward: event.shiftKey });
+			if (!next) return;
+			event.preventDefault();
+			this.close();
+			next.focus();
+		},
 		confirmTyped() {
 			this.commitTyped(true);
 			this.typing = false;
-			this.syncTyped();
+			if (!this.typedInvalid) this.syncTyped();
 			this.close();
 		},
 		onFieldBlur(event) {
@@ -12248,7 +12447,7 @@ function timePicker({ value = null, multiple = null, format = null, locale = nul
 			}
 			this.commitTyped(true);
 			this.typing = false;
-			this.syncTyped();
+			if (!this.typedInvalid) this.syncTyped();
 		},
 		clear() {
 			this.value = multiple ? [] : null;
@@ -13758,6 +13957,7 @@ function upload({ wireModel = false, multiple = false, droppable = true, maxSize
 		needsValueSync: false,
 		_root: null,
 		_stopCommits: null,
+		_requiredEffect: null,
 		wired() {
 			return !!(this.$wire && wireModel);
 		},
@@ -13782,6 +13982,9 @@ function upload({ wireModel = false, multiple = false, droppable = true, maxSize
 			}, 0);
 			return Math.round(total / this.batchIds.length);
 		},
+		hasFiles() {
+			return this.files.some((file) => file.status !== "error" && file.status !== "cancelled");
+		},
 		hasError() {
 			return this.files.some((file) => file.status === "error");
 		},
@@ -13799,6 +14002,10 @@ function upload({ wireModel = false, multiple = false, droppable = true, maxSize
 				if (this.wired()) target.value = "";
 				this.addFiles(picked);
 			} });
+			const input = this.$refs.fileInput;
+			if (input?.required) this._requiredEffect = window.Alpine.effect(() => {
+				input.required = !this.hasFiles();
+			});
 			if (this.wired()) this._stopCommits = onLivewireCommit(({ component, succeed }) => {
 				if (!component?.el?.contains(this.$root)) return;
 				succeed(() => this.$nextTick(() => this.syncFromServer()));
@@ -13834,6 +14041,7 @@ function upload({ wireModel = false, multiple = false, droppable = true, maxSize
 		destroy() {
 			this.files.forEach((file) => this.revoke(file));
 			this._stopCommits?.();
+			if (this._requiredEffect) window.Alpine.release(this._requiredEffect);
 		},
 		syncInput() {
 			if (this.wired() || !this.$refs.fileInput) return;

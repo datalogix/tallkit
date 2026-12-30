@@ -117,7 +117,7 @@
                         // The state text is aria-hidden, so the name stays the same when the state changes.
                         'aria-label' => match (true) {
                             $hasStateLabel => TALLKit::plainText($slot, $label) ?: __('Switch'),
-                            TALLKit::hasContent($slot, $label), $attributes->has('aria-labelledby') => null,
+                            TALLKit::hasContent($slot, $label), TALLKit::hasAriaName($attributes) => null,
                             default => __('Switch'),
                         },
                         'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),

@@ -12,6 +12,7 @@
             'code' => $code,
             'dial' => $item['dial'],
             'name' => $item['name'],
+            'main' => $item['main'],
             // Regional indicator letters: the flag emoji (two letters where the system has no flag font).
             'flag' => mb_chr(0x1F1E6 + ord($code[0]) - 97).mb_chr(0x1F1E6 + ord($code[1]) - 97),
         ])
@@ -23,16 +24,23 @@
 
     $modelAttributes = $attributes->whereStartsWith(['wire:model', 'x-model'])->getAttributes();
     $model = $modelAttributes ? reset($modelAttributes) : null;
+    $dials = $options->pluck('dial', 'code')->all();
+    $mains = $options->where('main', true)->pluck('code', 'dial')->all();
+    $value = $model === null ? TALLKit::stringOr(TALLKit::fieldOldValue($attributes->has('name') ? TALLKit::errorKey($attributes->get('name')) : null, $value)) : null;
+    // Rendered as the page shows them, so a form reset brings back this number and country.
+    [$country, $local] = TALLKit::phoneParts($value, $dials, $country, $mains);
 @endphp
 <div
     {{ new \Illuminate\View\ComponentAttributeBag($modelAttributes) }}
-    x-data="phone({{ Js::from(['dials' => $options->pluck('dial', 'code'), 'country' => $country, 'value' => $model === null ? TALLKit::stringOr($value) : null]) }})"
+    x-data="phone({{ Js::from(['dials' => $dials, 'mains' => $mains, 'country' => $country, 'value' => $value]) }})"
     x-modelable="value"
     {{ TALLKit::dataKey('phone') }}
 >
     <tk:input
         :attributes="$attributes->whereDoesntStartWith(['wire:model', 'x-model', 'country:'])->merge(['name' => $attributes->get('name', $model)])"
         type="tel"
+        :value="$local"
+        :old="false"
         x-model="local"
         autocomplete="tel-national"
         :$size

@@ -21,7 +21,7 @@
     {{ TALLKit::dataKey('datetime-picker') }}
 >
     <tk:fieldset
-        :attributes="$attributes->whereDoesntStartWith(['wire:model', 'x-model', 'date:', 'time:', 'end-time:', 'error:'])->except('readonly')"
+        :attributes="$attributes->whereDoesntStartWith(['wire:model', 'x-model', 'date:', 'time:', 'end-time:', 'error:'])->except(['readonly', 'required'])"
         :$label
         :$description
         :$size
@@ -31,6 +31,7 @@
                 <tk:date-picker
                     :attributes="$attributes->prefixed('date:')"
                     x-model="date"
+                    :required="$attributes->isEnabled('required') ?: null"
                     range
                     label="Dates"
                     label:sr-only
@@ -63,6 +64,7 @@
                 <tk:date-picker
                     :attributes="$attributes->prefixed('date:')"
                     x-model="date"
+                    :required="$attributes->isEnabled('required') ?: null"
                     label="Date"
                     label:sr-only
                     :name="$fieldName ? $fieldName.'_date' : null"

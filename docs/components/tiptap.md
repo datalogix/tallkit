@@ -117,7 +117,7 @@ Classes on the tag go to the field control; other attributes go to the hidden fi
 
 ## Accessibility
 
-The editing area is a `role="textbox"` named by the label and described by the help text and the error, with `aria-invalid` when the field is invalid; both follow Livewire validation. The toolbar is a WAI-ARIA toolbar named "Formatting" (translated), with translated button names and one button in the tab order at a time.
+The editing area is a `role="textbox"` named by the label and described by the help text and the error, with `aria-invalid` when the field is invalid; both follow Livewire validation. The toolbar is a WAI-ARIA toolbar named "Formatting" (translated), with translated button names and one button in the tab order at a time. A click on the label focuses the editing area.
 
 | Key | Action |
 |-----|--------|

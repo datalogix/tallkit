@@ -6,7 +6,8 @@ import {
   hasBlurModel,
   blurOnFocusLeave,
   emit,
-  onFormReset
+  onFormReset,
+  requireValue
 } from '../utils'
 
 export function bindableField({
@@ -33,6 +34,9 @@ export function bindableField({
       if (!this.field) {
         return
       }
+
+      const required = requireValue(this.$root, this.field)
+      const syncRequired = () => required?.(String(serialize.call(this) ?? '') === '')
 
       const prop = this.$wire ? wireModel(this.field) : null
       const modifiers = modelModifiers(prop?.modifier)
@@ -95,7 +99,11 @@ export function bindableField({
         )
       }
 
+      this.$nextTick(syncRequired)
+
       this.$watch(property, () => {
+        syncRequired()
+
         if (prop && toWire) {
           const next = toWire.call(this)
 

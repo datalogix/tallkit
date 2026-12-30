@@ -15,3 +15,8 @@ test('money picks the currency of the locale written with a hyphen or an undersc
     ['en_GB', '£'],
     ['ja', '¥'],
 ]);
+
+test('the currency symbol is isolated for right-to-left pages', function () {
+    $this->assertStringContainsString('<bdi>R$</bdi>', Blade::render('<tk:money name="price" currency="BRL" />'));
+    $this->assertStringContainsString('<bdi>&lt;b&gt;</bdi>', Blade::render('<tk:money name="price" symbol="<b>" />'));
+});

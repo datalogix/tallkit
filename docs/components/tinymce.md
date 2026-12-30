@@ -107,7 +107,7 @@ Classes on the tag go to the field control; other attributes go to the hidden fi
 
 ## Accessibility
 
-TinyMCE's own: the editing area is an `iframe` titled with the field's label ("Rich Text Area", translated, without one) with a labelled body, following the field's `aria-describedby` and `aria-invalid` (a Livewire validation error is announced), the toolbar is a WAI-ARIA toolbar (Alt+F10 moves to it), and Alt+0 opens its keyboard help.
+TinyMCE's own: the editing area is an `iframe` titled with the field's label ("Rich Text Area", translated, without one) with a labelled body, following the field's `aria-describedby` and `aria-invalid` (a Livewire validation error is announced), the toolbar is a WAI-ARIA toolbar (Alt+F10 moves to it), and Alt+0 opens its keyboard help. A click on the label focuses the editor.
 
 ## Behavior notes
 

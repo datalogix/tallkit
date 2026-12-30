@@ -85,3 +85,16 @@ test('combobox aria-labelledby beats the label id', function () {
     $this->assertMatchesRegularExpression('/<div(?=[^>]*role="combobox")(?=[^>]*aria-labelledby="other")/', $html);
     $this->assertSame(1, substr_count($html, 'aria-labelledby="other"'));
 });
+
+test('a required combobox moves the check to the combobox', function () {
+    $html = withoutClasses(Blade::render('<tk:combobox name="c" required :options="[\'a\' => \'Apple\']" />'));
+
+    $this->assertMatchesRegularExpression('/type="hidden"[^>]*data-tallkit-required-message="Fill in this field."/', $html);
+    $this->assertMatchesRegularExpression('/role="combobox"[^>]*aria-required="true"/', $html);
+    $this->assertStringContainsString('data-tallkit-required-proxy', $html);
+
+    $input = withoutClasses(Blade::render('<tk:combobox name="c" required trigger="input" :options="[\'a\' => \'Apple\']" />'));
+
+    $this->assertMatchesRegularExpression('/role="combobox"[^>]*aria-required="true"/s', $input);
+    $this->assertStringNotContainsString('data-tallkit-required-proxy', $input);
+});

@@ -121,7 +121,7 @@ trait InteractsWithLocale
             : static::$weekInfo['languages'][Str::before($this->resolveLocale($locale), '-')] ?? 1;
     }
 
-    /** @return array<string, array{dial: string, name: string}> */
+    /** @return array<string, array{dial: string, name: string, main: bool}> */
     public function countries(?string $locale = null): array
     {
         static $table = null;
@@ -134,10 +134,53 @@ trait InteractsWithLocale
             $countries[$code] = [
                 'dial' => $dial,
                 'name' => $locale !== null ? (\Locale::getDisplayRegion('-'.strtoupper($code), $locale) ?: $name) : $name,
+                'main' => $table[$code][2] ?? false,
             ];
         }
 
         return $countries;
+    }
+
+    /**
+     * @param  array<string, string>  $dials
+     * @param  array<string, string>  $mains
+     * @return array{0: string, 1: string}
+     */
+    public function phoneParts(mixed $number, array $dials, string $country, array $mains = []): array
+    {
+        $text = trim((string) $number);
+        $digits = preg_replace('/\D/', '', $text);
+
+        if (! str_starts_with($text, '+')) {
+            return [$country, $digits];
+        }
+
+        $match = $this->phoneCountry($digits, $dials, $country, $mains);
+
+        return $match === null ? [$country, $digits] : [$match, substr($digits, strlen($dials[$match]))];
+    }
+
+    /**
+     * @param  array<string, string>  $dials
+     * @param  array<string, string>  $mains
+     */
+    public function phoneCountry(string $digits, array $dials, string $country, array $mains = []): ?string
+    {
+        // The current country first, then the longest calling code, then the main country of a shared one (+1, +44).
+        if (isset($dials[$country]) && str_starts_with($digits, $dials[$country])) {
+            return $country;
+        }
+
+        $found = array_keys(array_filter($dials, fn ($dial) => str_starts_with($digits, $dial)));
+
+        if ($found === []) {
+            return null;
+        }
+
+        $longest = max(array_map(fn ($code) => strlen($dials[$code]), $found));
+        $found = array_values(array_filter($found, fn ($code) => strlen($dials[$code]) === $longest));
+
+        return in_array($mains[$dials[$found[0]]] ?? null, $found, true) ? $mains[$dials[$found[0]]] : $found[0];
     }
 
     /** @return array{none: string, one: string, other: string} */

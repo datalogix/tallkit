@@ -47,6 +47,7 @@
     $placeholderText = TALLKit::plainText($placeholder, 'Select date');
     $disabled = $attributes->isEnabled('disabled');
     $readonly = $attributes->isEnabled('readonly');
+    $required = $attributes->isEnabled('required') && ! $readonly;
     $describedBy = TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError);
     $innerSize = TALLKit::shiftSize(size: $size);
 
@@ -96,6 +97,10 @@
                 'locale' => $locale,
                 'format' => $format,
                 'confirm' => (bool) $confirm,
+                ...($trigger === 'input' && ! $multiple ? [
+                    'patternLetters' => ['day' => __('dd'), 'month' => __('mm'), 'year' => __('yyyy')],
+                    'typedMessages' => ['invalid' => __('Enter a valid date.'), 'unavailable' => __('This date is not available.')],
+                ] : []),
             ])
         }})"
         {{
@@ -127,6 +132,7 @@
                             'name' => $name,
                             'value' => TALLKit::unlessWireModel($initialCommittedString, $attributes, $wireModel),
                             'wire:model' => $wireModel,
+                            ...TALLKit::fieldRequiredMessage($required),
                         ])
                         ->withoutFieldPrefixes([
                             'picker:', 'trigger:', 'placeholder:', 'formatted:', 'popover:', 'layout:', 'presets:', 'preset:', 'calendar:', 'inputs:',
@@ -136,6 +142,18 @@
                         ->except(['class', 'wire:key'])
                 }}
             />
+
+            @if ($required && ($trigger !== 'input' || $multiple))
+                <input
+                    type="text"
+                    tabindex="-1"
+                    aria-hidden="true"
+                    autocomplete="off"
+                    class="sr-only"
+                    {{ TALLKit::dataKey('required-proxy') }}
+                    @disabled($disabled)
+                />
+            @endif
 
             @if ($trigger === 'input')
                 <input
@@ -154,6 +172,7 @@
                                 'aria-describedby' => $describedBy,
                                 ...TALLKit::fieldInvalidAttributes($invalid),
                                 'aria-readonly' => $readonly ? 'true' : null,
+                                'aria-required' => $required ? 'true' : null,
                                 'disabled' => $disabled ?: null,
                                 'readonly' => ($multiple || $readonly) ?: null,
                             ])
@@ -168,10 +187,15 @@
                     @if ($multiple)
                         x-bind:value="formatted() ?? ''"
                     @else
+                        inputmode="numeric"
+                        @unless (TALLKit::hasContent($placeholder))
+                            x-bind:placeholder="typedPlaceholder()"
+                        @endunless
                         x-model="typed"
                         x-mask:dynamic="maskPattern()"
                         @focus="typing = true"
                         @keydown.enter.prevent="confirmTyped()"
+                        @keydown.tab="onFieldTab($event)"
                         @blur="onFieldBlur($event)"
                     @endif
                 />
@@ -198,6 +222,7 @@
                     :aria-labelledby="TALLKit::hasContent($label) ? TALLKit::fieldLabelId($id).' '.$id.'-value' : null"
                     :aria-describedby="$describedBy"
                     :aria-readonly="$readonly ? 'true' : null"
+                    :aria-required="$required ? 'true' : null"
                     :$disabled
                     :$size
                 >

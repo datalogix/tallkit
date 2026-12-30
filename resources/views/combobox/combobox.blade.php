@@ -22,6 +22,7 @@
     $isInputTrigger = $trigger === 'input';
     $disabled = $attributes->isEnabled('disabled');
     $readonly = $attributes->isEnabled('readonly');
+    $required = $attributes->isEnabled('required') && ! $readonly;
     // The accessible name and description belong on the role="combobox" element, not the hidden input.
     $ariaKeys = ['aria-label', 'aria-labelledby', 'aria-describedby'];
     $ariaAttributes = [
@@ -106,6 +107,7 @@
                                     'name' => $multiple ? null : $name,
                                     'value' => TALLKit::unlessWireModel(is_array($value) ? implode(',', $value) : $value, $attributes, $wireModel),
                                     'wire:model' => $wireModel,
+                                    ...TALLKit::fieldRequiredMessage($required),
                                 ])
                                 ->withoutFieldPrefixes([
                                     'trigger:', 'search:', 'selected:', 'selected-label:', 'selected-clear:', 'selected-option:', 'toggle:',
@@ -173,6 +175,7 @@
                                     ...$ariaAttributes,
                                     ...TALLKit::fieldInvalidAttributes($invalid),
                                     'aria-readonly' => $readonly ? 'true' : null,
+                                    'aria-required' => $required ? 'true' : null,
                                     'disabled' => $disabled ?: null,
                                     'readonly' => $readonly ?: null,
                                 ])
@@ -232,6 +235,7 @@
                                 ...$ariaAttributes,
                                 ...TALLKit::fieldInvalidAttributes($invalid),
                                 'aria-readonly' => $readonly ? 'true' : null,
+                                'aria-required' => $required ? 'true' : null,
                                 'disabled' => $disabled ?: null,
                                 'aria-disabled' => $disabled ? 'true' : null,
                             ])
@@ -282,6 +286,7 @@
                                     'name' => $multiple ? null : $name,
                                     'value' => TALLKit::unlessWireModel(is_array($value) ? implode(',', $value) : $value, $attributes, $wireModel),
                                     'wire:model' => $wireModel,
+                                    ...TALLKit::fieldRequiredMessage($required),
                                 ])
                                 ->withoutFieldPrefixes([
                                     'trigger:', 'search:', 'selected:', 'selected-label:', 'selected-clear:', 'selected-option:', 'toggle:',
@@ -290,6 +295,18 @@
                                 ->except(['class', 'wire:key', ...$ariaKeys])
                         }}
                     />
+
+                    @if ($required)
+                        <input
+                            type="text"
+                            tabindex="-1"
+                            aria-hidden="true"
+                            autocomplete="off"
+                            class="sr-only"
+                            {{ TALLKit::dataKey('required-proxy') }}
+                            @disabled($disabled)
+                        />
+                    @endif
 
                     @if ($listName && ! TALLKit::isRenderingLivewire())
                         <template

@@ -108,7 +108,7 @@ The list stays open and each time is toggled on and off. The value is a comma-se
 | `openTo` | string | the value | The time the list scrolls to, and focuses when opened from the keyboard, when it opens with no value. A value between steps opens on the nearest step. |
 | `locale` | string | the app's | The locale used to show the times. |
 
-Also accepts the [field props](../guides/shared-props.md#field-props) (`label`, `placeholder` — "Select time" by default —, `value`, `help`...) and the [field control props](../guides/shared-props.md#field-control-props). `wire:model` and `x-model` bind `HH:MM`, or with `multiple` a comma-separated string of them.
+Also accepts the [field props](../guides/shared-props.md#field-props) (`label`, `placeholder` — "Select time" by default, the typing pattern `hh:mm` with `trigger="input"` —, `value`, `help`...) and the [field control props](../guides/shared-props.md#field-control-props). `wire:model` and `x-model` bind `HH:MM`, or with `multiple` a comma-separated string of them.
 
 ## Events
 
@@ -157,12 +157,16 @@ Follows the WAI-ARIA combobox pattern with a listbox popup: the trigger has `ari
 | Home / End | Moves to the first or the last time. |
 | Enter | Picks the focused time. In the text input, confirms the typed time and closes the list. |
 | Escape | Closes the list. |
+| Tab | In the text input, closes the list and moves to the next field. |
 
 ## Behavior notes
 
+- `required` blocks the submit while no time is picked: the text box (`trigger="input"` or `:dropdown="false"`) shows the browser's message; the button gets the focus, is marked invalid and announces "Fill in this field.". It has `aria-required="true"`.
 - Inside Livewire, `min`, `max`, `unavailable` and `disabled` follow the component: a new `min` sent by the server applies on the next update.
+- With `trigger="input"`, the input opens a number keyboard on phones, except in 12-hour locales, where AM and PM are typed. A typed time that does not exist (25:00) or that cannot be picked (outside `min` / `max`, unavailable) stays in the field when it is left, marked invalid with "Enter a valid time." or "This time is not available." (announced, and shown by the browser on submit, which it blocks); the value keeps the last valid time until it is fixed.
 - With `trigger="input"`, clicking the input opens the list and keeps the focus in the input, so the time can still be typed.
 - A value longer than the button, such as many times with `multiple`, is cut with an ellipsis, and so is a long placeholder; the field does not grow with it.
+- In a right-to-left page the shown and typed times keep their order (1:45 PM, not PM 1:45).
 
 ## Related
 

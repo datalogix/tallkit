@@ -67,3 +67,33 @@ test('date picker preset labels are translated once', function () {
     $this->assertStringContainsString('Hoje', $html);
     $this->assertStringNotContainsString('TWICE', $html);
 });
+
+test('a required date picker moves the check to the visible control', function () {
+    $html = withoutClasses(Blade::render('<tk:date-picker name="d" required />'));
+
+    $this->assertMatchesRegularExpression('/type="hidden"[^>]*data-tallkit-required-message="Fill in this field."/', $html);
+    $this->assertMatchesRegularExpression('/<button[^>]*aria-required="true"/', $html);
+    $this->assertStringContainsString('data-tallkit-required-proxy', $html);
+
+    $input = withoutClasses(Blade::render('<tk:date-picker name="d" required trigger="input" />'));
+
+    $this->assertMatchesRegularExpression('/role="combobox"[^>]*aria-required="true"/', $input);
+    $this->assertStringNotContainsString('data-tallkit-required-proxy', $input);
+
+    $this->assertStringNotContainsString('required-message', Blade::render('<tk:date-picker name="d" required readonly />'));
+    $this->assertStringNotContainsString('aria-required', Blade::render('<tk:date-picker name="d" />'));
+});
+
+test('a typed date picker opens a number keyboard and shows the typing pattern', function () {
+    app()->setLocale('pt_BR');
+
+    $html = Blade::render('<tk:date-picker name="d" trigger="input" />');
+
+    $this->assertMatchesRegularExpression('/role="combobox"[^>]*inputmode="numeric"/s', withoutClasses($html));
+    $this->assertStringContainsString('x-bind:placeholder="typedPlaceholder()"', $html);
+    $this->assertStringContainsString('\u0022year\u0022:\u0022aaaa\u0022', $html);
+    $this->assertStringContainsString('Informe uma data válida.', $html);
+
+    $this->assertStringNotContainsString('typedPlaceholder', Blade::render('<tk:date-picker name="d" trigger="input" placeholder="Pick" />'));
+    $this->assertStringNotContainsString('inputmode', Blade::render('<tk:date-picker name="d" />'));
+});

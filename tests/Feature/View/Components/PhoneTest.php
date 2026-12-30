@@ -26,3 +26,24 @@ test('a phone field starts on the country of the locale, else the US', function 
     app()->setLocale('en');
     $this->assertSame('us', $country());
 });
+
+test('a phone field renders the country and the local number of its value', function () {
+    $html = Blade::render('<tk:phone name="phone" value="+447911123456" country="br" />');
+
+    $this->assertMatchesRegularExpression('/<option\s+value="gb"\s+selected/', $html);
+    $this->assertMatchesRegularExpression('/type="tel"[^>]*value="7911123456"/', withoutClasses($html));
+    $this->assertStringContainsString('+44</span>', $html);
+    $this->assertMatchesRegularExpression('/<option\s+value="us"\s+selected/', Blade::render('<tk:phone name="phone" value="+12025550123" country="br" />'));
+    $this->assertMatchesRegularExpression('/<option\s+value="ru"\s+selected/', Blade::render('<tk:phone name="phone" value="+74951234567" country="br" />'));
+});
+
+test('a phone field takes the old input over its value', function () {
+    withOldInput(['phone' => '+351912345678']);
+
+    $html = withoutClasses(Blade::render('<tk:phone name="phone" value="+5511987654321" />'));
+
+    $this->assertMatchesRegularExpression('/<option\s+value="pt"\s+selected/', $html);
+    $this->assertMatchesRegularExpression('/type="tel"[^>]*value="912345678"/', $html);
+    $this->assertStringContainsString('\u0022value\u0022:\u0022+351912345678\u0022', $html);
+    $this->assertStringNotContainsString('5511987654321', $html);
+});

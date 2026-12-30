@@ -361,6 +361,7 @@ The native file input, visually hidden, takes the focus and opens the file dialo
 ## Behavior notes
 
 - Removing a file uploaded through Livewire also removes the temporary upload.
+- With `required`, any file listed without an error (uploaded through Livewire, picked, or stored and kept) satisfies it: the browser blocks the submit only when no file is left.
 - Without `multiple`, a new file that breaks a limit (size, type) is listed with its error next to the current one, which is kept; a valid one replaces it.
 - Files dropped on a listed file are added as on the drop area (without `multiple`, they replace the file). Folders are left out, and dragging anything other than files does not highlight the area.
 - Without `sortable`, dragging a preview image does not reorder the files.

@@ -25,6 +25,7 @@
 
     $disabled = $attributes->isEnabled('disabled');
     $readonly = $attributes->isEnabled('readonly');
+    $required = $attributes->isEnabled('required') && ! $readonly;
     $placeholderText = TALLKit::plainText($placeholder, 'Select time');
     $describedBy = TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError);
 @endphp
@@ -46,6 +47,10 @@
                 'unavailable' => $unavailable,
                 'openTo' => $openTo,
                 'trigger' => $dropdown === false ? 'input' : $trigger,
+                ...(($trigger === 'input' || $dropdown === false) && ! $multiple ? [
+                    'patternLetters' => ['hour' => __('hh'), 'minute' => __('mm')],
+                    'typedMessages' => ['invalid' => __('Enter a valid time.'), 'unavailable' => __('This time is not available.')],
+                ] : []),
             ])
         }})"
         {{
@@ -76,6 +81,7 @@
                             'name' => $name,
                             'value' => TALLKit::unlessWireModel(is_array($value) ? implode(',', $value) : $value, $attributes, $wireModel),
                             'wire:model' => $wireModel,
+                            ...TALLKit::fieldRequiredMessage($required),
                         ])
                         ->withoutFieldPrefixes([
                             'picker:', 'trigger:', 'placeholder:', 'formatted:', 'popover:', 'list:', 'slot:',
@@ -83,6 +89,18 @@
                         ->except(['class', 'wire:key'])
                 }}
             />
+
+            @if ($required && (($trigger !== 'input' && $dropdown !== false) || $multiple))
+                <input
+                    type="text"
+                    tabindex="-1"
+                    aria-hidden="true"
+                    autocomplete="off"
+                    class="sr-only"
+                    {{ TALLKit::dataKey('required-proxy') }}
+                    @disabled($disabled)
+                />
+            @endif
 
             @if ($trigger === 'input' || $dropdown === false)
                 <input
@@ -101,11 +119,13 @@
                                 'aria-describedby' => $describedBy,
                                 ...TALLKit::fieldInvalidAttributes($invalid),
                                 'aria-readonly' => $readonly ? 'true' : null,
+                                'aria-required' => $required ? 'true' : null,
                                 'disabled' => $disabled ?: null,
                                 'readonly' => ($multiple || $readonly) ?: null,
                             ])
                             ->classes(
-                                'tallkit-field-control-base w-full',
+                                // Direction from the text, so 1:45 PM stays in order in a right-to-left page.
+                                'tallkit-field-control-base w-full [unicode-bidi:plaintext]',
                                 TALLKit::fontSize(size: $size, mode: 'large'),
                                 TALLKit::height(size: $size),
                                 TALLKit::paddingStart(size: $size, mode: 'large'),
@@ -115,10 +135,15 @@
                     @if ($multiple)
                         x-bind:value="formatted() ?? ''"
                     @else
+                        x-bind:inputmode="usesHour12() ? 'text' : 'numeric'"
+                        @unless (TALLKit::hasContent($placeholder))
+                            x-bind:placeholder="typedPlaceholder()"
+                        @endunless
                         x-model="typed"
                         x-mask:dynamic="maskPattern()"
                         @focus="typing = true"
                         @keydown.enter.prevent="confirmTyped()"
+                        @keydown.tab="onFieldTab($event)"
                         @blur="onFieldBlur($event)"
                     @endif
                 />
@@ -145,6 +170,7 @@
                     :aria-labelledby="TALLKit::hasContent($label) ? TALLKit::fieldLabelId($id).' '.$id.'-value' : null"
                     :aria-describedby="$describedBy"
                     :aria-readonly="$readonly ? 'true' : null"
+                    :aria-required="$required ? 'true' : null"
                     :$disabled
                     :$size
                 >
@@ -157,13 +183,15 @@
                     >{{ $placeholderText }}</span>
                     <span
                         x-show="formatted()"
-                        x-text="formatted()"
                         {{
                             $attributes->prefixed('formatted:')
                                 ->merge(['id' => $id.'-value'])
                                 ->classes('min-w-0 flex-1 line-clamp-1 whitespace-normal text-start')
                         }}
-                    ></span>
+                    >
+                        {{-- Isolated, so 1:45 PM stays in order in a right-to-left page. --}}
+                        <bdi x-text="formatted()"></bdi>
+                    </span>
                 </tk:button>
             @endif
         </tk:field.control>

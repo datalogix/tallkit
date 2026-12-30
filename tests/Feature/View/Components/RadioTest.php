@@ -56,3 +56,7 @@ test('an aria-labelledby replaces the label from the name and the fallback name'
     $this->assertStringContainsString('aria-labelledby="heading"', $html);
     $this->assertStringNotContainsString('aria-label="Radio"', $html);
 });
+
+test('an empty aria-labelledby keeps the fallback name', function () {
+    $this->assertStringContainsString('aria-label="Radio"', Blade::render('<tk:radio value="pro" :aria-labelledby="false" />'));
+});

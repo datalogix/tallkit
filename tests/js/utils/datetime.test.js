@@ -17,7 +17,8 @@ import {
   parseTypedTime,
   startOfMonth,
   startOfWeek,
-  timeToMinutes
+  timeToMinutes,
+  typedDatePattern
 } from '../../../resources/js/utils/datetime'
 import firstDays from '../../fixtures/first-day-of-week.json'
 
@@ -223,5 +224,13 @@ describe('dateTimeFormatter', () => {
 
   it('throws for refused options when the fallback is null', () => {
     expect(() => dateTimeFormatter('en-US', { timeZone: 'Nowhere/Never' }, null)).toThrow()
+  })
+})
+
+describe('typedDatePattern', () => {
+  it('spells the typing mask in the locale order and separators', () => {
+    expect(typedDatePattern('en-US')).toBe('mm/dd/yyyy')
+    expect(typedDatePattern('pt-BR', { day: 'dd', month: 'mm', year: 'aaaa' })).toBe('dd/mm/aaaa')
+    expect(typedDatePattern('de-DE')).toBe('dd.mm.yyyy')
   })
 })

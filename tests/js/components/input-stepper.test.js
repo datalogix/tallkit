@@ -196,4 +196,39 @@ describe('inputStepper', () => {
 
     steppers.forEach((stepper) => stepper.destroy())
   })
+
+  it('follows stepUp, stepDown and valueAsNumber', () => {
+    const { input, increase, decrease } = setup('value="5" min="0" max="10"')
+
+    input.stepUp(5)
+    expect(increase.disabled).toBe(true)
+    input.stepDown(10)
+    expect(decrease.disabled).toBe(true)
+    input.valueAsNumber = 4
+    expect([increase.disabled, decrease.disabled]).toEqual([false, false])
+  })
+
+  it('follows a form reset', () => {
+    const root = html(`
+      <form>
+        <div ${dataKey('field-control')}>
+          <input type="number" value="10" max="10" ${dataKey('input')}>
+          <span>
+            <button ${dataKey('input-decrease')}></button>
+            <button ${dataKey('input-increase')}></button>
+          </span>
+        </div>
+      </form>
+    `)
+    const increase = root.querySelector(`[${dataKey('input-increase')}]`)
+
+    data = mount(inputStepper(), root.querySelector('span'))
+    increase.disabled = false
+    root.querySelector(`[${dataKey('input-decrease')}]`).click()
+    expect(increase.disabled).toBe(false)
+
+    root.reset()
+    vi.runAllTimers()
+    expect(increase.disabled).toBe(true)
+  })
 })

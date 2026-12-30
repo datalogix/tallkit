@@ -59,9 +59,16 @@ trait InteractsWithField
         $name = $attributes->pull('name', $wireModelAttribute ?? $xModel);
         $fieldName = $name ? $this->errorKey($name) : $name;
 
+        // An empty aria-label or aria-labelledby would leave the control nameless.
+        foreach (['aria-label', 'aria-labelledby'] as $key) {
+            if ($attributes->has($key) && ! $this->hasContent($attributes->get($key))) {
+                $attributes->offsetUnset($key);
+            }
+        }
+
         $derivedLabel = $label === true || $label === null ? $this->labelFromName($fieldName) : null;
         // A caller's accessible name would differ from a label made up from the name (WCAG 2.5.3).
-        $label = $label === true || ($label === null && ! $attributes->hasAny(['aria-label', 'aria-labelledby']))
+        $label = $label === true || ($label === null && ! $this->hasAriaName($attributes))
             ? $derivedLabel
             : $label;
 
@@ -101,6 +108,11 @@ trait InteractsWithField
             $wireModel,
             $id,
         ];
+    }
+
+    public function hasAriaName(ComponentAttributeBag $attributes): bool
+    {
+        return $this->hasContent($attributes->get('aria-label'), $attributes->get('aria-labelledby'));
     }
 
     public function labelFromName(?string $name): ?string
@@ -232,6 +244,12 @@ trait InteractsWithField
     public function fieldLabelId(?string $id, mixed $label = true): ?string
     {
         return $id && ($label === true || $this->hasContent($label)) ? "{$id}-label" : null;
+    }
+
+    public function fieldRequiredMessage(bool $required): array
+    {
+        // The browser skips a hidden input: the script moves the check to the visible control.
+        return $required ? [$this->dataKey('required-message') => __('Fill in this field.')] : [];
     }
 
     public function fieldInvalidAttributes(mixed $invalid): array
