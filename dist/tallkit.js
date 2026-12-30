@@ -2005,8 +2005,13 @@
 			slotBox
 		].find(usable);
 	}
-	function target({ kind, toolbar: toolbarIndex, index, search, removed, scope }) {
+	function sortControl(column, scope) {
+		const controls = Array.from(document.querySelectorAll(dataSelector("refocus-sort", column)));
+		return [...controls.filter((el) => scope?.contains(el)), ...controls].find(usable);
+	}
+	function target({ kind, toolbar: toolbarIndex, index, search, sort, removed, scope }) {
 		if (kind === "search") return searchBox(search, scope);
+		if (kind === "sort") return sortControl(sort, scope);
 		const toolbar = toolbars()[toolbarIndex];
 		const left = filtersOf(toolbar).filter((el) => el !== removed && !removed?.contains(el) && usable(el));
 		return [
@@ -2038,7 +2043,7 @@
 		queueMicrotask(() => {
 			if (intent !== of) return;
 			if (!failed) refocus();
-			if (intent === of && (failed || !of.removed || !usable(of.removed))) intent = null;
+			if (intent === of && (failed || of.kind === "sort" || !of.removed || !usable(of.removed))) intent = null;
 		});
 	}
 	function bindCommit({ succeed, fail }) {
@@ -2074,6 +2079,7 @@
 			toolbar: toolbars().indexOf(toolbar),
 			index: Math.max(usableFilters.indexOf(el), 0),
 			search: el.getAttribute(dataKey("refocus-search")),
+			sort: el.getAttribute(dataKey("refocus-sort")),
 			removed: el.closest(dataSelector("badge")) ?? el,
 			scope: el.closest(dataSelector("table-container")),
 			until: Date.now() + LIFETIME

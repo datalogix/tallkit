@@ -67,10 +67,32 @@ trait InteractsWithTable
     /** @return array{0: ?string, 1: 'asc'|'desc'} */
     public function tableSortState(): array
     {
-        $query = $this->currentQuery();
+        $query = $this->tableSortsLivewire()
+            ? ['sortBy' => data_get($this->livewireComponent(), 'sortBy'), 'sortDirection' => data_get($this->livewireComponent(), 'sortDirection')]
+            : $this->currentQuery();
         $by = $query['sortBy'] ?? null;
 
         return [is_string($by) && $by !== '' ? $by : null, ($query['sortDirection'] ?? null) === 'desc' ? 'desc' : 'asc'];
+    }
+
+    // A component with sortBy and sortDirection sorts by setting them, as the page links call setPage(): a link would
+    // load the whole page again (scroll, focus and the other components' state lost).
+    public function tableSortAction(string $column, string $direction): ?string
+    {
+        if (! $this->tableSortsLivewire()) {
+            return null;
+        }
+
+        $reset = method_exists($this->livewireComponent(), 'resetPage') ? '; resetPage()' : '; $commit()';
+
+        return '$set(\'sortBy\', '.Js::from($column).', false); $set(\'sortDirection\', '.Js::from($direction).', false)'.$reset;
+    }
+
+    protected function tableSortsLivewire(): bool
+    {
+        return $this->isRenderingLivewire()
+            && $this->isLivewirePropertyBindable('sortBy')
+            && $this->isLivewirePropertyBindable('sortDirection');
     }
 
     public function tableSortHref(string $column, string $direction): string

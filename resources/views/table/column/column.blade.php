@@ -20,10 +20,24 @@
         $isCurrentColumn = $currentSortBy !== null && $currentSortBy === $sortByColumn;
 
         $sortable = $isCurrentColumn ? $currentDirection : true;
-        $sortableHref = TALLKit::tableSortHref($sortByColumn, $isCurrentColumn && $currentDirection === 'asc' ? 'desc' : 'asc');
+        $nextDirection = $isCurrentColumn && $currentDirection === 'asc' ? 'desc' : 'asc';
+        $sortableAction = TALLKit::tableSortAction($sortByColumn, $nextDirection);
+        $sortableHref = $sortableAction === null ? TALLKit::tableSortHref($sortByColumn, $nextDirection) : null;
     }
 
     $key = $attributes->get(TALLKit::dataKey('column-key'), $name);
+
+    // Inside Livewire a sort link keeps the scroll; the focus comes back to the header once the table is redrawn.
+    $sortLink = $sortable && $sortableAction === null && TALLKit::hasContent($sortableHref);
+    $sortKey = (string) ($key ?? $sortByColumn ?? '');
+    $sortLinkAttributes = $sortable && $sortKey !== '' && TALLKit::hasContent($sortableHref ?? $sortableAction) ? [
+        TALLKit::dataKey('refocus') => 'sort',
+        TALLKit::dataKey('refocus-sort') => e($sortKey),
+    ] : [];
+
+    if ($sortLink && TALLKit::isRenderingLivewire()) {
+        $sortLinkAttributes += ['wire:navigate.preserve-scroll' => true, 'wire:current.ignore' => true];
+    }
     $isColumn = $key !== null && $key !== '';
     $isPinned = $sticky === 'left';
     $canPin = $isColumn && (bool) $pinnable;
@@ -83,6 +97,7 @@
     <tk:element
         as="div"
         :attributes="$attributes->prefixed('container:')->except('as')
+            ->merge($sortLinkAttributes, escape: false)
             ->classes([
                 'flex w-full',
                 'group/sortable' => $sortable,
@@ -96,6 +111,7 @@
         :label="$label ?? TALLKit::labelFromName($name)"
         :href="$sortable ? $sortableHref : null"
         :action="$sortable ? $sortableAction : null"
+        :navigate="$sortLink && TALLKit::isRenderingLivewire() ? false : null"
         :iconTrailing="match ($sortable) {
             true => 'mdi:chevron-up-down',
             'desc' => 'mdi:chevron-down',
