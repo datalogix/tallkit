@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest'
 import {
   EDITOR_GROUP_ORDER,
@@ -67,5 +68,28 @@ describe('reportUploadFailed', () => {
 
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
+  })
+})
+
+describe('uploadEditorFile server answers', () => {
+  const file = new File(['x'], 'a.png', { type: 'image/png' })
+  const upload = { url: '/upload', maxSize: { image: 1 } }
+  const messages = { expired: 'Page expired', tooManyUploads: 'Slow down', failed: 'Failed' }
+  const answer = (status, body) =>
+    vi.stubGlobal('fetch', () => Promise.resolve({ ok: false, status, json: () => Promise.resolve(body) }))
+
+  it('shows its own message for an expired page and too many uploads, not the raw server one', async () => {
+    answer(419, { message: 'CSRF token mismatch.' })
+    await expect(uploadEditorFile(file, { type: 'image', upload, messages })).rejects.toThrow('Page expired')
+
+    answer(429, { message: 'Too Many Attempts.' })
+    await expect(uploadEditorFile(file, { type: 'image', upload, messages })).rejects.toThrow('Slow down')
+
+    answer(403, { message: 'The upload link is invalid or has expired.' })
+    await expect(uploadEditorFile(file, { type: 'image', upload, messages })).rejects.toThrow(
+      'The upload link is invalid or has expired.'
+    )
+
+    vi.unstubAllGlobals()
   })
 })

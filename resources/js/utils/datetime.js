@@ -1,4 +1,5 @@
-import { resolveLocale } from './locale'
+import { canonicalLocale, resolveLocale } from './locale'
+import weekInfo from './week-info.json'
 import { scriptOptions } from './script-options'
 
 // Intl.DateTimeFormat by locale and options, made once each (making one costs many times what formatting does).
@@ -138,33 +139,14 @@ export function isoWeekNumber(date) {
   return Math.ceil(((d - yearStart) / 86400000 + 1) / 7)
 }
 
-// Where the browser has no week data (Firefox has no weekInfo): the regions CLDR starts on Sunday or Saturday, the
-// languages TALLKit::localeFirstDayOfWeek() starts on Sunday, else Monday.
-const SUNDAY_REGIONS = new Set(
-  'AG AS BD BR BS BT BW BZ CA CN CO DM DO ET GT GU HK HN ID IL IN JM JP KE KH KR LA MH MM MO MT MX MZ NI NP PA PE PH PK PR PT PY SA SG SV TH TT TW UM US VE VI WS YE ZA ZW'.split(
-    ' '
-  )
-)
-const SATURDAY_REGIONS = new Set('AE AF BH DJ DZ EG IQ IR JO KW LY OM QA SD SY'.split(' '))
-const SUNDAY_LANGUAGES = new Set(['he', 'ja', 'ko', 'lo', 'ml', 'or', 'th'])
-
+// One table for PHP and JS (scripts/week-info.mjs): browsers disagree on week data, and Firefox has none.
 export function localeFirstDayOfWeek(locale = null) {
-  let intlLocale
+  const [language, ...subtags] = ((locale && canonicalLocale(locale)) || resolveLocale()).split('-')
+  const region = subtags.find(
+    (subtag, index) => /^([a-z]{2}|\d{3})$/i.test(subtag) && !subtags.slice(0, index).some((part) => part.length === 1)
+  )
 
-  try {
-    intlLocale = new Intl.Locale(resolveLocale(locale))
-    const info = intlLocale.weekInfo ?? intlLocale.getWeekInfo?.()
-
-    if (info?.firstDay) {
-      return info.firstDay % 7
-    }
-  } catch {
-    return 1
-  }
-
-  if (SATURDAY_REGIONS.has(intlLocale.region)) return 6
-
-  return SUNDAY_REGIONS.has(intlLocale.region) || SUNDAY_LANGUAGES.has(intlLocale.language) ? 0 : 1
+  return region ? (weekInfo.regions[region.toUpperCase()] ?? 1) : (weekInfo.languages[language.toLowerCase()] ?? 1)
 }
 
 const EDITABLE_DATE = {

@@ -16,8 +16,8 @@ afterEach(function () {
 dataset('presets', fn () => [
     'today' => [DateRangePreset::Today, '2024-05-15 00:00:00', '2024-05-15 23:59:59'],
     'yesterday' => [DateRangePreset::Yesterday, '2024-05-14 00:00:00', '2024-05-14 23:59:59'],
-    'this week' => [DateRangePreset::ThisWeek, '2024-05-13 00:00:00', '2024-05-19 23:59:59'],
-    'last week' => [DateRangePreset::LastWeek, '2024-05-06 00:00:00', '2024-05-12 23:59:59'],
+    'this week' => [DateRangePreset::ThisWeek, '2024-05-12 00:00:00', '2024-05-18 23:59:59'],
+    'last week' => [DateRangePreset::LastWeek, '2024-05-05 00:00:00', '2024-05-11 23:59:59'],
     'last 7 days' => [DateRangePreset::Last7Days, '2024-05-09 00:00:00', '2024-05-15 23:59:59'],
     'this month' => [DateRangePreset::ThisMonth, '2024-05-01 00:00:00', '2024-05-31 23:59:59'],
     'last month' => [DateRangePreset::LastMonth, '2024-04-01 00:00:00', '2024-04-30 23:59:59'],
@@ -31,7 +31,7 @@ dataset('presets', fn () => [
     'last 6 months' => [DateRangePreset::Last6Months, '2023-11-16 00:00:00', '2024-05-15 23:59:59'],
     'year to date' => [DateRangePreset::YearToDate, '2024-01-01 00:00:00', '2024-05-15 23:59:59'],
     'tomorrow' => [DateRangePreset::Tomorrow, '2024-05-16 00:00:00', '2024-05-16 23:59:59'],
-    'next week' => [DateRangePreset::NextWeek, '2024-05-20 00:00:00', '2024-05-26 23:59:59'],
+    'next week' => [DateRangePreset::NextWeek, '2024-05-19 00:00:00', '2024-05-25 23:59:59'],
     'next 7 days' => [DateRangePreset::Next7Days, '2024-05-15 00:00:00', '2024-05-21 23:59:59'],
     'next month' => [DateRangePreset::NextMonth, '2024-06-01 00:00:00', '2024-06-30 23:59:59'],
     'next quarter' => [DateRangePreset::NextQuarter, '2024-07-01 00:00:00', '2024-09-30 23:59:59'],
@@ -56,12 +56,12 @@ test('dates do not mutate now', function () {
 });
 
 test('week follows the locale first day', function () {
-    $this->app->setLocale('en_US');
+    $this->app->setLocale('en_GB');
 
     [$start, $end] = DateRangePreset::ThisWeek->dates();
 
-    $this->assertSame('2024-05-12 00:00:00', $start->format('Y-m-d H:i:s'));
-    $this->assertSame('2024-05-18 23:59:59', $end->format('Y-m-d H:i:s'));
+    $this->assertSame('2024-05-13 00:00:00', $start->format('Y-m-d H:i:s'));
+    $this->assertSame('2024-05-19 23:59:59', $end->format('Y-m-d H:i:s'));
 });
 
 test('next months keeps the month end when the day overflows', function () {

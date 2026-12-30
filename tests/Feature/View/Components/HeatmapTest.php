@@ -108,17 +108,17 @@ test('heatmap days link with href, the date in place of :date, or call the actio
 });
 
 test('heatmap variant weeks draws one grid, a column per week and a row per weekday, with the months over the columns', function () {
-    // 2026-12-02 is a Wednesday; with en (weeks from Monday) the grid starts on Monday 2026-11-30.
+    // 2026-12-02 is a Wednesday; with en (weeks from Sunday, as en-US) the grid starts on Sunday 2026-11-29.
     $html = Blade::render('<tk:heatmap variant="weeks" start="2026-12-02" end="2027-01-20" :values="$values" href="/d/:date" cell:class="c-x" />', ['values' => ['2026-12-02' => 4, '2027-01-20' => 1]]);
 
     $this->assertSame(1, substr_count($html, '<table'));
     $this->assertSame(7, substr_count($html, 'scope="row"'));
     $this->assertSame(50, substr_count($html, 'c-x'));
     $this->assertMatchesRegularExpression('/<caption class="sr-only">\s*December 2, 2026 – January 20, 2027\s*<\/caption>/', $html);
-    // The week of 2026-11-30 heads December, and January starts with the week of 2027-01-04.
+    // The week of 2026-11-29 heads December, and January starts with the week of 2027-01-03.
     $this->assertMatchesRegularExpression('/scope="colgroup"\s+colspan="5"\s*>\s*Dec\s*<\/th>/', $html);
     $this->assertMatchesRegularExpression('/scope="colgroup"\s+colspan="3"\s*>\s*Jan\s*<\/th>/', $html);
-    $this->assertMatchesRegularExpression('/<tr>\s*<th[^>]*scope="row"\s*>\s*<abbr\s+title="Monday"[^>]*>Mo<\/abbr>\s*<\/th>\s*<td class="[^"]*size-3\.5"><\/td>\s*<td[^>]*title="December 7, 2026: 0"/', $html);
+    $this->assertMatchesRegularExpression('/<tr>\s*<th[^>]*scope="row"\s*>\s*<abbr\s+title="Sunday"[^>]*>Su<\/abbr>\s*<\/th>\s*<td class="[^"]*size-3\.5"><\/td>\s*<td[^>]*title="December 6, 2026: 0"/', $html);
     $this->assertStringContainsString('href="/d/2026-12-02"', $html);
     $this->assertStringNotContainsString('<span aria-hidden="true">2</span>', $html);
 });
@@ -127,7 +127,7 @@ test('heatmap variant weeks leaves the name out of a month with one week', funct
     $html = Blade::render('<tk:heatmap variant="weeks" start="2026-11-30" end="2026-12-20" :values="[]" />');
 
     $this->assertMatchesRegularExpression('/scope="colgroup"\s+colspan="1"\s*>\s*<\/th>/', $html);
-    $this->assertMatchesRegularExpression('/colspan="2"\s*>\s*Dec\s*<\/th>/', $html);
+    $this->assertMatchesRegularExpression('/colspan="3"\s*>\s*Dec\s*<\/th>/', $html);
 });
 
 test('heatmap takes any other variant for the calendar per month', function () {
@@ -135,4 +135,13 @@ test('heatmap takes any other variant for the calendar per month', function () {
 
     $this->assertStringContainsString('<caption class="mb-1', $html);
     $this->assertStringNotContainsString('scope="row"', $html);
+});
+
+test('heatmap renders in the fallback locale for a locale ICU and carbon reject', function () {
+    app()->setLocale('jp');
+
+    $html = Blade::render('<tk:heatmap start="2026-12-01" end="2026-12-02" :values="[\'2026-12-01\' => 1]" />');
+
+    $this->assertStringContainsString('December 1, 2026: 1', $html);
+    $this->assertStringContainsString('title="Monday"', $html);
 });

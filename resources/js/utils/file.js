@@ -12,6 +12,19 @@ export function formatFileSize(bytes, decimals = 1) {
   return `${formatNumber(value, { maximumFractionDigits: exponent === 0 ? 0 : decimals })} ${units[exponent]}`
 }
 
+// The same as formatUploadSize() in InteractsWithUpload.php: a limit floored, never more than it allows.
+export function formatUploadSize(kilobytes) {
+  const units = ['KB', 'MB', 'GB', 'TB']
+  let size = kilobytes
+  let index = 0
+
+  for (; size / 1024 >= 1 && index < units.length - 1; index++) size /= 1024
+
+  size = size < 10 ? Math.floor(size * 10) / 10 : Math.floor(size)
+
+  return `${formatNumber(size, { maximumFractionDigits: 1 })} ${units[index]}`
+}
+
 export function fileType(name, type, fileTypes = {}) {
   if (type?.startsWith('image/')) return 'image'
   if (type?.startsWith('video/')) return 'video'

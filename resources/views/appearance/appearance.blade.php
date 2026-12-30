@@ -3,6 +3,7 @@
     'initial' => null,
 ])
 @php
+    $nonce ??= Vite::cspNonce();
     $modes = ['system', 'light', 'dark'];
     $initial ??= config('tallkit.appearance', 'system');
     $initial = in_array($initial, $modes, true) ? $initial : 'system';

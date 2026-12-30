@@ -9,17 +9,6 @@ var __exportAll = (all, flags) => {
 	if (!(flags & 1)) __defProp(target, Symbol.toStringTag, { value: "Module" });
 	return flags & 2 ? target : Object.preventExtensions(target);
 };
-// resources/js/utils/locale.js
-function canonical(locale) {
-	try {
-		return Intl.getCanonicalLocales(String(locale).replaceAll("_", "-"))[0] ?? null;
-	} catch {
-		return null;
-	}
-}
-function resolveLocale(locale = null) {
-	return locale && canonical(locale) || typeof document !== "undefined" && document.documentElement.lang && canonical(document.documentElement.lang) || typeof navigator !== "undefined" && navigator.language && canonical(navigator.language) || "en-US";
-}
 // resources/js/utils/naming.js
 var PREFIX = "tallkit";
 function eventName(name) {
@@ -90,6 +79,7 @@ function randomId(prefix, suffix) {
 // resources/js/utils/script-options.js
 var PAGE_OPTIONS = {
 	timezone: "timezone",
+	locale: "locale",
 	decimalSeparator: "decimal-separator",
 	thousandsSeparator: "thousands-separator"
 };
@@ -127,6 +117,26 @@ function scriptOptions() {
 		...own,
 		...Object.fromEntries(missing.map((key) => [key, readPage(key)]))
 	};
+}
+// resources/js/utils/locale.js
+var canonicals = /* @__PURE__ */ new Map();
+function canonicalLocale(locale) {
+	try {
+		return Intl.getCanonicalLocales(String(locale).replaceAll("_", "-"))[0] ?? null;
+	} catch {
+		return null;
+	}
+}
+function canonical(locale) {
+	if (!canonicals.has(locale)) {
+		const tag = canonicalLocale(locale);
+		canonicals.set(locale, tag && Intl.NumberFormat.supportedLocalesOf(tag).length ? tag : null);
+	}
+	return canonicals.get(locale);
+}
+function resolveLocale(locale = null) {
+	const page = scriptOptions().locale;
+	return locale && canonical(locale) || page && canonical(page) || typeof document !== "undefined" && document.documentElement.lang && canonical(document.documentElement.lang) || typeof navigator !== "undefined" && navigator.language && canonical(navigator.language) || "en-US";
 }
 // resources/js/utils/number.js
 function toNumber(value, fallback = null) {
@@ -353,15 +363,15 @@ function collapse(el, options = {}) {
 	});
 }
 // resources/js/utils/announce.js
-var regions = {};
+var regions$1 = {};
 var pending$1 = {};
 var timers = {};
 function announce(text, priority = "polite") {
 	if (!text || typeof document === "undefined") return;
-	let region = regions[priority];
+	let region = regions$1[priority];
 	const host = [...document.querySelectorAll("dialog:modal")].pop() ?? document.body;
 	if (!region) {
-		region = regions[priority] = document.createElement("div");
+		region = regions$1[priority] = document.createElement("div");
 		region.setAttribute("aria-live", priority);
 		region.setAttribute("aria-atomic", "true");
 		region.setAttribute(dataKey("announcer"), priority);
@@ -983,6 +993,151 @@ function onColorSchemeChange(callback) {
 	});
 	return () => observer.disconnect();
 }
+var week_info_default = {
+	cldr: "48.0",
+	regions: {
+		"AF": 6,
+		"AG": 0,
+		"AS": 0,
+		"BD": 0,
+		"BH": 6,
+		"BR": 0,
+		"BS": 0,
+		"BT": 0,
+		"BW": 0,
+		"BZ": 0,
+		"CA": 0,
+		"CO": 0,
+		"DJ": 6,
+		"DM": 0,
+		"DO": 0,
+		"DZ": 6,
+		"EG": 6,
+		"ET": 0,
+		"GT": 0,
+		"GU": 0,
+		"HK": 0,
+		"HN": 0,
+		"ID": 0,
+		"IL": 0,
+		"IN": 0,
+		"IQ": 6,
+		"IR": 6,
+		"IS": 0,
+		"JM": 0,
+		"JO": 6,
+		"JP": 0,
+		"KE": 0,
+		"KH": 0,
+		"KR": 0,
+		"KW": 6,
+		"LA": 0,
+		"LY": 6,
+		"MH": 0,
+		"MM": 0,
+		"MO": 0,
+		"MT": 0,
+		"MV": 5,
+		"MX": 0,
+		"MZ": 0,
+		"NI": 0,
+		"NP": 0,
+		"OM": 6,
+		"PA": 0,
+		"PE": 0,
+		"PH": 0,
+		"PK": 0,
+		"PR": 0,
+		"PT": 0,
+		"PY": 0,
+		"QA": 6,
+		"SA": 0,
+		"SD": 6,
+		"SG": 0,
+		"SV": 0,
+		"SY": 6,
+		"TH": 0,
+		"TT": 0,
+		"TW": 0,
+		"UM": 0,
+		"US": 0,
+		"VE": 0,
+		"VI": 0,
+		"WS": 0,
+		"YE": 0,
+		"ZA": 0,
+		"ZW": 0
+	},
+	languages: {
+		"aa": 0,
+		"ae": 6,
+		"af": 0,
+		"am": 0,
+		"ar": 6,
+		"as": 0,
+		"bh": 0,
+		"bn": 0,
+		"ch": 0,
+		"cr": 0,
+		"dv": 5,
+		"dz": 0,
+		"en": 0,
+		"fa": 6,
+		"gn": 0,
+		"gu": 0,
+		"he": 0,
+		"hi": 0,
+		"id": 0,
+		"ik": 0,
+		"in": 0,
+		"is": 0,
+		"iu": 0,
+		"iw": 0,
+		"ja": 0,
+		"jv": 0,
+		"jw": 0,
+		"ki": 0,
+		"km": 0,
+		"kn": 0,
+		"ko": 0,
+		"ks": 0,
+		"lo": 0,
+		"mh": 0,
+		"ml": 0,
+		"mr": 0,
+		"mt": 0,
+		"my": 0,
+		"nd": 0,
+		"ne": 0,
+		"nr": 0,
+		"nv": 0,
+		"oj": 0,
+		"om": 0,
+		"or": 0,
+		"pa": 0,
+		"ps": 6,
+		"pt": 0,
+		"qu": 0,
+		"sa": 0,
+		"sd": 0,
+		"sm": 0,
+		"sn": 0,
+		"ss": 0,
+		"st": 0,
+		"su": 0,
+		"ta": 0,
+		"te": 0,
+		"th": 0,
+		"ti": 0,
+		"tl": 0,
+		"tn": 0,
+		"ts": 0,
+		"ur": 0,
+		"ve": 0,
+		"xh": 0,
+		"zu": 0
+	}
+};
 // resources/js/utils/datetime.js
 var dateTimeFormatters = /* @__PURE__ */ new Map();
 function dateTimeFormatter(locale, options = {}, fallbackOptions = options) {
@@ -1073,28 +1228,10 @@ function isoWeekNumber(date) {
 	const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
 	return Math.ceil(((d - yearStart) / 864e5 + 1) / 7);
 }
-var SUNDAY_REGIONS = new Set("AG AS BD BR BS BT BW BZ CA CN CO DM DO ET GT GU HK HN ID IL IN JM JP KE KH KR LA MH MM MO MT MX MZ NI NP PA PE PH PK PR PT PY SA SG SV TH TT TW UM US VE VI WS YE ZA ZW".split(" "));
-var SATURDAY_REGIONS = new Set("AE AF BH DJ DZ EG IQ IR JO KW LY OM QA SD SY".split(" "));
-var SUNDAY_LANGUAGES = /* @__PURE__ */ new Set([
-	"he",
-	"ja",
-	"ko",
-	"lo",
-	"ml",
-	"or",
-	"th"
-]);
 function localeFirstDayOfWeek(locale = null) {
-	let intlLocale;
-	try {
-		intlLocale = new Intl.Locale(resolveLocale(locale));
-		const info = intlLocale.weekInfo ?? intlLocale.getWeekInfo?.();
-		if (info?.firstDay) return info.firstDay % 7;
-	} catch {
-		return 1;
-	}
-	if (SATURDAY_REGIONS.has(intlLocale.region)) return 6;
-	return SUNDAY_REGIONS.has(intlLocale.region) || SUNDAY_LANGUAGES.has(intlLocale.language) ? 0 : 1;
+	const [language, ...subtags] = (locale && canonicalLocale(locale) || resolveLocale()).split("-");
+	const region = subtags.find((subtag, index) => /^([a-z]{2}|\d{3})$/i.test(subtag) && !subtags.slice(0, index).some((part) => part.length === 1));
+	return region ? week_info_default.regions[region.toUpperCase()] ?? 1 : week_info_default.languages[language.toLowerCase()] ?? 1;
 }
 var EDITABLE_DATE = {
 	year: "numeric",
@@ -1322,6 +1459,19 @@ function formatFileSize(bytes, decimals = 1) {
 	let exponent = bytes > 0 ? Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1) : 0;
 	if (exponent < units.length - 1 && Number((bytes / 1024 ** exponent).toFixed(exponent ? decimals : 0)) >= 1024) exponent++;
 	return `${formatNumber(bytes > 0 ? bytes / Math.pow(1024, exponent) : 0, { maximumFractionDigits: exponent === 0 ? 0 : decimals })} ${units[exponent]}`;
+}
+function formatUploadSize(kilobytes) {
+	const units = [
+		"KB",
+		"MB",
+		"GB",
+		"TB"
+	];
+	let size = kilobytes;
+	let index = 0;
+	for (; size / 1024 >= 1 && index < units.length - 1; index++) size /= 1024;
+	size = size < 10 ? Math.floor(size * 10) / 10 : Math.floor(size);
+	return `${formatNumber(size, { maximumFractionDigits: 1 })} ${units[index]}`;
 }
 function fileType(name, type, fileTypes = {}) {
 	if (type?.startsWith("image/")) return "image";
@@ -7254,7 +7404,12 @@ function panelFor(trigger) {
 }
 function kbdText(trigger) {
 	const kbd = option(trigger, "kbd");
-	return isShortcut(kbd) ? shortcutKeys(kbd) : kbd;
+	if (!isShortcut(kbd)) return kbd;
+	try {
+		const keys = JSON.parse(option(trigger, "kbd-keys") ?? "null");
+		if (keys) return keys[isApplePlatform() ? "apple" : "other"] ?? shortcutKeys(kbd);
+	} catch {}
+	return shortcutKeys(kbd);
 }
 function fill(trigger) {
 	const text = queryData(panel, "tooltip-panel-text");
@@ -8467,7 +8622,13 @@ function readAsDataURL(file) {
 var FALLBACK_MESSAGES = {
 	tooLarge: "The file may not be larger than :size.",
 	invalidType: "This file type is not allowed.",
-	failed: "The file could not be uploaded."
+	failed: "The file could not be uploaded.",
+	expired: "The page has expired. Reload it and try again.",
+	tooManyUploads: "Too many uploads at once. Wait a moment and try again."
+};
+var STATUS_MESSAGES = {
+	419: "expired",
+	429: "tooManyUploads"
 };
 function uploadMessage(messages, key, replace = {}) {
 	return format$1(messages?.[key] ?? FALLBACK_MESSAGES[key], replace);
@@ -8476,7 +8637,7 @@ async function uploadEditorFile(file, { type, upload, messages = {}, signal = nu
 	if (!upload?.url) return readAsDataURL(file);
 	if (upload.maxSize && !(type in upload.maxSize)) throw new Error(uploadMessage(messages, "invalidType"));
 	const limit = upload.maxSize?.[type];
-	if (limit && file.size > limit * 1024) throw new Error(uploadMessage(messages, "tooLarge", { size: formatFileSize(limit * 1024) }));
+	if (limit && file.size > limit * 1024) throw new Error(uploadMessage(messages, "tooLarge", { size: formatUploadSize(limit) }));
 	const body = new FormData();
 	body.append("file", file, file.name);
 	if (limit) body.append("max_size", String(limit));
@@ -8493,7 +8654,10 @@ async function uploadEditorFile(file, { type, upload, messages = {}, signal = nu
 		throw new Error(uploadMessage(messages, "failed"), { cause: e });
 	});
 	const result = await response.json().catch(() => ({}));
-	if (!response.ok || !result.url) throw new Error(result.message || uploadMessage(messages, "failed"));
+	if (!response.ok || !result.url) {
+		const own = STATUS_MESSAGES[response.status];
+		throw new Error(own ? uploadMessage(messages, own) : result.message || uploadMessage(messages, "failed"));
+	}
 	return result.url;
 }
 function reportUploadFailed(el, error, { file, type, messages = {}, notify = true } = {}) {
@@ -13784,7 +13948,7 @@ function upload({ wireModel = false, multiple = false, droppable = true, maxSize
 		},
 		validate(file) {
 			const limit = maxSizes[fileType(file.name, file.type, fileTypes)] ?? maxSizes.default ?? maxSize;
-			if (limit && file.size > limit * 1024) return format$1(tooLargeMessage, { size: formatFileSize(limit * 1024) });
+			if (limit && file.size > limit * 1024) return format$1(tooLargeMessage, { size: formatUploadSize(limit) });
 			if (this.accept() && !this.matchesAccept(file, this.accept())) return invalidTypeMessage;
 			return null;
 		},

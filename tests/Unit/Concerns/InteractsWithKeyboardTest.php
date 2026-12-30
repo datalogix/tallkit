@@ -40,3 +40,11 @@ test('shortcut keys keep the platform order of the modifiers', function () {
     expect(TALLKit::shortcutKeys('shift.mod.alt.ctrl.enter', true))->toBe('⌃⌥⇧⌘↩')
         ->and(TALLKit::shortcutKeys('cmd.shift.p', false))->toBe('Shift Meta P');
 });
+
+test('shortcut key names are translated', function () {
+    app()->setLocale('pt_BR');
+
+    expect(TALLKit::shortcutKeys('mod.space', false))->toBe('Ctrl Espaço')
+        ->and(TALLKit::shortcutKeys('mod.space', true))->toBe('⌘Espaço')
+        ->and(TALLKit::shortcutKeys('alt.page-down', false))->toBe('Alt Page Down');
+});

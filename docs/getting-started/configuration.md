@@ -50,9 +50,21 @@ composer require livewire/blaze
 
 Measured with Blaze 1.0 on the usage example of each component, with warm caches: 1.6 times faster at the median, from 1.1 to 2.3 times (`tk:button` renders in 0.112 ms instead of 0.161 ms). Every component uses Blaze, and so do the views you override in [`resources/views/tallkit/`](#customizing-the-views), so a parent and its children always share the data `@aware` reads. The views compiled before are cleared once when Blaze is installed, removed or turned off with `blaze => false`.
 
+## Long-running processes
+
+PHP's CLI runs without OPcache by default (`opcache.enable_cli=0`). The package's compiled views define closures, and without OPcache each render compiles them again: in a queue worker, an [Octane](https://laravel.com/docs/octane) worker on Swoole or RoadRunner or a long Artisan command, every render keeps about 262 bytes per closure and runs about 6 times slower (1,000 renders of a component: +15.5 MB and 21.7 ms, against no growth and 3.7 ms with OPcache). Turn it on for the CLI in the `php.ini` those processes read:
+
+```ini
+opcache.enable_cli=1
+```
+
 ## Translations
 
 The texts are English JSON translation keys, and the package ships a `pt_BR` translation. Add a locale, or change any text, in your app's `lang/{locale}.json`: its keys take precedence over the package's.
+
+Numbers and dates follow `app.locale` through the `intl` extension and Carbon. A locale they don't know (`jp`, `cn`, `C`; Japanese is `ja`, Chinese `zh`) is formatted with `app.fallback_locale`, else `en`.
+
+The locale is written with an underscore, as the translation file's name: `pt_BR`. `pt-BR` and `pt` format numbers and dates in Portuguese but find no texts in `pt_BR.json`, so the components show them in English. The case doesn't matter for numbers, masks and currencies (`en-gb` is `en_GB`), but it does for the file name. The first day of the week comes from the CLDR week data, the same table in PHP and in the script: `en` (as `en-US`) and `pt_BR` start on Sunday, `en_GB` and `de` on Monday.
 
 The labels, placeholders and other texts you pass to the components are translated the same way, through `TALLKit::translate()`, so pass the key and not its translation: `label="Save"`, not `:label="__('Save')"`, which translates the text twice. The `aria-label` of the components that print it is translated too. Keep `__()` only for a text with replacements, which the component can't fill in, and wrap its result in `TALLKit::translated()` so the component shows it as is instead of looking it up again: `:label="TALLKit::translated(__('Page :page', ['page' => $page]))"`. `TALLKit::translated()` works on every text prop (`label`, `placeholder`, `aria-label`, `tooltip`, `confirm`, the select options...) and in `toast()` and `alert()`. Data, such as a user's or a file's name, is not a key: wrap it in `TALLKit::untranslated()` when it goes to a text prop, so a name that happens to match a key is shown as written (the components already do it for the names they read themselves, such as the avatar's). Unlike `translated()`, which throws on `null`, it gives back as is a value it can't mark: `null`, an empty string, HTML (see [PHP](../guides/php.md#facade)). A text that is also the name of one of your translation files (`Pagination`, `Validation`) is shown as written, instead of that file's array.
 

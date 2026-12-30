@@ -130,7 +130,7 @@ Each month is a `<table>` named by its `<caption>`, with a header per weekday (i
 ## Behavior notes
 
 - The levels split the range from 1 to the busiest day shown evenly (values outside `start` and `end` don't count): with `4`, a day reaches the strongest color at more than three quarters of the busiest day's count. A day with nothing, or with `0`, is gray.
-- The months, the weekday names and the dates are in the app's locale at render time, and the week starts on its first day: Sunday in `pt_BR` and `en_US`, Monday in `en`.
+- The months, the weekday names and the dates are in the app's locale at render time, and the week starts on its first day: Sunday in `pt_BR`, `en` and `en_US`, Monday in `en_GB` and `de`.
 - With `variant="weeks"`, the grid starts on the first day of the week that holds `start`; the days before `start` and after `end` are empty cells. A month's name heads the weeks whose first day in the range falls in it, so the week a month starts in goes with the month before; a month with a single week has no room for its name and leaves it out.
 - The legend's ranges follow the levels: with whole counts, a level no whole count reaches (a peak of 2 in four levels has two) has no tooltip.
 - Cells from the level of 60% of the color up have their text in the color's contrasting shade (`--tallkit-on-fill`, or `accent-foreground` with the accent).

@@ -30,7 +30,7 @@
                         'scripts' => $scripts ?? [],
                         'styles' => $styles ?? [],
                         'upload' => $upload,
-                        'title' => TALLKit::plainText($label) ?: null,
+                        'title' => TALLKit::plainText($label) ?: __('Rich Text Area'),
                         'messages' => TALLKit::editorUploadMessages(),
                         'locale' => TALLKit::resolveLocale(),
                     ])

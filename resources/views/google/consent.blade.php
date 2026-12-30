@@ -4,6 +4,7 @@
 ])
 @once
     @php
+        $nonce ??= Vite::cspNonce();
         $region = array_values(array_filter(array_map('trim', is_string($region) ? explode(',', $region) : (array) $region)));
     @endphp
     {{-- gtag.js reads only an Arguments object from dataLayer: an array from rest parameters is ignored. --}}

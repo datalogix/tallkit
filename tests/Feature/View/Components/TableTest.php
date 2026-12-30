@@ -830,3 +830,14 @@ test('a table outside livewire sorts through a link that brings the focus back t
     $this->assertStringNotContainsString('preserve-scroll', $html);
     $this->assertNull(TALLKit::tableSortAction('name', 'asc'));
 });
+
+test('table writes the max selection in the singular for one result', function () {
+    $html = Blade::render('<tk:table :rows="$rows" :cols="[\'name\']" row-selection :max-selection="1" />', ['rows' => $this->rows]);
+
+    $this->assertStringContainsString('At most 1 result can be selected at once.', $html);
+
+    app()->setLocale('pt_BR');
+    $html = Blade::render('<tk:table :rows="$rows" :cols="[\'name\']" row-selection :max-selection="1000" />', ['rows' => $this->rows]);
+
+    $this->assertStringContainsString('No máximo 1.000 resultados podem ser selecionados de uma vez.', $html);
+});

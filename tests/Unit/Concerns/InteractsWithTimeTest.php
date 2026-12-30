@@ -71,3 +71,14 @@ test('format elapsed as hours, minutes and seconds', function () {
     $this->assertSame('01:23:45', TALLKit::formatElapsed(5025));
     $this->assertSame('26:00:01', TALLKit::formatElapsed(93601));
 });
+
+test('relative time falls back when carbon has no translation for the locale', function () {
+    $this->travelTo('2024-01-05 10:00:00');
+    app()->setLocale('jp');
+
+    $this->assertSame('5 minutes ago', TALLKit::relativeTime(now()->subMinutes(5)));
+
+    config(['app.fallback_locale' => 'pt_BR']);
+
+    $this->assertSame('há 5 minutos', TALLKit::relativeTime(now()->subMinutes(5)));
+});

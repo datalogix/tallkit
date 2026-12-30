@@ -244,3 +244,14 @@ test('persist removes temporary file when rename fails', function () {
     $this->assertDirectoryExists(cacheFile());
     $this->assertSame([], glob($this->directory.'/*.tmp'));
 });
+
+test('a truncated cache file is deleted and ignored', function () {
+    file_put_contents(cacheFile(), "<?php return ['fingerprint' => 'x', 'classes' => ['a' =>");
+
+    $this->assertSame('p-4', ClassCache::merge('p-2', 'p-4'));
+    $this->assertFileDoesNotExist(cacheFile());
+
+    ClassCache::persist();
+
+    $this->assertIsArray(include cacheFile());
+});

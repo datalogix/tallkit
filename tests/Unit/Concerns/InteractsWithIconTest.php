@@ -283,6 +283,42 @@ test('icon manifest path and contents', function () {
     $this->assertSame(['a:b' => '<svg/>'], TALLKit::iconManifest());
 });
 
+test('a truncated manifest is deleted and ignored', function () {
+    Http::fake(['*' => Http::response(['icons' => ['home' => ['body' => '<g/>']]])]);
+    File::ensureDirectoryExists(iconsPath());
+    File::put(iconsPath('manifest.php'), "<?php\n\nreturn ['mdi:home' => '<svg");
+
+    $this->assertSame([], TALLKit::iconManifest());
+    $this->assertFileDoesNotExist(iconsPath('manifest.php'));
+    $this->assertSame('found', TALLKit::iconLookup(['mdi:home'])['mdi:home']['status']);
+    $this->assertArrayHasKey('mdi:home', manifestOnDisk());
+});
+
+test('a manifest write that fails leaves no temporary file and keeps the old manifest', function () {
+    writeManifest(['mdi:other' => '<svg>o</svg>']);
+    File::partialMock()->shouldReceive('put')->andReturn(false);
+
+    (fn () => $this->rememberIcons(['mdi:home' => '<svg>m</svg>']))->call(app('tallkit'));
+
+    $this->assertSame([], glob(iconsPath('*.tmp')));
+    $this->assertSame(['mdi:other' => '<svg>o</svg>'], manifestOnDisk());
+});
+
+test('a manifest write that throws removes the partial temporary file', function () {
+    writeManifest(['mdi:other' => '<svg>o</svg>']);
+    File::partialMock()->shouldReceive('put')->andReturnUsing(function (string $path) {
+        file_put_contents($path, '<?php return [');
+
+        throw new \ErrorException('No space left on device');
+    });
+
+    expect(fn () => (fn () => $this->rememberIcons(['mdi:home' => '<svg>m</svg>']))->call(app('tallkit')))
+        ->toThrow(\ErrorException::class);
+
+    $this->assertSame([], glob(iconsPath('*.tmp')));
+    $this->assertSame(['mdi:other' => '<svg>o</svg>'], manifestOnDisk());
+});
+
 test('lookup reads stored svg and remembers it', function () {
     writeManifest(['mdi:other' => '<svg>o</svg>']);
     storeIcon('ph/home.svg', svg('<path d="M0 0"/>'));

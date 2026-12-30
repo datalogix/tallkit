@@ -221,7 +221,7 @@ A Today button to jump to the current month, month and year selects instead of t
 | `today` | bool | `false` | Adds a button that moves to the current month, or selects and focuses today when it is already shown (a second click keeps it selected). |
 | `selectableHeader` | bool | `false` | Replaces the month title with a month and a year select. Only with one month. |
 | `fixedWeeks` | bool | `false` | Always shows six weeks, so the popover does not change height between months. |
-| `startDay` | int | from the locale | The first day of the week, `0` (Sunday) to `6` (Saturday). By default the locale's; Sunday for `he`, `ja`, `ko`, `lo`, `ml`, `or` and `th`. |
+| `startDay` | int | from the locale | The first day of the week, `0` (Sunday) to `6` (Saturday). By default the locale's, from the CLDR week data: Sunday for `en`, `en-US`, `pt-BR`, `ja`..., Monday for `en-GB`, `de`, `fr`...; a language without a region takes the day of its most likely region (`en` is `en-US`, `pt` is `pt-BR`). The server and the script read the same table. |
 | `openTo` | string \| date | the current month | The month shown when nothing is selected. |
 | `forceOpenTo` | bool | `false` | Opens on the `openTo` month every time, even when a date is selected. |
 | `weekNumbers` | bool | `false` | Adds a column with the ISO week number of each week. |

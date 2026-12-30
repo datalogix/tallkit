@@ -242,6 +242,8 @@ test('editor upload messages', function () {
         'tooLarge' => 'The file may not be larger than :size.',
         'invalidType' => 'This file type is not allowed.',
         'failed' => 'The file could not be uploaded.',
+        'expired' => 'The page has expired. Reload it and try again.',
+        'tooManyUploads' => 'Too many uploads at once. Wait a moment and try again.',
     ], TALLKit::editorUploadMessages());
 });
 
@@ -579,7 +581,7 @@ test('upload hint text', function () {
     $this->assertSame('Max 20 MB each · PDF', TALLKit::uploadHintText('text/*, .pdf', null, null));
     $this->assertSame('Max 1 KB each', TALLKit::uploadHintText(null, 1, null));
     $this->assertSame('Max 500 KB', TALLKit::uploadHintText(null, 500, null, false));
-    $this->assertSame('Max 1000 KB', TALLKit::uploadHintText(null, 1000, null, false));
+    $this->assertSame('Max 1,000 KB', TALLKit::uploadHintText(null, 1000, null, false));
     $this->assertSame('Max 1.5 MB', TALLKit::uploadHintText(null, 1536, null, false));
     $this->assertSame('Max 1.9 MB', TALLKit::uploadHintText(null, 2000, null, false));
     $this->assertSame('Images up to 5 MB, videos up to 50 MB, other files up to 20 MB', TALLKit::uploadHintText(null, null, null));
@@ -607,6 +609,14 @@ test('upload hint text', function () {
 
     $this->assertSame('Max 20 MB', TALLKit::uploadHintText(null, 20480, null, false));
     $this->assertSame('Max 2 GB', TALLKit::uploadHintText(null, 2 * 1024 * 1024, null, false));
+});
+test('upload hint sizes follow the locale and floor the limit', function () {
+    app()->setLocale('pt_BR');
+
+    $this->assertSame('Máx. 1,5 MB', TALLKit::uploadHintText(null, 1536, null, false));
+    $this->assertSame('Máx. 1,9 MB', TALLKit::uploadHintText(null, 2047, null, false));
+    $this->assertSame('Máx. 1.000 KB', TALLKit::uploadHintText(null, 1000, null, false));
+    $this->assertSame('Máx. 2 MB', TALLKit::uploadHintText(null, 2048, null, false));
 });
 
 test('upload disk allowed', function () {

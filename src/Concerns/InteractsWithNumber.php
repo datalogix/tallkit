@@ -84,14 +84,14 @@ trait InteractsWithNumber
 
     protected function sharedNumberFormatter(int $style = \NumberFormatter::DECIMAL, ?int $fractionDigits = null, ?int $maxFractionDigits = null, ?string $currency = null): ?\NumberFormatter
     {
-        if (! $this->hasIntl()) {
+        if (($locale = $this->intlLocale()) === null) {
             return null;
         }
 
         [$decimalSeparator, $thousandsSeparator] = $this->configuredNumberSeparators();
-        $key = implode('|', [$this->locale(), $style, $fractionDigits, $maxFractionDigits, $currency, $decimalSeparator, $thousandsSeparator]);
+        $key = implode('|', [$locale, $style, $fractionDigits, $maxFractionDigits, $currency, $decimalSeparator, $thousandsSeparator]);
 
-        return static::$numberFormatters[$key] ??= $this->newNumberFormatter($style, $fractionDigits, $maxFractionDigits, $currency, $decimalSeparator, $thousandsSeparator);
+        return static::$numberFormatters[$key] ??= $this->newNumberFormatter($locale, $style, $fractionDigits, $maxFractionDigits, $currency, $decimalSeparator, $thousandsSeparator);
     }
 
     /**
@@ -119,9 +119,9 @@ trait InteractsWithNumber
         );
     }
 
-    protected function newNumberFormatter(int $style, ?int $fractionDigits, ?int $maxFractionDigits, ?string $currency, ?string $decimalSeparator, ?string $thousandsSeparator): \NumberFormatter
+    protected function newNumberFormatter(string $locale, int $style, ?int $fractionDigits, ?int $maxFractionDigits, ?string $currency, ?string $decimalSeparator, ?string $thousandsSeparator): \NumberFormatter
     {
-        $formatter = new \NumberFormatter($this->locale(), $style);
+        $formatter = new \NumberFormatter($locale, $style);
         // Half up, like round() and number_format() without intl: 2.5 is 3, not ICU's half-even 2.
         $formatter->setAttribute(\NumberFormatter::ROUNDING_MODE, \NumberFormatter::ROUND_HALFUP);
 

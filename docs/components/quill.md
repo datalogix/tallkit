@@ -161,6 +161,7 @@ The editing area is a `role="textbox"` with `aria-multiline`, named by the label
 - Inside a Livewire component, `value` and the slot are ignored: the bound property is the value.
 - The HTML the field sends comes from the browser and can hold anything: sanitize it on the server before showing it to other users.
 - The upload route, its signed link (who can use it and for how long) and the guest limits are described in [Storing and pruning uploads](upload.md#storing-and-pruning-uploads). `php artisan tallkit:prune-uploads` deletes uploaded files that nothing uses anymore.
+- When the server answers 419 (the page expired) or 429 (too many uploads), the error says so in the app's language instead of Laravel's own message; other errors show the server's message.
 - The upload request carries the CSRF token (`X-XSRF-TOKEN` from the cookie, or `X-CSRF-TOKEN` from the `csrf-token` meta tag) only when the upload URL is on the page's origin.
 
 ## Related

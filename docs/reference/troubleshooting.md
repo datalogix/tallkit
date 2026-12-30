@@ -67,7 +67,7 @@ The package itself loads Alpine only when the page has none once the document ha
 
 The console shows `Refused to execute inline script` or `Refused to load the script` errors from the browser, and the components are inert or the dark mode script does not run.
 
-- **The nonce**: give your app a nonce with `Vite::useCspNonce()` in a middleware, as for Vite's own tags. The package script tag, the dark mode script of [`tk:appearance`](../components/appearance.md) and the inline scripts of [`tk:html`](../guides/html.md) take it, and the tags the package adds later take the page's. Without Vite's nonce, pass one yourself: `@tallkitScripts(['nonce' => $nonce])`, `<tk:html :nonce="$nonce">`, `<tk:appearance :nonce="$nonce" />`.
+- **The nonce**: give your app a nonce with `Vite::useCspNonce()` in a middleware, as for Vite's own tags. The package script tag, the dark mode script of [`tk:appearance`](../components/appearance.md), the flashed toasts of [`tk:toast.flashed`](../components/toast.md), the [`tk:google`](../components/google.md) tags and the inline scripts of [`tk:html`](../guides/html.md) take it, and the tags the package adds later take the page's. Without Vite's nonce, pass one yourself: `@tallkitScripts(['nonce' => $nonce])`, `<tk:html :nonce="$nonce">`, `<tk:appearance :nonce="$nonce" />`.
 - **The hosts**: the package loads Alpine from `unpkg.com` when the page has none, and the charts, editors, highlight.js and the calendar load their libraries from `cdn.jsdelivr.net` and `esm.sh`. [Scripts & assets](../getting-started/scripts.md#content-security-policy) lists every directive and host.
 
 ## A Blade directive inside a tag breaks the view
@@ -153,6 +153,10 @@ An icon renders nothing: there is no error and no placeholder, only a warning in
 - **An editor's upload answers 403**: `The upload link is invalid or has expired. Reload the page and try again.` The signed link in the page lasts `tallkit.upload.url_ttl` minutes and works only for the user it was made for; reloading the page signs a new one. A 401 means the user is no longer signed in.
 - **Uploaded images don't load in the editor**: the editors' uploads go to the `public` disk by default; run `php artisan storage:link` ([Configuration](../getting-started/configuration.md#editor-uploads)).
 - **`tallkit:prune-uploads` refuses to run**: it prints `Tell TALLKit which uploads are in use first, in a service provider` until your app registers `TALLKit::resolveUploadsInUseUsing(...)` ([PHP helpers](../guides/php.md#pruning-uploads)).
+
+## Memory grows in queue workers or Octane
+
+Without OPcache in the CLI (`opcache.enable_cli=0`, PHP's default), each render of a compiled view compiles its closures again and keeps about 262 bytes per closure: 1,000 renders of a component add 15.5 MB and take 21.7 ms, against no growth and 3.7 ms with OPcache. Set `opcache.enable_cli=1` for queue workers, Octane workers and long Artisan commands ([Configuration](../getting-started/configuration.md#long-running-processes)).
 
 ## An overridden view is ignored
 

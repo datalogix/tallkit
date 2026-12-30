@@ -3,6 +3,7 @@ import {
   dataSelector,
   FOCUSABLE,
   shortcutKeys,
+  isApplePlatform,
   elementId,
   randomId,
   isShortcut,
@@ -343,11 +344,22 @@ function panelFor(trigger) {
   return panel
 }
 
-// A kbd written as a shortcut (mod.k) is shown with the keys of the user's platform, as tk:kbd does.
+// A kbd written as a shortcut (mod.k) is shown with the keys of the user's platform, as tk:kbd does, named as the
+// server translated them when it wrote them.
 function kbdText(trigger) {
   const kbd = option(trigger, 'kbd')
 
-  return isShortcut(kbd) ? shortcutKeys(kbd) : kbd
+  if (!isShortcut(kbd)) return kbd
+
+  try {
+    const keys = JSON.parse(option(trigger, 'kbd-keys') ?? 'null')
+
+    if (keys) return keys[isApplePlatform() ? 'apple' : 'other'] ?? shortcutKeys(kbd)
+  } catch {
+    // Written by hand and not JSON: the English names.
+  }
+
+  return shortcutKeys(kbd)
 }
 
 function fill(trigger) {

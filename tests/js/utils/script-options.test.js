@@ -29,6 +29,7 @@ describe('script options', () => {
         'data-tallkit-load-alpine': 'false',
         'data-tallkit-tooltip-defaults': '{"delay":100}',
         'data-tallkit-timezone': 'America/Sao_Paulo',
+        'data-tallkit-locale': 'pt-BR',
         'data-tallkit-decimal-separator': ',',
         'data-tallkit-thousands-separator': ''
       })
@@ -38,6 +39,7 @@ describe('script options', () => {
       loadAlpine: false,
       tooltip: { delay: 100 },
       timezone: 'America/Sao_Paulo',
+      locale: 'pt-BR',
       decimalSeparator: ',',
       thousandsSeparator: ''
     })
@@ -50,6 +52,7 @@ describe('script options', () => {
       loadAlpine: true,
       tooltip: null,
       timezone: null,
+      locale: null,
       decimalSeparator: null,
       thousandsSeparator: null
     })

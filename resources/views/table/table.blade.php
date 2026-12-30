@@ -217,7 +217,7 @@
                     variant="subtle"
                     size="sm"
                 >
-                    {{ __('At most :max results can be selected at once.', ['max' => TALLKit::formatNumber($maxSelection)]) }}
+                    {{ trans_choice('At most :max result can be selected at once.|At most :max results can be selected at once.', $maxSelection, ['max' => TALLKit::formatNumber($maxSelection)]) }}
                 </tk:text>
             @endif
 
@@ -246,7 +246,7 @@
         <span
             class="sr-only"
             role="status"
-            x-text="selectionFull ? {{ Js::from(__('At most :max results can be selected at once.', ['max' => TALLKit::formatNumber($maxSelection)])) }} : ''"
+            x-text="selectionFull ? {{ Js::from(trans_choice('At most :max result can be selected at once.|At most :max results can be selected at once.', $maxSelection, ['max' => TALLKit::formatNumber($maxSelection)])) }} : ''"
         ></span>
 
         <div
@@ -266,7 +266,7 @@
                 variant="subtle"
                 size="sm"
             >
-                {{ __('At most :max results can be selected at once.', ['max' => TALLKit::formatNumber($maxSelection)]) }}
+                {{ trans_choice('At most :max result can be selected at once.|At most :max results can be selected at once.', $maxSelection, ['max' => TALLKit::formatNumber($maxSelection)]) }}
             </tk:text>
 
             <tk:button

@@ -2,6 +2,7 @@ import { dataKey } from './naming'
 
 const PAGE_OPTIONS = {
   timezone: 'timezone',
+  locale: 'locale',
   decimalSeparator: 'decimal-separator',
   thousandsSeparator: 'thousands-separator'
 }

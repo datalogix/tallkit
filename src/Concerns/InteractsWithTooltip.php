@@ -41,6 +41,10 @@ trait InteractsWithTooltip
                 $this->dataKey('tooltip-size') => $options->get('size'),
                 $this->dataKey('tooltip-arrow') => $arrow === null ? null : ($this->isAttributeEnabled($arrow) ? 'true' : 'false'),
                 $this->dataKey('tooltip-kbd') => $kbd,
+                // The script picks the platform's; it can't translate the key names.
+                $this->dataKey('tooltip-kbd-keys') => $this->isShortcut($kbd)
+                    ? json_encode(['apple' => $this->shortcutKeys($kbd, true), 'other' => $this->shortcutKeys($kbd, false)], JSON_UNESCAPED_UNICODE)
+                    : null,
                 $this->dataKey('tooltip-open') => $mode,
                 $this->dataKey('tooltip-class') => $options->get('class'),
             ], fn ($value) => $value !== null && $value !== false),

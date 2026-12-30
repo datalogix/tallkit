@@ -144,3 +144,17 @@ test('format money takes the numbers is_numeric() takes, as the script does', fu
     $this->assertSame('', TALLKit::formatMoney('1e400'));
     $this->assertSame('', TALLKit::formatMoney('0x10'));
 });
+
+test('a locale ICU rejects falls back to the fallback locale, then english', function () {
+    foreach (['jp', 'cn', 'gr', 'cz', 'dk', 'ua', 'vn', 'xx', 'C'] as $locale) {
+        app()->setLocale($locale);
+        config(['app.fallback_locale' => 'pt_BR']);
+
+        $this->assertSame('1.234,5', TALLKit::formatNumber(1234.5, 1), $locale);
+
+        config(['app.fallback_locale' => 'zz']);
+
+        $this->assertSame('1,234.5', TALLKit::formatNumber(1234.5, 1), $locale);
+        $this->assertSame('1,5 KB', str_replace('.', ',', TALLKit::formatFileSize(1536)), $locale);
+    }
+});

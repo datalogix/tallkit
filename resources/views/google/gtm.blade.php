@@ -4,6 +4,7 @@
     'nonce' => null,
 ])
 @php
+    $nonce ??= Vite::cspNonce();
     $id = $id === true ? config('services.google.gtm') : $id;
 @endphp
 @if ($id)

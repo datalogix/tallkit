@@ -7,6 +7,7 @@ import {
   eventName,
   bind,
   formatFileSize,
+  formatUploadSize,
   fileType,
   randomId,
   findInField,
@@ -365,7 +366,7 @@ export function upload({
       const limit = maxSizes[kind] ?? maxSizes.default ?? maxSize
 
       if (limit && file.size > limit * 1024) {
-        return format(tooLargeMessage, { size: formatFileSize(limit * 1024) })
+        return format(tooLargeMessage, { size: formatUploadSize(limit) })
       }
 
       if (this.accept() && !this.matchesAccept(file, this.accept())) {

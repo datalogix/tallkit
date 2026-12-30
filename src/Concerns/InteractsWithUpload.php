@@ -517,7 +517,7 @@ trait InteractsWithUpload
         return $text->implode(', ');
     }
 
-    // Number::fileSize() needs ext-intl, which the package doesn't require.
+    // The same as formatUploadSize() in resources/js/utils/file.js, which writes the too-large message.
     protected function formatUploadSize(int $kilobytes): string
     {
         $units = ['KB', 'MB', 'GB', 'TB'];
@@ -528,7 +528,9 @@ trait InteractsWithUpload
         }
 
         // Floored, so the hint never states more than the limit; one decimal below 10 keeps 1536 KB as 1.5 MB.
-        return ($size < 10 ? floor($size * 10) / 10 : floor($size)).' '.$units[$i];
+        $size = $size < 10 ? floor($size * 10) / 10 : floor($size);
+
+        return $this->formatNumber($size, 1).' '.$units[$i];
     }
 
     // $inSentence: "images" rather than "Images", for the middle of the hint.
