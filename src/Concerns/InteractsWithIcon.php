@@ -203,10 +203,21 @@ trait InteractsWithIcon
                 opcache_invalidate($path, true);
             }
 
-            static::$iconManifest = is_file($path) ? (array) (include $path) : [];
+            static::$iconManifest = is_file($path) ? $this->includeIconManifest($path) : [];
         }
 
         return static::$iconManifest;
+    }
+
+    protected function includeIconManifest(string $path): array
+    {
+        try {
+            return (array) (include $path);
+        } catch (\Throwable) {
+            @unlink($path);
+
+            return [];
+        }
     }
 
     protected function rememberIcons(array $icons, bool $replace = false): void
@@ -224,7 +235,20 @@ trait InteractsWithIcon
             ksort($icons);
 
             $temporary = $path.'.'.Str::random(8).'.tmp';
-            File::put($temporary, '<?php'.PHP_EOL.PHP_EOL.'return '.var_export($icons, true).';'.PHP_EOL);
+            try {
+                $written = File::put($temporary, '<?php'.PHP_EOL.PHP_EOL.'return '.var_export($icons, true).';'.PHP_EOL);
+            } catch (\Throwable $e) {
+                @unlink($temporary);
+
+                throw $e;
+            }
+
+            if ($written === false) {
+                @unlink($temporary);
+
+                return;
+            }
+
             rename($temporary, $path);
 
             if (function_exists('opcache_invalidate')) {
