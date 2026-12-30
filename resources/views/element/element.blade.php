@@ -227,6 +227,8 @@
             ])
             ->when($as === 'a' && ! $isDisabledLink, fn ($attrs) => $attrs->merge([
                 'target' => $external === true ? '_blank' : $external,
+                // A new tab gets no window.opener and no referrer; a rel of the caller's own, even empty, wins.
+                'rel' => in_array($external, [true, '_blank'], true) && ! $attrs->has('rel') ? 'noopener noreferrer' : null,
                 'wire:navigate' => $navigable,
                 'href' => $href,
             ]))

@@ -11,10 +11,6 @@
                 default => 'no-underline hover:underline',
             },
         )
-        ->when(
-            ($attributes->get('target') === '_blank' || in_array($attributes->get('external'), [true, '_blank'], true)) && ! $attributes->has('rel'),
-            fn ($attrs) => $attrs->merge(['rel' => 'noopener noreferrer']),
-        )
     "
 >
     {{ $slot }}
