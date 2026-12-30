@@ -124,7 +124,7 @@
                                 'readonly' => ($multiple || $readonly) ?: null,
                             ])
                             ->classes(
-                                // The text's own direction, so 1:45 PM stays in order in a right-to-left page.
+                                // Direction from the text, so 1:45 PM stays in order in a right-to-left page.
                                 'tallkit-field-control-base w-full [unicode-bidi:plaintext]',
                                 TALLKit::fontSize(size: $size, mode: 'large'),
                                 TALLKit::height(size: $size),
@@ -188,7 +188,10 @@
                                 ->merge(['id' => $id.'-value'])
                                 ->classes('min-w-0 flex-1 line-clamp-1 whitespace-normal text-start')
                         }}
-                    >{{-- Isolated, so 1:45 PM stays in order in a right-to-left page. --}}<bdi x-text="formatted()"></bdi></span>
+                    >
+                        {{-- Isolated, so 1:45 PM stays in order in a right-to-left page. --}}
+                        <bdi x-text="formatted()"></bdi>
+                    </span>
                 </tk:button>
             @endif
         </tk:field.control>
