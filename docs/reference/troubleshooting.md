@@ -154,6 +154,10 @@ An icon renders nothing: there is no error and no placeholder, only a warning in
 - **Uploaded images don't load in the editor**: the editors' uploads go to the `public` disk by default; run `php artisan storage:link` ([Configuration](../getting-started/configuration.md#editor-uploads)).
 - **`tallkit:prune-uploads` refuses to run**: it prints `Tell TALLKit which uploads are in use first, in a service provider` until your app registers `TALLKit::resolveUploadsInUseUsing(...)` ([PHP helpers](../guides/php.md#pruning-uploads)).
 
+## Memory grows in queue workers or Octane
+
+Without OPcache in the CLI (`opcache.enable_cli=0`, PHP's default), each render of a compiled view compiles its closures again and keeps about 262 bytes per closure: 1,000 renders of a component add 15.5 MB and take 21.7 ms, against no growth and 3.7 ms with OPcache. Set `opcache.enable_cli=1` for queue workers, Octane workers and long Artisan commands ([Configuration](../getting-started/configuration.md#long-running-processes)).
+
 ## An overridden view is ignored
 
 A copy of a component's view in `resources/views/tallkit/` (at the same path as in the package's `resources/views/`) replaces it, but the folder is looked for when the app boots. After creating the folder, restart long-running processes (Octane, queue workers) and run `php artisan view:clear` if the old compiled view is still served ([Configuration](../getting-started/configuration.md#customizing-the-views)).

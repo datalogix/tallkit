@@ -50,6 +50,14 @@ composer require livewire/blaze
 
 Measured with Blaze 1.0 on the usage example of each component, with warm caches: 1.6 times faster at the median, from 1.1 to 2.3 times (`tk:button` renders in 0.112 ms instead of 0.161 ms). Every component uses Blaze, and so do the views you override in [`resources/views/tallkit/`](#customizing-the-views), so a parent and its children always share the data `@aware` reads. The views compiled before are cleared once when Blaze is installed, removed or turned off with `blaze => false`.
 
+## Long-running processes
+
+PHP's CLI runs without OPcache by default (`opcache.enable_cli=0`). The package's compiled views define closures, and without OPcache each render compiles them again: in a queue worker, an [Octane](https://laravel.com/docs/octane) worker on Swoole or RoadRunner or a long Artisan command, every render keeps about 262 bytes per closure and runs about 6 times slower (1,000 renders of a component: +15.5 MB and 21.7 ms, against no growth and 3.7 ms with OPcache). Turn it on for the CLI in the `php.ini` those processes read:
+
+```ini
+opcache.enable_cli=1
+```
+
 ## Translations
 
 The texts are English JSON translation keys, and the package ships a `pt_BR` translation. Add a locale, or change any text, in your app's `lang/{locale}.json`: its keys take precedence over the package's.
