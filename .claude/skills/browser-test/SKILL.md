@@ -95,7 +95,8 @@ wrapper on a workbench page and measure the wrapper:
 export default async (page) => ({ init: await page.measureInit('#t-perf') })
 ```
 
-`measureInit` destroys the Alpine tree under the element, puts the same HTML back, runs
+`measureInit` destroys the Alpine tree under the element, puts the same HTML back (without the
+elements `x-for` and `x-if` rendered, which their templates render again), runs
 `Alpine.initTree` and returns the best of several runs. Measure the same wrapper with the
 component left out (a query string that switches it off works well) and subtract: the
 difference divided by the number of instances is the cost per instance. Numbers are comparable
