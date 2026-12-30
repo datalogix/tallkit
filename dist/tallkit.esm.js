@@ -10448,6 +10448,17 @@ function span(nodes, index) {
 		[from, to] = [before, after];
 	}
 }
+function mergeOrder(previous, shown) {
+	const visible = new Set(shown);
+	const known = new Set(previous);
+	const queue = shown.filter((key) => known.has(key));
+	const merged = [...new Set(previous)].map((key) => visible.has(key) ? queue.shift() : key);
+	shown.forEach((key, index) => {
+		if (known.has(key)) return;
+		merged.splice(index ? merged.indexOf(shown[index - 1]) + 1 : 0, 0, key);
+	});
+	return merged;
+}
 function sortableList({ texts = {}, named = false, old = [] } = {}) {
 	const _bindableField = bindableField({
 		key: "sortable-field",
@@ -10534,12 +10545,13 @@ function sortableList({ texts = {}, named = false, old = [] } = {}) {
 		},
 		commit(row) {
 			if (!row) return;
-			const order = this.order();
+			const shown = this.order();
 			const item = keyOf(row);
+			const order = mergeOrder((this.value ?? []).map(String), shown);
 			this.value = order;
 			emit(this.$root, "sorted", {
 				item,
-				position: order.indexOf(item),
+				position: shown.indexOf(item),
 				order
 			});
 		},

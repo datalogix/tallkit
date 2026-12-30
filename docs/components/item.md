@@ -123,7 +123,7 @@ public array $steps = ['draft', 'review', 'publish'];
 public array $stepTitles = ['draft' => 'Write the draft', 'review' => 'Review it', 'publish' => 'Publish'];
 ```
 
-With `sortable`, each row with a `key` gets a grip button at its start. Dragging a row by its grip, or moving it with the keyboard, reorders the rows and sets `$steps` to the new order of keys: dropping Publish first sets it to `['publish', 'draft', 'review']`, which redraws the rows in that order. Rows without a `key` don't move: they keep their place, and the rows with a key move around them, so a row moved past one lands on its other side. Positions are counted among the rows with a key, in the announcements and in `sorted`. Instead of `wire:model`, listen to `sorted` to run a method with the new order:
+With `sortable`, each row with a `key` gets a grip button at its start. Dragging a row by its grip, or moving it with the keyboard, reorders the rows and sets `$steps` to the new order of keys: dropping Publish first sets it to `['publish', 'draft', 'review']`, which redraws the rows in that order. Rows without a `key` don't move: they keep their place, and the rows with a key move around them, so a row moved past one lands on its other side. Positions are counted among the rows with a key, in the announcements and in `sorted`. Keys in the model whose rows aren't shown (left out by an `@if`) keep their places: the rows shown take the places their keys held, so with `['a', 'b', 'c', 'd']` and `c` hidden, moving `b` below `d` sets `['a', 'd', 'c', 'b']`, and a row whose key the model lacks goes right after the row shown before it. Instead of `wire:model`, listen to `sorted` to run a method with the new order:
 
 ```blade static
 <tk:item.group
@@ -281,7 +281,7 @@ Dispatched on the group's element; they don't bubble.
 
 | Event | Detail | When |
 |-------|--------|------|
-| `sorted` | `{ item, position, order }`: the key of the row moved, its new index from 0 and the keys in their new order | The user dropped a row in a new place, by dragging or with the keyboard. |
+| `sorted` | `{ item, position, order }`: the key of the row moved, its new index from 0 among the rows shown and the keys in their new order (the model's hidden keys included, in their places) | The user dropped a row in a new place, by dragging or with the keyboard. |
 
 With Alpine:
 
