@@ -122,8 +122,9 @@ trait InteractsWithColor
             // and focus uses it (colors.css). The default accent is the page's inverse, so is its content's scheme.
             'accent' => 'tallkit-frame tallkit-frame-accent tallkit-scheme-inverse bg-[var(--color-accent)] text-[var(--color-accent-foreground)]',
             'inverse' => 'tallkit-scheme-inverse bg-zinc-800 dark:bg-zinc-100 [:where(&)]:text-white/85 dark:[:where(&)]:text-zinc-900',
-            'strong' => 'bg-zinc-200 dark:bg-zinc-950 [:where(&)]:text-zinc-900 dark:[:where(&)]:text-white',
-            'subtle' => 'bg-white dark:bg-zinc-900 [:where(&)]:text-zinc-700/70 dark:[:where(&)]:text-white/70',
+            // Zinc-500, the subtle text, is 3.8:1 on zinc-200: inside, it takes zinc-600's value.
+            'strong' => 'bg-zinc-200 dark:bg-zinc-950 [:where(&)]:text-zinc-900 dark:[:where(&)]:text-white not-dark:[--color-zinc-500:var(--color-zinc-600)]',
+            'subtle' => 'bg-white dark:bg-zinc-900 [:where(&)]:text-zinc-700/80 dark:[:where(&)]:text-white/70',
             'ghost' => 'bg-transparent [:where(&)]:text-zinc-800/85 dark:[:where(&)]:text-white/85',
             default => $this->frameBackground($variant) ?? 'bg-zinc-50 dark:bg-zinc-800 [:where(&)]:text-zinc-800/85 dark:[:where(&)]:text-white/85',
         };
