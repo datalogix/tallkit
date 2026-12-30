@@ -121,3 +121,9 @@ test('an open stashed sidebar locks the page scroll, as a modal dialog does', fu
 
     $this->assertStringContainsString('html:has(dialog[open]:modal, [data-tallkit-sidebar][data-stashed][data-show-stashed-sidebar])', $css);
 });
+
+test('the indeterminate progress sweeps along the inline axis', function () {
+    $css = File::get(__DIR__.'/../../resources/css/animation.css');
+
+    $this->assertMatchesRegularExpression('/@keyframes tallkit-progress-indeterminate \{[^@]*margin-inline-start: -40%[^@]*margin-inline-start: 100%/', $css);
+});
