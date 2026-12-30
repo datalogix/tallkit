@@ -6,6 +6,9 @@ use Composer\InstalledVersions;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\AliasLoader;
+use Illuminate\Queue\Events\JobExceptionOccurred;
+use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
@@ -172,6 +175,7 @@ class TALLKitServiceProvider extends ServiceProvider
         $this->app->terminating(fn () => View\ClassCache::persist());
         // A stopping Octane worker writes what the ten-second limit kept back.
         $this->app['events']->listen('Laravel\Octane\Events\WorkerStopping', fn () => View\ClassCache::persist(force: true));
+        $this->app['events']->listen([JobProcessed::class, JobFailed::class, JobExceptionOccurred::class], fn () => TALLKit::resetRenderState());
     }
 
     protected function bootLivewireUploads()

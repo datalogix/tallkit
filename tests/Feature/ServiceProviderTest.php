@@ -390,3 +390,26 @@ test('routes are not registered when cached', function () {
 test('the merged config is the package file', function () {
     $this->assertSame(require __DIR__.'/../../config/tallkit.php', config('tallkit'));
 });
+
+test('a queue job leaves no tag path or slot depth behind for the next one', function (string $event) {
+    $job = \Mockery::mock(\Illuminate\Contracts\Queue\Job::class);
+    $payload = $event === \Illuminate\Queue\Events\JobProcessed::class ? [$job] : [$job, new \RuntimeException('x')];
+
+    try {
+        TALLKit::$tagPath = ['a', 'b'];
+        TALLKit::$slotDepth = TALLKit::$slotDepthAtRest = 3;
+
+        event(new $event('sync', ...$payload));
+
+        $this->assertSame([], TALLKit::$tagPath);
+        $this->assertSame(0, TALLKit::$slotDepth);
+        $this->assertSame(0, TALLKit::$slotDepthAtRest);
+    } finally {
+        TALLKit::$tagPath = [];
+        TALLKit::$slotDepth = TALLKit::$slotDepthAtRest = 0;
+    }
+})->with([
+    \Illuminate\Queue\Events\JobProcessed::class,
+    \Illuminate\Queue\Events\JobFailed::class,
+    \Illuminate\Queue\Events\JobExceptionOccurred::class,
+]);
