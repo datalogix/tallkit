@@ -257,6 +257,7 @@
                             ->classes(
                                 'grid text-center',
                                 TALLKit::neutralText(variant: 'subtle'),
+                                'dark:[[popover]_&]:text-zinc-300',
                                 $weekNumbers ? 'grid-cols-8' : 'grid-cols-7',
                                 TALLKit::fontSize(size: $size, mode: 'small'),
                             )
@@ -300,6 +301,7 @@
                                         ->classes([
                                             'flex items-center justify-center',
                                             TALLKit::neutralText(variant: 'subtle'),
+                                            'dark:[[popover]_&]:text-zinc-300',
                                             TALLKit::fontSize(size: $size, mode: 'smallest'),
                                         ])
                                 }}

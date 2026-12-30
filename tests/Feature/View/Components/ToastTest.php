@@ -24,3 +24,10 @@ test('toast container marks each toast with its id', function () {
 
     $this->assertStringContainsString('x-bind:'.TALLKit::dataKey('toast-id').'="toast.id"', $html);
 });
+
+test('toast message text keeps 4.5:1 on the toast surface, inverted or not', function () {
+    $html = Blade::render('<tk:toast />');
+
+    $this->assertStringContainsString("? 'text-zinc-300 dark:text-zinc-500'", $html);
+    $this->assertStringContainsString(": 'text-zinc-500 dark:text-zinc-300'", $html);
+});

@@ -23,3 +23,9 @@ test('calendar hidden attributes are escaped once', function () {
 
     $this->assertStringContainsString('data-x="A &amp; B"', $html);
 });
+
+test('calendar weekdays and week numbers keep their contrast in a dark popover', function () {
+    $html = Blade::render('<tk:calendar week-numbers />');
+
+    $this->assertSame(2, substr_count($html, 'dark:[[popover]_&]:text-zinc-300'));
+});
