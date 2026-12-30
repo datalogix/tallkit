@@ -23,23 +23,29 @@ class AssetManager
         $nonce = $options['nonce'] ?? Vite::cspNonce();
         $nonce = $nonce ? ' nonce="'.e($nonce).'"' : '';
 
-        $loadAlpine = config('tallkit.load_alpine', true) ? '' : ' '.app('tallkit')->dataKey('load-alpine').'="false"';
+        $tallkit = app('tallkit');
+        $loadAlpine = config('tallkit.load_alpine', true) ? '' : ' '.$tallkit->dataKey('load-alpine').'="false"';
 
         $tooltip = array_filter((array) config('tallkit.tooltip', []), fn ($value) => $value !== null && $value !== '');
-        $tooltip = $tooltip ? ' '.app('tallkit')->dataKey('tooltip')."='".e(json_encode($tooltip))."'" : '';
-        $timezone = ' '.app('tallkit')->dataKey('timezone').'="'.e(config('app.timezone', 'UTC')).'"';
+        $tooltip = $tooltip ? ' '.$tallkit->dataKey('tooltip')."='".e(json_encode($tooltip))."'" : '';
+        $timezone = ' '.$tallkit->dataKey('timezone').'="'.e(config('app.timezone', 'UTC')).'"';
 
-        // tallkit.number, so the script writes numbers with the separators PHP uses (formatNumber(), formatFileSize()).
+        // The locale and separators PHP writes numbers and dates with (a locale ICU rejects falls back), so the script
+        // writes the same; <html lang> may be another or missing.
+        $locale = ' '.$tallkit->dataKey('locale').'="'.e($tallkit->resolveLocale($tallkit->intlLocale() ?? $tallkit->locale())).'"';
+        // Without intl, PHP doesn't follow the locale's separators: the script gets the ones it uses.
+        $configured = [config('tallkit.number.decimal_separator'), config('tallkit.number.thousands_separator')];
+        $configured = $tallkit->hasIntl() ? $configured : $tallkit->numberSeparators();
         $separators = '';
 
-        foreach (['decimal' => config('tallkit.number.decimal_separator'), 'thousands' => config('tallkit.number.thousands_separator')] as $key => $separator) {
-            $separators .= $separator === null ? '' : ' '.app('tallkit')->dataKey($key.'-separator').'="'.e((string) $separator).'"';
+        foreach (array_combine(['decimal', 'thousands'], $configured) as $key => $separator) {
+            $separators .= $separator === null ? '' : ' '.$tallkit->dataKey($key.'-separator').'="'.e((string) $separator).'"';
         }
 
         // Relative (no stale host behind a proxy or a page cache); route() without the host also drops the base path.
         $src = rtrim(request()->getBaseUrl(), '/').route('tallkit.script', ['id' => self::versionHash()], false);
 
-        return '<script src="'.e($src).'" data-navigate-once'.$loadAlpine.$tooltip.$timezone.$separators.$nonce.'></script>';
+        return '<script src="'.e($src).'" data-navigate-once'.$loadAlpine.$tooltip.$timezone.$locale.$separators.$nonce.'></script>';
     }
 
     protected static function versionHash(): string

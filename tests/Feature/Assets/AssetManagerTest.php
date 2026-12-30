@@ -26,7 +26,7 @@ test('scripts renders the script tag', function () {
     config(['tallkit.tooltip' => []]);
 
     $this->assertSame(
-        '<script src="/tallkit/tallkit.js?id='.versionHash().'" data-navigate-once data-tallkit-timezone="UTC"></script>',
+        '<script src="/tallkit/tallkit.js?id='.versionHash().'" data-navigate-once data-tallkit-timezone="UTC" data-tallkit-locale="en"></script>',
         AssetManager::scripts(),
     );
     $this->assertTrue(app('tallkit')->state('assets')['scripts']);
@@ -132,4 +132,27 @@ test('scripts pass the number separators that are set', function () {
 
     config(['tallkit.number' => ['decimal_separator' => null, 'thousands_separator' => '']]);
     $this->assertStringContainsString(' data-tallkit-thousands-separator=""', AssetManager::scripts());
+});
+
+test('scripts pass the locale numbers and dates are written in', function () {
+    app()->setLocale('pt_BR');
+    $this->assertStringContainsString(' data-tallkit-locale="pt-BR"', AssetManager::scripts());
+
+    app()->setLocale('en-gb');
+    $this->assertStringContainsString(' data-tallkit-locale="en-GB"', AssetManager::scripts());
+
+    app()->setLocale('jp');
+    config(['app.fallback_locale' => 'pt_BR']);
+    $this->assertStringContainsString(' data-tallkit-locale="pt-BR"', AssetManager::scripts());
+});
+
+test('without intl, scripts pass the separators PHP writes numbers with', function () {
+    TALLKit::partialMock()->shouldReceive('hasIntl')->andReturn(false);
+    app()->setLocale('pt_BR');
+
+    $html = AssetManager::scripts();
+
+    $this->assertStringContainsString(' data-tallkit-decimal-separator="."', $html);
+    $this->assertStringContainsString(' data-tallkit-thousands-separator=","', $html);
+    $this->assertStringContainsString(' data-tallkit-locale="pt-BR"', $html);
 });

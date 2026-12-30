@@ -30,3 +30,25 @@ describe('resolveLocale', () => {
     expect(resolveLocale()).toBe('en-US')
   })
 })
+
+describe('resolveLocale with the script tag', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.resetModules()
+  })
+
+  it('prefers the locale of the script tag to the page language, and skips locales Intl has no data for', async () => {
+    vi.resetModules()
+    vi.stubGlobal('document', {
+      documentElement: { lang: 'en' },
+      querySelector: (selector) => (selector === 'script[data-tallkit-locale]' ? { getAttribute: () => 'pt-BR' } : null)
+    })
+
+    const { resolveLocale: resolve } = await import('../../../resources/js/utils/locale')
+
+    expect(resolve()).toBe('pt-BR')
+    expect(resolve('en-gb')).toBe('en-GB')
+    expect(resolve('jp')).toBe('pt-BR')
+    expect(resolve('xx')).toBe('pt-BR')
+  })
+})

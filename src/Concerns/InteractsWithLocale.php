@@ -13,6 +13,9 @@ trait InteractsWithLocale
     /** @var array<string, string> */
     protected static array $dateLocales = [];
 
+    /** @var array{regions: array<string, int>, languages: array<string, int>}|null */
+    protected static ?array $weekInfo = null;
+
     public function locale(): string
     {
         return app()->getLocale();
@@ -66,9 +69,23 @@ trait InteractsWithLocale
         return array_values(array_unique(array_filter([$locale, is_string($fallback) ? $fallback : null, 'en'])));
     }
 
+    // The case Intl.getCanonicalLocales() writes, as the script's resolveLocale(): en-gb is en-GB.
     public function resolveLocale(?string $locale = null): string
     {
-        return str_replace('_', '-', $locale ?: $this->locale());
+        $parts = explode('-', str_replace('_', '-', $locale ?: $this->locale()));
+        $extension = false;
+
+        foreach ($parts as $index => $part) {
+            $extension = $extension || ($index > 0 && strlen($part) === 1);
+            $parts[$index] = match (true) {
+                $index === 0 || $extension => strtolower($part),
+                strlen($part) === 4 && ctype_alpha($part) => ucfirst(strtolower($part)),
+                strlen($part) === 2 && ctype_alpha($part) => strtoupper($part),
+                default => strtolower($part),
+            };
+        }
+
+        return implode('-', $parts);
     }
 
     public function localeRegion(?string $locale = null): ?string
@@ -77,6 +94,10 @@ trait InteractsWithLocale
 
         // The region is the two letters or three digits after the language (and the script, as in zh-Hant-TW).
         foreach (array_slice($parts, 1) as $part) {
+            if (strlen($part) === 1) {
+                break;
+            }
+
             if (preg_match('/^([a-z]{2}|\d{3})$/i', $part)) {
                 return strtolower($part);
             }
@@ -85,13 +106,15 @@ trait InteractsWithLocale
         return null;
     }
 
+    // One table for PHP and JS (scripts/week-info.mjs), so the server and the script start the week on the same day.
     public function localeFirstDayOfWeek(?string $locale = null): int
     {
-        $locale = str_replace('-', '_', $locale ?: $this->locale());
-        $firstDay = Carbon::now()->locale($locale)->getTranslationMessage('first_day_of_week');
+        static::$weekInfo ??= json_decode((string) file_get_contents(__DIR__.'/../../resources/js/utils/week-info.json'), true);
+        $region = $this->localeRegion($locale);
 
-        // Carbon has no first day for these languages; their countries start the week on Sunday.
-        return is_numeric($firstDay) ? (int) $firstDay % 7 : (in_array(Str::before($locale, '_'), ['he', 'ja', 'ko', 'lo', 'ml', 'or', 'th'], true) ? 0 : 1);
+        return $region !== null
+            ? static::$weekInfo['regions'][strtoupper($region)] ?? 1
+            : static::$weekInfo['languages'][Str::before($this->resolveLocale($locale), '-')] ?? 1;
     }
 
     /** @return array<string, array{dial: string, name: string}> */

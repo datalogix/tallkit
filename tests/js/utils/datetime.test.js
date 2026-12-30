@@ -19,6 +19,7 @@ import {
   startOfWeek,
   timeToMinutes
 } from '../../../resources/js/utils/datetime'
+import firstDays from '../../fixtures/first-day-of-week.json'
 
 describe('normalizeIsoDate', () => {
   it('keeps the date part of valid dates', () => {
@@ -107,7 +108,9 @@ describe('localeFirstDayOfWeek', () => {
     vi.unstubAllGlobals()
   })
 
-  it('without week data, starts on the day of the region or the language, else monday', () => {
+  it('matches the shared fixture TALLKit::localeFirstDayOfWeek() is tested with, whatever the browser week data', () => {
+    for (const [locale, day] of Object.entries(firstDays)) expect(localeFirstDayOfWeek(locale), locale).toBe(day)
+
     const { Locale } = Intl
 
     vi.stubGlobal(
@@ -115,19 +118,17 @@ describe('localeFirstDayOfWeek', () => {
       Object.assign(Object.create(Intl), {
         Locale: class extends Locale {
           get weekInfo() {
-            return undefined
+            return { firstDay: 3 }
           }
 
-          getWeekInfo = undefined
+          getWeekInfo() {
+            return { firstDay: 3 }
+          }
         }
       })
     )
 
-    expect(localeFirstDayOfWeek('en-US')).toBe(0)
-    expect(localeFirstDayOfWeek('ja')).toBe(0)
-    expect(localeFirstDayOfWeek('ar-EG')).toBe(6)
-    expect(localeFirstDayOfWeek('de-DE')).toBe(1)
-    expect(localeFirstDayOfWeek('fr')).toBe(1)
+    for (const [locale, day] of Object.entries(firstDays)) expect(localeFirstDayOfWeek(locale), locale).toBe(day)
 
     vi.unstubAllGlobals()
   })
