@@ -619,7 +619,6 @@ test('upload hint sizes follow the locale and floor the limit', function () {
     $this->assertSame('Máx. 2 MB', TALLKit::uploadHintText(null, 2048, null, false));
 });
 
-
 test('upload disk allowed', function () {
     $this->assertTrue(TALLKit::isUploadDiskAllowed('public'));
     $this->assertFalse(TALLKit::isUploadDiskAllowed('local'));
