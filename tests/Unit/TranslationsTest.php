@@ -21,9 +21,14 @@ function sources(): string
 }
 
 test('every literal key is translated', function () {
-    preg_match_all("/(?:__|trans_choice|@lang|jsTranslate|jsTranslateChoice)\\(\\s*'((?:[^'\\\\]|\\\\.)+)'/", sources(), $matches);
+    $sources = sources();
+    $literal = "'((?:[^'\\\\]|\\\\.)+)'";
+    preg_match_all("/(?:__|trans_choice|@lang|jsTranslate|jsTranslateChoice)\\(\\s*{$literal}/", $sources, $matches);
+    // Both keys of a choice made in the call (__($multiple ? 'a' : 'b')), and the default of a bag text (->plainText('more:label', 'Show all')).
+    preg_match_all("/(?:__|trans_choice|jsTranslate)\\(\\s*[^'()]*?\\?\\s*{$literal}\\s*:\\s*{$literal}/", $sources, $ternaries);
+    preg_match_all("/->plainText\\(\\s*{$literal}\\s*,\\s*{$literal}/", $sources, $defaults);
 
-    $missing = collect($matches[1])
+    $missing = collect([...$matches[1], ...$ternaries[1], ...$ternaries[2], ...$defaults[2]])
         ->map(fn ($key) => stripslashes($key))
         ->reject(fn ($key) => preg_match('/^[a-z_]+\.[a-z_.*]+$/', $key))
         ->unique()
@@ -86,4 +91,19 @@ test('keys are sorted', function () {
     usort($sorted, strcasecmp(...));
 
     $this->assertSame($sorted, $keys);
+});
+
+test('every sentence the script falls back to is a translated key', function () {
+    // The views pass these texts translated; the script's own copy is the English key. Error names aren't shown.
+    $notShown = ['Zipcode lookup error'];
+
+    $missing = collect(File::allFiles(__DIR__.'/../../resources/js'))
+        ->filter(fn ($file) => $file->getExtension() === 'js')
+        ->flatMap(fn ($file) => preg_match_all("/'([A-Z][a-z]+(?: [^' ]+)+)'/", $file->getContents(), $matches) ? $matches[1] : [])
+        ->unique()
+        ->reject(fn ($key) => in_array($key, $notShown, true) || array_key_exists($key, translations()))
+        ->values()
+        ->all();
+
+    $this->assertSame([], $missing);
 });
