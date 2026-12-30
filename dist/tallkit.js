@@ -1405,6 +1405,38 @@
 			if (labelTargets.size === 0) document.removeEventListener("click", onLabelClick);
 		};
 	}
+	function requireValue(root, field) {
+		const message = field?.getAttribute(dataKey("required-message"));
+		if (!message) return null;
+		const control = () => {
+			const found = queryData(root, "control");
+			return found?.matches("input") ? found : queryData(found, "input") ?? found;
+		};
+		const proxy = () => queryData(root, "required-proxy");
+		let marked = false;
+		root.addEventListener("invalid", (event) => {
+			if (event.target !== proxy()) return;
+			event.preventDefault();
+			const target = control();
+			if (!target) return;
+			target.setAttribute("aria-invalid", "true");
+			target.setAttribute("data-invalid", "");
+			marked = true;
+			if (Array.from(event.target.form?.elements ?? []).find((el) => el.willValidate && !el.validity.valid) !== event.target) return;
+			setTimeout(() => target.focus());
+			announce(message, "assertive");
+		}, true);
+		return (empty) => {
+			const target = proxy() ?? control();
+			if (proxy()) proxy().disabled = !!control()?.disabled;
+			target?.setCustomValidity?.(empty ? message : "");
+			if (!empty && marked) {
+				control()?.removeAttribute("aria-invalid");
+				control()?.removeAttribute("data-invalid");
+				marked = false;
+			}
+		};
+	}
 	// resources/js/utils/shortcut.js
 	var SYSTEM_MODIFIERS = [
 		"mod",
@@ -5327,6 +5359,8 @@
 			init() {
 				this.field = queryData(this.$root, key);
 				if (!this.field) return;
+				const required = requireValue(this.$root, this.field);
+				const syncRequired = () => required?.(String(serialize.call(this) ?? "") === "");
 				const prop = this.$wire ? wireModel(this.field) : null;
 				const modifiers = modelModifiers(prop?.modifier);
 				if (prop) {
@@ -5366,7 +5400,9 @@
 				if (hasBlurModel(this.field)) blurOnFocusLeave(this.$root, this.field, prop && toWire ? () => {
 					if (modifiers.live) this.$wire.$commit();
 				} : void 0);
+				this.$nextTick(syncRequired);
 				this.$watch(property, () => {
+					syncRequired();
 					if (prop && toWire) {
 						const next = toWire.call(this);
 						if (JSON.stringify(next) === JSON.stringify(this.$wire.get(prop.name) ?? null)) return;

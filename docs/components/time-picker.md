@@ -160,6 +160,7 @@ Follows the WAI-ARIA combobox pattern with a listbox popup: the trigger has `ari
 
 ## Behavior notes
 
+- `required` blocks the submit while no time is picked: the text box (`trigger="input"` or `:dropdown="false"`) shows the browser's message; the button gets the focus, is marked invalid and announces "Fill in this field.". It has `aria-required="true"`.
 - Inside Livewire, `min`, `max`, `unavailable` and `disabled` follow the component: a new `min` sent by the server applies on the next update.
 - With `trigger="input"`, clicking the input opens the list and keeps the focus in the input, so the time can still be typed.
 - A value longer than the button, such as many times with `multiple`, is cut with an ellipsis, and so is a long placeholder; the field does not grow with it.

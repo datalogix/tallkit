@@ -25,6 +25,7 @@
 
     $disabled = $attributes->isEnabled('disabled');
     $readonly = $attributes->isEnabled('readonly');
+    $required = $attributes->isEnabled('required') && ! $readonly;
     $placeholderText = TALLKit::plainText($placeholder, 'Select time');
     $describedBy = TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError);
 @endphp
@@ -76,6 +77,7 @@
                             'name' => $name,
                             'value' => TALLKit::unlessWireModel(is_array($value) ? implode(',', $value) : $value, $attributes, $wireModel),
                             'wire:model' => $wireModel,
+                            ...TALLKit::fieldRequiredMessage($required),
                         ])
                         ->withoutFieldPrefixes([
                             'picker:', 'trigger:', 'placeholder:', 'formatted:', 'popover:', 'list:', 'slot:',
@@ -83,6 +85,18 @@
                         ->except(['class', 'wire:key'])
                 }}
             />
+
+            @if ($required && (($trigger !== 'input' && $dropdown !== false) || $multiple))
+                <input
+                    type="text"
+                    tabindex="-1"
+                    aria-hidden="true"
+                    autocomplete="off"
+                    class="sr-only"
+                    {{ TALLKit::dataKey('required-proxy') }}
+                    @disabled($disabled)
+                />
+            @endif
 
             @if ($trigger === 'input' || $dropdown === false)
                 <input
@@ -101,6 +115,7 @@
                                 'aria-describedby' => $describedBy,
                                 ...TALLKit::fieldInvalidAttributes($invalid),
                                 'aria-readonly' => $readonly ? 'true' : null,
+                                'aria-required' => $required ? 'true' : null,
                                 'disabled' => $disabled ?: null,
                                 'readonly' => ($multiple || $readonly) ?: null,
                             ])
@@ -145,6 +160,7 @@
                     :aria-labelledby="TALLKit::hasContent($label) ? TALLKit::fieldLabelId($id).' '.$id.'-value' : null"
                     :aria-describedby="$describedBy"
                     :aria-readonly="$readonly ? 'true' : null"
+                    :aria-required="$required ? 'true' : null"
                     :$disabled
                     :$size
                 >

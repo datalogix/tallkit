@@ -23,3 +23,10 @@ test('a datetime picker joins a date picker and a time picker', function () {
     $this->assertSame(2, preg_match_all('/<input[^>]*\sreadonly[\s>=]/', $readonly));
     $this->assertDoesNotMatchRegularExpression('/<fieldset[^>]*\sreadonly/', $readonly);
 });
+
+test('a required datetime picker requires its date', function () {
+    $html = withoutClasses(Blade::render('<tk:datetime-picker name="at" required />'));
+
+    $this->assertSame(1, substr_count($html, 'data-tallkit-required-message'));
+    $this->assertDoesNotMatchRegularExpression('/<fieldset[^>]*required/', $html);
+});

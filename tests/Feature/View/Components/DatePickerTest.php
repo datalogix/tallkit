@@ -67,3 +67,19 @@ test('date picker preset labels are translated once', function () {
     $this->assertStringContainsString('Hoje', $html);
     $this->assertStringNotContainsString('TWICE', $html);
 });
+
+test('a required date picker moves the check to the visible control', function () {
+    $html = withoutClasses(Blade::render('<tk:date-picker name="d" required />'));
+
+    $this->assertMatchesRegularExpression('/type="hidden"[^>]*data-tallkit-required-message="Fill in this field."/', $html);
+    $this->assertMatchesRegularExpression('/<button[^>]*aria-required="true"/', $html);
+    $this->assertStringContainsString('data-tallkit-required-proxy', $html);
+
+    $input = withoutClasses(Blade::render('<tk:date-picker name="d" required trigger="input" />'));
+
+    $this->assertMatchesRegularExpression('/role="combobox"[^>]*aria-required="true"/', $input);
+    $this->assertStringNotContainsString('data-tallkit-required-proxy', $input);
+
+    $this->assertStringNotContainsString('required-message', Blade::render('<tk:date-picker name="d" required readonly />'));
+    $this->assertStringNotContainsString('aria-required', Blade::render('<tk:date-picker name="d" />'));
+});

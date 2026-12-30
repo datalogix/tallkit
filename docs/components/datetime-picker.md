@@ -108,6 +108,7 @@ A `<fieldset>` whose legend is the label, with the pickers labelled "Date" and "
 
 ## Behavior notes
 
+- `required` makes the date picker required (the time falls back to `default-time`, else 00:00).
 - With `range`, each end's time is independent: a stay from 14:00 on the first day to 11:00 on the last.
 - The value carries no time zone: it is the date and time as picked.
 

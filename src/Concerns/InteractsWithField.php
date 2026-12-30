@@ -246,6 +246,12 @@ trait InteractsWithField
         return $id && ($label === true || $this->hasContent($label)) ? "{$id}-label" : null;
     }
 
+    public function fieldRequiredMessage(bool $required): array
+    {
+        // The browser skips a hidden input: the script moves the check to the visible control.
+        return $required ? [$this->dataKey('required-message') => __('Fill in this field.')] : [];
+    }
+
     public function fieldInvalidAttributes(mixed $invalid): array
     {
         return [
