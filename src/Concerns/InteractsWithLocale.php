@@ -36,15 +36,19 @@ trait InteractsWithLocale
 
             // ICU rejects some locales PHP accepts (jp, cn, C): NumberFormatter throws on them.
             foreach ($this->localeCandidates($locale) as $candidate) {
+                $candidate = \Locale::canonicalize($candidate) ?? $candidate;
+
                 try {
-                    new \NumberFormatter($candidate = \Locale::canonicalize($candidate) ?? $candidate, \NumberFormatter::DECIMAL);
+                    $formatter = new \NumberFormatter($candidate, \NumberFormatter::DECIMAL);
                 } catch (\Throwable) {
                     continue;
                 }
 
-                static::$intlLocales[$key] = $candidate;
+                if ($formatter->getLocale() !== '') {
+                    static::$intlLocales[$key] = $candidate;
 
-                break;
+                    break;
+                }
             }
         }
 
@@ -58,7 +62,7 @@ trait InteractsWithLocale
 
         // Carbon takes any locale but has no texts for some (jp, C): "ago" and an empty isoFormat().
         return static::$dateLocales[$locale.'|'.(is_string($fallback) ? $fallback : '')] ??= collect($this->localeCandidates($locale))
-            ->first(fn ($candidate) => Carbon::now()->locale($candidate)->getTranslationMessage('year') !== null, 'en');
+            ->first(fn ($candidate) => filled(Carbon::now()->locale($candidate)->getTranslationMessage('year')), 'en');
     }
 
     /** @return list<string> */
