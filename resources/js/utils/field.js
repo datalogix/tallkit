@@ -37,6 +37,20 @@ function onLabelClick(e) {
   focus()
 }
 
+// A span label (for an element that can't be a <label for> target) reaches the control through aria-labelledby.
+export function focusLabelledTarget(label) {
+  if (!label?.id) return false
+
+  for (const [target, focus] of labelTargets) {
+    if (target.getAttribute('aria-labelledby')?.split(/\s+/).includes(label.id)) {
+      focus()
+      return true
+    }
+  }
+
+  return false
+}
+
 export function focusOnLabelClick(target, focus) {
   if (!target?.id) return () => {}
 

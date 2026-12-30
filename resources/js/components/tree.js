@@ -2,6 +2,7 @@ import {
   dataKey,
   dataSelector,
   emit,
+  focusOnLabelClick,
   isRtl,
   keepAttributesOnMorph,
   onLivewireMorphUpdating,
@@ -42,6 +43,7 @@ export function tree({ value = null, checkable = false, selectable = false, expa
     _typedTimeout: null,
     _observer: null,
     _stopMorphHook: null,
+    _stopLabelFocus: null,
 
     init() {
       _bindableField.init.call(this)
@@ -85,6 +87,10 @@ export function tree({ value = null, checkable = false, selectable = false, expa
       this._observer = new MutationObserver(() => this.sync())
       this._observer.observe(this.tree, { childList: true, subtree: true })
 
+      this._stopLabelFocus = focusOnLabelClick(this.tree, () =>
+        this.focusItem(this.visibleItems().find((item) => item.getAttribute('tabindex') === '0'))
+      )
+
       this.tree.addEventListener('keydown', (event) => this.onKeydown(event))
       this.tree.addEventListener('click', (event) => this.onClick(event))
       this.tree.addEventListener('focusin', (event) => {
@@ -96,6 +102,7 @@ export function tree({ value = null, checkable = false, selectable = false, expa
     destroy() {
       this._observer?.disconnect()
       this._stopMorphHook?.forEach((stop) => stop())
+      this._stopLabelFocus?.()
       clearTimeout(this._typedTimeout)
     },
 

@@ -270,7 +270,7 @@ The item states (hover, focus, selected, checked, half-checked, disabled) are st
 
 ## Accessibility
 
-Follows the WAI-ARIA [tree view pattern](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/). The list has `role="tree"`, is named by the visible label (`aria-labelledby`) and described by the description, help and error (`aria-describedby`); each item is a `role="treeitem"` with `aria-expanded` on branches, `aria-selected` in a selectable tree, `aria-checked` (`true`, `false` or `mixed`) in a checkable one and `aria-disabled` when disabled; children sit in a `role="group"` list, so screen readers announce each item's level and its position among its siblings. The chevron and the checkbox are drawn for sight only. One item is in the tab order at a time (roving tabindex): the selected one, else the first checked, else the first, and then the last one focused.
+Follows the WAI-ARIA [tree view pattern](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/). The list has `role="tree"`, is named by the visible label (`aria-labelledby`) and described by the description, help and error (`aria-describedby`); each item is a `role="treeitem"` with `aria-expanded` on branches, `aria-selected` in a selectable tree, `aria-checked` (`true`, `false` or `mixed`) in a checkable one and `aria-disabled` when disabled; children sit in a `role="group"` list, so screen readers announce each item's level and its position among its siblings. The chevron and the checkbox are drawn for sight only. One item is in the tab order at a time (roving tabindex): the selected one, else the first checked, else the first, and then the last one focused. A click on the label focuses that item, as a label click focuses other fields' controls.
 
 | Key | Action |
 |-----|--------|

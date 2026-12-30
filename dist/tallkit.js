@@ -1388,6 +1388,14 @@
 		e.preventDefault();
 		focus();
 	}
+	function focusLabelledTarget(label) {
+		if (!label?.id) return false;
+		for (const [target, focus] of labelTargets) if (target.getAttribute("aria-labelledby")?.split(/\s+/).includes(label.id)) {
+			focus();
+			return true;
+		}
+		return false;
+	}
 	function focusOnLabelClick(target, focus) {
 		if (!target?.id) return () => {};
 		if (labelTargets.size === 0) document.addEventListener("click", onLabelClick);
@@ -9064,6 +9072,7 @@
 		return { init() {
 			bind(this.$el, { ["@click"]() {
 				if (this.$el.tagName.toLowerCase() === "label" && this.$el.hasAttribute("for") && document.getElementById(this.$el.getAttribute("for"))) return;
+				if (focusLabelledTarget(this.$el)) return;
 				let control = findInField(this.$el.parentElement, "control");
 				if (control && !control.matches("input, select, textarea, [contenteditable=\"\"], [contenteditable=\"true\"], [role=\"textbox\"]")) control = control.querySelector("input, select, textarea, [contenteditable=\"\"], [contenteditable=\"true\"], [role=\"textbox\"]");
 				if (!control) return;
@@ -13004,6 +13013,7 @@
 			_typedTimeout: null,
 			_observer: null,
 			_stopMorphHook: null,
+			_stopLabelFocus: null,
 			init() {
 				_bindableField.init.call(this);
 				this.tree = this.$root.querySelector("[role=tree]");
@@ -13028,6 +13038,7 @@
 					childList: true,
 					subtree: true
 				});
+				this._stopLabelFocus = focusOnLabelClick(this.tree, () => this.focusItem(this.visibleItems().find((item) => item.getAttribute("tabindex") === "0")));
 				this.tree.addEventListener("keydown", (event) => this.onKeydown(event));
 				this.tree.addEventListener("click", (event) => this.onClick(event));
 				this.tree.addEventListener("focusin", (event) => {
@@ -13038,6 +13049,7 @@
 			destroy() {
 				this._observer?.disconnect();
 				this._stopMorphHook?.forEach((stop) => stop());
+				this._stopLabelFocus?.();
 				clearTimeout(this._typedTimeout);
 			},
 			items() {
