@@ -88,6 +88,7 @@ export function upload({
     needsValueSync: false,
     _root: null,
     _stopCommits: null,
+    _requiredEffect: null,
 
     wired() {
       return !!(this.$wire && wireModel)
@@ -125,6 +126,10 @@ export function upload({
       return Math.round(total / this.batchIds.length)
     },
 
+    hasFiles() {
+      return this.files.some((file) => file.status !== 'error' && file.status !== 'cancelled')
+    },
+
     hasError() {
       return this.files.some((file) => file.status === 'error')
     },
@@ -150,6 +155,15 @@ export function upload({
           this.addFiles(picked)
         }
       })
+
+      const input = this.$refs.fileInput
+
+      // Livewire clears the input after each upload and kept files are never in it: the files shown satisfy required.
+      if (input?.required) {
+        this._requiredEffect = window.Alpine.effect(() => {
+          input.required = !this.hasFiles()
+        })
+      }
 
       if (this.wired()) {
         this._stopCommits = onLivewireCommit(({ component, succeed }) => {
@@ -198,6 +212,7 @@ export function upload({
     destroy() {
       this.files.forEach((file) => this.revoke(file))
       this._stopCommits?.()
+      if (this._requiredEffect) window.Alpine.release(this._requiredEffect)
     },
 
     syncInput() {

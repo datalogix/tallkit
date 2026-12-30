@@ -13284,6 +13284,7 @@ function upload({ wireModel = false, multiple = false, droppable = true, maxSize
 		needsValueSync: false,
 		_root: null,
 		_stopCommits: null,
+		_requiredEffect: null,
 		wired() {
 			return !!(this.$wire && wireModel);
 		},
@@ -13308,6 +13309,9 @@ function upload({ wireModel = false, multiple = false, droppable = true, maxSize
 			}, 0);
 			return Math.round(total / this.batchIds.length);
 		},
+		hasFiles() {
+			return this.files.some((file) => file.status !== "error" && file.status !== "cancelled");
+		},
 		hasError() {
 			return this.files.some((file) => file.status === "error");
 		},
@@ -13325,6 +13329,10 @@ function upload({ wireModel = false, multiple = false, droppable = true, maxSize
 				if (this.wired()) target.value = "";
 				this.addFiles(picked);
 			} });
+			const input = this.$refs.fileInput;
+			if (input?.required) this._requiredEffect = window.Alpine.effect(() => {
+				input.required = !this.hasFiles();
+			});
 			if (this.wired()) this._stopCommits = onLivewireCommit(({ component, succeed }) => {
 				if (!component?.el?.contains(this.$root)) return;
 				succeed(() => this.$nextTick(() => this.syncFromServer()));
@@ -13360,6 +13368,7 @@ function upload({ wireModel = false, multiple = false, droppable = true, maxSize
 		destroy() {
 			this.files.forEach((file) => this.revoke(file));
 			this._stopCommits?.();
+			if (this._requiredEffect) window.Alpine.release(this._requiredEffect);
 		},
 		syncInput() {
 			if (this.wired() || !this.$refs.fileInput) return;
