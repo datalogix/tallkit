@@ -31,3 +31,7 @@ test('toast message text keeps 4.5:1 on the toast surface, inverted or not', fun
     $this->assertStringContainsString("? 'text-zinc-300 dark:text-zinc-500'", $html);
     $this->assertStringContainsString(": 'text-zinc-500 dark:text-zinc-300'", $html);
 });
+
+test('the toast progress shrinks toward the inline start side', function () {
+    $this->assertStringContainsString('origin-left rtl:origin-right', Blade::render('<tk:toast />'));
+});

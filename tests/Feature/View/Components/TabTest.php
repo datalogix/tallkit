@@ -66,3 +66,18 @@ test('a colored line tab underlines in the fill shade, which keeps 3:1 in every 
     $this->assertStringContainsString('[&[data-selected]]:border-(--tallkit-fill)', $html);
     $this->assertStringNotContainsString('[&[data-selected]]:border-(--tallkit-solid)', $html);
 });
+
+test('vertical tabs put their borders on the inline end side, for right-to-left pages', function () {
+    $tabs = fn (string $variant) => Blade::render('<tk:tab.group orientation="vertical" variant="'.$variant.'"><tk:tab.tabs><tk:tab name="a" label="A" /></tk:tab.tabs></tk:tab.group>');
+
+    $line = $tabs('line');
+    $this->assertStringContainsString('-me-px border-e-2', $line);
+    $this->assertStringContainsString('flex-col border-e', $line);
+
+    $default = $tabs('default');
+    $this->assertStringContainsString('rounded-s-lg border border-e-0', $default);
+
+    foreach ([$line, $default] as $html) {
+        $this->assertDoesNotMatchRegularExpression('/[\s"](-mr-px|border-r(-\d)?|rounded-l-lg)[\s"]/', $html);
+    }
+});

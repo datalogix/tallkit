@@ -17,6 +17,7 @@
 @endphp
 <tk:button
     :attributes="$attributes->withElementProps(get_defined_vars(), ['tooltip' => null])"
+    :icon:class="TALLKit::classes('rtl:-scale-x-100', $attributes->get('icon:class'))"
     :aria-disabled="$disabled ? 'true' : false"
     :disabled="$disabled"
     :rel="TALLKit::isRenderingLivewire() ? false : 'next'"

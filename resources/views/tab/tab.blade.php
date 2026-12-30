@@ -64,10 +64,10 @@
             $orientation === 'vertical',
             fn ($attrs) => $attrs->classes(
                 match ($variant) {
-                    'line' => '-mr-px border-r-2',
+                    'line' => '-me-px border-e-2',
                     'pills' => '',
                     'segmented' => '',
-                    default => 'rounded-l-lg border border-r-0',
+                    default => 'rounded-s-lg border border-e-0',
                 },
             ),
             fn ($attrs) => $attrs->classes(

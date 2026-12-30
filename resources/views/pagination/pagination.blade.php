@@ -112,7 +112,7 @@
                     <div
                         {{
                             $attributes->prefixed('pages:')->classes('
-                            flex-1 flex flex-wrap rtl:flex-row-reverse
+                            flex-1 flex flex-wrap
                             items-center justify-end gap-1
                             ', ['@max-4xl:flex-nowrap' => ! isset($links)])
                         }}

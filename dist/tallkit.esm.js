@@ -10223,7 +10223,7 @@ function sidebar({ name = null, sticky = false, stashable = false, collapsible =
 					const label = item.getAttribute("aria-label") ?? item.textContent.trim();
 					if (label) {
 						item.setAttribute(dataKey("tooltip"), label);
-						item.setAttribute(dataKey("tooltip-position"), "right");
+						item.setAttribute(dataKey("tooltip-position"), "end");
 						item.setAttribute(dataKey("sidebar-tooltip"), "");
 					}
 				} else if (!this.collapsed && own) {

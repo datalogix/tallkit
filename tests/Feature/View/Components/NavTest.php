@@ -157,3 +157,9 @@ test('a colored current nav item takes the text shade made for soft backgrounds'
     $this->assertStringContainsString('data-current:text-(--tallkit-on-soft)', $html);
     $this->assertStringNotContainsString('data-current:text-(--tallkit-text)', $html);
 });
+
+test('an expandable nav group points its chevron along the reading direction', function () {
+    $html = Blade::render('<tk:nav list><tk:nav.group expandable label="G"><tk:nav.item href="/a">A</tk:nav.item></tk:nav.group></tk:nav>');
+
+    $this->assertStringContainsString('rtl:-scale-x-100 group-data-[open]/disclosure:rotate-90 rtl:group-data-[open]/disclosure:-rotate-90', $html);
+});

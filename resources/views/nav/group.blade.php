@@ -25,7 +25,7 @@
             variant="subtle"
             icon="mdi:chevron-right"
             icon:class="
-                me-1.5 group-data-[open]/disclosure:rotate-90
+                me-1.5 rtl:-scale-x-100 group-data-[open]/disclosure:rotate-90 rtl:group-data-[open]/disclosure:-rotate-90
                 {{ $collapse === true || is_string($collapse) ? 'transition': '' }}
             "
         />
