@@ -159,7 +159,10 @@
 | input | `<tk:input name="a" />` | 0.404 ms | 2026-11-11 |
 | input | `mask="(99) 99999-9999"` | 0.382 ms | 2026-10-14 |
 | input | `type="password"` (viewable) | 0.672 ms | 2026-10-14 |
+| input | `stepper min="0" max="10"` | 2.61 ms (busy machine, ~2.9x high: the status `trend` row read 2.50 ms in the same run) | 2026-12-29 |
 | item | `title description icon` | 0.55 ms | 2026-11-30 |
+| item.group | 3 rows with `key` | 3.32 ms (busy machine, ~2.9x high: the status `trend` row read 2.50 ms in the same run) | 2026-12-29 |
+| item.group | the same with `sortable` | 9.78 ms (busy machine, ~2.9x high: the status `trend` row read 2.50 ms in the same run) | 2026-12-29 |
 | kanban | one column, one card | 0.63 ms | 2026-11-30 |
 | kbd | `<tk:kbd>Ctrl K</tk:kbd>` | 0.11 ms | 2026-10-14 |
 | label | `<tk:label for="x">Name</tk:label>` | 0.107 ms | 2026-10-14 |
@@ -220,8 +223,11 @@
 | slider | `<tk:slider name="v" />` | 0.345 ms | 2026-10-14 |
 | slider | `show-value :ticks` with 3 ticks | 0.891 ms | 2026-10-14 |
 | spacer | `<tk:spacer />` | 0.03 ms | 2026-10-14 |
+| sparkline | `:values="[3, 5, 2, 8, 6, 9, 7]"` | 0.204 ms (busy machine, ~2.9x high: the status `trend` row read 2.50 ms in the same run) | 2026-12-29 |
+| sparkline | the same 7 values with `color="green" area` | 0.223 ms (busy machine, ~2.9x high: the status `trend` row read 2.50 ms in the same run) | 2026-12-29 |
 | status | `<tk:status value title description />` | 0.62 ms | 2026-11-27 |
 | status | the same with `trend="+8%"` | 0.85 ms | 2026-11-27 |
+| status | the same with `trend="+8%"` and a 7-value `:sparkline` | 2.87 ms (busy machine, ~2.9x high: the status `trend` row read 2.50 ms in the same run) | 2026-12-29 |
 | stepper | `<tk:stepper :items>` with 3 steps | 0.837 ms | 2026-10-14 |
 | submit | `<tk:submit />` (with loading indicator) | 0.29 ms | 2026-10-14 |
 | switch | `<tk:switch name label />` | 0.315 ms | 2026-10-14 |
@@ -231,6 +237,8 @@
 | table | 3 rows x 1 col (plus id) | 0.685 ms | 2026-11-19 |
 | table | `tree` with 2 rows, one with a child | 1.08 ms | 2026-11-27 |
 | table | same with row-selection toggleable resizable draggable pinnable | 2.038 ms | 2026-11-19 |
+| table.columns-menu | toggleable 1-col table with toolbar and button.menu, minus the same without the menu | +3.16 ms (10.86 - 7.71) (busy machine, ~2.9x high: the status `trend` row read 2.50 ms in the same run) | 2026-12-29 |
+| table.toolbar | `searchable` in a 1-row 1-col table, minus the table alone | +2.45 ms (5.90 - 3.45) (busy machine, ~2.9x high: the status `trend` row read 2.50 ms in the same run) | 2026-12-29 |
 | terms | `<tk:terms.acceptance name terms-of-service privacy-policy />` | 0.371 ms | 2026-10-14 |
 | text | `<tk:text>Hello</tk:text>` | 0.16 ms | 2026-11-17 |
 | textarea | `<tk:textarea name="bio" label="Bio" />` | 0.358 ms | 2026-10-14 |
