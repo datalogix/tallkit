@@ -54,7 +54,7 @@ test('sidebar and header layouts start with a skip link to the main content', fu
     foreach (['sidebar', 'header'] as $layout) {
         $html = Blade::render('<tk:layout.'.$layout.' skip-link:class="s-x">Body</tk:layout.'.$layout.'>');
 
-        $this->assertMatchesRegularExpression('/^\s*<div[^>]*>\s*<a\s+href="#main-content"[^>]*class="[^"]*sr-only focus:not-sr-only[^"]*s-x[^"]*">Skip to content<\/a>/', $html);
+        $this->assertMatchesRegularExpression('/^\s*<div[^>]*>\s*<a\s+href="#main-content"[^>]*class="[^"]*sr-only focus:not-sr-only[^"]*s-x[^"]*"\s*>Skip to content<\/a>/', $html);
         $this->assertStringContainsString('id="main-content"', $html);
     }
 
