@@ -9038,7 +9038,30 @@
 						sync();
 					}
 				});
-				this._stops.push(() => delete input.value);
+				["stepUp", "stepDown"].forEach((name) => {
+					input[name] = function(...args) {
+						HTMLInputElement.prototype[name].apply(this, args);
+						sync();
+					};
+				});
+				const number = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "valueAsNumber");
+				Object.defineProperty(input, "valueAsNumber", {
+					configurable: true,
+					get() {
+						return number.get.call(this);
+					},
+					set(next) {
+						number.set.call(this, next);
+						sync();
+					}
+				});
+				this._stops.push(() => {
+					delete input.value;
+					delete input.valueAsNumber;
+					delete input.stepUp;
+					delete input.stepDown;
+				});
+				this._stops.push(onFormReset(root, input.form, sync));
 				listen(root, "pointerenter", this.sync);
 				listen(input, "input", this.sync);
 				listen(input, "change", this.sync);
