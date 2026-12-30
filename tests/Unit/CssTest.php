@@ -94,3 +94,11 @@ test('field placeholders keep 4.5:1 on every dark surface and stay apart from th
 
     $this->assertStringContainsString('dark:text-white dark:placeholder-zinc-300', $css);
 });
+
+test('heatmap days pick black or white text from the blended level', function () {
+    $css = File::get(__DIR__.'/../../resources/css/layout.css');
+
+    $this->assertStringContainsString('@supports (color: color(from red xyz-d65 x y z))', $css);
+    $this->assertStringContainsString('clamp(0, (0.1791 - y) * 100000, 1)', $css);
+    $this->assertStringContainsString('color: var(--tallkit-heatmap-fallback, inherit);', $css);
+});
