@@ -7,10 +7,20 @@
     $attributes
         ->whereDoesntStartWith([
             'header:', 'area:', 'brand:', 'menu:', 'spacer:',
-            'appearance:', 'sidebar', 'main:', 'aside:',
+            'appearance:', 'sidebar', 'main:', 'skip-link:', 'aside:',
         ])
         ->classes('min-h-screen')
 }}>
+    <a {{
+        $attributes->prefixed('skip-link:')
+            ->merge(['href' => '#'.($attributes->prefixed('main:')->get('id') ?? 'main-content')])
+            ->classes('
+                sr-only focus:not-sr-only focus:fixed focus:top-2 focus:start-2 focus:z-50
+                focus:rounded-md focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:shadow-lg
+                focus:bg-white focus:text-zinc-800 dark:focus:bg-zinc-800 dark:focus:text-white
+                focus-visible:tallkit-focus-outline
+            ')
+    }}>{{ __('Skip to content') }}</a>
     <tk:sidebar
         :attributes="$attributes->prefixed('sidebar:')"
         sticky

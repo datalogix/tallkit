@@ -276,6 +276,7 @@ Classes and attributes on the tag go to the outer element. Each piece takes attr
 | `spacer:` | `tk:layout.sidebar`, `tk:layout.header` | The flexible space in the header. |
 | `appearance:` | all but `tk:layout.error` | The account menu, or the theme toggle on the auth page. |
 | `main:` | `tk:layout.sidebar`, `tk:layout.header` | The main content area. |
+| `skip-link:` | `tk:layout.sidebar`, `tk:layout.header` | The "Skip to content" link. |
 | `aside:` | `tk:layout.sidebar` | The aside column. |
 | `container:` | `tk:layout.auth`, `tk:layout.error` | The centered column. |
 | `card:`, `hero:` | `tk:layout.auth` | The card around the content (without an image), the image half. |
@@ -293,7 +294,7 @@ Classes and attributes on the tag go to the outer element. Each piece takes attr
 
 ## Accessibility
 
-The pieces are native landmarks: `<header>`, the menu's `<nav>`, labelled "Main menu" (in the sidebar, and in the header row of `tk:layout.header`), and `<main>`. The drawer buttons and the account menu have accessible names, and the drawer follows the sidebar's own keyboard handling.
+The pieces are native landmarks: `<header>`, the menu's `<nav>`, labelled "Main menu" (in the sidebar, and in the header row of `tk:layout.header`), and `<main>`. `tk:layout.sidebar` and `tk:layout.header` start with a "Skip to content" link, hidden until it takes the focus (the first Tab on the page), that moves the focus to `<main>` (its `id`, `main-content` unless `main:id` gives another), past the sidebar and the header. The drawer buttons and the account menu have accessible names, and the drawer follows the sidebar's own keyboard handling.
 
 ## Behavior notes
 
