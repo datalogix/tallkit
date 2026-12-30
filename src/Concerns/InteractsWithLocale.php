@@ -7,9 +7,63 @@ use Illuminate\Support\Str;
 
 trait InteractsWithLocale
 {
+    /** @var array<string, ?string> */
+    protected static array $intlLocales = [];
+
+    /** @var array<string, string> */
+    protected static array $dateLocales = [];
+
     public function locale(): string
     {
         return app()->getLocale();
+    }
+
+    public function intlLocale(?string $locale = null): ?string
+    {
+        if (! $this->hasIntl()) {
+            return null;
+        }
+
+        $locale = $locale ?: $this->locale();
+        $fallback = config('app.fallback_locale');
+        $key = $locale.'|'.(is_string($fallback) ? $fallback : '');
+
+        if (! array_key_exists($key, static::$intlLocales)) {
+            static::$intlLocales[$key] = null;
+
+            // ICU rejects some locales PHP accepts (jp, cn, C): NumberFormatter throws on them.
+            foreach ($this->localeCandidates($locale) as $candidate) {
+                try {
+                    new \NumberFormatter($candidate = \Locale::canonicalize($candidate) ?? $candidate, \NumberFormatter::DECIMAL);
+                } catch (\Throwable) {
+                    continue;
+                }
+
+                static::$intlLocales[$key] = $candidate;
+
+                break;
+            }
+        }
+
+        return static::$intlLocales[$key];
+    }
+
+    public function dateLocale(?string $locale = null): string
+    {
+        $locale = $locale ?: $this->locale();
+        $fallback = config('app.fallback_locale');
+
+        // Carbon takes any locale but has no texts for some (jp, C): "ago" and an empty isoFormat().
+        return static::$dateLocales[$locale.'|'.(is_string($fallback) ? $fallback : '')] ??= collect($this->localeCandidates($locale))
+            ->first(fn ($candidate) => Carbon::now()->locale($candidate)->getTranslationMessage('year') !== null, 'en');
+    }
+
+    /** @return list<string> */
+    protected function localeCandidates(string $locale): array
+    {
+        $fallback = config('app.fallback_locale');
+
+        return array_values(array_unique(array_filter([$locale, is_string($fallback) ? $fallback : null, 'en'])));
     }
 
     public function resolveLocale(?string $locale = null): string
@@ -45,14 +99,14 @@ trait InteractsWithLocale
     {
         static $table = null;
         $table ??= require __DIR__.'/../../resources/data/countries.php';
-        $locale = $this->resolveLocale($locale);
+        $locale = $this->intlLocale($this->resolveLocale($locale));
 
         $countries = [];
 
         foreach ($table as $code => [$dial, $name]) {
             $countries[$code] = [
                 'dial' => $dial,
-                'name' => $this->hasIntl() ? (\Locale::getDisplayRegion('-'.strtoupper($code), $locale) ?: $name) : $name,
+                'name' => $locale !== null ? (\Locale::getDisplayRegion('-'.strtoupper($code), $locale) ?: $name) : $name,
             ];
         }
 

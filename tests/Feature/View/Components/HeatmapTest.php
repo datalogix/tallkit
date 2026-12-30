@@ -136,3 +136,12 @@ test('heatmap takes any other variant for the calendar per month', function () {
     $this->assertStringContainsString('<caption class="mb-1', $html);
     $this->assertStringNotContainsString('scope="row"', $html);
 });
+
+test('heatmap renders in the fallback locale for a locale ICU and carbon reject', function () {
+    app()->setLocale('jp');
+
+    $html = Blade::render('<tk:heatmap start="2026-12-01" end="2026-12-02" :values="[\'2026-12-01\' => 1]" />');
+
+    $this->assertStringContainsString('December 1, 2026: 1', $html);
+    $this->assertStringContainsString('title="Monday"', $html);
+});

@@ -25,7 +25,7 @@
     }, []);
     $dates = array_keys($counts);
     sort($dates);
-    $locale = TALLKit::locale();
+    $locale = TALLKit::dateLocale();
     // A start or an end that isn't a date counts as left out.
     $start = TALLKit::parseDate($start)?->startOfDay() ?? \Illuminate\Support\Carbon::parse($dates[0] ?? now())->startOfMonth();
     $end = TALLKit::parseDate($end)?->startOfDay() ?? \Illuminate\Support\Carbon::parse(end($dates) ?: now())->endOfMonth()->startOfDay();
@@ -93,7 +93,7 @@
     $weekdayAttributes = (string) $attributes->prefixed('weekday:')->classes('font-normal text-zinc-500 dark:text-zinc-400', $weeks ? 'pe-1 text-start leading-none' : null);
     // The long date of each cell ("December 4, 2026"), from one ICU formatter for the whole calendar: a Carbon and
     // isoFormat('LL') per cell were most of the render. It reads a UTC timestamp of the day, so in UTC.
-    $dateFormatter = TALLKit::hasIntl() ? new \IntlDateFormatter($locale, \IntlDateFormatter::LONG, \IntlDateFormatter::NONE, 'UTC') : null;
+    $dateFormatter = ($intlLocale = TALLKit::intlLocale()) !== null ? new \IntlDateFormatter($intlLocale, \IntlDateFormatter::LONG, \IntlDateFormatter::NONE, 'UTC') : null;
     // Most days share a count (0 above all): each one is formatted once.
     $numbers = [];
     $navigable = filled($href) && $navigate !== false && ($navigate === true || $attributes->get('day:target') !== '_blank');

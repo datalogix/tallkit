@@ -58,3 +58,13 @@ test('time elapsed with a value in the future sends the signed seconds and shows
 test('time shows the fallback for a value that is not a date', function () {
     $this->assertSame('Never', trim(strip_tags(Blade::render('<tk:time value="soon" fallback="Never" />'))));
 });
+
+test('time falls back to english for a locale carbon has no translation for', function () {
+    $this->freezeTime();
+    app()->setLocale('jp');
+
+    $html = Blade::render('<tk:time :value="$v" format="LL" />', ['v' => now()->subMinutes(5)]);
+
+    $this->assertStringContainsString('>5 minutes ago<', $html);
+    $this->assertStringContainsString('title="'.now()->isoFormat('LL').'"', $html);
+});

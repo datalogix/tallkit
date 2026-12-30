@@ -26,7 +26,7 @@ trait InteractsWithTime
 
     public function relativeTime(mixed $date): ?string
     {
-        return $this->parseDate($date)?->locale($this->locale())->diffForHumans(['options' => CarbonInterface::JUST_NOW]);
+        return $this->parseDate($date)?->locale($this->dateLocale())->diffForHumans(['options' => CarbonInterface::JUST_NOW]);
     }
 
     public function notificationDate(mixed $notification): Carbon

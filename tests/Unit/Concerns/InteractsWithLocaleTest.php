@@ -53,3 +53,34 @@ test('result count messages', function () {
     $this->assertSame(['none', 'one', 'other'], array_keys(TALLKit::resultCountMessages()));
     $this->assertSame(':count results available', TALLKit::resultCountMessages()['other']);
 });
+
+test('intl locale is the first of the locale, the fallback locale and english that ICU takes', function () {
+    config(['app.fallback_locale' => 'pt_BR']);
+
+    $this->assertSame('de_DE', TALLKit::intlLocale('de-de'));
+    $this->assertSame('en_GB', TALLKit::intlLocale('en-gb'));
+    $this->assertSame('pt_BR', TALLKit::intlLocale('jp'));
+
+    config(['app.fallback_locale' => 'C']);
+
+    $this->assertSame('en', TALLKit::intlLocale('xx'));
+
+    TALLKit::partialMock()->shouldReceive('hasIntl')->andReturn(false);
+
+    $this->assertNull(TALLKit::intlLocale('de'));
+});
+
+test('date locale is the first of the locale, the fallback locale and english that carbon translates', function () {
+    config(['app.fallback_locale' => 'pt_BR']);
+
+    $this->assertSame('de_AT', TALLKit::dateLocale('de_AT'));
+    $this->assertSame('pt_BR', TALLKit::dateLocale('jp'));
+
+    config(['app.fallback_locale' => 'xx']);
+
+    $this->assertSame('en', TALLKit::dateLocale('C'));
+
+    app()->setLocale('pt_BR');
+
+    $this->assertSame('pt_BR', TALLKit::dateLocale());
+});
