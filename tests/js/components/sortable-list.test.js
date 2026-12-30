@@ -13,9 +13,22 @@ const texts = {
 const row = (key) =>
   `<div data-tallkit-sortable-item="${key}" data-tallkit-sortable-name="Row ${key}"><button data-tallkit-sortable-handle aria-pressed="false"></button></div>`
 
-function setup() {
-  const root = html(`<div>${['a', 'b', 'c'].map(row).join('')}</div>`)
-  const data = sortableList({ texts })
+const BLOCK = '<!--[if BLOCK]><![endif]-->'
+const END = '<!--[if ENDBLOCK]><![endif]-->'
+// As Livewire renders a @foreach: markers around the loop and around each iteration.
+const loop = (keys) => `${BLOCK}${keys.map((key) => `${BLOCK}\n${row(key)}\n${END}`).join('')}${END}`
+const shape = (root) =>
+  Array.from(root.childNodes)
+    .map((node) => {
+      if (node.nodeType === Node.COMMENT_NODE) return node.textContent.includes('ENDBLOCK') ? ')' : '('
+
+      return node.nodeType === Node.ELEMENT_NODE ? (node.getAttribute('data-tallkit-sortable-item') ?? '-') : ''
+    })
+    .join('')
+
+function setup(markup = ['a', 'b', 'c'].map(row).join(''), options = {}) {
+  const root = html(`<div>${markup}</div>`)
+  const data = sortableList({ texts, ...options })
 
   data.$watch = vi.fn()
   mount(data, root)
@@ -123,5 +136,105 @@ describe('sortable list', () => {
     data.sorted('a')
 
     expect(sorted).toEqual([{ item: 'a', position: 2, order: ['b', 'c', 'a'] }])
+  })
+
+  it('moves a row with its Livewire loop markers, so the morph has nothing to repair', () => {
+    const { root, data, handle, key } = setup(loop(['a', 'b', 'c']))
+
+    handle('a').focus()
+    key('ArrowDown', handle('a'), { altKey: true })
+    expect(shape(root)).toBe('((b)(a)(c))')
+    expect(document.activeElement).toBe(handle('a'))
+
+    key(' ', handle('a'))
+    key('ArrowDown', handle('a'))
+    expect(shape(root)).toBe('((b)(c)(a))')
+    key('Escape', handle('a'))
+    expect(shape(root)).toBe('((b)(a)(c))')
+
+    key('ArrowUp', handle('a'), { altKey: true })
+    expect(shape(root)).toBe('((a)(b)(c))')
+    expect(data.order()).toEqual(['a', 'b', 'c'])
+    expect(document.activeElement).toBe(handle('a'))
+  })
+
+  it('puts the loop markers back after a drag', async () => {
+    const { root, data, sorted } = setup(`${BLOCK}<input type="hidden">${END}${loop(['a', 'b', 'c'])}`)
+
+    root.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    // Sortable moves the row alone, then x-sort appends the first ENDBLOCK it finds.
+    const c = root.querySelector('[data-tallkit-sortable-item="c"]')
+    root.querySelector('[data-tallkit-sortable-item="a"]').before(c)
+    data.sorted('c')
+    root.append(Array.from(root.childNodes).find((node) => node.textContent === '[if ENDBLOCK]><![endif]'))
+    await Promise.resolve()
+
+    expect(shape(root)).toBe('(-)((c)(a)(b))')
+    expect(sorted).toEqual([{ item: 'c', position: 0, order: ['c', 'a', 'b'] }])
+  })
+
+  it('gives the focus back to the grip when a Livewire update moved the rows', () => {
+    const hooks = {}
+    window.Livewire = { hook: (name, callback) => ((hooks[name] = callback), () => delete hooks[name]) }
+
+    try {
+      const { root, handle, data } = setup(loop(['a', 'b', 'c']))
+
+      handle('b').focus()
+      hooks.morph({ el: document.body })
+      root.append(root.querySelector('[data-tallkit-sortable-item="b"]'))
+      handle('b').blur()
+      hooks.morphed({ el: document.body })
+      expect(document.activeElement).toBe(handle('b'))
+
+      data.destroy()
+      expect(hooks).toEqual({})
+    } finally {
+      delete window.Livewire
+    }
+  })
+
+  it('keeps rows without a key in their place and counts only the sortable rows', async () => {
+    const fixed = '<div data-fixed><button></button></div>'
+    const { root, data, handle, key, sorted } = setup(`${row('x')}${fixed}${row('y')}`)
+    const shape = () =>
+      Array.from(root.children).map((child) => child.getAttribute('data-tallkit-sortable-item') ?? '-')
+
+    key('ArrowUp', handle('y'), { altKey: true })
+    expect(shape()).toEqual(['y', '-', 'x'])
+    expect(announced()).toBe('Row y moved, 1 of 2')
+    expect(sorted).toEqual([{ item: 'y', position: 0, order: ['y', 'x'] }])
+
+    root.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    root.append(root.querySelector('[data-fixed]'))
+    data.sorted('x')
+    await Promise.resolve()
+    expect(shape()).toEqual(['y', '-', 'x'])
+  })
+
+  it('starts a named order from the rows, restores the old one and follows a form reset', async () => {
+    document.body.innerHTML = `<form><div><input type="hidden" data-tallkit-sortable-field>${['a', 'b', 'c'].map(row).join('')}</div></form>`
+
+    const root = document.querySelector('form > div')
+    const data = Object.assign(sortableList({ texts, named: true, old: ['c', 'gone', 'a'] }), {
+      $root: root,
+      $el: root,
+      $watch: vi.fn(),
+      $nextTick: (callback) => queueMicrotask(callback)
+    })
+
+    data.init()
+    await Promise.resolve()
+    expect(data.order()).toEqual(['c', 'a', 'b'])
+    expect(data.value).toEqual(['c', 'a', 'b'])
+
+    const grip = root.querySelector('[data-tallkit-sortable-item="b"] button')
+    grip.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', altKey: true, bubbles: true }))
+    expect(data.value).toEqual(['c', 'b', 'a'])
+
+    root.closest('form').reset()
+    vi.runAllTimers()
+    expect(data.value).toEqual(['c', 'a', 'b'])
+    expect(data.order()).toEqual(['c', 'a', 'b'])
   })
 })

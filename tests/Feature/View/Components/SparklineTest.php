@@ -78,3 +78,13 @@ test('sparkline attributes reach the svg', function () {
     $this->assertStringContainsString('h-20', $html);
     $this->assertStringNotContainsString('h-8', $html);
 });
+
+test('sparkline leaves out values and a scale that are not finite', function () {
+    $html = Blade::render('<tk:sparkline :values="[1, NAN, INF, -INF, 3]" />');
+
+    $this->assertStringContainsString('points="0,30 100,2"', $html);
+    $this->assertStringContainsString('aria-label="Trend: from 1 to 3"', $html);
+    $this->assertStringNotContainsString('NAN', $html);
+    $this->assertStringContainsString('points="0,30 100,2"', Blade::render('<tk:sparkline :values="[1, 3]" :min="-INF" :max="INF" />'));
+    $this->assertSame('', trim(Blade::render('<tk:sparkline :values="[NAN]" />')));
+});

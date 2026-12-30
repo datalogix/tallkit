@@ -26,6 +26,7 @@
     // A leading signed number is isolated as left-to-right, or RTL pages show "-3%" as "3%-".
     $trendNumber = (is_string($trend) || is_numeric($trend)) && preg_match('/^\s*([+\-−]?[\d.,]*\d%?)(.*)$/su', (string) $trend, $trendParts) ? $trendParts : null;
 @endphp
+{{-- A neutral solid tile sets its own focus ring: the frame's default reads --tallkit-on-solid, which a colored or inverse ancestor sets. --}}
 <tk:element
     kind="status"
     as="div"
@@ -54,8 +55,8 @@
                     ? 'tallkit-frame tallkit-color-'.$color.' bg-(--tallkit-solid) text-(--tallkit-on-solid) [&:is(a)]:hover:bg-(--tallkit-solid-hover)'
                     : '
                         tallkit-frame
-                        bg-zinc-800 text-white [&:is(a)]:hover:bg-zinc-700
-                        dark:bg-zinc-100 dark:text-zinc-900 dark:[&:is(a)]:hover:bg-zinc-200
+                        bg-zinc-800 text-white [&:is(a)]:hover:bg-zinc-700 [--tallkit-frame-ring:var(--color-white)]
+                        dark:bg-zinc-100 dark:text-zinc-900 dark:[&:is(a)]:hover:bg-zinc-200 dark:[--tallkit-frame-ring:var(--color-zinc-900)]
                     ',
                 default => $color === 'inverse' ? TALLKit::inverseSurface() : TALLKit::mutedBackground(color: $color) ?? 'bg-zinc-400/20 dark:bg-zinc-400/40 [&:is(a)]:hover:bg-zinc-400/30 dark:[&:is(a)]:hover:bg-zinc-400/50',
             },
@@ -91,8 +92,11 @@
             />
 
             @if (TALLKit::hasContent($trend))
+                {{-- A shade deeper than the palette's text: its 700 and 400 fall under 4.5:1 on the tinted tiles. --}}
                 <tk:text
-                    :attributes="$attributes->prefixed('trend:')->withDataKey('status-trend')->classes('justify-center')"
+                    :attributes="$attributes->prefixed('trend:')
+                        ->withDataKey('status-trend')
+                        ->classes('justify-center', $trendSign === 0 ? null : '[--tallkit-text:var(--tallkit-800)] dark:[--tallkit-text:var(--tallkit-200)]')"
                     :icon="match ($trendSign) { 1 => 'mdi:trending-up', -1 => 'mdi:trending-down', default => null }"
                     :color="$trendSign === 0 ? null : (($trendSign > 0) !== (bool) $trendInverse ? 'green' : 'red')"
                     :label="$trendNumber === null && is_string($trend) ? $trend : null"

@@ -185,6 +185,24 @@ test('sortable item group binds the order to a model through a hidden field', fu
     $this->assertSame(1, substr_count($html, 'x-model="order"'));
 });
 
+test('sortable item group in a form sends one input per key and restores the old order', function () {
+    $html = Blade::render('<tk:item.group sortable name="steps"><tk:item key="a" title="A" /><tk:item key="b" title="B" /></tk:item.group>');
+
+    $this->assertMatchesRegularExpression('/<input\s+type="hidden"\s+data-tallkit-sortable-field="data-tallkit-sortable-field"\s*\/>/', $html);
+    $this->assertMatchesRegularExpression('/<template x-for="key in value">\s*<input\s+type="hidden"\s+name="steps\[\]"\s+:value="key"/', $html);
+    $this->assertStringContainsString('\u0022named\u0022:true,\u0022old\u0022:[]', $html);
+    $this->assertDoesNotMatchRegularExpression('/<div[^>]*name="steps"/', $html);
+
+    withOldInput(['form' => ['steps' => ['b', 'a', ['x'], '']]]);
+
+    $html = Blade::render('<tk:item.group sortable field:name="form[steps][]"><tk:item key="a" title="A" /></tk:item.group>');
+    $this->assertStringContainsString('name="form[steps][]"', $html);
+    $this->assertStringContainsString('\u0022old\u0022:[\u0022b\u0022,\u0022a\u0022]', $html);
+
+    $this->assertStringNotContainsString('<template', Blade::render('<tk:item.group sortable><tk:item key="a" title="A" /></tk:item.group>'));
+    $this->assertStringContainsString('name="steps"', Blade::render('<tk:item.group name="steps"><tk:item key="a" title="A" /></tk:item.group>'));
+});
+
 test('item outside a sortable group has no handle, even with a key', function () {
     $html = Blade::render('<tk:item.group><tk:item key="a" title="A" /></tk:item.group>');
 

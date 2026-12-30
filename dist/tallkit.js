@@ -1269,10 +1269,13 @@
 		el.dispatchEvent(event);
 		return event;
 	}
-	function listenWhileConnected(root, target, type, handler) {
+	function listenWhileConnected(root, target, type, handler, options = {}) {
 		if (!target) return () => {};
 		const controller = new AbortController();
-		target.addEventListener(type, handler, { signal: controller.signal });
+		target.addEventListener(type, handler, {
+			...options,
+			signal: controller.signal
+		});
 		window.Alpine.onElRemoved(root, () => controller.abort());
 		return () => controller.abort();
 	}
@@ -3387,7 +3390,7 @@
 	function isDefined(value) {
 		return value !== void 0 && value !== null;
 	}
-	function isBlank(value) {
+	function isBlank$1(value) {
 		return !value.trim().length;
 	}
 	function getTag(value) {
@@ -3628,7 +3631,7 @@
 			return this.records.length;
 		}
 		_createStringRecord(doc, docIndex) {
-			if (!isDefined(doc) || isBlank(doc)) return null;
+			if (!isDefined(doc) || isBlank$1(doc)) return null;
 			return {
 				v: doc,
 				i: docIndex,
@@ -3650,7 +3653,7 @@
 						const item = value[i];
 						if (!isDefined(item)) continue;
 						if (isString(item)) {
-							if (!isBlank(item)) {
+							if (!isBlank$1(item)) {
 								const subRecord = {
 									v: item,
 									i,
@@ -3660,7 +3663,7 @@
 							}
 						} else if (isDefined(item.v)) {
 							const text = isString(item.v) ? item.v : toString(item.v);
-							if (!isBlank(text)) {
+							if (!isBlank$1(text)) {
 								const subRecord = {
 									v: text,
 									i: item.i,
@@ -3671,7 +3674,7 @@
 						}
 					}
 					record.$[keyIndex] = subRecords;
-				} else if (isString(value) && !isBlank(value)) {
+				} else if (isString(value) && !isBlank$1(value)) {
 					const subRecord = {
 						v: value,
 						n: this.norm.get(value)
@@ -8911,7 +8914,7 @@
 					[1]: queryData(root, "input-increase")
 				};
 				this._stops = [];
-				const listen = (target, type, handler) => this._stops.push(listenWhileConnected(root, target, type, handler));
+				const listen = (target, type, handler, options) => this._stops.push(listenWhileConnected(root, target, type, handler, options));
 				let pressed = false;
 				let held = false;
 				this.input = input;
@@ -8948,6 +8951,19 @@
 				listen(window, "pointerup", () => this.stop());
 				listen(window, "pointercancel", () => this.stop());
 				listen(window, "blur", () => this.stop());
+				const value = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+				const sync = this.sync;
+				Object.defineProperty(input, "value", {
+					configurable: true,
+					get() {
+						return value.get.call(this);
+					},
+					set(next) {
+						value.set.call(this, next);
+						sync();
+					}
+				});
+				this._stops.push(() => delete input.value);
 				listen(root, "pointerenter", this.sync);
 				listen(input, "input", this.sync);
 				listen(input, "change", this.sync);
@@ -8957,12 +8973,14 @@
 					event.preventDefault();
 					this.step(Math.sign(amount), Math.abs(amount) * (event.shiftKey && Math.abs(amount) === 1 ? 10 : 1));
 				});
-				listen(input, "blur", () => {
+				const clampOnLeave = (event) => {
 					const value = toNumber(input.value);
-					if (value === null || input.readOnly) return;
+					if (event.target !== input || value === null || input.readOnly) return;
 					const clamped = clamp(value, toNumber(input.min, -1e400), toNumber(input.max, 1e400));
-					if (clamped !== value) this.write(clamped, true);
-				});
+					if (clamped !== value) this.write(clamped, event.type === "blur");
+				};
+				listen(input.parentElement, "change", clampOnLeave, { capture: true });
+				listen(input.parentElement, "blur", clampOnLeave, { capture: true });
 				this._stops.push(onLivewireCommit(({ component, succeed }) => {
 					if (component?.el?.contains(input)) succeed(() => this.$nextTick(this.sync));
 				}));
@@ -10366,7 +10384,21 @@
 	}
 	// resources/js/components/sortable-list.js
 	var sortable_list_exports = /* @__PURE__ */ __exportAll({ sortableList: () => sortableList });
-	function sortableList({ texts = {} } = {}) {
+	var isMarker = (node, text) => node?.nodeType === Node.COMMENT_NODE && node.textContent.trim() === text;
+	var keyOf = (row) => row.getAttribute(dataKey("sortable-item"));
+	var isBlank = (node) => node.nodeType === Node.TEXT_NODE && !node.textContent.trim();
+	function span(nodes, index) {
+		let [from, to] = [index, index];
+		for (;;) {
+			let before = from - 1;
+			let after = to + 1;
+			while (before >= 0 && isBlank(nodes[before])) before--;
+			while (after < nodes.length && isBlank(nodes[after])) after++;
+			if (!isMarker(nodes[before], "[if BLOCK]><![endif]") || !isMarker(nodes[after], "[if ENDBLOCK]><![endif]")) return [from, to];
+			[from, to] = [before, after];
+		}
+	}
+	function sortableList({ texts = {}, named = false, old = [] } = {}) {
 		const _bindableField = bindableField({
 			key: "sortable-field",
 			serialize() {
@@ -10386,25 +10418,54 @@
 			grabbed: null,
 			_origin: null,
 			_moving: false,
+			_nodes: null,
+			_stopMorph: null,
+			_stopMorphed: null,
+			_refocus: null,
 			init() {
 				_bindableField.init.call(this);
+				if (old.length) this.arrange(old);
+				if (named && !this.value.length) this.value = this.order();
+				if (this.field?.form) onFormReset(this.$root, this.field.form, () => {
+					if (JSON.stringify(this.value) !== JSON.stringify(this.order())) this.arrange(this.value);
+				});
 				this.$root.addEventListener("keydown", (event) => this.onKeydown(event));
 				this.$root.addEventListener("focusout", (event) => {
 					if (this._moving || !this.grabbed || this.grabbed.contains(event.relatedTarget)) return;
 					this.drop();
 				});
+				this.$root.addEventListener("pointerdown", () => {
+					this._nodes = [...this.$root.childNodes];
+				}, true);
+				this._stopMorph = onLivewireHook("morph", ({ el }) => {
+					if (!el?.contains(this.$root)) return;
+					const row = document.activeElement?.closest(dataSelector("sortable-handle"))?.closest(dataSelector("sortable-item"));
+					this._refocus = row?.parentElement === this.$root ? keyOf(row) : null;
+				});
+				this._stopMorphed = onLivewireMorphed(({ el }) => {
+					if (!el?.contains(this.$root) || this._refocus === null) return;
+					const key = this._refocus;
+					this._refocus = null;
+					if (document.activeElement && document.activeElement !== document.body) return;
+					const row = this.rows().find((other) => keyOf(other) === key);
+					if (row) this.handle(row)?.focus();
+				});
+			},
+			destroy() {
+				this._stopMorph?.();
+				this._stopMorphed?.();
 			},
 			rows() {
 				return Array.from(this.$root.querySelectorAll(`:scope > ${dataSelector("sortable-item")}`));
 			},
 			order() {
-				return this.rows().map((row) => row.getAttribute(dataKey("sortable-item")));
+				return this.rows().map((row) => keyOf(row));
 			},
 			handle(row) {
 				return row.querySelector(dataSelector("sortable-handle"));
 			},
 			label(row) {
-				return row.getAttribute(dataKey("sortable-name")) || row.getAttribute(dataKey("sortable-item"));
+				return row.getAttribute(dataKey("sortable-name")) || keyOf(row);
 			},
 			say(text, row) {
 				const rows = this.rows();
@@ -10415,12 +10476,16 @@
 				}));
 			},
 			sorted(key) {
-				this.commit(this.rows().find((row) => row.getAttribute(dataKey("sortable-item")) === String(key)));
+				const nodes = this._nodes;
+				const order = this.order();
+				this._nodes = null;
+				if (nodes) queueMicrotask(() => this.arrange(order, nodes));
+				this.commit(this.rows().find((row) => keyOf(row) === String(key)));
 			},
 			commit(row) {
 				if (!row) return;
 				const order = this.order();
-				const item = row.getAttribute(dataKey("sortable-item"));
+				const item = keyOf(row);
 				this.value = order;
 				emit(this.$root, "sorted", {
 					item,
@@ -10428,17 +10493,43 @@
 					order
 				});
 			},
-			move(row, step) {
-				const rows = this.rows();
-				const target = rows[rows.indexOf(row) + step];
-				if (!target) return false;
+			arrange(order, nodes = [...this.$root.childNodes]) {
+				nodes = nodes.filter((node) => node.parentNode === this.$root);
+				const slots = nodes.flatMap((node, index) => node.nodeType === Node.ELEMENT_NODE && node.hasAttribute(dataKey("sortable-item")) ? [{
+					key: keyOf(node),
+					range: span(nodes, index)
+				}] : []);
+				const ranges = new Map(slots.map(({ key, range }) => [key, range]));
+				order = [...new Set(order.map(String).filter((key) => ranges.has(key)))];
+				order.push(...slots.map(({ key }) => key).filter((key) => !order.includes(key)));
+				const arranged = [];
+				let cursor = 0;
+				slots.forEach(({ range: [from, to] }, index) => {
+					const [start, end] = ranges.get(order[index]);
+					arranged.push(...nodes.slice(cursor, from), ...nodes.slice(start, end + 1));
+					cursor = to + 1;
+				});
+				arranged.push(...nodes.slice(cursor));
+				const active = this.$root.contains(document.activeElement) ? document.activeElement : null;
+				let previous = null;
 				this._moving = true;
 				try {
-					step < 0 ? target.before(row) : target.after(row);
-					this.handle(row)?.focus();
+					for (const node of arranged) {
+						if ((previous ? previous.nextSibling : this.$root.firstChild) !== node) previous ? previous.after(node) : this.$root.prepend(node);
+						previous = node;
+					}
+					if (active && document.activeElement !== active) active.focus();
 				} finally {
 					this._moving = false;
 				}
+			},
+			move(row, step) {
+				const order = this.order();
+				const from = order.indexOf(keyOf(row));
+				const to = from + step;
+				if (to < 0 || to >= order.length) return false;
+				[order[from], order[to]] = [order[to], order[from]];
+				this.arrange(order);
 				return true;
 			},
 			grab(row) {
@@ -10457,14 +10548,9 @@
 			cancel() {
 				const row = this.grabbed;
 				if (!row) return;
-				const rows = this.rows().filter((other) => other !== row);
-				this._moving = true;
-				try {
-					rows[this._origin] ? rows[this._origin].before(row) : rows[rows.length - 1]?.after(row);
-					this.handle(row)?.focus();
-				} finally {
-					this._moving = false;
-				}
+				const order = this.order().filter((key) => key !== keyOf(row));
+				order.splice(this._origin, 0, keyOf(row));
+				this.arrange(order);
 				this.release();
 				this.say(texts.cancelled, row);
 			},

@@ -123,7 +123,7 @@ public array $steps = ['draft', 'review', 'publish'];
 public array $stepTitles = ['draft' => 'Write the draft', 'review' => 'Review it', 'publish' => 'Publish'];
 ```
 
-With `sortable`, each row with a `key` gets a grip button at its start. Dragging a row by its grip, or moving it with the keyboard, reorders the rows and sets `$steps` to the new order of keys: dropping Publish first sets it to `['publish', 'draft', 'review']`, which redraws the rows in that order. Rows without a `key` don't move. Instead of `wire:model`, listen to `sorted` to run a method with the new order:
+With `sortable`, each row with a `key` gets a grip button at its start. Dragging a row by its grip, or moving it with the keyboard, reorders the rows and sets `$steps` to the new order of keys: dropping Publish first sets it to `['publish', 'draft', 'review']`, which redraws the rows in that order. Rows without a `key` don't move: they keep their place, and the rows with a key move around them, so a row moved past one lands on its other side. Positions are counted among the rows with a key, in the announcements and in `sorted`. Instead of `wire:model`, listen to `sorted` to run a method with the new order:
 
 ```blade static
 <tk:item.group
@@ -139,6 +139,31 @@ With `sortable`, each row with a `key` gets a grip button at its start. Dragging
     @endforeach
 </tk:item.group>
 ```
+
+### In a form
+
+```blade static
+<form
+    method="POST"
+    action="/steps"
+>
+    @csrf
+    <tk:item.group
+        sortable
+        name="steps"
+    >
+        @foreach ($steps as $step)
+            <tk:item
+                :key="$step->id"
+                :title="$step->title"
+            />
+        @endforeach
+    </tk:item.group>
+    <tk:button type="submit">Save</tk:button>
+</form>
+```
+
+With `name` (or `field:name`), a sortable group outside Livewire sends its order as one `steps[]` hidden input per key, in the order shown, so the request gets `['3', '1', '2']`. After a failed validation the rows come back in the order sent (from `old()`), and a form reset puts back the order the page loaded with.
 
 ### No rows
 
@@ -236,6 +261,7 @@ The `icon` slot takes any content, such as an avatar: one row per member, with t
 |------|------|---------|-------------|
 | `size` | string | `md` | Passed to every item. |
 | `sortable` | bool | `false` | Lets the user reorder the rows that have a `key`, by dragging their grip or with the keyboard. |
+| `name` | string | `null` | In a sortable group, sends the order in a form as one `name[]` input per key; see [In a form](#in-a-form). |
 | `empty` | string \| slot \| false | `No records found` | With no rows: the title of the [empty state](empty.md) shown instead, or a slot that replaces it. `false` renders nothing. |
 
 ## Slots

@@ -8,11 +8,12 @@
     'label' => null,
 ])
 @php
-    // Values that aren't numbers are left out instead of failing the page.
-    $points = collect($values)->filter(fn ($value) => is_numeric($value))->map(fn ($value) => (float) $value)->values()->all();
+    // Values that aren't finite numbers (NAN, INF) are left out instead of failing the page.
+    $finite = fn ($value) => is_numeric($value) && is_finite((float) $value);
+    $points = collect($values)->filter($finite)->map(fn ($value) => (float) $value)->values()->all();
     $count = count($points);
-    $low = is_numeric($min) ? (float) $min : min($points ?: [0]);
-    $high = is_numeric($max) ? (float) $max : max($points ?: [0]);
+    $low = $finite($min) ? (float) $min : min($points ?: [0]);
+    $high = $finite($max) ? (float) $max : max($points ?: [0]);
     [$width, $height, $pad] = [100, 32, 2];
     $y = fn ($value) => round($high > $low ? $pad + (1 - (min(max($value, $low), $high) - $low) / ($high - $low)) * ($height - 2 * $pad) : $height / 2, 2);
     // A single value draws a flat line across, as a series that didn't change.

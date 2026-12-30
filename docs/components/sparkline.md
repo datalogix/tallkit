@@ -68,7 +68,7 @@ With `min` and `max`, the line sits where the values fall in that range instead 
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `values` | array \| Collection | `null` | The numbers, oldest first. Values that aren't numbers are left out; without any number, nothing renders. A single value draws a flat line. |
+| `values` | array \| Collection | `null` | The numbers, oldest first. Values that aren't finite numbers (text, `null`, `NAN`, `INF`) are left out; without any number, nothing renders. A single value draws a flat line. |
 | `color` | string | current text color | A color name for the line and the area (`green`, `red`, `accent`, `inverse`...). |
 | `area` | bool | `false` | Fills under the line with a faint tint of its color. |
 | `min` | int \| float | lowest value | The value at the bottom edge. |
