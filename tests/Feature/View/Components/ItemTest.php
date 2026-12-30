@@ -151,7 +151,7 @@ test('sortable item group gives each keyed row a handle and reports the order', 
 
     $this->assertStringContainsString('x-data="sortableList(', $html);
     $this->assertStringContainsString('x-sort="sorted($item)"', $html);
-    $this->assertStringContainsString('x-sort:config="{ draggable: &#039;[data-tallkit-sortable-item]&#039; }"', $html);
+    $this->assertStringContainsString('x-sort:config="{ draggable: &#039;[data-tallkit-sortable-item]&#039;, animation: matchMedia(&#039;(prefers-reduced-motion: reduce)&#039;).matches ? 0 : 150 }"', $html);
     $this->assertStringContainsString('data-tallkit-sortable="data-tallkit-sortable"', $html);
     $this->assertStringContainsString("x-sort:item=\"'a'\"", $html);
     $this->assertStringContainsString("x-sort:item=\"'2'\"", $html);

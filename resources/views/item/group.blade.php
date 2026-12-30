@@ -25,7 +25,7 @@
                         'cancelled' => __('Reorder cancelled. :name is back at position :position of :total.'),
                     ]]).')',
                     'x-sort' => 'sorted($item)',
-                    'x-sort:config' => '{ draggable: '.Js::from(TALLKit::dataSelector('sortable-item')).' }',
+                    'x-sort:config' => '{ draggable: '.Js::from(TALLKit::dataSelector('sortable-item')).', animation: '.TALLKit::sortAnimation().' }',
                 ]))
                 ->classes(
                     'overflow-hidden rounded-lg border border-zinc-200 divide-y divide-zinc-200 dark:border-white/10 dark:divide-white/10',

@@ -11236,6 +11236,7 @@
 			},
 			columnSortConfig() {
 				return {
+					animation: prefersReducedMotion() ? 0 : 150,
 					onMove: (event) => event.related.hasAttribute(dataKey("column-key")) && !this.columnAnchored.includes(event.related.getAttribute(dataKey("column-key"))),
 					onStart: (event) => {
 						document.body.classList.add("sorting");

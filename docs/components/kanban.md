@@ -254,6 +254,7 @@ Each column is a `<section>` whose title is an `<h3>`. The empty state is plain 
 
 ## Behavior notes
 
+- A card dropped in a new place slides there in 150ms, unless the user asked for reduced motion (`prefers-reduced-motion: reduce`).
 - Dropping a card moves it in the page right away. Save the move in `moved` and render the board in the new order: on the next Livewire update the board shows what the server sends.
 - The columns don't change their counts by themselves; they show what you pass.
 - The empty state lies under the list of cards, which stays the drop target over the whole box, and it never counts in the `position` of `moved`. It hides with CSS as soon as a card is in the column, while it is dragged over too, and shows again when the last card leaves, without waiting for Livewire.

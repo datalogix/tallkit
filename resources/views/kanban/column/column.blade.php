@@ -71,7 +71,7 @@
                 'x-sort' => 'typeof moved === \'undefined\' || moved($item, $position, '.Js::from((string) $key).')',
                 // An expression, unlike x-sort:group: each board sorts within its own generated group.
                 // A column without a tk:kanban around it has neither: its cards only sort within it.
-                'x-sort:config' => 'typeof group === \'undefined\' ? {} : { group }',
+                'x-sort:config' => '{ animation: '.TALLKit::sortAnimation().', ...(typeof group === \'undefined\' ? {} : { group }) }',
             ])
             ->classes('flex min-h-12 flex-col', TALLKit::gap(size: $size))
     }}>

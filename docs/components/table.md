@@ -764,6 +764,7 @@ A native `<table>` with `<th scope="col">` headers. Sortable headers are links (
 
 ## Behavior notes
 
+- Reordered columns slide into place in 150ms, unless the user asked for reduced motion (`prefers-reduced-motion: reduce`).
 - A query is sorted only by a column listed in `cols` (or a default column), so `?sortBy=` cannot order by an attribute the table does not show. A related column (`customer.name`) is never sortable, even with `'sortable' => true`.
 - Only an Eloquent query or model is sorted by the table. Rows given as a paginator, a collection or a `DB::table()` query keep their order, though the headers still link to a sort: sort the query before paginating, e.g. `TALLKit::applyTableSort(Order::query(), $cols)->paginate()`.
 - The sort comes from the query string (`sortBy`, `sortDirection`). In a Livewire update it is read from the URL the page was loaded with, with the component's `#[Url]` properties applied on top: a property is left out of the links only when it is `null` or equal to its `except`. To sort from component state, declare `public ?string $sortBy` and `public string $sortDirection` (with `#[Url]` to keep the sort in the address): the headers then set them instead of linking, and the sort is read from them.

@@ -9,7 +9,7 @@ test('kanban columns sort their cards in one group and name them', function () {
 
     $this->assertStringContainsString('x-data="kanban(', $html);
     $this->assertStringContainsString('x-sort="typeof moved === &#039;undefined&#039; || moved($item, $position, ', $html);
-    $this->assertStringContainsString('x-sort:config="typeof group === &#039;undefined&#039; ? {} : { group }"', $html);
+    $this->assertStringContainsString('x-sort:config="{ animation: matchMedia(&#039;(prefers-reduced-motion: reduce)&#039;).matches ? 0 : 150, ...(typeof group === &#039;undefined&#039; ? {} : { group }) }"', $html);
     $this->assertStringNotContainsString('x-sort:group', $html);
     $this->assertStringContainsString("x-sort:item=\"'1'\"", $html);
     $this->assertMatchesRegularExpression('/<button[^>]*type="button"[^>]*data-tallkit-kanban-card|<button[^>]*data-tallkit-kanban-card[^>]*type="button"/', $html);

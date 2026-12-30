@@ -338,6 +338,8 @@ In a sortable group, the grip is a button named "Move" and the row's title ("Mov
 | Escape | Puts the grabbed row back and releases it. |
 | Alt + Arrow Up / Alt + Arrow Down | Moves the row up / down at once. |
 
+A dragged row's neighbors slide out of its way in 150ms, unless the user asked for reduced motion (`prefers-reduced-motion: reduce`).
+
 ## Related
 
 - [Content](content.md): the same parts with no padding or border.

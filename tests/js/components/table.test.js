@@ -323,3 +323,17 @@ describe('table', () => {
     expect(data.selectedIds).toEqual([])
   })
 })
+
+describe('table column sorting', () => {
+  it('slides the columns only without reduced motion', () => {
+    const media = (reduce) => vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: reduce })
+
+    media(false)
+    expect(table().columnSortConfig().animation).toBe(150)
+
+    media(true)
+    expect(table().columnSortConfig().animation).toBe(0)
+
+    vi.restoreAllMocks()
+  })
+})
