@@ -58,7 +58,7 @@
                 },
             )
     }}>
-        @if ($area)
+        @if (TALLKit::isAttributeEnabled($area))
             <polygon
                 points="0,{{ $height }} {{ $line }} {{ $width }},{{ $height }}"
                 fill="currentColor"
