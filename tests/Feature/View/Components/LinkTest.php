@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Blade;
 test('external link gets rel', function () {
     $this->assertStringContainsString('rel="noopener noreferrer"', Blade::render('<tk:link external href="https://example.com">X</tk:link>'));
     $this->assertStringContainsString('rel="noopener noreferrer"', Blade::render('<tk:link target="_blank" href="https://example.com">X</tk:link>'));
-    $this->assertStringContainsString('rel="me"', Blade::render('<tk:link external rel="me" href="https://example.com">X</tk:link>'));
+    $this->assertStringContainsString('rel="me noopener noreferrer"', Blade::render('<tk:link external rel="me" href="https://example.com">X</tk:link>'));
     $this->assertStringNotContainsString('rel=', Blade::render('<tk:link href="/x">X</tk:link>'));
 });
 
