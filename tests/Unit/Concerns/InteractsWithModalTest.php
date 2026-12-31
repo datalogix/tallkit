@@ -128,3 +128,35 @@ test('inside livewire dispatches events', function () {
     $this->assertSame([['name' => 'tallkit:modal-close', 'params' => ['name' => 'edit', 'scope' => $id]]], $dispatch('closeScoped'));
     $this->assertSame([['name' => 'tallkit:modal-close', 'params' => []]], $dispatch('closeAll'));
 });
+
+test('a modal handle is a named class that opens with show or open', function () {
+    $this->startSession();
+
+    $handle = TALLKit::modal('edit');
+    $handle->open();
+
+    $this->assertInstanceOf(\TALLKit\Support\ModalHandle::class, $handle);
+    $this->assertInstanceOf(\TALLKit\Support\ModalsHandle::class, TALLKit::modals());
+    $this->assertSame(['edit'], Session::get('tallkit.modals'));
+
+    $handle->close();
+
+    $this->assertSame([], Session::get('tallkit.modals'));
+});
+
+test('a livewire component opens its modal with open too', function () {
+    $component = Livewire::test(new class extends Component
+    {
+        public function go(): void
+        {
+            $this->modal('edit')->open();
+        }
+
+        public function render()
+        {
+            return '<div></div>';
+        }
+    });
+
+    $component->call('go')->assertDispatched('tallkit:modal-show', name: 'edit');
+});

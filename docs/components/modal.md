@@ -98,7 +98,7 @@ public function save(): void
 />
 ```
 
-Inside Livewire, `$this->modal($name)->show()` and `->close()` open and close the modal of that name in this component; `$this->modals()->close()` closes every open modal. Outside Livewire, `TALLKit::modal($name)->show()` opens it on the next page rendered: the view this request returns, or the page after a redirect; `->close()` undoes a `show()` of the same request, and `TALLKit::modals()->close()` drops every modal flashed in it. In JavaScript, `tallkit.modal(name).show()` and `.close()`. Inside the modal, Alpine expressions can call `show()` and `close()` for the modal they are in (`x-on:click="close()"`).
+Inside Livewire, `$this->modal($name)->show()` (or its alias `->open()`) and `->close()` open and close the modal of that name in this component; `$this->modals()->close()` closes every open modal. Outside Livewire, `TALLKit::modal($name)->show()` opens it on the next page rendered: the view this request returns, or the page after a redirect; `->close()` undoes a `show()` of the same request, and `TALLKit::modals()->close()` drops every modal flashed in it. In JavaScript, `tallkit.modal(name).show()` and `.close()`. Inside the modal, Alpine expressions can call `show()` and `close()` for the modal they are in (`x-on:click="close()"`).
 
 ### Side panel
 
