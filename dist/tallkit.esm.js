@@ -10101,6 +10101,13 @@ function money({ delimiter = ",", thousands = ".", precision = 2, as = "decimal"
 	const same = (a, b) => a === null || a === "" || a === void 0 ? b === null || b === "" || b === void 0 : Number(a) === Number(b);
 	return { init() {
 		const input = this.$el;
+		input.addEventListener("blur", () => {
+			const value = toValue(input.value);
+			const padded = value === null ? input.value : fromValue(value);
+			if (padded === input.value) return;
+			input.value = padded;
+			input.dispatchEvent(new Event("input", { bubbles: true }));
+		});
 		listenWhileConnected(this.$root, input.form, "formdata", (event) => {
 			if (input.name && !input.disabled) event.formData.set(input.name, toValue(input.value) ?? "");
 		});
