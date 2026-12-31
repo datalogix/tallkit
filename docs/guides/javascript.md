@@ -75,9 +75,9 @@ tallkit.toast().promise(fetch('/export'), { loading: 'Exporting...', success: 'E
 />
 ```
 
-For a button, link or menu item, the `confirm` prop does the same without a script ([Button](../components/button.md#livewire-actions-and-forms)). `tallkit.confirm()` opens the confirmation dialog [`tk:html`](html.md) renders and resolves to `true` on Confirm, `false` on Cancel, Escape or a click outside. The options are `title`, `message`, `confirm` and `cancel` (the texts, already translated), and `danger`, which makes Confirm red. A string is the message. Left out, the texts are the defaults: "Are you sure?" and "Do you really want to proceed with this action?". A question asked while another is open answers the first one `false`.
+For a button, link or menu item, the `confirm` prop does the same without a script ([Button](../components/button.md#livewire-actions-and-forms)). `tallkit.confirm()` opens the confirmation dialog [`tk:html`](html.md) renders and resolves to `true` on Confirm, `false` on Cancel, Escape or a click outside. The options are `title`, `message`, `confirm` and `cancel` (the texts, already translated), `danger`, which makes Confirm red, and `phrase`, a text the user must type ("Type ana@example.com to confirm") before Confirm is enabled: `tallkit.confirm({ message: 'Ana will lose access.', phrase: 'ana@example.com', danger: true })`. The typed text is compared exactly, case included, ignoring spaces around it. A string is the message. Left out, the texts are the defaults: "Are you sure?" and "Do you really want to proceed with this action?". A question asked while another is open answers the first one `false`.
 
-Without the dialog on the page (a layout without `tk:html`, or `confirm` set to `false` on it), the browser's own `confirm()` asks instead. To have the dialog in another layout, render `<tk:confirm />` once.
+Without the dialog on the page (a layout without `tk:html`, or `confirm` set to `false` on it), the browser's own `confirm()` asks instead (`prompt()` for a question with a `phrase`, showing the phrase under the message). To have the dialog in another layout, render `<tk:confirm />` once.
 
 ## Tooltips
 

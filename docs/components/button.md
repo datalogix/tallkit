@@ -98,7 +98,7 @@ public function deleteProject(int $id): void
 }
 ```
 
-Clicking Delete opens the confirmation dialog with that message and a red Confirm; only Confirm calls `deleteProject`, with the spinner as usual. `confirm` works the same on a link, which is followed only once confirmed, and on a `type="submit"` button, which then submits its form. `confirm` alone asks "Are you sure?"; an array sets the texts: `:confirm="['title' => 'Delete project?', 'confirm' => 'Delete']"`. A `danger` button asks with a red Confirm unless the array sets `danger`.
+Clicking Delete opens the confirmation dialog with that message and a red Confirm; only Confirm calls `deleteProject`, with the spinner as usual. `confirm` works the same on a link, which is followed only once confirmed, and on a `type="submit"` button, which then submits its form. `confirm` alone asks "Are you sure?"; an array sets the texts: `:confirm="['title' => 'Delete project?', 'confirm' => 'Delete']"`. A `danger` button asks with a red Confirm unless the array sets `danger`. `'phrase' => $project->name` asks to type the name before Confirm is enabled ([typed confirmation](modal.md#typing-to-confirm)).
 
 ### Links and icon-only buttons
 
