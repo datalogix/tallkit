@@ -7228,6 +7228,102 @@ function confirmDialog({ name, title, message, confirmLabel, cancelLabel }) {
 		}
 	};
 }
+// resources/js/consent.js
+var SIGNALS = {
+	analytics: ["analytics_storage"],
+	ads: [
+		"ad_storage",
+		"ad_user_data",
+		"ad_personalization"
+	]
+};
+var CATEGORIES = Object.keys(SIGNALS);
+var normalize = (value) => value === "granted" ? "granted" : "denied";
+function readCategories() {
+	const text = storedText(storageKey("consent"));
+	if (text === "granted" || text === "denied") return Object.fromEntries(CATEGORIES.map((category) => [category, text]));
+	let stored = null;
+	try {
+		stored = JSON.parse(text);
+	} catch {}
+	if (!stored || typeof stored !== "object") return {};
+	return Object.fromEntries(CATEGORIES.filter((category) => stored[category] === "granted" || stored[category] === "denied").map((category) => [category, stored[category]]));
+}
+function summarize(categories) {
+	if (!CATEGORIES.some((category) => category in categories)) return null;
+	const values = CATEGORIES.map((category) => categories[category] ?? "denied");
+	if (values.every((value) => value === "granted")) return "granted";
+	if (values.every((value) => value === "denied")) return "denied";
+	return "partial";
+}
+function consent(state = "granted") {
+	const choice = state !== null && typeof state === "object" ? Object.fromEntries(CATEGORIES.filter((category) => state[category] !== void 0).map((category) => [category, normalize(state[category])])) : Object.fromEntries(CATEGORIES.map((category) => [category, normalize(state)]));
+	const update = {};
+	for (const category in choice) for (const signal of SIGNALS[category]) update[signal] = choice[category];
+	window.dataLayer = window.dataLayer || [];
+	window.gtag = window.gtag || function() {
+		window.dataLayer.push(arguments);
+	};
+	if (Object.keys(update).length) window.gtag("consent", "update", update);
+	const categories = {
+		...readCategories(),
+		...choice
+	};
+	const summary = summarize(categories);
+	const complete = CATEGORIES.every((category) => category in categories);
+	if (summary !== null) setStoredText(storageKey("consent"), complete && summary !== "partial" ? summary : JSON.stringify(categories));
+	if (Object.keys(update).length) window.dataLayer.push({
+		event: `${PREFIX}_consent`,
+		consent_state: summary
+	});
+	emit(document, eventName("consent"), {
+		state: summary,
+		categories
+	});
+}
+consent.state = (category = null) => {
+	const categories = readCategories();
+	if (category !== null) return categories[category] ?? null;
+	return summarize(categories);
+};
+consent.open = () => {
+	emit(document, eventName("consent-open"), { state: consent.state() });
+};
+// resources/js/components/cookie-banner.js
+var cookie_banner_exports = /* @__PURE__ */ __exportAll({ cookieBanner: () => cookieBanner });
+function cookieBanner() {
+	return {
+		open: consent.state() === null,
+		opener: null,
+		show() {
+			this.opener = document.activeElement;
+			this.open = true;
+			this.$nextTick(() => this.$root.querySelector("button")?.focus());
+		},
+		close() {
+			const opener = this.opener;
+			const restore = () => this.restoreFocus(opener);
+			this.open = false;
+			this.opener = null;
+			if (this.$root.contains(document.activeElement) || document.activeElement === document.body) {
+				restore();
+				return;
+			}
+			this.$root.addEventListener("focusin", restore, { once: true });
+			startTimeout(() => this.$root.removeEventListener("focusin", restore), 1e3);
+		},
+		restoreFocus(opener) {
+			if (opener && opener !== document.body && opener.isConnected && isRendered(opener)) {
+				opener.focus({ preventScroll: true });
+				return;
+			}
+			const main = document.querySelector("main, [role=\"main\"]");
+			if (!main) return;
+			if (!main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1");
+			main.focus({ preventScroll: true });
+		}
+	};
+}
 // resources/js/tooltip.js
 var DEFAULTS = {
 	delay: 200,
@@ -14432,6 +14528,7 @@ function registerAlpineComponents(Alpine) {
 		combobox_exports,
 		composer_exports,
 		confirm_exports,
+		cookie_banner_exports,
 		copyable_exports,
 		credit_card_exports,
 		date_picker_exports,
@@ -14565,67 +14662,6 @@ function confirm(options = {}) {
 	if (!dialog || !window.Alpine) return Promise.resolve(window.confirm(question.message ?? question.title ?? ""));
 	return window.Alpine.$data(dialog).ask(question);
 }
-// resources/js/consent.js
-var SIGNALS = {
-	analytics: ["analytics_storage"],
-	ads: [
-		"ad_storage",
-		"ad_user_data",
-		"ad_personalization"
-	]
-};
-var CATEGORIES = Object.keys(SIGNALS);
-var normalize = (value) => value === "granted" ? "granted" : "denied";
-function readCategories() {
-	const text = storedText(storageKey("consent"));
-	if (text === "granted" || text === "denied") return Object.fromEntries(CATEGORIES.map((category) => [category, text]));
-	let stored = null;
-	try {
-		stored = JSON.parse(text);
-	} catch {}
-	if (!stored || typeof stored !== "object") return {};
-	return Object.fromEntries(CATEGORIES.filter((category) => stored[category] === "granted" || stored[category] === "denied").map((category) => [category, stored[category]]));
-}
-function summarize(categories) {
-	if (!CATEGORIES.some((category) => category in categories)) return null;
-	const values = CATEGORIES.map((category) => categories[category] ?? "denied");
-	if (values.every((value) => value === "granted")) return "granted";
-	if (values.every((value) => value === "denied")) return "denied";
-	return "partial";
-}
-function consent(state = "granted") {
-	const choice = state !== null && typeof state === "object" ? Object.fromEntries(CATEGORIES.filter((category) => state[category] !== void 0).map((category) => [category, normalize(state[category])])) : Object.fromEntries(CATEGORIES.map((category) => [category, normalize(state)]));
-	const update = {};
-	for (const category in choice) for (const signal of SIGNALS[category]) update[signal] = choice[category];
-	window.dataLayer = window.dataLayer || [];
-	window.gtag = window.gtag || function() {
-		window.dataLayer.push(arguments);
-	};
-	if (Object.keys(update).length) window.gtag("consent", "update", update);
-	const categories = {
-		...readCategories(),
-		...choice
-	};
-	const summary = summarize(categories);
-	const complete = CATEGORIES.every((category) => category in categories);
-	if (summary !== null) setStoredText(storageKey("consent"), complete && summary !== "partial" ? summary : JSON.stringify(categories));
-	if (Object.keys(update).length) window.dataLayer.push({
-		event: `${PREFIX}_consent`,
-		consent_state: summary
-	});
-	emit(document, eventName("consent"), {
-		state: summary,
-		categories
-	});
-}
-consent.state = (category = null) => {
-	const categories = readCategories();
-	if (category !== null) return categories[category] ?? null;
-	return summarize(categories);
-};
-consent.open = () => {
-	emit(document, eventName("consent-open"), { state: consent.state() });
-};
 // resources/js/core.js
 var tallkit = {
 	announce,

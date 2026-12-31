@@ -173,7 +173,7 @@ With Livewire:
 
 ## Accessibility
 
-The banner is a `<section>` named by `label`, so screen readers list it as a region. It is not a dialog: on the first visit it takes no focus, traps nothing and leaves the page usable, and its buttons are reached with Tab like any other.
+The banner is a `<section>` named by `label`, so screen readers list it as a region. It is not a dialog: on the first visit it takes no focus, traps nothing and leaves the page usable, and its buttons are reached with Tab like any other. When a choice made from the keyboard hides it, the focus goes to the element that opened it (`tallkit.consent.open()`), or on the first visit to the page's `<main>` (given `tabindex="-1"` if it has none), instead of falling back to the start of the page; this also holds after Save preferences in the dialog. A choice made while the focus is elsewhere leaves the focus where it is.
 
 The preferences dialog is a [`tk:modal`](modal.md): it opens only when asked, takes the focus, traps it while open, closes on Escape and returns the focus to the button that opened it. Each category is a [`tk:switch`](switch.md) with its label and description.
 
