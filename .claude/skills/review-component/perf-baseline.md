@@ -155,6 +155,8 @@
 | html | `meta google-fonts="Inter"` | 3.591 ms | 2026-10-14 |
 | icon | `<tk:icon icon="mdi:home" />` | 0.035 ms | 2026-11-12 |
 | icon | `tooltip="Home"` | 0.048 ms | 2026-10-14 |
+| image | `<tk:image src alt />` | 0.44 ms (busy machine: `<tk:avatar src alt />` read 1.64 ms in the same run) | 2026-12-31 |
+| image | `src alt ratio="16/9" rounded caption` | 0.67 ms | 2026-12-31 |
 | input | `<tk:input />` | 0.16 ms | 2026-10-13 |
 | input | `<tk:input name="a" />` | 0.404 ms | 2026-11-11 |
 | input | `mask="(99) 99999-9999"` | 0.382 ms | 2026-10-14 |

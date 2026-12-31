@@ -68,6 +68,7 @@ Before writing markup, Alpine or JavaScript for any interface (a form, a field, 
   - card
   - accordion
   - avatar
+  - image (lazy `<img>` with `ratio`, `fit`, `rounded`, a placeholder or `fallback` image when it fails, and a `caption`)
   - badge
   - status (stat tile; `:sparkline="[3, 5, 8]"` draws a small trend line under the value)
   - sparkline (tiny SVG trend line, no script)

@@ -9400,6 +9400,41 @@
 			}
 		};
 	}
+	// resources/js/components/image-fallback.js
+	var image_fallback_exports = /* @__PURE__ */ __exportAll({ imageFallback: () => imageFallback });
+	function imageFallback({ fallback = null } = {}) {
+		return {
+			failed: false,
+			_stopMorphHook: null,
+			init() {
+				const image = this.$refs.image;
+				if (!image) return;
+				image.addEventListener("error", () => this.fail());
+				image.addEventListener("load", () => this.failed = false);
+				if (image.complete && image.getAttribute("src")) image.decode().catch(() => this.fail());
+			},
+			fail() {
+				const image = this.$refs.image;
+				if (fallback && image.getAttribute("src") !== fallback) {
+					const broken = image.getAttribute("src");
+					image.removeAttribute("srcset");
+					image.removeAttribute("sizes");
+					image.setAttribute("src", fallback);
+					this._stopMorphHook ??= onLivewireMorphUpdating(({ el, toEl }) => {
+						if (el !== image || toEl?.getAttribute?.("src") !== broken) return;
+						toEl.removeAttribute("srcset");
+						toEl.removeAttribute("sizes");
+						toEl.setAttribute("src", fallback);
+					});
+					return;
+				}
+				this.failed = true;
+			},
+			destroy() {
+				this._stopMorphHook?.();
+			}
+		};
+	}
 	// resources/js/components/input-stepper.js
 	var input_stepper_exports = /* @__PURE__ */ __exportAll({ inputStepper: () => inputStepper });
 	var REPEAT_DELAY = 400;
@@ -14651,6 +14686,7 @@
 			full_calendar_exports,
 			header_exports,
 			highlightjs_exports,
+			image_fallback_exports,
 			input_stepper_exports,
 			input_viewable_exports,
 			kanban_exports,
