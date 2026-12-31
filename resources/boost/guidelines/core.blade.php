@@ -83,7 +83,7 @@ Before writing markup, Alpine or JavaScript for any interface (a form, a field, 
   - comment (a thread of comments with avatar, author and time, in a `comment.group` with a reply slot)
   - kanban (cards moved between columns by dragging or with the keyboard)
   - item (settings rows, linked record rows, rows that run an action)
-  - file (a stored file as a link, a group of them, or its inline preview)
+  - file (a stored file as a link, a group of them, or its inline preview: image, PDF, video, audio or text)
   - flag (country flag)
   - carousel
   - calendar
