@@ -48,12 +48,13 @@ html[data-tallkit-modal-gutter]:has(dialog[open]:modal) {
 }
 
 [data-tallkit-sidebar][data-collapsed] {
-  /* Only the icon is left: no side padding, so it sits in the middle of the narrow column. */
+  /* Only the icon is left: no side padding, so it sits in the middle of the narrow column. The label and badge are
+     visually hidden, not gone: they are still the item's name. */
   & [data-tallkit-nav-item] {
     @apply justify-center px-0;
 
-    & > :not(svg, [data-tallkit-icon]) {
-      @apply hidden;
+    & > :not(svg, [data-tallkit-icon], [data-tallkit-icon-wrapper]) {
+      @apply sr-only;
     }
   }
 

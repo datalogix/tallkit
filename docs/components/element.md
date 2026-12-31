@@ -188,7 +188,7 @@ When `$user->nickname` is empty nothing is rendered, not even an empty `<span>`;
 | `action` | string | `null` | A Livewire method called on click, as `wire:click`. Makes the element a button. |
 | `confirm` | bool \| string \| array | `null` | Asks through [`tallkit.confirm()`](../guides/javascript.md#confirmations) before the click does anything: the `action` or `wire:click`, the link, the form submit, and the element's own `x-on:click`, modifiers included (`wire:click.prevent`, `x-on:click.stop`, whose `.prevent` and `.stop` still apply). `true` asks the default question, a string is the message, an array sets `title`, `message`, `confirm`, `cancel` and `danger`. The texts are translated. |
 | `tooltip` | string \| slot | `null` | A tooltip, translated. On a link or button with no text it is the accessible name too. |
-| `ariaLabel` | string \| bool | from the label | The accessible name. On a link or button it defaults to `label`, or to the tooltip when there is no label and no slot content. `false` leaves it out. |
+| `ariaLabel` | string \| bool | `null` | The accessible name. A link or button shown with its label is named by its content (label, badge, suffix, keyboard hint...); it gets an `aria-label` only when nothing shows the label: the `label` when slot content takes its place, the tooltip when there is no label and no slot content. `false` leaves it out. |
 | `info` | string \| slot | `null` | A help icon after the label, with this text as its tooltip. Replaces `iconTrailing`. |
 | `kind` | string | `null` | Adds `data-tallkit-<kind>` to the element, for styling and for scripts. Used by the components built on it. |
 
@@ -244,7 +244,7 @@ A link is a real `<a>` and an action a real `<button>`, so neither needs a role.
 
 - `href` wins over `as`, and `type` or `action` win over `as` when there is no `href`.
 - A `label` with line breaks keeps them, as `<br>`.
-- On a link or a button, a text `label` also becomes the `aria-label`, so the badge, the suffix and the keyboard hint are not read as part of the name.
+- A link or a button shown with its label is named by what it shows: the label with the prefix, suffix, badge, keyboard hint, the `info` text and an `iconDot` counter (`Inbox 12`). An `aria-label` of your own replaces all of it. An `iconDot` text longer than two characters, which the dot can't show, is read by screen readers (`icon-dot="New messages"`).
 - `aria-current` is not set on a `<span>` or a `<p>`, even when `current` is true.
 - A `wire:navigate` link gets `wire:current.ignore`, so Livewire doesn't replace its current state with its own exact-path rule (a link to a section stays current on the pages under it). A link inside a persisted element (`@persist`, a persisted sidebar) isn't rendered again on `wire:navigate`: when its current state comes from the URL, `data-current` and `aria-current="page"` follow the new URL by the same rule (`exact`, `matchQuery`); a `current` written on the tag stays as it is. A `wire:current` of your own on the tag leaves the link to Livewire.
 

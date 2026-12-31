@@ -30,9 +30,11 @@
     $as ??= 'span';
     $href ??= TALLKit::routeDetect($route, $parameters, $href);
     $href = TALLKit::safeHref($href);
+    // A label shown as content already names the element with what sits next to it (badge, suffix, kbd...): an
+    // aria-label would drop those. It names it only when nothing shows it: a label the slot replaced, a tooltip.
     $ariaLabel = $ariaLabel === true || $ariaLabel === null
         ? (in_array($as, ['a', 'button'], true) || $href || $type || $action || $attributes->has('role')
-            ? TALLKit::stringOr($label, TALLKit::hasContent($slot) ? null : $tooltip)
+            ? (TALLKit::hasContent($slot) ? TALLKit::stringOr($label) : (TALLKit::hasContent($label) ? null : TALLKit::stringOr($tooltip)))
             : null)
         : $ariaLabel;
     // Translated once: the content, the aria-label and the tooltip's name reuse the result.
@@ -105,7 +107,10 @@
         :label="$iconDotLabel"
     />
     @php($iconParts[] = '<span class="absolute -top-2">'.trim(ob_get_clean()).'</span>')
-    <span {{ $attributes->prefixed('icon-wrapper:')->classes('relative') }}>{!! TALLKit::joinParts(...$iconParts) !!}</span>
+    @if ($iconDotLabel === null && is_string($iconDot) && trim($iconDot) !== '')
+        @php($iconParts[] = '<span class="sr-only">'.e(TALLKit::plainText($iconDot)).'</span>')
+    @endif
+    <span {{ $attributes->prefixed('icon-wrapper:')->withDataKey('icon-wrapper')->classes('relative') }}>{!! TALLKit::joinParts(...$iconParts) !!}</span>
 @elseif ($hasIcon)
     @if (is_string($icon) && $icon !== '')
         <tk:icon

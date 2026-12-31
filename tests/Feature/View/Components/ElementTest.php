@@ -84,3 +84,30 @@ test('a link opened in a new tab gets noopener noreferrer unless it has a rel of
     $this->assertStringNotContainsString('rel=', Blade::render('<tk:element href="https://example.com" target="_self">X</tk:element>'));
     $this->assertStringNotContainsString('rel=', Blade::render('<tk:element href="/x">X</tk:element>'));
 });
+
+test('a shown label names a link or button with its badge, suffix and kbd, so it gets no aria-label', function () {
+    $tag = fn (string $blade) => str(Blade::render($blade))->match('/<(?:a|button)\b(?:[^>"]|"[^"]*")*>/')->toString();
+
+    foreach ([
+        '<tk:nav><tk:nav.item label="Inbox" badge="12" href="/inbox" /></tk:nav>',
+        '<tk:menu><tk:menu.item label="Copy" kbd="⌘C" /></tk:menu>',
+        '<tk:button label="Save" suffix="draft" />',
+        '<tk:link href="/a" label="Docs" />',
+        '<tk:button label="Save" info="Saves a draft" />',
+    ] as $blade) {
+        $this->assertStringNotContainsString('aria-label', $tag($blade), $blade);
+    }
+
+    $this->assertStringContainsString('aria-label="Close"', $tag('<tk:button icon="x" tooltip="Close" />'));
+    $this->assertStringContainsString('aria-label="Save"', $tag('<tk:button label="Save"><b>Keep</b></tk:button>'));
+    $this->assertStringContainsString('aria-label="Mine"', $tag('<tk:button label="Save" badge="2" aria-label="Mine" />'));
+});
+
+test('an icon dot with a text says it to screen readers', function () {
+    $html = Blade::render('<tk:nav><tk:nav.item label="Inbox" icon="inbox" icon-dot="New messages" href="/inbox" /></tk:nav>');
+    $count = Blade::render('<tk:nav><tk:nav.item label="Inbox" icon="inbox" icon-dot="3" href="/inbox" /></tk:nav>');
+
+    $this->assertStringContainsString('<span class="sr-only">New messages</span>', $html);
+    $this->assertStringNotContainsString('sr-only', $count);
+    $this->assertMatchesRegularExpression('/>3<\/span>/', $count);
+});

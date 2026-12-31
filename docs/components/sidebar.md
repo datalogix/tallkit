@@ -115,7 +115,7 @@ public array $menu = [
 ];
 ```
 
-On large screens a button with a double chevron narrows the sidebar to a 4rem column with the brand logo and the nav icons; each nav item then shows its name as a tooltip beside it, on the right (on the left in right-to-left pages). Clicking it again brings the labels back. The choice is kept in the browser for the next visits. Content of your own hides with the `in-data-collapsed:` variant (`in-data-collapsed:hidden`). Below `lg` the sidebar always shows its labels.
+On large screens a button with a double chevron narrows the sidebar to a 4rem column with the brand logo and the nav icons; each nav item then shows its name as a tooltip beside it, on the right (on the left in right-to-left pages), and its label and badge stay its accessible name, only visually hidden. Clicking it again brings the labels back. The choice is kept in the browser for the next visits. Content of your own hides with the `in-data-collapsed:` variant (`in-data-collapsed:hidden`). Below `lg` the sidebar always shows its labels.
 
 ### From your own code
 
