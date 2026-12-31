@@ -56,8 +56,7 @@
 
                             truncate
 
-                            has-[option.placeholder:checked]:text-zinc-500
-                            dark:has-[option.placeholder:checked]:text-zinc-300
+                            has-[option.placeholder:checked]:tallkit-placeholder-text
 
                             dark:[&_*]:text-white
 

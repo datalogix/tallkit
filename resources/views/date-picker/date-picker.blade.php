@@ -230,7 +230,7 @@
                         x-show="! formatted()"
                         {{
                             $attributes->prefixed('placeholder:')
-                                ->classes(TALLKit::neutralText(variant: 'subtle'))
+                                ->classes('tallkit-placeholder-text')
                         }}
                     >{{ $placeholderText }}</span>
                     <span

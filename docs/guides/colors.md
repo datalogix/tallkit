@@ -250,6 +250,10 @@ Disabled controls fade with the `opacity-disabled` utility, from the `--opacity-
 }
 ```
 
+## Placeholders
+
+The placeholder of the fields (text inputs, selects, comboboxes, date and time pickers) is `zinc-500` in light mode. In dark mode it is white at 60% opacity, 70% inside a popover, so it adapts to the surface under it: about 5.8:1 on the page, 5.1:1 in a card or a modal and 4.7:1 in a popover, while it stays clearly dimmer than the white value (2.3:1 apart on the page, 1.6:1 in a popover). The `tallkit-placeholder-text` utility gives the same colors to a placeholder of your own.
+
 ## Touch targets
 
 Buttons, menu items and field triggers are 40px high (36px at `sm`), which is above the 24px that WCAG 2.2 asks at level AA. For the 44px of the touch guidelines (level AAA), add this to your CSS, after the import of the package's stylesheet. It applies on touch screens only (`pointer: coarse`), whatever the screen width:

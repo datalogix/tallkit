@@ -178,7 +178,7 @@
                         x-show="! formatted()"
                         {{
                             $attributes->prefixed('placeholder:')
-                                ->classes('min-w-0 flex-1 truncate text-start', TALLKit::neutralText(variant: 'subtle'))
+                                ->classes('min-w-0 flex-1 truncate text-start tallkit-placeholder-text')
                         }}
                     >{{ $placeholderText }}</span>
                     <span
