@@ -1,4 +1,4 @@
-import { dataSelector, hasLivewire, onLivewireCommit, prefersReducedMotion } from '../utils'
+import { dataSelector, hasLivewire, isClientInvalid, onLivewireCommit, prefersReducedMotion } from '../utils'
 
 export function form({
   action = null,
@@ -35,9 +35,12 @@ export function form({
 
           const id = this.$el?.getAttribute('id') ?? component?.el.getAttribute('wire:id') ?? undefined
 
+          // A check made in the browser (a wrong typed date) is not the server's answer to the submit.
           const hasErrors =
             Object.keys(snapshot?.memo?.errors ?? {}).length > 0 ||
-            !!this.$el.querySelector('[data-invalid], [aria-invalid="true"]')
+            Array.from(this.$el.querySelectorAll('[data-invalid], [aria-invalid="true"]')).some(
+              (field) => !isClientInvalid(field)
+            )
 
           if (hasErrors) {
             if ((toast === true || toast === 'error') && errorMessage) {
@@ -62,6 +65,11 @@ export function form({
 
     clearErrors() {
       this.$el.querySelectorAll('[data-invalid], [aria-invalid="true"]').forEach((field) => {
+        if (field._tallkitMarks) {
+          field._tallkitMarks.server = false
+          return
+        }
+
         field.removeAttribute('data-invalid')
         field.removeAttribute('aria-invalid')
       })

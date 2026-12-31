@@ -523,7 +523,7 @@ The stuck `tk:form.actions` does not hide the focused field: a field that gets t
 ## Behavior notes
 
 - Inside Livewire, the error and success toasts follow the submit action only: other requests made by the page do not show them.
-- A submit counts as failed when the response has validation errors or any field inside is marked invalid.
+- A submit counts as failed when the response has validation errors or the server marked a field inside invalid. A mark set in the browser (a wrong typed date in a `novalidate` form) stays on its field but does not turn a successful submit into an error toast.
 - The "Send" button is added only when no element with `type="submit"` is in its content.
 - Outside Livewire, `GET` forms carry no CSRF token.
 - Inside Livewire the form still has a method (`POST` unless `get`), so a submit before Livewire loads does not put the fields in the URL.
