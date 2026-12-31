@@ -125,7 +125,7 @@ export function carousel({
       this._visibilityObserver?.disconnect()
       document.removeEventListener('visibilitychange', this._onVisibilityChange)
 
-      if (name && registry()[name] === this) {
+      if (name && registry()[name]?._root === this._root) {
         delete registry()[name]
       }
     },

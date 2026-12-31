@@ -6247,7 +6247,7 @@
 				this._slidesObserver?.disconnect();
 				this._visibilityObserver?.disconnect();
 				document.removeEventListener("visibilitychange", this._onVisibilityChange);
-				if (name && registry()[name] === this) delete registry()[name];
+				if (name && registry()[name]?._root === this._root) delete registry()[name];
 			},
 			bindDrag() {
 				const viewport = queryData(this._root, "carousel-viewport");
