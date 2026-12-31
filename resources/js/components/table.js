@@ -276,11 +276,37 @@ export function table({
     },
 
     resetSelection() {
+      const active = document.activeElement
+      const bar = active?.closest?.(`${dataSelector('table-bulk-actions')}, ${dataSelector('table-selection-limit')}`)
+
       this.selected = []
       this.selectedIds = []
       this.selectAllChecked = false
       this.selectionAll = false
       this.update()
+
+      if (!bar || !root.contains(bar)) return
+
+      // The bar hides with the selection: its focus would fall to the body.
+      const refocus = () => {
+        const current = document.activeElement
+
+        if (current && current !== document.body && !bar.contains(current)) return
+
+        const target =
+          root.querySelector('thead input[type=checkbox]:not(:disabled)') ??
+          root.querySelector('tbody [data-role=row-selection]:not(:disabled)')
+
+        target?.focus()
+      }
+      const dialog = active.closest('dialog[open]')
+
+      // A dialog still open in the bar keeps the focus until it closes and gives it back to its hidden trigger.
+      if (dialog && bar.contains(dialog)) {
+        dialog.addEventListener('close', () => this.$nextTick(refocus), { once: true })
+      } else {
+        this.$nextTick(refocus)
+      }
     },
 
     selectAllResults(all = true) {

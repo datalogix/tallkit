@@ -11624,11 +11624,22 @@
 				this._syncSelect();
 			},
 			resetSelection() {
+				const active = document.activeElement;
+				const bar = active?.closest?.(`${dataSelector("table-bulk-actions")}, ${dataSelector("table-selection-limit")}`);
 				this.selected = [];
 				this.selectedIds = [];
 				this.selectAllChecked = false;
 				this.selectionAll = false;
 				this.update();
+				if (!bar || !root.contains(bar)) return;
+				const refocus = () => {
+					const current = document.activeElement;
+					if (current && current !== document.body && !bar.contains(current)) return;
+					(root.querySelector("thead input[type=checkbox]:not(:disabled)") ?? root.querySelector("tbody [data-role=row-selection]:not(:disabled)"))?.focus();
+				};
+				const dialog = active.closest("dialog[open]");
+				if (dialog && bar.contains(dialog)) dialog.addEventListener("close", () => this.$nextTick(refocus), { once: true });
+				else this.$nextTick(refocus);
 			},
 			selectAllResults(all = true) {
 				this.selectionAll = all && allSelectable && this.selectAllChecked;

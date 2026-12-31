@@ -223,15 +223,7 @@
 
             <tk:button
                 :attributes="$attributes->prefixed('clear-selection:')->withDataKey('table-clear-selection')"
-                x-on:click="
-                    resetSelection();
-                    $nextTick(() =>
-                        (
-                            $root.querySelector('thead input[type=checkbox]:not(:disabled)') ??
-                            $root.querySelector('tbody [data-role=row-selection]:not(:disabled)')
-                        )?.focus(),
-                    );
-                "
+                x-on:click="resetSelection()"
                 label="Clear selection"
                 variant="ghost"
                 size="sm"
@@ -271,10 +263,7 @@
 
             <tk:button
                 :attributes="$attributes->prefixed('clear-selection:')"
-                x-on:click="
-                    resetSelection();
-                    $nextTick(() => $root.querySelector('tbody [data-role=row-selection]:not(:disabled)')?.focus());
-                "
+                x-on:click="resetSelection()"
                 label="Clear selection"
                 variant="ghost"
                 size="sm"
