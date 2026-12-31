@@ -1,6 +1,6 @@
 # Recipes
 
-Whole screens built from several components (a sign-up form, a dashboard, a modal with a form, a settings page with tabs, a filtered table and a flow of toasts), each the view of a Livewire component with the component's properties and methods under it, on arrays where an app would use its models.
+Whole screens built from several components (a sign-up form, a dashboard, a modal with a form, a settings page with tabs, a filtered table, an admin list with a create and edit panel, a confirmed bulk action and a flow of toasts), each the view of a Livewire component with the component's properties and methods under it, on arrays where an app would use its models.
 
 ## Sign-up form
 
@@ -447,6 +447,163 @@ public function with(): array
 ```
 
 A search box on the start of the bar and a "Filters" button on its end, over a striped table of 8 orders, with "Showing 1 to 8 of 24 results" and the page links under it. Typing "ana" keeps the orders of Ana Souza. Picking Paid in the Filters panel makes the button read "Filters (1)" and shows a "Paid" badge under the bar, whose close button sets `$status` back to `''`; "Clear filters" empties the search and the status. A search with no match, such as "zz", shows "No results for “zz”" with a "Clear search" button. With a query instead of the array, pass `Order::query()->...->paginate(8)` as `rows`. See [Table](../components/table.md#toolbar-search-filters-and-a-columns-menu), [Empty](../components/empty.md#no-search-results) and [Pagination](../components/pagination.md).
+
+## Admin list with a create and edit panel
+
+A list of customers with a "New customer" button and an Edit button on each row, both opening the same side panel ([`tk:modal`](../components/modal.md#side-panel) with `variant="flyout"`) with a validated form. A valid save updates the list, closes the panel from PHP and confirms with a toast; an invalid one keeps the panel open with the errors in it.
+
+```blade
+<tk:card
+    title="Customers"
+    class="max-w-3xl"
+>
+    <x-slot:actions>
+        <tk:button
+            size="sm"
+            icon="mdi:plus"
+            label="New customer"
+            x-on:click="$wire.editCustomer().then(() => $tallkit.modal('customer-form').show())"
+        />
+    </x-slot:actions>
+
+    <tk:table
+        :rows="array_values($customers)"
+        :cols="['name' => 'Name', 'email' => 'Email', 'plan' => 'Plan', 'actions' => '']"
+    >
+        @scope('row_actions', $row)
+            <tk:button
+                size="xs"
+                variant="ghost"
+                icon="mdi:pencil"
+                tooltip="Edit"
+                x-on:click="$wire.editCustomer({{ $row['id'] }}).then(() => $tallkit.modal('customer-form').show())"
+            />
+        @endscope
+    </tk:table>
+
+    <tk:modal
+        name="customer-form"
+        variant="flyout"
+        :title="$customerId ? 'Edit customer' : 'New customer'"
+    >
+        <tk:form
+            wire:submit="saveCustomer"
+            submit:label="Save"
+            :toast="false"
+        >
+            <tk:input
+                wire:model="customerName"
+                label="Name"
+                autofocus
+            />
+            <tk:input
+                wire:model="customerEmail"
+                type="email"
+                label="Email"
+            />
+            <tk:select
+                wire:model="customerPlan"
+                label="Plan"
+                :options="['free' => 'Free', 'pro' => 'Pro', 'team' => 'Team']"
+            />
+        </tk:form>
+    </tk:modal>
+</tk:card>
+```
+
+```php live
+public array $customers = [
+    1 => ['id' => 1, 'name' => 'Ana Souza', 'email' => 'ana@example.com', 'plan' => 'pro'],
+    2 => ['id' => 2, 'name' => 'Bruno Reis', 'email' => 'bruno@example.com', 'plan' => 'free'],
+    3 => ['id' => 3, 'name' => 'Caio Lima', 'email' => 'caio@example.com', 'plan' => 'team'],
+];
+
+public ?int $customerId = null;
+
+public string $customerName = '';
+
+public string $customerEmail = '';
+
+public string $customerPlan = 'free';
+
+public function editCustomer(?int $id = null): void
+{
+    $this->resetValidation();
+
+    $customer = $this->customers[$id] ?? ['name' => '', 'email' => '', 'plan' => 'free'];
+
+    $this->customerId = $id;
+    $this->customerName = $customer['name'];
+    $this->customerEmail = $customer['email'];
+    $this->customerPlan = $customer['plan'];
+}
+
+public function saveCustomer(): void
+{
+    $this->validate([
+        'customerName' => 'required',
+        'customerEmail' => 'required|email',
+        'customerPlan' => 'required|in:free,pro,team',
+    ]);
+
+    $id = $this->customerId ?? max(array_keys($this->customers)) + 1;
+
+    $this->customers[$id] = ['id' => $id, 'name' => $this->customerName, 'email' => $this->customerEmail, 'plan' => $this->customerPlan];
+
+    $this->modal('customer-form')->close();
+    $this->toast()->success($this->customerId ? 'Customer updated.' : 'Customer added.');
+}
+```
+
+Edit fills the form's properties on the server and opens the panel only once the answer is there (`.then()`), from the browser, so the panel never shows the previous customer's values for a moment and no second request is needed to open it; `$this->modal('customer-form')->show()` at the end of `editCustomer()` works too. `resetValidation()` clears the messages of an earlier attempt, and the `autofocus` field takes the focus when the panel opens. On close, the focus goes back to the button that opened it. With a list heavy to render, `#[Renderless]` (from `Livewire\Attributes`) on `editCustomer()` skips the render that follows it: the fields still take the new values, since `wire:model` follows the properties, but what the view prints from them stays as it was, here the panel's title and the messages of the last attempt, so use it when the form prints nothing that depends on them. With models, `editCustomer(Customer $customer)` and a Livewire form object hold the same steps. See [Modal](../components/modal.md#opening-from-the-server-or-from-javascript), [Form](../components/form.md) and [Table](../components/table.md#row-numbers-alignment-and-actions).
+
+## Confirming a bulk action
+
+A [`tk:table`](../components/table.md#bulk-actions) whose `bulk-actions` slot holds a [`tk:modal.confirm`](../components/modal.md#asking-for-confirmation): the Delete button appears once rows are checked, asks first, and only Confirm sends the selection to the server, which deletes the rows, clears the selection and confirms with a toast.
+
+```blade
+<tk:table
+    :rows="$tasks"
+    :cols="['title' => 'Task', 'owner' => 'Owner']"
+>
+    <x-slot:bulk-actions>
+        <tk:modal.confirm
+            variant="danger"
+            title="Delete the selected tasks?"
+            x-on:confirmed="$wire.deleteTasks(selectedIds, selectionAll)"
+        >
+            <tk:button
+                size="sm"
+                variant="danger"
+                icon="mdi:delete"
+                label="Delete"
+            />
+        </tk:modal.confirm>
+    </x-slot:bulk-actions>
+</tk:table>
+```
+
+```php live
+public array $tasks = [
+    ['id' => 1, 'title' => 'Write the release notes', 'owner' => 'Ana Souza'],
+    ['id' => 2, 'title' => 'Review the pricing page', 'owner' => 'Bruno Reis'],
+    ['id' => 3, 'title' => 'Plan the Q3 roadmap', 'owner' => 'Caio Lima'],
+    ['id' => 4, 'title' => 'Archive old invoices', 'owner' => 'Duda Alves'],
+];
+
+public function deleteTasks(array $ids, bool $all): void
+{
+    $this->tasks = $all ? [] : array_values(array_filter(
+        $this->tasks,
+        fn (array $task) => ! in_array((string) $task['id'], $ids, true),
+    ));
+
+    $this->dispatch('tallkit:table-reset');
+    $this->toast()->success('Tasks deleted.');
+}
+```
+
+Checking two rows shows "2 rows selected", Clear selection and Delete in the bar above the table. Delete opens the dialog with Cancel focused; Confirm closes it and fires `confirmed`, whose handler runs inside the table, so it reads the table's `selectedIds` (the checked rows' ids, as strings) and `selectionAll` (`true` after "Select all :count results", for a table given a `total`, when the ids only list the rows seen). The server deletes them and dispatches `tallkit:table-reset`, which clears the selection: the bar hides, and the focus, which the dialog gave back to Delete, moves to the "Select all rows" checkbox. For an action that cannot be undone, `phrase` on the `tk:modal.confirm` keeps Confirm disabled until the user types the text it names, such as `phrase="delete"` ([Typing to confirm](../components/modal.md#typing-to-confirm)). With a query, `Task::whereIn('id', $ids)->delete()`, or the same query as the table's when `$all`. See [Table](../components/table.md#bulk-actions).
 
 ## Toasts and confirmations
 

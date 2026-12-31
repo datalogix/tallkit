@@ -224,7 +224,7 @@ A Today button to jump to the current month, month and year selects instead of t
 | `startDay` | int | from the locale | The first day of the week, `0` (Sunday) to `6` (Saturday). By default the locale's, from the CLDR week data: Sunday for `en`, `en-US`, `pt-BR`, `ja`..., Monday for `en-GB`, `de`, `fr`...; a language without a region takes the day of its most likely region (`en` is `en-US`, `pt` is `pt-BR`). The server and the script read the same table. |
 | `openTo` | string \| date | the current month | The month shown when nothing is selected. |
 | `forceOpenTo` | bool | `false` | Opens on the `openTo` month every time, even when a date is selected. |
-| `weekNumbers` | bool | `false` | Adds a column with the ISO week number of each week. |
+| `weekNumbers` | bool | `false` | Adds a column with the ISO week number of each week, as on the [calendar](calendar.md#props) (the week of the row's Thursday). |
 | `locale` | string | the app locale | The language of the field text, the month and weekday names and the typing mask. Also sets the first day of the week. |
 
 Also accepts the [field props](../guides/shared-props.md#field-props) and the [field control props](../guides/shared-props.md#field-control-props). The default `placeholder` is "Select date" (with `trigger="input"`, the typing pattern of the locale: `mm/dd/yyyy`, `dd/mm/aaaa` in Portuguese), the default `icon` is a calendar, and `color` also colors the selected days and the Apply button. `disabled` disables the field; with `readonly` it shows the value but does not open.

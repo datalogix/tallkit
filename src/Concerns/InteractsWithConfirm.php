@@ -9,7 +9,7 @@ use Illuminate\View\ComponentAttributeBag;
 
 trait InteractsWithConfirm
 {
-    /** @return array{danger: bool, title?: string, message?: string, confirm?: string, cancel?: string}|null */
+    /** @return array{danger: bool, title?: string, message?: string, confirm?: string, cancel?: string, phrase?: string}|null */
     public function confirmOptions(mixed $confirm, bool $danger = false): ?array
     {
         $options = $this->confirmArray($confirm);
@@ -20,6 +20,13 @@ trait InteractsWithConfirm
 
         foreach (array_intersect_key($options, array_flip(['title', 'message', 'confirm', 'cancel'])) as $key => $text) {
             $options[$key] = (string) $this->toText($text);
+        }
+
+        // What the user types back is data (an email, a name), never a text to translate.
+        if (isset($options['phrase'])) {
+            $options['phrase'] = trim($options['phrase'] instanceof Htmlable
+                ? html_entity_decode(strip_tags($options['phrase']->toHtml()), ENT_QUOTES | ENT_HTML5)
+                : (string) $options['phrase']);
         }
 
         return ['danger' => (bool) ($options['danger'] ?? $danger)] + $options;

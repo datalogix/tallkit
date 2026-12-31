@@ -148,6 +148,18 @@ With no unread notifications the bell has no dot and the Unread tab shows its em
 
 The inner tags (`tk:notification.panel`, `.list`, `.item`) are rendered by this one; their parts are reached through the prefixes below.
 
+## Events
+
+Only a notification with actions (inside Livewire) has events. They are dispatched on the notification's own element and do not bubble: listen through the item prefix, `list-unread:item:x-on:dismissed="..."` or `list-read:item:x-on:dismissed="..."`.
+
+| Tag | Event | Detail | When |
+|-----|-------|--------|------|
+| `tk:notification.item` | `before-dismiss` | `{ reason }` | The notification is about to collapse. Cancelable: `preventDefault()` keeps it in the list (the Livewire action of the button still runs). |
+| `tk:notification.item` | `dismissed` | `{ reason }` | The collapse finished and the notification is hidden; it stays hidden through Livewire updates. |
+| `tk:notification.item` | `restored` | | A Livewire update brought back a hidden notification with new content. |
+
+`reason` is `manual` for "Mark as read" and "Remove notification", and `programmatic` for "Mark all as read" and a `tallkit:dismiss` dispatched on the item (a `reason` in its detail is passed along).
+
 ## Customization
 
 Classes and attributes on the tag go to its wrapper. To reach the parts, prefix the attribute:

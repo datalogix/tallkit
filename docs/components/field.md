@@ -379,6 +379,7 @@ The label is a `<label>` whose `for` is the field's id. The description, the hel
 - The validation error is read from the bag by `name`; without a `name`, no error is shown.
 - Directly inside a `tk:field.group`, the validation error of a control with no label, description, help, prefix or suffix of its own is shown under the whole row, not between the controls, so the row stays aligned; its id is still `<id>-error`, as listed in the control's `aria-describedby`.
 - In a `tk:field.group`, a control with icons, a clear button or a spinner (wrapped by `tk:field.control`) fills the free width of the row, and an invalid control keeps its red border on every side, including the sides next to the prefix and suffix.
+- A nested Livewire component is a boundary: fields, steps or items it renders don't defer to, count in or inherit from a group, stepper or accordion of the parent's view.
 
 ## Related
 

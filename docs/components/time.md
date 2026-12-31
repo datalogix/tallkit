@@ -37,7 +37,7 @@ public function with(): array
 }
 ```
 
-With no date, "Never" (translated) in a `<span>`; without `fallback`, nothing is rendered.
+With no date, or a value that isn't a date, "Never" (translated) in a `<span>`; without `fallback`, nothing is rendered.
 
 ### Your own text
 
@@ -129,7 +129,7 @@ With `elapsed`, the text is the time since `value` as hours, minutes and seconds
 |------|------|---------|-------------|
 | `value` | string \| DateTimeInterface \| int | `null` | The date: anything `Carbon::parse()` reads. |
 | `format` | string | `LLL` | The [ISO format](https://carbon.nesbot.com/docs/#iso-format-available-replacements) of the tooltip. |
-| `fallback` | string | `null` | Text shown when `value` is empty, translated. |
+| `fallback` | string | `null` | Text shown when `value` is empty or isn't a date, translated. |
 | `elapsed` | bool | `false` | Shows the time since `value` as `01:23:45`, counting every second, in place of the relative time. |
 | `end` | string \| DateTimeInterface \| int | `null` | With `elapsed`, the end of the time shown, which then stops counting. |
 | `live` | bool | `false` | Updates the relative text in the browser as time goes by. Ignored with `elapsed` or a slot. |

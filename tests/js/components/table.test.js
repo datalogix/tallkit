@@ -189,6 +189,57 @@ describe('table', () => {
     expect(locked.querySelector('input').disabled).toBe(true)
   })
 
+  it('hands the focus from a bar the reset hides to the header checkbox, or the first row', () => {
+    const { root, data, boxes } = setup()
+    const bar = document.createElement('div')
+    bar.setAttribute('data-tallkit-table-bulk-actions', '')
+    bar.innerHTML = '<button>Delete</button><dialog><button>Confirm</button></dialog>'
+    root.append(bar)
+
+    boxes[0].checked = true
+    data._syncSelect()
+    bar.querySelector('button').focus()
+    data.resetSelection()
+
+    expect(data.selectedIds).toEqual([])
+    expect(document.activeElement).toBe(root.querySelector('thead input'))
+
+    root.querySelector('thead input').disabled = true
+    bar.querySelector('button').focus()
+    data.resetSelection()
+
+    expect(document.activeElement).toBe(boxes[0])
+
+    const dialog = bar.querySelector('dialog')
+    dialog.setAttribute('open', '')
+    dialog.querySelector('button').focus()
+    data.resetSelection()
+
+    expect(document.activeElement).toBe(dialog.querySelector('button'))
+
+    boxes[1].focus()
+    dialog.removeAttribute('open')
+    dialog.dispatchEvent(new Event('close'))
+
+    expect(document.activeElement).toBe(boxes[1])
+
+    dialog.setAttribute('open', '')
+    dialog.querySelector('button').focus()
+    data.resetSelection()
+    dialog.removeAttribute('open')
+    bar.querySelector('button').focus()
+    dialog.dispatchEvent(new Event('close'))
+
+    expect(document.activeElement).toBe(boxes[0])
+
+    const outside = document.createElement('button')
+    root.append(outside)
+    outside.focus()
+    data.resetSelection()
+
+    expect(document.activeElement).toBe(outside)
+  })
+
   it('unchecks the page when the header asks to check past the max selection', () => {
     const { root, data, boxes } = setup({ maxSelection: 1 })
 

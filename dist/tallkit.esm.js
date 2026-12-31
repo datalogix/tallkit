@@ -7258,20 +7258,49 @@ function composer({ submit = false } = {}) {
 		}
 	};
 }
+// resources/js/components/confirm-phrase.js
+var confirm_phrase_exports = /* @__PURE__ */ __exportAll({ confirmPhrase: () => confirmPhrase });
+function confirmPhrase(phrase = "") {
+	let dialog = null;
+	let clear = null;
+	return {
+		phrase: String(phrase).trim(),
+		typed: "",
+		get matched() {
+			return this.typed.trim() === this.phrase;
+		},
+		init() {
+			clear = () => {
+				this.typed = "";
+			};
+			dialog = this.$el.closest("dialog");
+			dialog?.addEventListener("close", clear);
+		},
+		destroy() {
+			dialog?.removeEventListener("close", clear);
+		}
+	};
+}
 // resources/js/components/confirm.js
 var confirm_exports = /* @__PURE__ */ __exportAll({ confirmDialog: () => confirmDialog });
-function confirmDialog({ name, title, message, confirmLabel, cancelLabel }) {
+function confirmDialog({ name, title, message, confirmLabel, cancelLabel, phraseHint = "Type :text to confirm" }) {
 	const defaults = {
 		title,
 		message,
 		confirmLabel,
 		cancelLabel,
-		danger: false
+		danger: false,
+		phrase: null
 	};
 	return {
 		...defaults,
+		phraseHint,
+		typed: "",
 		pending: null,
-		ask({ title, message, confirm, cancel, danger } = {}) {
+		get matched() {
+			return !this.phrase || this.typed.trim() === this.phrase;
+		},
+		ask({ title, message, confirm, cancel, danger, phrase } = {}) {
 			this.answer(false);
 			Object.assign(this, defaults);
 			Object.entries({
@@ -7283,6 +7312,8 @@ function confirmDialog({ name, title, message, confirmLabel, cancelLabel }) {
 			}).forEach(([key, value]) => {
 				if (value !== null && value !== void 0) this[key] = value;
 			});
+			const text = phrase === null || phrase === void 0 ? "" : String(phrase).trim();
+			this.phrase = text === "" ? null : text;
 			return new Promise((resolve) => {
 				this.pending = resolve;
 				emit(document, eventName("modal-show"), { name });
@@ -7290,8 +7321,10 @@ function confirmDialog({ name, title, message, confirmLabel, cancelLabel }) {
 		},
 		answer(confirmed) {
 			const resolve = this.pending;
+			const answer = confirmed && this.matched;
 			this.pending = null;
-			resolve?.(confirmed);
+			this.typed = "";
+			resolve?.(answer);
 		}
 	};
 }
@@ -11757,11 +11790,22 @@ function table({ draggable = false, resizable = false, toggleable = false, pinna
 			this._syncSelect();
 		},
 		resetSelection() {
+			const active = document.activeElement;
+			const bar = active?.closest?.(`${dataSelector("table-bulk-actions")}, ${dataSelector("table-selection-limit")}`);
 			this.selected = [];
 			this.selectedIds = [];
 			this.selectAllChecked = false;
 			this.selectionAll = false;
 			this.update();
+			if (!bar || !root.contains(bar)) return;
+			const refocus = () => {
+				const current = document.activeElement;
+				if (current && current !== document.body && !bar.contains(current)) return;
+				(root.querySelector("thead input[type=checkbox]:not(:disabled)") ?? root.querySelector("tbody [data-role=row-selection]:not(:disabled)"))?.focus();
+			};
+			const dialog = active.closest("dialog[open]");
+			if (dialog && bar.contains(dialog)) dialog.addEventListener("close", () => this.$nextTick(refocus), { once: true });
+			else this.$nextTick(refocus);
 		},
 		selectAllResults(all = true) {
 			this.selectionAll = all && allSelectable && this.selectAllChecked;
@@ -14622,6 +14666,7 @@ function registerAlpineComponents(Alpine) {
 		color_picker_exports,
 		combobox_exports,
 		composer_exports,
+		confirm_phrase_exports,
 		confirm_exports,
 		copyable_exports,
 		credit_card_exports,
@@ -14756,7 +14801,12 @@ var appearance = {
 function confirm(options = {}) {
 	const question = typeof options === "string" ? { message: options } : { ...options };
 	const dialog = document.querySelector(dataSelector("confirm"));
-	if (!dialog || !window.Alpine) return Promise.resolve(window.confirm(question.message ?? question.title ?? ""));
+	if (!dialog || !window.Alpine) {
+		const text = question.message ?? question.title ?? "";
+		const phrase = question.phrase === null || question.phrase === void 0 ? "" : String(question.phrase).trim();
+		if (phrase !== "") return Promise.resolve((window.prompt(`${text}\n\n${phrase}`, "") ?? "").trim() === phrase);
+		return Promise.resolve(window.confirm(text));
+	}
 	return window.Alpine.$data(dialog).ask(question);
 }
 // resources/js/consent.js
