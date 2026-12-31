@@ -10438,8 +10438,10 @@ function otp(submit, digitLabel = "Digit :n of :total") {
 				this.emitOnBox("completed", { value: this.value });
 				if (this.value !== this._submitted) {
 					this._submitted = this.value;
-					if (submit === "auto") this.$root.closest("form")?.requestSubmit();
-					else if (submit && hasLivewire()) window.Livewire.dispatch(submit, this.value);
+					if (submit === "auto") {
+						if (this.field && this.field.value !== this.value) setFieldValue(this.field, this.value);
+						this.$root.closest("form")?.requestSubmit();
+					} else if (submit && hasLivewire()) window.Livewire.dispatch(submit, this.value);
 				}
 			} else {
 				this._submitted = null;
