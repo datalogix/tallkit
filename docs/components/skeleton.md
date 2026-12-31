@@ -89,7 +89,7 @@ public function placeholder()
 }
 ```
 
-The placeholder a lazy Livewire component shows until it loads.
+The placeholder a lazy Livewire component shows until it loads: a block as wide as the component and 12rem tall.
 
 ### Shapes
 
@@ -98,12 +98,13 @@ The placeholder a lazy Livewire component shows until it loads.
 <tk:skeleton.circle />
 <tk:skeleton.circle size="lg" />
 <tk:skeleton.box size="sm" />
-<tk:skeleton.box />
+<tk:skeleton.box size="md" />
 <tk:skeleton.box size="lg" />
+<tk:skeleton.box />
 <tk:skeleton class="h-4 w-24" />
 ```
 
-`line`, `circle` and `box` take a `size`; the bare `tk:skeleton` is sized with classes.
+`line`, `circle` and `box` take a `size`; a `box` without one is a full-width block as tall as the `md` square, which a height class (`class="h-48"`) resizes. The bare `tk:skeleton` is sized with classes.
 
 ### Animations
 
@@ -154,7 +155,7 @@ The placeholder a lazy Livewire component shows until it loads.
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `size` | string | `md` | A line is a thin bar standing for a line of text of that size (0.75rem tall at `md`); a circle and a box, the width and height of an avatar of that size. |
+| `size` | string | `md` | A line is a thin bar standing for a line of text of that size (0.75rem tall at `md`); a circle, the width and height of an avatar of that size. A box with a `size` is a square of that avatar size; without one it fills the width of its container, 2.25rem tall. |
 
 ### `tk:skeleton`
 

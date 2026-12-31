@@ -52,6 +52,32 @@
                 ->merge(['aria-roledescription' => __('carousel')])
         }}
     >
+        @if ($autoplay)
+            <div
+                x-show="autoplays()"
+                {{ $attributes->prefixed('pause-area:')->classes('order-last flex justify-center') }}
+            >
+                <tk:button
+                    :attributes="$attributes->prefixed('pause:')"
+                    size="sm"
+                    variant="subtle"
+                    :aria-label="$pauseLabel"
+                    ::aria-label="isPaused() ? {{ Js::from(TALLKit::translate($playLabel)) }} : {{ Js::from(TALLKit::translate($pauseLabel)) }}"
+                    x-on:click="togglePause()"
+                >
+                    <tk:icon
+                        icon="mdi:pause"
+                        x-show="! isPaused()"
+                    />
+                    <tk:icon
+                        icon="mdi:play"
+                        x-show="isPaused()"
+                        x-cloak
+                    />
+                </tk:button>
+            </div>
+        @endif
+
         <div {{
             $attributes->prefixed('area:')
                 ->classes(['relative' => $arrowsPosition !== 'outside' || $progressOverlay])
@@ -148,32 +174,6 @@
                 :$color
                 :variant="$indicators === 'counter' ? 'counter' : null"
             />
-        @endif
-
-        @if ($autoplay)
-            <div
-                x-show="autoplays()"
-                {{ $attributes->prefixed('pause-area:')->classes('flex justify-center') }}
-            >
-                <tk:button
-                    :attributes="$attributes->prefixed('pause:')"
-                    size="sm"
-                    variant="subtle"
-                    :aria-label="$pauseLabel"
-                    ::aria-label="isPaused() ? {{ Js::from(TALLKit::translate($playLabel)) }} : {{ Js::from(TALLKit::translate($pauseLabel)) }}"
-                    x-on:click="togglePause()"
-                >
-                    <tk:icon
-                        icon="mdi:pause"
-                        x-show="! isPaused()"
-                    />
-                    <tk:icon
-                        icon="mdi:play"
-                        x-show="isPaused()"
-                        x-cloak
-                    />
-                </tk:button>
-            </div>
         @endif
     </div>
 @endif

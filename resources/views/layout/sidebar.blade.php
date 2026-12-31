@@ -32,6 +32,7 @@
         <tk:sidebar.toggle
             :attributes="$attributes->prefixed('sidebar-close:')->classes('lg:hidden')"
             icon="mdi:close"
+            tooltip="Close menu"
         />
 
         <tk:brand
@@ -57,7 +58,10 @@
         :attributes="$attributes->prefixed('header:')->classes('gap-2')"
         sticky
     >
-        <tk:sidebar.toggle :attributes="$attributes->prefixed('sidebar-open:')->classes('lg:hidden')" />
+        <tk:sidebar.toggle
+            :attributes="$attributes->prefixed('sidebar-open:')->classes('lg:hidden')"
+            tooltip="Open menu"
+        />
 
         {{ $prepend ?? '' }}
 

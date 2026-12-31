@@ -23,5 +23,15 @@ test('skeleton group announces loading and passes its animation to the shapes', 
 test('skeleton shapes size themselves', function () {
     $this->assertStringContainsString('[:where(&)]:h-3', Blade::render('<tk:skeleton.line />'));
     $this->assertStringContainsString('[:where(&)]:rounded-full', Blade::render('<tk:skeleton.circle />'));
-    $this->assertStringContainsString('[:where(&)]:size-9', Blade::render('<tk:skeleton.box />'));
+    $this->assertStringContainsString('[:where(&)]:size-9', Blade::render('<tk:skeleton.box size="md" />'));
+});
+
+test('skeleton box without a size fills its container, so a height class alone sizes it', function () {
+    $html = Blade::render('<tk:skeleton.box class="h-48" />');
+
+    $this->assertStringNotContainsString('size-', $html);
+    $this->assertStringContainsString('[:where(&)]:w-full', $html);
+    $this->assertStringContainsString('h-48', $html);
+    $this->assertStringContainsString('[:where(&)]:h-9', Blade::render('<tk:skeleton.box />'));
+    $this->assertStringContainsString('[:where(&)]:size-10', Blade::render('<tk:skeleton.box size="lg" />'));
 });

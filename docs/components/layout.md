@@ -269,7 +269,7 @@ Classes and attributes on the tag go to the outer element. Each piece takes attr
 | `header:` | `tk:layout.sidebar`, `tk:layout.header` | The header. |
 | `sidebar:` | `tk:layout.sidebar`, `tk:layout.header` | The sidebar. |
 | `sidebar-brand:`, `sidebar-menu:` | `tk:layout.sidebar`, `tk:layout.header` | The brand and the menu inside the sidebar. |
-| `sidebar-open:`, `sidebar-close:` | `tk:layout.sidebar`, `tk:layout.header` | The buttons that open and close the drawer. |
+| `sidebar-open:`, `sidebar-close:` | `tk:layout.sidebar`, `tk:layout.header` | The buttons that open and close the drawer, named by their tooltips "Open menu" and "Close menu" (translated); `sidebar-open:tooltip="..."` replaces a name. |
 | `brand:` | `tk:layout.header`, `tk:layout.auth`, `tk:layout.error` | The brand in the header, or above the content on the auth and error pages. |
 | `menu:` | `tk:layout.header` | The menu in the header. |
 | `area:` | `tk:layout.header`, `tk:layout.auth` | The row inside the header; the form half of the auth page. |

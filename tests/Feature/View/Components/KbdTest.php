@@ -36,3 +36,16 @@ test('kbd label in shortcut syntax is a shortcut, other labels are text', functi
     $this->assertStringContainsString('>slash<', preg_replace('/\s+/', '', Blade::render('<tk:kbd label="slash" />')));
     $this->assertStringContainsString('>CtrlK<', preg_replace('/\s+/', '', Blade::render('<tk:kbd label="Ctrl K" />')));
 });
+
+test('kbd keeps its key cap in forced colors, except as text', function () {
+    $this->assertStringContainsString('forced-colors:border forced-colors:border-[CanvasText]', Blade::render('<tk:kbd>Esc</tk:kbd>'));
+    $this->assertStringNotContainsString('forced-colors:border', Blade::render('<tk:kbd variant="text">Esc</tk:kbd>'));
+});
+
+test('kbd keeps the keys left to right in a right-to-left page', function () {
+    $this->assertMatchesRegularExpression('/<kbd[^>]*dir="ltr"/', Blade::render('<tk:kbd shortcut="mod.shift.k" />'));
+    $this->assertMatchesRegularExpression('/<kbd[^>]*dir="ltr"/', Blade::render('<tk:kbd>⌘⇧K</tk:kbd>'));
+    $this->assertMatchesRegularExpression('/<kbd[^>]*dir="rtl"/', Blade::render('<tk:kbd dir="rtl">⌘K</tk:kbd>'));
+    $this->assertDoesNotMatchRegularExpression('/dir="ltr"/', Blade::render('<tk:kbd>مسافة</tk:kbd>'));
+    $this->assertMatchesRegularExpression('/<kbd[^>]*dir="ltr"/', Blade::render('<tk:button kbd="mod.k">Search</tk:button>'));
+});

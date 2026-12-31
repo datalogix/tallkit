@@ -18,9 +18,9 @@ test('cookie banner is a labelled region with the consent buttons', function () 
     $html = Blade::render('<tk:cookie-banner policy="/privacy" accept:class="font-bold" />');
 
     $this->assertMatchesRegularExpression('/<section[^>]*aria-label="Cookie consent"/', $html);
-    $this->assertStringContainsString('x-data="{ open: $tk.consent.state() === null, opener: null }"', $html);
+    $this->assertStringContainsString('x-data="cookieBanner"', $html);
     $this->assertStringContainsString('x-cloak', $html);
-    $this->assertStringContainsString('x-on:tallkit:consent.document="open = false; opener?.focus(); opener = null"', $html);
+    $this->assertStringContainsString('x-on:tallkit:consent.document="close()"', $html);
     $this->assertStringContainsString('x-on:tallkit:consent-open.document="$tk.modal(&#039;cookie-preferences&#039;).show()"', $html);
     $this->assertStringContainsString('We use cookies to measure traffic and improve your experience.', $html);
     $this->assertMatchesRegularExpression('/<a[^>]*href="\/privacy"[^>]*>\s*Privacy Policy\s*<\/a>/', $html);
@@ -48,8 +48,8 @@ test('cookie banner without preferences shows itself again and takes the focus',
 
     $this->assertStringNotContainsString('Customize', $html);
     $this->assertStringNotContainsString('cookie-preferences', $html);
-    $this->assertStringContainsString('x-on:tallkit:consent-open.document="opener = document.activeElement; open = true; $nextTick(() =&gt; $el.querySelector(&#039;button&#039;)?.focus())"', $html);
-    $this->assertStringContainsString('x-on:keydown.escape="open = $tk.consent.state() === null; open || opener?.focus()"', $html);
+    $this->assertStringContainsString('x-on:tallkit:consent-open.document="show()"', $html);
+    $this->assertStringContainsString('x-on:keydown.escape="$tk.consent.state() === null || close()"', $html);
 });
 
 test('cookie banner texts, link and buttons can be replaced', function () {

@@ -993,6 +993,10 @@ function normalizeColor(input, format = "hex") {
 }
 // resources/js/utils/color-scheme.js
 var isDarkMode = () => document.documentElement.classList.contains("dark");
+function isDarkAt(el) {
+	const value = el ? getComputedStyle(el).getPropertyValue("--tallkit-dark").trim() : "";
+	return value === "" ? isDarkMode() : value === "1";
+}
 function onColorSchemeChange(callback) {
 	let dark = isDarkMode();
 	const observer = new MutationObserver(() => {
@@ -6380,7 +6384,7 @@ function carousel({ name = null, autoplay = false, interval = 5e3, advance = "sl
 			this._slidesObserver?.disconnect();
 			this._visibilityObserver?.disconnect();
 			document.removeEventListener("visibilitychange", this._onVisibilityChange);
-			if (name && registry()[name] === this) delete registry()[name];
+			if (name && registry()[name]?._root === this._root) delete registry()[name];
 		},
 		bindDrag() {
 			const viewport = queryData(this._root, "carousel-viewport");
@@ -7398,6 +7402,102 @@ function confirmDialog({ name, title, message, confirmLabel, cancelLabel, phrase
 			this.pending = null;
 			this.typed = "";
 			resolve?.(answer);
+		}
+	};
+}
+// resources/js/consent.js
+var SIGNALS = {
+	analytics: ["analytics_storage"],
+	ads: [
+		"ad_storage",
+		"ad_user_data",
+		"ad_personalization"
+	]
+};
+var CATEGORIES = Object.keys(SIGNALS);
+var normalize = (value) => value === "granted" ? "granted" : "denied";
+function readCategories() {
+	const text = storedText(storageKey("consent"));
+	if (text === "granted" || text === "denied") return Object.fromEntries(CATEGORIES.map((category) => [category, text]));
+	let stored = null;
+	try {
+		stored = JSON.parse(text);
+	} catch {}
+	if (!stored || typeof stored !== "object") return {};
+	return Object.fromEntries(CATEGORIES.filter((category) => stored[category] === "granted" || stored[category] === "denied").map((category) => [category, stored[category]]));
+}
+function summarize(categories) {
+	if (!CATEGORIES.some((category) => category in categories)) return null;
+	const values = CATEGORIES.map((category) => categories[category] ?? "denied");
+	if (values.every((value) => value === "granted")) return "granted";
+	if (values.every((value) => value === "denied")) return "denied";
+	return "partial";
+}
+function consent(state = "granted") {
+	const choice = state !== null && typeof state === "object" ? Object.fromEntries(CATEGORIES.filter((category) => state[category] !== void 0).map((category) => [category, normalize(state[category])])) : Object.fromEntries(CATEGORIES.map((category) => [category, normalize(state)]));
+	const update = {};
+	for (const category in choice) for (const signal of SIGNALS[category]) update[signal] = choice[category];
+	window.dataLayer = window.dataLayer || [];
+	window.gtag = window.gtag || function() {
+		window.dataLayer.push(arguments);
+	};
+	if (Object.keys(update).length) window.gtag("consent", "update", update);
+	const categories = {
+		...readCategories(),
+		...choice
+	};
+	const summary = summarize(categories);
+	const complete = CATEGORIES.every((category) => category in categories);
+	if (summary !== null) setStoredText(storageKey("consent"), complete && summary !== "partial" ? summary : JSON.stringify(categories));
+	if (Object.keys(update).length) window.dataLayer.push({
+		event: `${PREFIX}_consent`,
+		consent_state: summary
+	});
+	emit(document, eventName("consent"), {
+		state: summary,
+		categories
+	});
+}
+consent.state = (category = null) => {
+	const categories = readCategories();
+	if (category !== null) return categories[category] ?? null;
+	return summarize(categories);
+};
+consent.open = () => {
+	emit(document, eventName("consent-open"), { state: consent.state() });
+};
+// resources/js/components/cookie-banner.js
+var cookie_banner_exports = /* @__PURE__ */ __exportAll({ cookieBanner: () => cookieBanner });
+function cookieBanner() {
+	return {
+		open: consent.state() === null,
+		opener: null,
+		show() {
+			this.opener = document.activeElement;
+			this.open = true;
+			this.$nextTick(() => this.$root.querySelector("button")?.focus());
+		},
+		close() {
+			const opener = this.opener;
+			const restore = () => this.restoreFocus(opener);
+			this.open = false;
+			this.opener = null;
+			if (this.$root.contains(document.activeElement) || document.activeElement === document.body) {
+				restore();
+				return;
+			}
+			this.$root.addEventListener("focusin", restore, { once: true });
+			startTimeout(() => this.$root.removeEventListener("focusin", restore), 1e3);
+		},
+		restoreFocus(opener) {
+			if (opener && opener !== document.body && opener.isConnected && isRendered(opener)) {
+				opener.focus({ preventScroll: true });
+				return;
+			}
+			const main = document.querySelector("main, [role=\"main\"]");
+			if (!main) return;
+			if (!main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1");
+			main.focus({ preventScroll: true });
 		}
 	};
 }
@@ -9483,38 +9583,18 @@ function header() {
 // resources/js/components/highlightjs.js
 var highlightjs_exports = /* @__PURE__ */ __exportAll({ highlightjs: () => highlightjs });
 var CDN$1 = "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build";
-var THEMES = {
-	light: `${CDN$1}/styles/github.min.css`,
-	dark: `${CDN$1}/styles/github-dark.min.css`
-};
-var followingTheme = false;
-function syncTheme() {
-	const href = isDarkMode() ? THEMES.dark : THEMES.light;
-	let link = document.querySelector(`link${dataSelector("highlightjs-theme")}`);
-	if (!link) {
-		link = document.createElement("link");
-		link.rel = "stylesheet";
-		link.setAttribute(dataKey("highlightjs-theme"), "");
-		if (pageNonce()) link.nonce = pageNonce();
-		document.head.appendChild(link);
-	}
-	if (link.getAttribute("href") !== href) link.setAttribute("href", href);
-}
-function followTheme() {
-	syncTheme();
-	if (followingTheme) return;
-	followingTheme = true;
-	onColorSchemeChange(syncTheme);
-}
-function highlightjs() {
+function highlightjs({ language = null } = {}) {
 	return {
 		...loadable(),
+		_source: "",
 		init() {
-			this.load(() => loadRemoteAssets(() => !!window.hljs, `${CDN$1}/highlight.min.js`).then(() => followTheme()));
+			this._source = this.$root.querySelector("code")?.textContent ?? "";
+			this.load(() => loadRemoteAssets(() => !!window.hljs, `${CDN$1}/highlight.min.js`));
 		},
-		render(code, language = null) {
+		render(code = this._source, lang = language) {
+			if (!this.isCompleted() || !window.hljs) return escapeHtml(code);
 			try {
-				return (language ? window.hljs.highlight(code, { language }) : window.hljs.highlightAuto(code)).value;
+				return (lang ? window.hljs.highlight(code, { language: lang }) : window.hljs.highlightAuto(code)).value;
 			} catch (e) {
 				return escapeHtml(code);
 			}
@@ -10744,14 +10824,16 @@ function phone({ dials = {}, mains = {}, country = "us", value = null } = {}) {
 }
 // resources/js/components/pretty-print-json.js
 var pretty_print_json_exports = /* @__PURE__ */ __exportAll({ prettyPrintJson: () => prettyPrintJson });
-function prettyPrintJson() {
+function prettyPrintJson({ options = null } = {}) {
 	const _loadable = loadable();
 	return {
 		..._loadable,
+		_source: "",
 		_stopColorScheme: null,
 		init() {
-			const syncScheme = (dark) => this.$root.classList.toggle("dark-mode", dark);
-			syncScheme(isDarkMode());
+			this._source = this.$root.querySelector("pre")?.textContent ?? "";
+			const syncScheme = () => this.$root.classList.toggle("dark-mode", isDarkAt(this.$root));
+			syncScheme();
 			this._stopColorScheme = onColorSchemeChange(syncScheme);
 			this.load(() => loadRemoteAssets(() => !!window.prettyPrintJson, "https://cdn.jsdelivr.net/npm/pretty-print-json@3/dist/pretty-print-json.min.js", "https://cdn.jsdelivr.net/npm/pretty-print-json@3/dist/css/pretty-print-json.min.css"));
 		},
@@ -10759,12 +10841,13 @@ function prettyPrintJson() {
 			_loadable.destroy.call(this);
 			this._stopColorScheme?.();
 		},
-		render(data = null, options = null) {
+		render(data = this._source, renderOptions = options) {
+			const text = () => escapeHtml(typeof data === "string" ? data : JSON.stringify(data, null, 2));
+			if (!this.isCompleted() || !window.prettyPrintJson) return text();
 			try {
-				if (typeof data === "string") data = JSON.parse(data);
-				return window.prettyPrintJson.toHtml(data, options || {});
+				return window.prettyPrintJson.toHtml(typeof data === "string" ? JSON.parse(data) : data, renderOptions || {});
 			} catch (e) {
-				return escapeHtml(typeof data === "string" ? data : JSON.stringify(data, null, 2));
+				return text();
 			}
 		}
 	};
@@ -14790,6 +14873,7 @@ function registerAlpineComponents(Alpine) {
 		composer_exports,
 		confirm_phrase_exports,
 		confirm_exports,
+		cookie_banner_exports,
 		copyable_exports,
 		credit_card_exports,
 		date_picker_exports,
@@ -14933,67 +15017,6 @@ function confirm(options = {}) {
 	}
 	return window.Alpine.$data(dialog).ask(question);
 }
-// resources/js/consent.js
-var SIGNALS = {
-	analytics: ["analytics_storage"],
-	ads: [
-		"ad_storage",
-		"ad_user_data",
-		"ad_personalization"
-	]
-};
-var CATEGORIES = Object.keys(SIGNALS);
-var normalize = (value) => value === "granted" ? "granted" : "denied";
-function readCategories() {
-	const text = storedText(storageKey("consent"));
-	if (text === "granted" || text === "denied") return Object.fromEntries(CATEGORIES.map((category) => [category, text]));
-	let stored = null;
-	try {
-		stored = JSON.parse(text);
-	} catch {}
-	if (!stored || typeof stored !== "object") return {};
-	return Object.fromEntries(CATEGORIES.filter((category) => stored[category] === "granted" || stored[category] === "denied").map((category) => [category, stored[category]]));
-}
-function summarize(categories) {
-	if (!CATEGORIES.some((category) => category in categories)) return null;
-	const values = CATEGORIES.map((category) => categories[category] ?? "denied");
-	if (values.every((value) => value === "granted")) return "granted";
-	if (values.every((value) => value === "denied")) return "denied";
-	return "partial";
-}
-function consent(state = "granted") {
-	const choice = state !== null && typeof state === "object" ? Object.fromEntries(CATEGORIES.filter((category) => state[category] !== void 0).map((category) => [category, normalize(state[category])])) : Object.fromEntries(CATEGORIES.map((category) => [category, normalize(state)]));
-	const update = {};
-	for (const category in choice) for (const signal of SIGNALS[category]) update[signal] = choice[category];
-	window.dataLayer = window.dataLayer || [];
-	window.gtag = window.gtag || function() {
-		window.dataLayer.push(arguments);
-	};
-	if (Object.keys(update).length) window.gtag("consent", "update", update);
-	const categories = {
-		...readCategories(),
-		...choice
-	};
-	const summary = summarize(categories);
-	const complete = CATEGORIES.every((category) => category in categories);
-	if (summary !== null) setStoredText(storageKey("consent"), complete && summary !== "partial" ? summary : JSON.stringify(categories));
-	if (Object.keys(update).length) window.dataLayer.push({
-		event: `${PREFIX}_consent`,
-		consent_state: summary
-	});
-	emit(document, eventName("consent"), {
-		state: summary,
-		categories
-	});
-}
-consent.state = (category = null) => {
-	const categories = readCategories();
-	if (category !== null) return categories[category] ?? null;
-	return summarize(categories);
-};
-consent.open = () => {
-	emit(document, eventName("consent-open"), { state: consent.state() });
-};
 // resources/js/core.js
 var tallkit = {
 	announce,

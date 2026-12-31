@@ -1,6 +1,6 @@
 # Pretty Print JSON
 
-Formatted, colored JSON, for showing data such as an API response, a payload or a settings object. It loads [pretty-print-json](https://pretty-print-json.js.org) on demand and follows the light and dark color scheme.
+Formatted, colored JSON, for showing data such as an API response, a payload or a settings object. It loads [pretty-print-json](https://pretty-print-json.js.org) on demand and follows the color scheme around it, light or dark.
 
 ## Usage
 
@@ -30,7 +30,7 @@ public function with(): array
 }
 ```
 
-A spinner while the library loads, then the data indented in a `<pre>`, with keys, strings, numbers and booleans in different colors. Strings are shown as text: HTML inside them is never rendered.
+The data indented in a `<pre>`, as plain text at once (rendered on the server, so it shows without JavaScript too) and then with keys, strings, numbers and booleans in different colors once the library loads. Strings are shown as text: HTML inside them is never rendered.
 
 ### JSON text
 
@@ -103,11 +103,11 @@ public array $payload = [
 |-----|-------|--------|------|
 | `tk:pretty-print-json` | `started` | | The library started loading. Not fired with `loadable:silent`. |
 | `tk:pretty-print-json` | `completed` | | The library is loaded and the data is shown. |
-| `tk:pretty-print-json` | `failed` | | The library could not be loaded. |
+| `tk:pretty-print-json` | `failed` | | The library could not be loaded; the data stays as plain text. |
 
 ## Customization
 
-Classes and attributes on the tag go to the `<pre>`. The wrapper, spinner and error take the `loadable:` prefixes, as on [`tk:loadable`](loadable.md#customization).
+Classes and attributes on the tag go to the `<pre>`. Attributes prefixed with `loadable:` go to the wrapper around it; `loadable:silent` stops the `started` event.
 
 ```blade
 <tk:pretty-print-json
@@ -123,7 +123,8 @@ Plain text in a `<pre>`, read as written; the colors are only visual.
 ## Behavior notes
 
 - The library and its stylesheet are loaded from jsDelivr (`pretty-print-json@3`) by the first block on the page. When `window.prettyPrintJson` already exists, nothing is requested, not even the stylesheet: import `pretty-print-json/dist/css/pretty-print-json.css` with the library, or the data is shown without colors.
-- The colors switch with the `dark` class of `<html>`.
+- The block uses the library's dark colors when the scheme around it is dark: dark mode of the page, a `scheme="dark"` panel, an inverse surface such as `<tk:card color="inverse">`. It switches when the `dark` class of `<html>` changes.
+- Until the library loads, and for good when it cannot be loaded (a blocked CDN), the data is shown as indented plain text.
 - The data is formatted when the block is first rendered; a Livewire update that changes it does not format it again.
 
 ## Related

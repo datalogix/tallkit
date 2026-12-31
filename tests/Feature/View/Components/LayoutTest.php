@@ -65,3 +65,18 @@ test('sidebar and header layouts start with a skip link to the main content', fu
     app()->setLocale('pt_BR');
     $this->assertStringContainsString('>Pular para o conteúdo</a>', Blade::render('<tk:layout.header>Body</tk:layout.header>'));
 });
+
+test('layout drawer buttons are named open and close menu, and the names can be replaced', function (string $layout) {
+    $html = Blade::render('<tk:layout.'.$layout.'>Body</tk:layout.'.$layout.'>');
+
+    $this->assertSame(1, substr_count($html, 'aria-label="Open menu"'));
+    $this->assertSame(1, substr_count($html, 'aria-label="Close menu"'));
+    $this->assertStringNotContainsString('Toggle sidebar', $html);
+
+    app()->setLocale('pt_BR');
+    $this->assertStringContainsString('aria-label="Fechar menu"', Blade::render('<tk:layout.'.$layout.'>Body</tk:layout.'.$layout.'>'));
+    app()->setLocale('en');
+
+    $custom = Blade::render('<tk:layout.'.$layout.' sidebar-open:tooltip="Navigation">Body</tk:layout.'.$layout.'>');
+    $this->assertStringContainsString('aria-label="Navigation"', $custom);
+})->with(['sidebar', 'header']);

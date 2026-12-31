@@ -8,8 +8,26 @@ test('pretty print json decodes its slot and has a single x html', function () {
     $html = Blade::render('<tk:pretty-print-json>{{ $json }}</tk:pretty-print-json>', ['json' => json_encode(['a' => '<b>'])]);
 
     $this->assertStringNotContainsString('&amp;quot;', $html);
-    $this->assertStringNotContainsString('&quot;', $html);
     $this->assertSame(1, substr_count($html, 'x-html='));
 
     $this->assertSame(1, substr_count(Blade::render('<tk:fetchable :data="[\'a\' => 1]" />'), 'x-html='));
+});
+
+test('pretty print json renders the data as indented text, shown before and without the library', function () {
+    $html = Blade::render('<tk:pretty-print-json :data="[\'a\' => \'<b>\', \'n\' => 1]" />');
+
+    $this->assertStringContainsString(">{\n    &quot;a&quot;: &quot;&lt;b&gt;&quot;,\n    &quot;n&quot;: 1\n}</pre>", $html);
+    $this->assertStringNotContainsString('x-cloak', $html);
+});
+
+test('pretty print json shows a string that is not json as it is', function () {
+    $html = Blade::render('<tk:pretty-print-json data="not json" />');
+
+    $this->assertStringContainsString('>not json</pre>', $html);
+});
+
+test('pretty print json leaves the content to an x-html given on the tag', function () {
+    $html = Blade::render('<tk:fetchable :data="[\'a\' => 1]" />');
+
+    $this->assertMatchesRegularExpression('/<pre[^>]*x-html="render\(data\)"[^>]*><\/pre>/', $html);
 });

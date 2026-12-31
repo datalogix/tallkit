@@ -16,7 +16,7 @@ test('preview shows its own blade source under the rendered slot', function () {
     $this->assertStringContainsString(TALLKit::dataKey('preview-canvas'), $html);
     $canvas = strpos($html, (string) TALLKit::dataKey('preview-canvas'));
     $this->assertTrue($canvas < strpos($html, 'Paid') && strpos($html, 'Paid') < strpos($html, '<figure'));
-    $this->assertStringContainsString('\u003Ctk:badge color=\u0022green\u0022\u003EPaid\u003C\/tk:badge\u003E', $html);
+    $this->assertStringContainsString('&lt;tk:badge color=&quot;green&quot;&gt;Paid&lt;/tk:badge&gt;</code>', $html);
     $this->assertStringContainsString('aria-label="Preview right to left"', $html);
 });
 
