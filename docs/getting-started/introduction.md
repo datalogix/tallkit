@@ -111,17 +111,17 @@ Components are anonymous Blade views registered under the `tk:` tag namespace:
 
 ### Props
 
-Props are written as attributes. A plain value is a string; with a colon in front of the name, the value is a PHP expression, here the name of the current month:
+Props are written as attributes. A plain value is a string; with a colon in front of the name, the value is a PHP expression, here the name of the current month in the app's language:
 
 ```blade
 <tk:badge
     color="green"
-    :label="now()->format('F')"
+    :label="TALLKit::untranslated(now()->translatedFormat('F'))"
     :rounded="true"
 />
 ```
 
-Props are camelCase in the docs and kebab-case on the tag: `iconTrailing` is written `icon-trailing="mdi:arrow-right"`. A boolean prop written alone is `true` (`<tk:table striped />`), and `:prop="false"` turns one off. Labels, placeholders and the other texts you pass are translated, so `label="Save"` shows "Salvar" in an app whose locale has that translation ([Configuration](configuration.md#translations)).
+Props are camelCase in the docs and kebab-case on the tag: `iconTrailing` is written `icon-trailing="mdi:arrow-right"`. A boolean prop written alone is `true` (`<tk:table striped />`), and `:prop="false"` turns one off. Labels, placeholders and the other texts you pass are translated, so `label="Save"` shows "Salvar" in an app whose locale has that translation; a text that is data or already translated, such as the month above, goes in `TALLKit::untranslated()` so it is shown as written ([Configuration](configuration.md#translations)).
 
 ### Attributes
 
