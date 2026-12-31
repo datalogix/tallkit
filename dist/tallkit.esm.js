@@ -5654,6 +5654,12 @@ function bindableField({ key, property = "value", serialize = function() {
 				this.$wire.$watch(prop.name, (value) => {
 					this[property] = deserialize.call(this, value ?? null);
 				});
+				const stop = onLivewireCommit(({ component, commit, succeed }) => {
+					if (component?.id !== this.$wire.$id) return;
+					if (!Object.keys(commit?.updates ?? {}).some((key) => key === prop.name || key.startsWith(`${prop.name}.`))) return;
+					succeed(() => this.onExternalValue?.());
+				});
+				window.Alpine.onElRemoved(this.$root, stop);
 			}
 			if (!prop && [
 				null,
@@ -5674,13 +5680,14 @@ function bindableField({ key, property = "value", serialize = function() {
 				});
 				window.Alpine.onElRemoved(this.$root, () => window.Alpine.release(effect));
 			});
-			if (!prop && this.field.form) {
+			if (this.field.form) {
 				let initial = null;
-				this.$nextTick(() => {
+				if (!prop) this.$nextTick(() => {
 					initial = JSON.stringify(this[property] ?? null);
 				});
 				onFormReset(this.$root, this.field.form, () => {
 					if (initial !== null) this[property] = deserialize.call(this, JSON.parse(initial));
+					this.onFieldReset?.();
 				});
 			}
 			if (hasBlurModel(this.field)) blurOnFocusLeave(this.$root, this.field, prop && toWire ? () => {
@@ -7989,6 +7996,10 @@ function datePicker({ range = false, dateRange = false, multiple = null, format 
 			if (confirm || mode === "range" && this.value && !(this.value.start && this.value.end)) this.revert();
 			_popover.close.call(this);
 		},
+		clear() {
+			_calendar.clear.call(this);
+			this.discardTyped();
+		},
 		revert() {
 			this.value = this.committed;
 			this.rangeAnchor = null;
@@ -8056,9 +8067,12 @@ function datePicker({ range = false, dateRange = false, multiple = null, format 
 			const single = typedDatePattern(this.locale, patternLetters);
 			return mode === "range" ? `${single} – ${single}` : single;
 		},
+		typedInput() {
+			return findFieldInput(this.field) ?? queryData(this.$root, "input");
+		},
 		setTypedError(message = null) {
 			this.typedInvalid = !!message;
-			typedError(queryData(this.$root, "input"), message);
+			typedError(this.typedInput(), message);
 		},
 		requiredDigitCount() {
 			return mode === "range" ? 16 : 8;
@@ -8067,6 +8081,19 @@ function datePicker({ range = false, dateRange = false, multiple = null, format 
 			if (!this.typable()) return;
 			this.typed = this.formattedEditable();
 			if (this.typedInvalid) this.setTypedError();
+		},
+		discardTyped() {
+			if (!this.typable()) return;
+			this.typing = false;
+			this.syncTyped();
+			const input = this.typedInput();
+			if (input && input.value !== this.typed) input.value = this.typed;
+		},
+		onFieldReset() {
+			this.discardTyped();
+		},
+		onExternalValue() {
+			if (!this.typing) this.discardTyped();
 		},
 		formattedEditable() {
 			if (mode === "range") {
@@ -12417,9 +12444,12 @@ function timePicker({ value = null, multiple = null, format = null, locale = nul
 			const pattern = `${patternLetters.hour ?? "hh"}:${patternLetters.minute ?? "mm"}`;
 			return this.usesHour12() ? `${pattern} AM` : pattern;
 		},
+		typedInput() {
+			return findFieldInput(this.field) ?? queryData(this.$root, "input");
+		},
 		setTypedError(message = null) {
 			this.typedInvalid = !!message;
-			typedError(queryData(this.$root, "input"), message);
+			typedError(this.typedInput(), message);
 		},
 		editable(hhmm) {
 			if (!hhmm || !this.usesHour12()) return hhmm ?? "";
@@ -12430,6 +12460,19 @@ function timePicker({ value = null, multiple = null, format = null, locale = nul
 			if (!this.typable()) return;
 			this.typed = this.editable(this.value);
 			if (this.typedInvalid) this.setTypedError();
+		},
+		discardTyped() {
+			if (!this.typable()) return;
+			this.typing = false;
+			this.syncTyped();
+			const input = this.typedInput();
+			if (input && input.value !== this.typed) input.value = this.typed;
+		},
+		onFieldReset() {
+			this.discardTyped();
+		},
+		onExternalValue() {
+			if (!this.typing) this.discardTyped();
 		},
 		commitTyped(final = false) {
 			if (this.isDisabled()) return;
@@ -12482,7 +12525,7 @@ function timePicker({ value = null, multiple = null, format = null, locale = nul
 		},
 		clear() {
 			this.value = multiple ? [] : null;
-			this.typed = "";
+			this.discardTyped();
 		},
 		nearestSlot(hhmm) {
 			const target = timeToMinutes(hhmm);

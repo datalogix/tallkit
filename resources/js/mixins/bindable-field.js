@@ -7,6 +7,7 @@ import {
   blurOnFocusLeave,
   emit,
   onFormReset,
+  onLivewireCommit,
   requireValue
 } from '../utils'
 
@@ -47,6 +48,17 @@ export function bindableField({
         this.$wire.$watch(prop.name, (value) => {
           this[property] = deserialize.call(this, value ?? null)
         })
+
+        // A value set again to what it was ($wire.$set('date', null) after a wrong typed date) changes nothing to watch.
+        const stop = onLivewireCommit(({ component, commit, succeed }) => {
+          if (component?.id !== this.$wire.$id) return
+          if (!Object.keys(commit?.updates ?? {}).some((key) => key === prop.name || key.startsWith(`${prop.name}.`)))
+            return
+
+          succeed(() => this.onExternalValue?.())
+        })
+
+        window.Alpine.onElRemoved(this.$root, stop)
       }
 
       if (!prop && [null, undefined, ''].includes(this[property]) && this.field.value !== '') {
@@ -75,15 +87,19 @@ export function bindableField({
         })
       }
 
-      if (!prop && this.field.form) {
+      if (this.field.form) {
         let initial = null
 
-        this.$nextTick(() => {
-          initial = JSON.stringify(this[property] ?? null)
-        })
+        if (!prop) {
+          this.$nextTick(() => {
+            initial = JSON.stringify(this[property] ?? null)
+          })
+        }
 
         onFormReset(this.$root, this.field.form, () => {
           if (initial !== null) this[property] = deserialize.call(this, JSON.parse(initial))
+
+          this.onFieldReset?.()
         })
       }
 
