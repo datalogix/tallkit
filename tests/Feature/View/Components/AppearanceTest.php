@@ -34,7 +34,7 @@ test('appearance opens in the configured initial appearance', function () {
 test('appearance selector is a radio group with the three modes', function () {
     $html = Blade::render('<tk:appearance.selector dark:class="xx-dark" />');
 
-    $this->assertMatchesRegularExpression('/role="radiogroup"\s+aria-label="Theme"\s+x-data="appearanceSelector"/', $html);
+    $this->assertMatchesRegularExpression('/<div(?=[^>]*\brole="radiogroup")(?=[^>]*\baria-label="Theme")[^>]*\bx-data="appearanceSelector"/', $html);
     $this->assertSame(3, substr_count($html, 'role="radio"'));
     $this->assertMatchesRegularExpression('/xx-dark[^<]*data-mode="dark"/', $html);
     $this->assertStringContainsString('data-mode="system"', $html);
@@ -68,8 +68,8 @@ test('appearance menu item keeps the menu open and holds the selector', function
     $html = Blade::render('<tk:menu><tk:appearance.menu-item selector:class="xx-selector" /></tk:menu>');
 
     $this->assertMatchesRegularExpression('/<div[^<]*role="menuitem"[^<]*data-keep-open/', $html);
-    $this->assertMatchesRegularExpression('/Theme\s*<\/span>\s*<div\s'.TALLKit::dataKey('button-group').'/', $html);
-    $this->assertMatchesRegularExpression('/xx-selector[^"]*"[^<]*role="radiogroup"/', $html);
+    $this->assertMatchesRegularExpression('/Theme\s*<\/span>\s*<div\s(?=[^<]*'.TALLKit::dataKey('button-group').')/', $html);
+    $this->assertMatchesRegularExpression('/<div(?=[^<]*role="radiogroup")[^<]*xx-selector/', $html);
 });
 
 test('appearance falls back to the vite nonce', function () {
@@ -79,4 +79,11 @@ test('appearance falls back to the vite nonce', function () {
 
     $this->assertMatchesRegularExpression('/<style[^>]*nonce="vite-nonce"/', $html);
     $this->assertMatchesRegularExpression('/<script[^>]*nonce="vite-nonce"/', $html);
+});
+
+test('the appearance toggle is pressed while the page is dark', function () {
+    $html = Blade::render('<tk:appearance.toggle />');
+
+    $this->assertStringContainsString('x-bind:aria-pressed="$tallkit.appearance.dark ? \'true\' : \'false\'"', $html);
+    $this->assertStringContainsString('aria-label="Toggle light and dark mode"', $html);
 });
