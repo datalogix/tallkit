@@ -120,3 +120,34 @@ test('each doc has a file name of its own, at most one folder down, as the docs 
     expect(array_keys(array_filter(array_count_values($names), fn (int $count) => $count > 1)))->toBe([])
         ->and(array_filter(array_keys(docsFiles()), fn (string $path) => substr_count($path, '/') > 1))->toBe([]);
 });
+
+test('every doc the Boost guideline names exists, with its heading, and each guide folder lists all its guides', function () {
+    $guideline = file_get_contents(dirname(__DIR__, 2).'/resources/boost/guidelines/core.blade.php');
+    $files = docsFiles();
+    $broken = [];
+
+    preg_match_all('#docs/([a-z-]+/[a-z-]+\.md)(?:\#([a-z0-9-]+))?#', $guideline, $paths, PREG_SET_ORDER);
+
+    foreach ($paths as $match) {
+        [$path, $file, $anchor] = array_pad($match, 3, '');
+
+        if (! isset($files[$file]) || ($anchor !== '' && ! in_array($anchor, docsAnchors($files[$file]), true))) {
+            $broken[] = $path;
+        }
+    }
+
+    preg_match_all('#docs/([a-z-]+)/` \(([^)]*)\)#', $guideline, $folders, PREG_SET_ORDER);
+
+    foreach ($folders as [, $folder, $list]) {
+        preg_match_all('/`([a-z-]+\.md)`/', $list, $listed);
+        $guides = array_map(basename(...), array_filter(array_keys($files), fn (string $name) => str_starts_with($name, $folder.'/')));
+
+        array_push($broken, ...array_map(fn ($name) => "{$folder}/{$name} (listed, missing)", array_diff($listed[1], $guides)));
+        // development.md is about working on the package, not about using it.
+        array_push($broken, ...array_map(fn ($name) => "{$folder}/{$name} (not listed)", array_diff($guides, $listed[1], ['development.md'])));
+    }
+
+    expect($paths)->not->toBeEmpty()
+        ->and($folders)->toHaveCount(3)
+        ->and($broken)->toBe([]);
+});

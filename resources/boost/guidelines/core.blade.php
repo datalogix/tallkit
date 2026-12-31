@@ -114,7 +114,7 @@ Before writing markup, Alpine or JavaScript for any interface (a form, a field, 
   - toc
   - switcher (page title that jumps between records)
 - Layout and text:
-  - html (page shell)
+  - html (page shell; documented in docs/guides/html.md)
   - google (Fonts, Analytics, Tag Manager and Consent Mode tags in the `<head>`)
   - cookie-banner (asks for the Consent Mode choice, with a preferences dialog per category)
   - layout
