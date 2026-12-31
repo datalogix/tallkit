@@ -58,6 +58,13 @@
 
     $isDisabledLink = $as === 'a' && $attributes->isEnabled('disabled');
 
+    // A new tab gets no window.opener and no referrer, also with a rel of the caller's own; an empty rel opts out.
+    if ($as === 'a' && in_array($external, [true, '_blank'], true) && is_string($rel = $attributes->get('rel')) && trim($rel) !== '') {
+        $tokens = preg_split('/\s+/', trim($rel));
+        $missing = array_diff(['noopener', 'noreferrer'], array_map(strtolower(...), $tokens));
+        $attributes = $missing ? $attributes->except('rel')->merge(['rel' => implode(' ', [...$tokens, ...$missing])], escape: false) : $attributes;
+    }
+
     if ($isDisabledLink) {
         $attributes = $attributes->except('disabled')->merge(['role' => 'link', 'aria-disabled' => 'true']);
     }
@@ -235,7 +242,6 @@
             ])
             ->when($as === 'a' && ! $isDisabledLink, fn ($attrs) => $attrs->merge([
                 'target' => $external === true ? '_blank' : $external,
-                // A new tab gets no window.opener and no referrer; a rel of the caller's own, even empty, wins.
                 'rel' => in_array($external, [true, '_blank'], true) && ! $attrs->has('rel') ? 'noopener noreferrer' : null,
                 'wire:navigate' => $navigable,
                 'href' => $href,

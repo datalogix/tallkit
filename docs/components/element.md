@@ -124,7 +124,7 @@ When `$user->nickname` is empty nothing is rendered, not even an empty `<span>`;
 />
 ```
 
-`external` opens the link in a new tab, without `wire:navigate`, with `rel="noopener noreferrer"` (the new page gets no `window.opener` and no referrer) unless the tag has a `rel` of its own; `rel=""` leaves it out. A disabled link has no `href` and gets `role="link"` and `aria-disabled="true"`.
+`external` opens the link in a new tab, without `wire:navigate`, with `rel="noopener noreferrer"` (the new page gets no `window.opener` and no referrer), added to a `rel` of the tag's own (`rel="me"` becomes `rel="me noopener noreferrer"`); `rel=""` leaves it out. A disabled link has no `href` and gets `role="link"` and `aria-disabled="true"`.
 
 ### Tooltip and info
 
@@ -179,7 +179,7 @@ When `$user->nickname` is empty nothing is rendered, not even an empty `<span>`;
 | `href` | string | `null` | The link URL: relative, or with a scheme in `tallkit.url.allowed_schemes` (`http`, `https`, `mailto`, `tel`, `sms` and `whatsapp` by default). Any other scheme (`file:`, `skype:`...) is dropped, and `javascript:`, `vbscript:` and `data:` always are. |
 | `route` | string | `null` | A route name, turned into `href`. |
 | `parameters` | array | `null` | The route parameters. |
-| `external` | bool \| string | `false` | Opens the link in a new tab (`target="_blank"`) and turns off `wire:navigate`. A string is used as the `target`. `target="_blank"` on the tag has the same effect. A new tab gets `rel="noopener noreferrer"` unless a `rel` is given. |
+| `external` | bool \| string | `false` | Opens the link in a new tab (`target="_blank"`) and turns off `wire:navigate`. A string is used as the `target`. `target="_blank"` on the tag has the same effect. A new tab gets `rel="noopener noreferrer"`, added to a `rel` of its own; `rel=""` leaves it out. |
 | `navigate` | bool | auto | `wire:navigate` on the link. On by default, except for external links and links to a known file type (`.pdf`, `.zip`, `.csv`, images, audio, video...; a dot in a page's address, `/users/john.doe` or `/docs/v1.10`, doesn't count). `true` forces it, `false` turns it off. |
 | `current` | bool \| string | from the URL | Marks the link as the current page. `true` sets `aria-current="page"`, a string sets that value (`step`, `location`...), `false` never marks it. |
 | `exact` | bool | `false` | Counts the link as current only on its own URL, not on the pages under it. |

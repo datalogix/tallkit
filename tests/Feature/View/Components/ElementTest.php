@@ -67,7 +67,7 @@ test('element keeps livewire off the current state of its wire:navigate links an
     $this->assertStringNotContainsString('wire:current', $link('<tk:link href="/users" :navigate="false">Users</tk:link>'));
 });
 
-test('a link opened in a new tab gets noopener noreferrer unless it has a rel of its own', function () {
+test('a link opened in a new tab gets noopener noreferrer, added to a rel of its own unless it is empty', function () {
     foreach ([
         '<tk:element href="https://example.com" external>X</tk:element>',
         '<tk:element href="https://example.com" target="_blank">X</tk:element>',
@@ -79,7 +79,10 @@ test('a link opened in a new tab gets noopener noreferrer unless it has a rel of
         $this->assertSame(1, substr_count(Blade::render($tag), 'rel="noopener noreferrer"'), $tag);
     }
 
-    $this->assertStringContainsString('rel="me"', Blade::render('<tk:element href="https://example.com" external rel="me">X</tk:element>'));
+    $this->assertStringContainsString('rel="me noopener noreferrer"', Blade::render('<tk:element href="https://example.com" external rel="me">X</tk:element>'));
+    $this->assertStringContainsString('rel="noreferrer nofollow noopener"', Blade::render('<tk:element href="https://example.com" external rel="noreferrer nofollow">X</tk:element>'));
+    $this->assertStringContainsString('rel="NoOpener noreferrer"', Blade::render('<tk:element href="https://example.com" external rel="NoOpener noreferrer">X</tk:element>'));
+    $this->assertStringContainsString('rel="me"', Blade::render('<tk:element href="https://example.com" rel="me">X</tk:element>'));
     $this->assertStringNotContainsString('noopener', Blade::render('<tk:element href="https://example.com" external rel="">X</tk:element>'));
     $this->assertStringNotContainsString('rel=', Blade::render('<tk:element href="https://example.com" target="_self">X</tk:element>'));
     $this->assertStringNotContainsString('rel=', Blade::render('<tk:element href="/x">X</tk:element>'));
