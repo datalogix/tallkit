@@ -31,6 +31,10 @@ Tailwind generates a class only when it finds its full name in a file it scans. 
 
 When the class is generated but loses to the component's own, check [Colors & theming](../guides/colors.md#how-the-package-css-layers-with-yours): the package's defaults have no specificity and its own CSS sits in the `base` and `components` layers, so a utility wins, except for the few rules that need `!`.
 
+## A variant, size or color has no effect
+
+A component written with `variant="primay"`, `size="huge"` or `color="grene"` renders with its default look: an unknown value falls back without an error. With `app.debug` on, each unknown value is logged once per request as a warning in the app's log (`TALLKit: unknown variant "primay" on <tk:button>, which falls back to its default. Known values: ...`), with the values the component knows, also for a value set in `config('tallkit.defaults')`. Nothing is logged with `app.debug` off. A `size` with a number (an HTML `size="5"` on a select) and a frame's `variant` with a color name (`<tk:header variant="blue">`) are not warned about.
+
 ## Components render but do nothing
 
 Dropdowns don't open, modals don't show, tabs don't switch, and toasts never appear. The markup is there, but the JavaScript is not running.
