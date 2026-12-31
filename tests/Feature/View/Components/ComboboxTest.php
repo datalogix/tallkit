@@ -105,3 +105,35 @@ test('combobox placeholder text uses the field placeholder colors', function () 
         $this->assertStringContainsString('text-zinc-500 dark:text-zinc-300', Blade::render($tag));
     }
 });
+
+test('a single combobox sends null when cleared to a property that takes null', function () {
+    Livewire::component('combobox-nullable-test', new class extends Component
+    {
+        public ?string $nullable = null;
+
+        public string $text = '';
+
+        public $untyped;
+
+        public array $tags = [];
+
+        public function render()
+        {
+            return <<<'BLADE'
+                <div>
+                    <tk:combobox wire:model="nullable" :options="['a' => 'A']" />
+                    <tk:combobox wire:model="text" :options="['a' => 'A']" />
+                    <tk:combobox wire:model="untyped" :options="['a' => 'A']" />
+                    <tk:combobox wire:model="tags" multiple :options="['a' => 'A']" />
+                    <tk:combobox wire:model="missing" :options="['a' => 'A']" />
+                </div>
+                BLADE;
+        }
+    });
+
+    $html = Livewire::test('combobox-nullable-test')->html();
+
+    preg_match_all('/\\\\u0022nullable\\\\u0022:(true|false)/', $html, $flags);
+    $this->assertSame(['true', 'false', 'true', 'false', 'false'], $flags[1]);
+    $this->assertStringContainsString('\u0022nullable\u0022:false', Blade::render('<tk:combobox name="c" :options="[\'a\' => \'A\']" />'));
+});

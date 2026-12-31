@@ -56,6 +56,7 @@
                     'multiple' => $multiple,
                     'trigger' => $trigger,
                     'creatable' => (bool) $creatable,
+                    'nullable' => ! $multiple && TALLKit::isLivewirePropertyNullable((string) ($attributes->whereStartsWith('wire:model')->first() ?: $wireModel)),
                     'texts' => TALLKit::resultCountMessages(),
                 ])
             }})"

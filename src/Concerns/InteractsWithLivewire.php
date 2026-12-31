@@ -111,6 +111,20 @@ trait InteractsWithLivewire
         return false;
     }
 
+    // Whether the property takes null: typed with ?type, a union with null, mixed, or untyped.
+    public function isLivewirePropertyNullable(string $name): bool
+    {
+        $component = $this->livewireComponent();
+        $parent = str_contains($name, '.') ? data_get($component, Str::beforeLast($name, '.')) : $component;
+        $property = Str::afterLast($name, '.');
+
+        if (! is_object($parent) || ! property_exists($parent, $property)) {
+            return false;
+        }
+
+        return (new \ReflectionProperty($parent, $property))->getType()?->allowsNull() ?? true;
+    }
+
     protected function isLivewirePropertyBindable(string $name): bool
     {
         $target = $this->livewireComponent();

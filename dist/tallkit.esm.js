@@ -6893,7 +6893,7 @@ function colorPicker({ value = null, format = null } = {}) {
 }
 // resources/js/components/combobox.js
 var combobox_exports = /* @__PURE__ */ __exportAll({ combobox: () => combobox });
-function combobox({ value = null, multiple = false, trigger = null, creatable = false, texts = {} } = {}) {
+function combobox({ value = null, multiple = false, trigger = null, creatable = false, nullable = false, texts = {} } = {}) {
 	const isInputTrigger = trigger === "input";
 	const _popover = popover({
 		mode: "manual",
@@ -6919,6 +6919,8 @@ function combobox({ value = null, multiple = false, trigger = null, creatable = 
 		},
 		toWire: multiple ? function() {
 			return [...this.value ?? []];
+		} : nullable ? function() {
+			return this.value ?? null;
 		} : null
 	});
 	return {
