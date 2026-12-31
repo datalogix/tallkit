@@ -117,6 +117,8 @@ Classes and attributes on the tag go to the `<code>` element. To reach the eleme
 | Prefix | Tag | Goes to |
 |--------|-----|---------|
 | `loadable:` | `tk:highlightjs` | The wrapper around the block. `loadable:silent` stops the `started` event. |
+| `loadable:loading:` | `tk:highlightjs` | A spinner shown in place of the code while the library loads. Only rendered when an attribute with this prefix is given (`loadable:loading:class="size-10"`); without one, the plain code shows at once. |
+| `loadable:error:` | `tk:highlightjs` | An error box with the reason, shown above the plain code when the library cannot load. Only rendered when an attribute with this prefix is given. |
 
 ```blade
 <tk:highlightjs
