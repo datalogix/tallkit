@@ -259,7 +259,7 @@ With `anchor`, the link takes the `anchor:` prefix, and a `scroll-mt-*` class on
 
 Only `level` makes it a heading for assistive technology: without it, the text is read as a paragraph, however large it looks. Choose the level by the document outline, and the look with `size` and `scale`.
 
-The `anchor` link is a real link, reached with Tab and shown while it has keyboard focus. Its accessible name is "Link to this section: " followed by the heading's text (translated), so it is not announced as a bare "#".
+The `anchor` link is a real link, reached with Tab and shown while it has keyboard focus. Its accessible name is "Link to this section: " followed by the heading's text (translated), so it is not announced as a bare "#". The heading itself is named by its text alone (`aria-labelledby` on the text, `{id}-text`), so the link's name isn't read as part of the title in a list of headings; an `aria-label` or `aria-labelledby` of your own on the tag replaces it.
 
 ## Behavior notes
 

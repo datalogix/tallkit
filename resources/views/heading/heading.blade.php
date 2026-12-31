@@ -26,6 +26,11 @@
     :attributes="$attributes->withElementProps(get_defined_vars())
         ->whereDoesntStartWith('anchor:')
         ->merge($anchorId !== null ? ['id' => $anchorId] : [])
+        // Named by its text alone: the link inside it, with a name of its own, would repeat the title in the heading's.
+        ->when($anchorId !== null && ! TALLKit::hasContent($ariaLabel) && ! $attributes->hasAny(['aria-label', 'aria-labelledby']), fn ($attrs) => $attrs->merge([
+            'aria-labelledby' => $anchorId.'-text',
+            'content:id' => $anchorId.'-text',
+        ]))
         ->when($inlineSuffix, fn ($attrs) => $attrs->except(['suffix', 'content:class'])->whereDoesntStartWith('suffix:')->merge([
             ...$attrs->prefixed('suffix:', keepPrefix: 'content:suffix:')->getAttributes(),
             'content:suffix' => $attrs->get('suffix'),
