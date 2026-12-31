@@ -1,17 +1,20 @@
 import { loadRemoteAssets, escapeHtml, isDarkMode, onColorSchemeChange } from '../utils'
 import { loadable } from './loadable'
 
-export function prettyPrintJson() {
+export function prettyPrintJson({ options = null } = {}) {
   const _loadable = loadable()
 
   return {
     ..._loadable,
 
+    _source: '',
     _stopColorScheme: null,
 
     init() {
-      const syncScheme = (dark) => this.$root.classList.toggle('dark-mode', dark)
-      syncScheme(isDarkMode())
+      this._source = this.$root.querySelector('pre')?.textContent ?? ''
+
+      const syncScheme = () => this.$root.classList.toggle('dark-mode', isDarkMode())
+      syncScheme()
       this._stopColorScheme = onColorSchemeChange(syncScheme)
 
       this.load(() =>
@@ -28,15 +31,15 @@ export function prettyPrintJson() {
       this._stopColorScheme?.()
     },
 
-    render(data = null, options = null) {
-      try {
-        if (typeof data === 'string') {
-          data = JSON.parse(data)
-        }
+    render(data = this._source, renderOptions = options) {
+      const text = () => escapeHtml(typeof data === 'string' ? data : JSON.stringify(data, null, 2))
 
-        return window.prettyPrintJson.toHtml(data, options || {})
+      if (!this.isCompleted() || !window.prettyPrintJson) return text()
+
+      try {
+        return window.prettyPrintJson.toHtml(typeof data === 'string' ? JSON.parse(data) : data, renderOptions || {})
       } catch (e) {
-        return escapeHtml(typeof data === 'string' ? data : JSON.stringify(data, null, 2))
+        return text()
       }
     }
   }

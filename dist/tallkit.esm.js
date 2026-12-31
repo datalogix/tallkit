@@ -9269,15 +9269,18 @@ function followTheme() {
 	followingTheme = true;
 	onColorSchemeChange(syncTheme);
 }
-function highlightjs() {
+function highlightjs({ language = null } = {}) {
 	return {
 		...loadable(),
+		_source: "",
 		init() {
+			this._source = this.$root.querySelector("code")?.textContent ?? "";
 			this.load(() => loadRemoteAssets(() => !!window.hljs, `${CDN$1}/highlight.min.js`).then(() => followTheme()));
 		},
-		render(code, language = null) {
+		render(code = this._source, lang = language) {
+			if (!this.isCompleted() || !window.hljs) return escapeHtml(code);
 			try {
-				return (language ? window.hljs.highlight(code, { language }) : window.hljs.highlightAuto(code)).value;
+				return (lang ? window.hljs.highlight(code, { language: lang }) : window.hljs.highlightAuto(code)).value;
 			} catch (e) {
 				return escapeHtml(code);
 			}
@@ -10463,14 +10466,16 @@ function phone({ dials = {}, mains = {}, country = "us", value = null } = {}) {
 }
 // resources/js/components/pretty-print-json.js
 var pretty_print_json_exports = /* @__PURE__ */ __exportAll({ prettyPrintJson: () => prettyPrintJson });
-function prettyPrintJson() {
+function prettyPrintJson({ options = null } = {}) {
 	const _loadable = loadable();
 	return {
 		..._loadable,
+		_source: "",
 		_stopColorScheme: null,
 		init() {
-			const syncScheme = (dark) => this.$root.classList.toggle("dark-mode", dark);
-			syncScheme(isDarkMode());
+			this._source = this.$root.querySelector("pre")?.textContent ?? "";
+			const syncScheme = () => this.$root.classList.toggle("dark-mode", isDarkMode());
+			syncScheme();
 			this._stopColorScheme = onColorSchemeChange(syncScheme);
 			this.load(() => loadRemoteAssets(() => !!window.prettyPrintJson, "https://cdn.jsdelivr.net/npm/pretty-print-json@3/dist/pretty-print-json.min.js", "https://cdn.jsdelivr.net/npm/pretty-print-json@3/dist/css/pretty-print-json.min.css"));
 		},
@@ -10478,12 +10483,13 @@ function prettyPrintJson() {
 			_loadable.destroy.call(this);
 			this._stopColorScheme?.();
 		},
-		render(data = null, options = null) {
+		render(data = this._source, renderOptions = options) {
+			const text = () => escapeHtml(typeof data === "string" ? data : JSON.stringify(data, null, 2));
+			if (!this.isCompleted() || !window.prettyPrintJson) return text();
 			try {
-				if (typeof data === "string") data = JSON.parse(data);
-				return window.prettyPrintJson.toHtml(data, options || {});
+				return window.prettyPrintJson.toHtml(typeof data === "string" ? JSON.parse(data) : data, renderOptions || {});
 			} catch (e) {
-				return escapeHtml(typeof data === "string" ? data : JSON.stringify(data, null, 2));
+				return text();
 			}
 		}
 	};

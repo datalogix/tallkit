@@ -10,7 +10,7 @@ test('code renders a highlighted block without a header by default', function ()
 
     $this->assertStringContainsString('<figure', $html);
     $this->assertStringContainsString(TALLKit::dataKey('code'), $html);
-    $this->assertStringContainsString('x-data="highlightjs"', $html);
+    $this->assertStringContainsString('x-data="highlightjs(', $html);
     $this->assertStringNotContainsString('<figcaption', $html);
 });
 

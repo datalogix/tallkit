@@ -30,7 +30,7 @@ public function with(): array
 }
 ```
 
-A spinner while the library loads, then the code in a `<pre><code>` block, colored as PHP. The code is shown as text: HTML inside it is never rendered.
+The code in a `<pre><code>` block, as plain text at once (rendered on the server, so it shows without JavaScript too), colored as PHP once the library loads. The code is shown as text: HTML inside it is never rendered.
 
 ### Code in the slot
 
@@ -90,7 +90,7 @@ One highlighted block per snippet, each in its own language.
 |-----|-------|--------|------|
 | `tk:highlightjs` | `started` | | The library started loading. Not fired with `loadable:silent`. |
 | `tk:highlightjs` | `completed` | | The library is loaded and the code is shown. |
-| `tk:highlightjs` | `failed` | | The library could not be loaded. |
+| `tk:highlightjs` | `failed` | | The library could not be loaded; the code stays as plain text. |
 
 With Alpine:
 
@@ -116,9 +116,7 @@ Classes and attributes on the tag go to the `<code>` element. To reach the eleme
 
 | Prefix | Tag | Goes to |
 |--------|-----|---------|
-| `loadable:` | `tk:highlightjs` | The wrapper around the block, the spinner and the error. `loadable:silent` hides the spinner. |
-| `loadable:loading:` | `tk:highlightjs` | The spinner shown while the library loads. |
-| `loadable:error:` | `tk:highlightjs` | The error message. |
+| `loadable:` | `tk:highlightjs` | The wrapper around the block. `loadable:silent` stops the `started` event. |
 
 ```blade
 <tk:highlightjs
@@ -139,6 +137,7 @@ The code is plain text inside `<pre><code>`, so screen readers read it as writte
 - The library and its theme are loaded from jsDelivr (`highlightjs/cdn-release@11`) by the first block on the page. When `window.hljs` already exists, as when the app bundles it, the script is not requested again; the theme stylesheet still is.
 - The CDN build includes the common languages. With a language it does not know, the code is shown without colors and highlight.js logs an error in the console.
 - The theme is GitHub in light mode and GitHub Dark in dark mode, switched for every block on the page when the `dark` class of `<html>` changes.
+- Until the library loads, and for good when it cannot be loaded (a blocked CDN), the code is shown as plain text.
 - The code is highlighted when the block is first rendered; a Livewire update that changes `code` does not highlight it again.
 
 ## Related
