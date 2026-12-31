@@ -123,9 +123,6 @@
         :label="$iconDotLabel"
     />
     @php($iconParts[] = '<span class="absolute -top-2">'.trim(ob_get_clean()).'</span>')
-    @if ($iconDotLabel === null && is_string($iconDot) && trim($iconDot) !== '')
-        @php($iconParts[] = '<span class="sr-only">'.e(TALLKit::plainText($iconDot)).'</span>')
-    @endif
     <span {{ $attributes->prefixed('icon-wrapper:')->withDataKey('icon-wrapper')->classes('relative') }}>{!! TALLKit::joinParts(...$iconParts) !!}</span>
 @elseif ($hasIcon)
     @if (is_string($icon) && $icon !== '')
@@ -230,6 +227,8 @@
     />
 @endif
 @php($parts[] = ob_get_clean())
+{{-- After the label: an icon dot's text the dot can't show, then the new tab hint, read by screen readers only. --}}
+@php($parts[] = $hasIcon && $iconDotLabel === null && is_string($iconDot) && trim($iconDot) !== '' ? '<span class="sr-only">'.e(TALLKit::plainText($iconDot)).'</span>' : '')
 @php($parts[] = $newTabHint === null ? '' : '<span class="sr-only">'.e($newTabHint).'</span>')
 @php($parts[] = (string) ($append ?? ''))
 <{{ $as }}

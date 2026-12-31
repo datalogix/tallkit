@@ -111,7 +111,7 @@ test('an icon dot with a text says it to screen readers', function () {
     $html = Blade::render('<tk:nav><tk:nav.item label="Inbox" icon="inbox" icon-dot="New messages" href="/inbox" /></tk:nav>');
     $count = Blade::render('<tk:nav><tk:nav.item label="Inbox" icon="inbox" icon-dot="3" href="/inbox" /></tk:nav>');
 
-    $this->assertStringContainsString('<span class="sr-only">New messages</span>', $html);
+    $this->assertMatchesRegularExpression('/>Inbox<\/span>\s*<span class="sr-only">New messages<\/span>/', $html);
     $this->assertStringNotContainsString('sr-only', $count);
     $this->assertMatchesRegularExpression('/>3<\/span>/', $count);
 });
