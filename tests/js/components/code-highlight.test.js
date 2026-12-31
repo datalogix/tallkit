@@ -4,7 +4,6 @@ import { highlightjs } from '../../../resources/js/components/highlightjs'
 import { prettyPrintJson } from '../../../resources/js/components/pretty-print-json'
 import { html, mount } from '../alpine'
 
-
 afterEach(() => {
   delete window.hljs
   delete window.prettyPrintJson
