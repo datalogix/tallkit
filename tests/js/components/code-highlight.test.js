@@ -54,3 +54,34 @@ describe('prettyPrintJson', () => {
     data.destroy()
   })
 })
+
+describe('prettyPrintJson color scheme', () => {
+  // code.css sets --tallkit-dark on the block through the dark variant, which follows the panels.
+  it('takes dark mode from what the stylesheet says of the block, not from the page', () => {
+    const block = html('<div data-silent style="--tallkit-dark: 1"><pre>{}</pre></div>')
+
+    window.prettyPrintJson = { toHtml: () => '' }
+
+    const data = mount(prettyPrintJson(), block)
+
+    expect(block.classList.contains('dark-mode')).toBe(true)
+
+    data.destroy()
+  })
+
+  it('follows the page when no stylesheet tells otherwise, and its changes', async () => {
+    const block = html('<div data-silent><pre>{}</pre></div>')
+
+    window.prettyPrintJson = { toHtml: () => '' }
+
+    const data = mount(prettyPrintJson(), block)
+
+    expect(block.classList.contains('dark-mode')).toBe(false)
+
+    document.documentElement.classList.add('dark')
+    await vi.waitFor(() => expect(block.classList.contains('dark-mode')).toBe(true))
+
+    document.documentElement.classList.remove('dark')
+    data.destroy()
+  })
+})

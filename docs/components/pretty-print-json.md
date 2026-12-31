@@ -1,6 +1,6 @@
 # Pretty Print JSON
 
-Formatted, colored JSON, for showing data such as an API response, a payload or a settings object. It loads [pretty-print-json](https://pretty-print-json.js.org) on demand and follows the light and dark color scheme.
+Formatted, colored JSON, for showing data such as an API response, a payload or a settings object. It loads [pretty-print-json](https://pretty-print-json.js.org) on demand and follows the color scheme around it, light or dark.
 
 ## Usage
 
@@ -123,7 +123,7 @@ Plain text in a `<pre>`, read as written; the colors are only visual.
 ## Behavior notes
 
 - The library and its stylesheet are loaded from jsDelivr (`pretty-print-json@3`) by the first block on the page. When `window.prettyPrintJson` already exists, nothing is requested, not even the stylesheet: import `pretty-print-json/dist/css/pretty-print-json.css` with the library, or the data is shown without colors.
-- The colors switch with the `dark` class of `<html>`.
+- The block uses the library's dark colors when the scheme around it is dark: dark mode of the page, a `scheme="dark"` panel, an inverse surface such as `<tk:card color="inverse">`. It switches when the `dark` class of `<html>` changes.
 - Until the library loads, and for good when it cannot be loaded (a blocked CDN), the data is shown as indented plain text.
 - The data is formatted when the block is first rendered; a Livewire update that changes it does not format it again.
 

@@ -989,6 +989,10 @@
 	}
 	// resources/js/utils/color-scheme.js
 	var isDarkMode = () => document.documentElement.classList.contains("dark");
+	function isDarkAt(el) {
+		const value = el ? getComputedStyle(el).getPropertyValue("--tallkit-dark").trim() : "";
+		return value === "" ? isDarkMode() : value === "1";
+	}
 	function onColorSchemeChange(callback) {
 		let dark = isDarkMode();
 		const observer = new MutationObserver(() => {
@@ -9255,36 +9259,13 @@
 	// resources/js/components/highlightjs.js
 	var highlightjs_exports = /* @__PURE__ */ __exportAll({ highlightjs: () => highlightjs });
 	var CDN$1 = "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build";
-	var THEMES = {
-		light: `${CDN$1}/styles/github.min.css`,
-		dark: `${CDN$1}/styles/github-dark.min.css`
-	};
-	var followingTheme = false;
-	function syncTheme() {
-		const href = isDarkMode() ? THEMES.dark : THEMES.light;
-		let link = document.querySelector(`link${dataSelector("highlightjs-theme")}`);
-		if (!link) {
-			link = document.createElement("link");
-			link.rel = "stylesheet";
-			link.setAttribute(dataKey("highlightjs-theme"), "");
-			if (pageNonce()) link.nonce = pageNonce();
-			document.head.appendChild(link);
-		}
-		if (link.getAttribute("href") !== href) link.setAttribute("href", href);
-	}
-	function followTheme() {
-		syncTheme();
-		if (followingTheme) return;
-		followingTheme = true;
-		onColorSchemeChange(syncTheme);
-	}
 	function highlightjs({ language = null } = {}) {
 		return {
 			...loadable(),
 			_source: "",
 			init() {
 				this._source = this.$root.querySelector("code")?.textContent ?? "";
-				this.load(() => loadRemoteAssets(() => !!window.hljs, `${CDN$1}/highlight.min.js`).then(() => followTheme()));
+				this.load(() => loadRemoteAssets(() => !!window.hljs, `${CDN$1}/highlight.min.js`));
 			},
 			render(code = this._source, lang = language) {
 				if (!this.isCompleted() || !window.hljs) return escapeHtml(code);
@@ -10483,7 +10464,7 @@
 			_stopColorScheme: null,
 			init() {
 				this._source = this.$root.querySelector("pre")?.textContent ?? "";
-				const syncScheme = () => this.$root.classList.toggle("dark-mode", isDarkMode());
+				const syncScheme = () => this.$root.classList.toggle("dark-mode", isDarkAt(this.$root));
 				syncScheme();
 				this._stopColorScheme = onColorSchemeChange(syncScheme);
 				this.load(() => loadRemoteAssets(() => !!window.prettyPrintJson, "https://cdn.jsdelivr.net/npm/pretty-print-json@3/dist/pretty-print-json.min.js", "https://cdn.jsdelivr.net/npm/pretty-print-json@3/dist/css/pretty-print-json.min.css"));

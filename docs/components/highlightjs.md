@@ -1,6 +1,6 @@
 # Highlight.js
 
-A block of source code with syntax highlighting by [highlight.js](https://highlightjs.org). It loads the library and a GitHub-style theme on demand, switches the theme with the light and dark color scheme, and detects the language when none is given.
+A block of source code with syntax highlighting by [highlight.js](https://highlightjs.org). It loads the library on demand, colors the code with GitHub's light or dark theme depending on the color scheme around the block, and detects the language when none is given.
 
 ## Usage
 
@@ -126,7 +126,7 @@ Classes and attributes on the tag go to the `<code>` element. To reach the eleme
 />
 ```
 
-The theme gives the `<code>` its colors and background; classes on the tag add to them.
+The theme gives the `<code>` its colors, background and padding; classes on the tag replace them.
 
 ## Accessibility
 
@@ -134,9 +134,9 @@ The code is plain text inside `<pre><code>`, so screen readers read it as writte
 
 ## Behavior notes
 
-- The library and its theme are loaded from jsDelivr (`highlightjs/cdn-release@11`) by the first block on the page. When `window.hljs` already exists, as when the app bundles it, the script is not requested again; the theme stylesheet still is.
+- The library and its theme are loaded from jsDelivr (`highlightjs/cdn-release@11`) by the first block on the page. When `window.hljs` already exists, as when the app bundles it, nothing is requested.
 - The CDN build includes the common languages. With a language it does not know, the code is shown without colors and highlight.js logs an error in the console.
-- The theme is GitHub in light mode and GitHub Dark in dark mode, switched for every block on the page when the `dark` class of `<html>` changes.
+- The colors are GitHub's and GitHub Dark's, from TALLKit's stylesheet (`resources/css/code.css`, part of `tallkit.css`) rather than a CDN stylesheet. Each block takes the scheme around it: dark mode of the page, a `scheme="dark"` or `scheme="light"` panel, an inverse surface such as `<tk:card color="inverse">`. They switch with the `dark` class of `<html>`, and only apply to TALLKit blocks, so a highlight.js theme of the app's own is left alone.
 - Until the library loads, and for good when it cannot be loaded (a blocked CDN), the code is shown as plain text.
 - The code is highlighted when the block is first rendered; a Livewire update that changes `code` does not highlight it again.
 

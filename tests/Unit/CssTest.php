@@ -127,3 +127,11 @@ test('the indeterminate progress sweeps along the inline axis', function () {
 
     $this->assertMatchesRegularExpression('/@keyframes tallkit-progress-indeterminate \{[^@]*margin-inline-start: -40%[^@]*margin-inline-start: 100%/', $css);
 });
+
+test('code highlighting colors follow the scheme of the block, scoped to tallkit blocks', function () {
+    $css = File::get(__DIR__.'/../../resources/css/code.css');
+
+    $this->assertMatchesRegularExpression('/\[data-tallkit-highlightjs\] \{\s*--tallkit-hljs-text: #24292e;.*?@variant dark \{\s*--tallkit-hljs-text: #c9d1d9;/s', $css);
+    $this->assertMatchesRegularExpression('/\[data-tallkit-pretty-print-json\] \{\s*--tallkit-dark: 0;\s*@variant dark \{\s*--tallkit-dark: 1;/', $css);
+    $this->assertDoesNotMatchRegularExpression('/^ {0,4}\.hljs/m', $css);
+});

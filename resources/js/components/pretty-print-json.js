@@ -1,4 +1,4 @@
-import { loadRemoteAssets, escapeHtml, isDarkMode, onColorSchemeChange } from '../utils'
+import { loadRemoteAssets, escapeHtml, isDarkAt, onColorSchemeChange } from '../utils'
 import { loadable } from './loadable'
 
 export function prettyPrintJson({ options = null } = {}) {
@@ -13,7 +13,7 @@ export function prettyPrintJson({ options = null } = {}) {
     init() {
       this._source = this.$root.querySelector('pre')?.textContent ?? ''
 
-      const syncScheme = () => this.$root.classList.toggle('dark-mode', isDarkMode())
+      const syncScheme = () => this.$root.classList.toggle('dark-mode', isDarkAt(this.$root))
       syncScheme()
       this._stopColorScheme = onColorSchemeChange(syncScheme)
 
