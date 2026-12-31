@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobExceptionOccurred;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
+use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\RateLimiter;
@@ -395,19 +396,34 @@ test('the merged config is the package file', function () {
     $this->assertSame(require __DIR__.'/../../config/tallkit.php', config('tallkit'));
 });
 
-test('a queue job leaves no tag path or slot depth behind for the next one', function (string $event) {
-    $job = \Mockery::mock(Job::class);
+test('a queue job renders from a clean state and gives back the one before it', function (string $event) {
+    $job = \Mockery::mock(Job::class)->shouldIgnoreMissing();
     $payload = $event === JobProcessed::class ? [$job] : [$job, new \RuntimeException('x')];
 
     try {
         TALLKit::$tagPath = ['a', 'b'];
         TALLKit::$slotDepth = TALLKit::$slotDepthAtRest = 3;
 
-        event(new $event('sync', ...$payload));
+        event(new JobProcessing('redis', $job));
 
         $this->assertSame([], TALLKit::$tagPath);
         $this->assertSame(0, TALLKit::$slotDepth);
         $this->assertSame(0, TALLKit::$slotDepthAtRest);
+
+        // What an exception thrown mid-render would leave.
+        TALLKit::$tagPath = ['x'];
+        TALLKit::$slotDepth = 5;
+
+        event(new $event('redis', ...$payload));
+
+        $this->assertSame(['a', 'b'], TALLKit::$tagPath);
+        $this->assertSame(3, TALLKit::$slotDepth);
+        $this->assertSame(3, TALLKit::$slotDepthAtRest);
+
+        TALLKit::$slotDepth = 4;
+        event(new JobFailed('redis', $job, new \RuntimeException('x')));
+
+        $this->assertSame(4, TALLKit::$slotDepth);
     } finally {
         TALLKit::$tagPath = [];
         TALLKit::$slotDepth = TALLKit::$slotDepthAtRest = 0;
@@ -417,3 +433,38 @@ test('a queue job leaves no tag path or slot depth behind for the next one', fun
     JobFailed::class,
     JobExceptionOccurred::class,
 ]);
+
+test('a sync job dispatched while a view renders leaves its tag path and slot depth alone', function () {
+    config(['queue.default' => 'sync']);
+    $seen = new \ArrayObject;
+
+    $html = Blade::render(<<<'BLADE'
+        <tk:field.group>
+            <tk:card>
+                @php($seen[] = [\TALLKit\TALLKit::$slotDepth, \TALLKit\TALLKit::$tagPath])
+                @php(dispatch($render))
+                @php($seen[] = [\TALLKit\TALLKit::$slotDepth, \TALLKit\TALLKit::$tagPath])
+                @php($attempt($fail))
+                @php($seen[] = [\TALLKit\TALLKit::$slotDepth, \TALLKit\TALLKit::$tagPath])
+            </tk:card>
+            <tk:input name="email" />
+        </tk:field.group>
+        BLADE, [
+        'seen' => $seen,
+        'render' => static fn () => Blade::render('<tk:card><tk:badge label="Job" /></tk:card>'),
+        'fail' => static fn () => throw new \RuntimeException('failed job'),
+        'attempt' => static function ($job) {
+            try {
+                dispatch($job);
+            } catch (\RuntimeException) {
+            }
+        },
+    ]);
+
+    $this->assertCount(3, $seen);
+    $this->assertSame($seen[0], $seen[1]);
+    $this->assertSame($seen[0], $seen[2]);
+    $this->assertGreaterThan(0, $seen[0][0]);
+    $this->assertSame(0, TALLKit::$slotDepth);
+    $this->assertStringContainsString('email', $html);
+});

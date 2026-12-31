@@ -28,7 +28,24 @@ trait InteractsWithScope
         static::$slotDepthAtRest = static::$slotDepth;
     }
 
-    // A queue worker renders job after job in one process: what an exception thrown mid-render left there.
+    // A job renders from a clean state and gives back the one before it: a sync job runs in the middle of a web
+    // render, and a worker's job may throw mid-render. Keyed by the job, since a failed job fires more than one event.
+    protected static array $renderStates = [];
+
+    public static function saveRenderState(object $job): void
+    {
+        static::$renderStates[spl_object_id($job)] = [static::$tagPath, static::$slotDepth, static::$slotDepthAtRest];
+        static::resetRenderState();
+    }
+
+    public static function restoreRenderState(object $job): void
+    {
+        if (isset(static::$renderStates[$id = spl_object_id($job)])) {
+            [static::$tagPath, static::$slotDepth, static::$slotDepthAtRest] = static::$renderStates[$id];
+            unset(static::$renderStates[$id]);
+        }
+    }
+
     public static function resetRenderState(): void
     {
         static::$tagPath = [];
