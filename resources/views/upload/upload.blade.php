@@ -59,7 +59,8 @@
     }
 
     $files = TALLKit::uploadedFiles(value: $value ?? $boundValue, disk: $disk, stored: $stored);
-    $previewName = TALLKit::stableId('upload-preview');
+    $previewName = $pictured ? null : TALLKit::stableId('upload-preview');
+    $previewTypes = TALLKit::uploadPreviewTypes($accept);
     // The hint built from the limits is translated already: tk:text shows it as is.
     $hintText = match (true) {
         $hint === false => null,
@@ -164,6 +165,7 @@
                         :$size
                         image:class="object-contain p-0.5"
                         variable="files[0]"
+                        :types="$previewTypes"
                         :show-error="false"
                     />
                 </template>
@@ -174,6 +176,7 @@
                         :$size
                         image:class="object-cover"
                         variable="files[0]"
+                        :types="$previewTypes"
                         :show-error="false"
                     />
                 </template>
@@ -192,6 +195,7 @@
                     >
                         <tk:upload.chip
                             :attributes="$attributes->prefixed('tile:')"
+                            :types="$previewTypes"
                             :$size
                             :$color
                         />
@@ -203,6 +207,7 @@
                     >
                         <tk:upload.list-item
                             :attributes="$attributes->prefixed('tile:')"
+                            :types="$previewTypes"
                             :$size
                             :$color
                         />
@@ -214,6 +219,7 @@
                     >
                         <tk:upload.tile
                             :attributes="$attributes->prefixed('tile:')"
+                            :types="$previewTypes"
                             :$size
                             :$multiple
                             :$variant
@@ -262,11 +268,14 @@
             </span>
         @endif
 
-        <tk:upload.modal
-            :attributes="$attributes->prefixed('modal:')"
-            :name="$previewName"
-            :$size
-        />
+        @unless ($pictured)
+            <tk:upload.modal
+                :attributes="$attributes->prefixed('modal:')"
+                :name="$previewName"
+                :types="$previewTypes"
+                :$size
+            />
+        @endunless
     </div>
 
     {{-- Outside wire:ignore, so each Livewire update brings it. --}}

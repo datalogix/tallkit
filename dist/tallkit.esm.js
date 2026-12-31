@@ -235,6 +235,19 @@ function readingDuration(title = "", message = "") {
 	time += lines * 300;
 	return clamp(time, min, max);
 }
+var secondListeners = /* @__PURE__ */ new Set();
+var secondTimer = null;
+function everySecond(callback) {
+	secondListeners.add(callback);
+	secondTimer ??= setInterval(() => secondListeners.forEach((listener) => listener()), 1e3);
+	return () => {
+		secondListeners.delete(callback);
+		if (!secondListeners.size) {
+			clearInterval(secondTimer);
+			secondTimer = null;
+		}
+	};
+}
 // resources/js/utils/animation.js
 function prefersReducedMotion() {
 	return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -1316,6 +1329,34 @@ function parseTypedTime(token) {
 	if (h > 23 || m > 59) return null;
 	return `${padDatePart(h)}:${padDatePart(m)}`;
 }
+var RELATIVE_UNITS = [
+	["year", 31557600],
+	["month", 2629800],
+	["week", 604800],
+	["day", 86400],
+	["hour", 3600],
+	["minute", 60],
+	["second", 1]
+];
+function relativeTimeParts(seconds) {
+	const whole = Math.trunc(seconds);
+	const size = Math.abs(whole);
+	const [unit, length] = RELATIVE_UNITS.find(([, length]) => size >= length) ?? ["second", 1];
+	const value = Math.floor(size / length);
+	return {
+		unit,
+		value: whole < 0 ? value : -value || 0
+	};
+}
+var relativeFormatters = /* @__PURE__ */ new Map();
+function formatRelativeTime(seconds, locale = null) {
+	const { unit, value } = relativeTimeParts(seconds);
+	const tag = resolveLocale(locale);
+	const numeric = value === 0 ? "auto" : "always";
+	const key = `${tag}|${numeric}`;
+	if (!relativeFormatters.has(key)) relativeFormatters.set(key, new Intl.RelativeTimeFormat(tag, { numeric }));
+	return relativeFormatters.get(key).format(value, unit);
+}
 // resources/js/utils/direction.js
 function isRtl(el = document.documentElement) {
 	return el.dir === "rtl" || getComputedStyle(el).direction === "rtl";
@@ -1487,6 +1528,36 @@ function fileType(name, type, fileTypes = {}) {
 	if (type?.startsWith("audio/")) return "audio";
 	const extension = name?.includes(".") ? name.split(".").pop().toLowerCase() : "";
 	return Object.keys(fileTypes).find((kind) => fileTypes[kind].includes(extension)) ?? "unknown";
+}
+async function readTextPrefix(response, maxBytes) {
+	const decoder = new TextDecoder();
+	const reader = response.body?.getReader();
+	if (!reader) {
+		const text = await response.text();
+		return {
+			text: text.slice(0, maxBytes),
+			truncated: text.length > maxBytes
+		};
+	}
+	let text = "";
+	let read = 0;
+	for (;;) {
+		const { done, value } = await reader.read();
+		if (done) return {
+			text: text + decoder.decode(),
+			truncated: false
+		};
+		const room = maxBytes - read;
+		if (value.byteLength > room) {
+			reader.cancel().catch(() => {});
+			return {
+				text: text + decoder.decode(value.subarray(0, room), { stream: true }),
+				truncated: true
+			};
+		}
+		read += value.byteLength;
+		text += decoder.decode(value, { stream: true });
+	}
 }
 // resources/js/utils/focus.js
 var FOCUSABLE = [
@@ -9014,6 +9085,42 @@ function fetchable({ url = null, data = null, auto = null, options = {} } = {}) 
 		}
 	};
 }
+// resources/js/components/file-preview.js
+var file_preview_exports = /* @__PURE__ */ __exportAll({ filePreview: () => filePreview });
+function filePreview({ url = null, text = false, maxBytes = 102400 } = {}) {
+	return {
+		text: null,
+		truncated: false,
+		failed: false,
+		_abort: null,
+		_observer: null,
+		init() {
+			if (!text) return;
+			this._observer = new IntersectionObserver(([entry]) => {
+				if (!entry.isIntersecting) return;
+				this._observer.disconnect();
+				this.load();
+			}, { rootMargin: "200px" });
+			this._observer.observe(this.$el);
+		},
+		async load() {
+			this._abort = new AbortController();
+			try {
+				const response = await fetch(url, { signal: this._abort.signal });
+				if (!response.ok) throw new Error(response.statusText);
+				const { text, truncated } = await readTextPrefix(response, maxBytes);
+				this.text = text;
+				this.truncated = truncated;
+			} catch {
+				if (!this._abort?.signal.aborted) this.failed = true;
+			}
+		},
+		destroy() {
+			this._observer?.disconnect();
+			this._abort?.abort();
+		}
+	};
+}
 // resources/js/components/form-actions.js
 var form_actions_exports = /* @__PURE__ */ __exportAll({ formActions: () => formActions });
 function formActions() {
@@ -9281,6 +9388,41 @@ function highlightjs() {
 			} catch (e) {
 				return escapeHtml(code);
 			}
+		}
+	};
+}
+// resources/js/components/image-fallback.js
+var image_fallback_exports = /* @__PURE__ */ __exportAll({ imageFallback: () => imageFallback });
+function imageFallback({ fallback = null } = {}) {
+	return {
+		failed: false,
+		_stopMorphHook: null,
+		init() {
+			const image = this.$refs.image;
+			if (!image) return;
+			image.addEventListener("error", () => this.fail());
+			image.addEventListener("load", () => this.failed = false);
+			if (image.complete && image.getAttribute("src")) image.decode().catch(() => this.fail());
+		},
+		fail() {
+			const image = this.$refs.image;
+			if (fallback && image.getAttribute("src") !== fallback) {
+				const broken = image.getAttribute("src");
+				image.removeAttribute("srcset");
+				image.removeAttribute("sizes");
+				image.setAttribute("src", fallback);
+				this._stopMorphHook ??= onLivewireMorphUpdating(({ el, toEl }) => {
+					if (el !== image || toEl?.getAttribute?.("src") !== broken) return;
+					toEl.removeAttribute("srcset");
+					toEl.removeAttribute("sizes");
+					toEl.setAttribute("src", fallback);
+				});
+				return;
+			}
+			this.failed = true;
+		},
+		destroy() {
+			this._stopMorphHook?.();
 		}
 	};
 }
@@ -12226,10 +12368,10 @@ function timeElapsed() {
 	return {
 		_value: null,
 		_start: 0,
-		_interval: null,
+		_stop: null,
 		init() {
 			this.tick();
-			this._interval = setInterval(() => this.tick(), 1e3);
+			this._stop = everySecond(() => this.tick());
 		},
 		tick() {
 			const seconds = this.$el.getAttribute(dataKey("time-elapsed"));
@@ -12242,7 +12384,8 @@ function timeElapsed() {
 			this.$el.textContent = formatElapsed(Math.floor((Date.now() - this._start) / 1e3));
 		},
 		destroy() {
-			clearInterval(this._interval);
+			this._stop?.();
+			this._stop = null;
 		}
 	};
 }
@@ -12510,6 +12653,41 @@ function timePicker({ value = null, multiple = null, format = null, locale = nul
 		},
 		scrollToSelected() {
 			this.slotTarget()?.scrollIntoView({ block: "nearest" });
+		}
+	};
+}
+// resources/js/components/time-relative.js
+var time_relative_exports = /* @__PURE__ */ __exportAll({ timeRelative: () => timeRelative });
+function timeRelative() {
+	return {
+		_seconds: null,
+		_start: 0,
+		_shown: null,
+		_stop: null,
+		init() {
+			this.tick();
+			this._stop = everySecond(() => this.tick());
+		},
+		tick() {
+			const seconds = this.$el.getAttribute(dataKey("time-relative"));
+			if (seconds === null) return this.destroy();
+			if (seconds !== this._seconds) {
+				this._seconds = seconds;
+				this._start = Date.now() - toNumber(seconds, 0) * 1e3;
+				this._shown = null;
+			}
+			const elapsed = (Date.now() - this._start) / 1e3;
+			const { unit, value } = relativeTimeParts(elapsed);
+			const key = `${value} ${unit}`;
+			if (this._shown === null) this._shown = key;
+			else if (key !== this._shown) {
+				this._shown = key;
+				this.$el.textContent = formatRelativeTime(elapsed);
+			}
+		},
+		destroy() {
+			this._stop?.();
+			this._stop = null;
 		}
 	};
 }
@@ -14454,12 +14632,14 @@ function registerAlpineComponents(Alpine) {
 		echarts_exports,
 		editorjs_exports,
 		fetchable_exports,
+		file_preview_exports,
 		form_actions_exports,
 		form_exports,
 		frappe_charts_exports,
 		full_calendar_exports,
 		header_exports,
 		highlightjs_exports,
+		image_fallback_exports,
 		input_stepper_exports,
 		input_viewable_exports,
 		kanban_exports,
@@ -14494,6 +14674,7 @@ function registerAlpineComponents(Alpine) {
 		textarea_exports,
 		time_elapsed_exports,
 		time_picker_exports,
+		time_relative_exports,
 		timeline_exports,
 		tinymce_exports,
 		tiptap_exports,

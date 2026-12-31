@@ -96,6 +96,39 @@ test('file preview shows an image or a pdf in the page', function () {
     $this->assertMatchesRegularExpression('/<iframe(?=[^>]*src="https:\/\/example.com\/a.pdf")(?=[^>]*title="a.pdf")(?=[^>]*class="[^"]*h-96)/', $pdf);
 });
 
+test('file preview plays video and audio with native controls, named and never autoplayed', function () {
+    $video = Blade::render('<tk:file.preview name="Intro" url="https://example.com/intro.mp4" video:class="h-64" />');
+
+    $this->assertMatchesRegularExpression('/<video(?=[^>]*src="https:\/\/example.com\/intro.mp4")(?=[^>]*aria-label="Intro")(?=[^>]*controls)(?=[^>]*preload="metadata")(?=[^>]*class="[^"]*h-64)/', $video);
+    $this->assertStringNotContainsString('autoplay', $video);
+    $this->assertStringContainsString('x-on:error="failed = true"', $video);
+    // The empty state with the download button stays in the page for a file the browser cannot play.
+    $this->assertMatchesRegularExpression('/x-show="failed"[^>]*>\s*<div[^>]*'.TALLKit::dataKey('empty').'/', $video);
+    $this->assertStringContainsString('aria-label="Download Intro"', $video);
+
+    $audio = Blade::render('<tk:file.preview url="https://example.com/song.mp3" />');
+
+    $this->assertMatchesRegularExpression('/<audio(?=[^>]*src="https:\/\/example.com\/song.mp3")(?=[^>]*aria-label="song.mp3")(?=[^>]*controls)/', $audio);
+    $this->assertStringNotContainsString('autoplay', $audio);
+});
+
+test('file preview shows text, csv and code files as escaped text, up to a size', function () {
+    foreach (['notes.txt', 'data.csv', 'app.json'] as $file) {
+        $html = Blade::render('<tk:file.preview url="https://example.com/'.$file.'" />');
+
+        $this->assertMatchesRegularExpression('/<pre(?=[^>]*role="region")(?=[^>]*aria-label="'.preg_quote($file).'")(?=[^>]*tabindex="0")(?=[^>]*x-text="text")/', $html, $file);
+        $this->assertStringContainsString('wire:ignore', $html, $file);
+    }
+
+    $html = Blade::render('<tk:file.preview url="https://example.com/a.txt" :max-bytes="2048" />');
+
+    $this->assertStringContainsString('\\u0022maxBytes\\u0022:2048', $html);
+    $this->assertStringContainsString('Showing the first 2 KB.', $html);
+
+    $this->assertStringNotContainsString('<pre', Blade::render('<tk:file.preview name="a.txt" />'));
+    $this->assertStringNotContainsString('x-data', Blade::render('<tk:file.preview url="https://example.com/a.zip" />'));
+});
+
 test('file preview of another type shows an empty state with a download button', function () {
     $html = tags(Blade::render('<tk:file.preview url="https://example.com/a.zip" :bytes="2048" />'));
 

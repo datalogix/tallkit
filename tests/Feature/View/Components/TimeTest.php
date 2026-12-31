@@ -68,3 +68,28 @@ test('time falls back to english for a locale carbon has no translation for', fu
     $this->assertStringContainsString('>5 minutes ago<', $html);
     $this->assertStringContainsString('title="'.now()->isoFormat('LL').'"', $html);
 });
+
+test('live relative time updates in the browser from the seconds of the server', function () {
+    $this->freezeTime();
+    $value = now()->subMinutes(5);
+
+    $live = Blade::render('<tk:time :value="$value" live />', compact('value'));
+
+    $this->assertStringContainsString('x-data="timeRelative"', $live);
+    $this->assertStringContainsString('data-tallkit-time-relative="300"', $live);
+    $this->assertStringContainsString('title="'.$value->isoFormat('LLL').'"', $live);
+    $this->assertMatchesRegularExpression('/>5 minutes ago<\/time>/', $live);
+    $this->assertStringNotContainsString('role=', $live);
+
+    $this->assertStringContainsString('data-tallkit-time-relative="-7200"', Blade::render('<tk:time :value="now()->addHours(2)" live />'));
+    $this->assertStringNotContainsString('x-data', Blade::render('<tk:time :value="$value" />', compact('value')));
+    $this->assertStringNotContainsString('x-data', Blade::render('<tk:time :value="$value" live>Mine</tk:time>', compact('value')));
+    $this->assertStringContainsString('x-data="timeElapsed"', Blade::render('<tk:time :value="$value" live elapsed />', compact('value')));
+});
+
+test('live relative time can be the default of every time', function () {
+    config(['tallkit.defaults' => ['time' => ['live' => true]]]);
+
+    $this->assertStringContainsString('x-data="timeRelative"', Blade::render('<tk:time :value="now()->subHour()" />'));
+    $this->assertStringNotContainsString('x-data', Blade::render('<tk:time :value="now()->subHour()" :live="false" />'));
+});

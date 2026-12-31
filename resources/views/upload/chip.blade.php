@@ -1,6 +1,7 @@
 @props([
     'size' => null,
     'color' => null,
+    'types' => null,
 ])
 <div
     x-bind:{{ TALLKit::dataKey('upload-item') }}="file.id"
@@ -39,6 +40,7 @@
     <tk:upload.type-icon
         :attributes="$attributes->prefixed('icon:')->classes('shrink-0', TALLKit::neutralText(variant: 'subtle'))"
         :$size
+        :$types
     />
 
     <span

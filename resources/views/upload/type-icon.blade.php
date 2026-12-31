@@ -1,9 +1,10 @@
 @props([
     'size' => null,
     'variable' => 'file',
+    'types' => null,
 ])
 @php
-    $knownTypes = TALLKit::fileIconTypes();
+    $knownTypes = $types ?? TALLKit::fileIconTypes();
     $unknown = "!['".implode("', '", $knownTypes)."'].includes({$variable}.type)";
 @endphp
 @foreach ([...$knownTypes, 'unknown'] as $type)

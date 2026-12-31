@@ -47,3 +47,21 @@ export function readingDuration(title = '', message = '') {
 
   return clamp(time, min, max)
 }
+
+const secondListeners = new Set()
+let secondTimer = null
+
+// One interval for every live time on the page, stopped when the last one goes away.
+export function everySecond(callback) {
+  secondListeners.add(callback)
+  secondTimer ??= setInterval(() => secondListeners.forEach((listener) => listener()), 1000)
+
+  return () => {
+    secondListeners.delete(callback)
+
+    if (!secondListeners.size) {
+      clearInterval(secondTimer)
+      secondTimer = null
+    }
+  }
+}

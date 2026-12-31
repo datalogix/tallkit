@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { readScriptOptions } from '../../../resources/js/utils/script-options'
 import {
   addDays,
+  relativeTimeParts,
   dateTimeFormatter,
   addMonths,
   diffDays,
@@ -232,5 +233,19 @@ describe('typedDatePattern', () => {
     expect(typedDatePattern('en-US')).toBe('mm/dd/yyyy')
     expect(typedDatePattern('pt-BR', { day: 'dd', month: 'mm', year: 'aaaa' })).toBe('dd/mm/aaaa')
     expect(typedDatePattern('de-DE')).toBe('dd.mm.yyyy')
+  })
+})
+
+describe('relativeTimeParts', () => {
+  it('picks the largest whole unit, negative in the past', () => {
+    expect(relativeTimeParts(0)).toEqual({ unit: 'second', value: 0 })
+    expect(relativeTimeParts(0.6)).toEqual({ unit: 'second', value: 0 })
+    expect(relativeTimeParts(59)).toEqual({ unit: 'second', value: -59 })
+    expect(relativeTimeParts(60)).toEqual({ unit: 'minute', value: -1 })
+    expect(relativeTimeParts(-7200)).toEqual({ unit: 'hour', value: 2 })
+    expect(relativeTimeParts(86400 * 6)).toEqual({ unit: 'day', value: -6 })
+    expect(relativeTimeParts(86400 * 14)).toEqual({ unit: 'week', value: -2 })
+    expect(relativeTimeParts(86400 * 45)).toEqual({ unit: 'month', value: -1 })
+    expect(relativeTimeParts(86400 * 800)).toEqual({ unit: 'year', value: -2 })
   })
 })

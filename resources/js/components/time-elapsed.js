@@ -1,14 +1,14 @@
-import { dataKey, formatElapsed, toNumber } from '../utils'
+import { dataKey, everySecond, formatElapsed, toNumber } from '../utils'
 
 export function timeElapsed() {
   return {
     _value: null,
     _start: 0,
-    _interval: null,
+    _stop: null,
 
     init() {
       this.tick()
-      this._interval = setInterval(() => this.tick(), 1000)
+      this._stop = everySecond(() => this.tick())
     },
 
     tick() {
@@ -28,7 +28,8 @@ export function timeElapsed() {
     },
 
     destroy() {
-      clearInterval(this._interval)
+      this._stop?.()
+      this._stop = null
     }
   }
 }

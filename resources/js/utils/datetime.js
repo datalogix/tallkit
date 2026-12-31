@@ -263,3 +263,36 @@ export function parseTypedTime(token) {
 
   return `${padDatePart(h)}:${padDatePart(m)}`
 }
+
+const RELATIVE_UNITS = [
+  ['year', 31557600],
+  ['month', 2629800],
+  ['week', 604800],
+  ['day', 86400],
+  ['hour', 3600],
+  ['minute', 60],
+  ['second', 1]
+]
+
+// The largest whole unit, as Carbon's diffForHumans() picks it; seconds > 0 is in the past.
+export function relativeTimeParts(seconds) {
+  const whole = Math.trunc(seconds)
+  const size = Math.abs(whole)
+  const [unit, length] = RELATIVE_UNITS.find(([, length]) => size >= length) ?? ['second', 1]
+  const value = Math.floor(size / length)
+
+  return { unit, value: whole < 0 ? value : -value || 0 }
+}
+
+const relativeFormatters = new Map()
+
+export function formatRelativeTime(seconds, locale = null) {
+  const { unit, value } = relativeTimeParts(seconds)
+  const tag = resolveLocale(locale)
+  const numeric = value === 0 ? 'auto' : 'always'
+  const key = `${tag}|${numeric}`
+
+  if (!relativeFormatters.has(key)) relativeFormatters.set(key, new Intl.RelativeTimeFormat(tag, { numeric }))
+
+  return relativeFormatters.get(key).format(value, unit)
+}

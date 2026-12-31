@@ -343,7 +343,7 @@ Classes go to the element around everything (the one `control:` reaches) and oth
 | `error-message:` | `tk:upload` | The error under the `avatar` and `logo` variants. |
 | `dropzone:edit:`, `dropzone:remove:`, `dropzone:cancel:` | `tk:upload` | The change, remove and cancel buttons of the `avatar` and `logo` variants. |
 | `hint:` | `tk:upload` | The text under the area. |
-| `modal:` | `tk:upload` | The preview modal. |
+| `modal:` | `tk:upload` | The preview modal (not rendered by the `avatar` and `logo` variants, which have no View button). |
 
 ```blade
 <tk:upload
@@ -368,6 +368,7 @@ The native file input, visually hidden, takes the focus and opens the file dialo
 - Inside a Livewire component, the bound property is the value; `value` shows stored files when there is no binding.
 - Paths sent back by the browser are only looked up when the server rendered them before, so a crafted path cannot reveal another file. The check sees only what the browser sent to this component: a path that reaches the property another way (a `#[Reactive]` or `#[Modelable]` property filled by a parent, or a method that takes it as an argument) is looked up as given, so use `stored` there.
 - A PDF shows its file icon in the tile; the document itself is shown only in the preview modal. `tk:upload.preview` embeds PDFs unless `:embed-pdf="false"`, which the tiles pass.
+- The previews and type icons are rendered only for the types `accept` names (`image/*` renders the image preview alone, `.pdf` the PDF one); without `accept`, or when one of its rules names no known type (`application/*`, `.svg`), every type is rendered. A file of another type, such as one rejected by `accept`, shows the generic file icon.
 
 ## Storing and pruning uploads
 

@@ -68,6 +68,7 @@ Before writing markup, Alpine or JavaScript for any interface (a form, a field, 
   - card
   - accordion
   - avatar
+  - image (lazy `<img>` with `ratio`, `fit`, `rounded`, a placeholder or `fallback` image when it fails, and a `caption`)
   - badge
   - status (stat tile; `:sparkline="[3, 5, 8]"` draws a small trend line under the value)
   - sparkline (tiny SVG trend line, no script)
@@ -75,7 +76,7 @@ Before writing markup, Alpine or JavaScript for any interface (a form, a field, 
   - icon
   - display (read-only field)
   - property (compact property shown and changed in place, in a `property.group` row)
-  - time
+  - time (relative time; `live` keeps it up to date in the browser, `elapsed` is a running timer)
   - progress
   - skeleton
   - timeline (event history)
@@ -83,7 +84,7 @@ Before writing markup, Alpine or JavaScript for any interface (a form, a field, 
   - comment (a thread of comments with avatar, author and time, in a `comment.group` with a reply slot)
   - kanban (cards moved between columns by dragging or with the keyboard)
   - item (settings rows, linked record rows, rows that run an action)
-  - file (a stored file as a link, a group of them, or its inline preview)
+  - file (a stored file as a link, a group of them, or its inline preview: image, PDF, video, audio or text)
   - flag (country flag)
   - carousel
   - calendar

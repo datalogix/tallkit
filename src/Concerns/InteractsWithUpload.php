@@ -345,6 +345,33 @@ trait InteractsWithUpload
         return array_keys($this->defaultUploadFileTypes());
     }
 
+    /** @return list<string> */
+    public function uploadPreviewTypes(?string $accept): array
+    {
+        $known = $this->fileIconTypes();
+        $types = [];
+
+        foreach (array_filter(array_map(trim(...), explode(',', strtolower((string) $accept)))) as $rule) {
+            $group = Str::before($rule, '/');
+            $type = match (true) {
+                str_starts_with($rule, '.') => $this->uploadTypeOfExtension(substr($rule, 1)),
+                $rule === 'application/pdf' => 'pdf',
+                in_array($group, ['image', 'video', 'audio'], true) => $group,
+                str_contains($rule, '/') && ! str_ends_with($rule, '/*') => $this->uploadTypeOfExtension(MimeTypes::getDefault()->getExtensions($rule)[0] ?? null),
+                default => 'unknown',
+            };
+
+            // A rule no type stands for may let any file in, so every type keeps its preview.
+            if (! in_array($type, $known, true)) {
+                return $known;
+            }
+
+            $types[] = $type;
+        }
+
+        return $types ? array_values(array_intersect($known, $types)) : $known;
+    }
+
     public function uploadTypeOfExtension(?string $extension): string
     {
         return $this->uploadExtensionTypes()[Str::lower((string) $extension)] ?? 'unknown';

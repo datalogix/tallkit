@@ -34,3 +34,35 @@ export function fileType(name, type, fileTypes = {}) {
 
   return Object.keys(fileTypes).find((kind) => fileTypes[kind].includes(extension)) ?? 'unknown'
 }
+
+export async function readTextPrefix(response, maxBytes) {
+  const decoder = new TextDecoder()
+  const reader = response.body?.getReader()
+
+  if (!reader) {
+    const text = await response.text()
+
+    return { text: text.slice(0, maxBytes), truncated: text.length > maxBytes }
+  }
+
+  let text = ''
+  let read = 0
+
+  for (;;) {
+    const { done, value } = await reader.read()
+
+    if (done) return { text: text + decoder.decode(), truncated: false }
+
+    const room = maxBytes - read
+
+    if (value.byteLength > room) {
+      reader.cancel().catch(() => {})
+
+      // A cut in the middle of a multi-byte character is dropped instead of shown as U+FFFD.
+      return { text: text + decoder.decode(value.subarray(0, room), { stream: true }), truncated: true }
+    }
+
+    read += value.byteLength
+    text += decoder.decode(value, { stream: true })
+  }
+}
