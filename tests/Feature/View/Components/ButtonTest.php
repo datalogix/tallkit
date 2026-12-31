@@ -155,3 +155,9 @@ test('an inverse button keeps its text readable on hover', function () {
     $this->assertStringNotContainsString('bg-zinc-600/75', $html);
     $this->assertStringNotContainsString('bg-zinc-300/75', $html);
 });
+
+test('a button group is a group unless it says otherwise', function () {
+    $this->assertMatchesRegularExpression('/<div\b[^>]*role="group"[^>]*data-tallkit-button-group|<div\b[^>]*data-tallkit-button-group[^>]*role="group"/', Blade::render('<tk:button.group><tk:button label="A" /></tk:button.group>'));
+    $this->assertStringContainsString('role="toolbar"', Blade::render('<tk:button.group role="toolbar"><tk:button label="A" /></tk:button.group>'));
+    $this->assertStringNotContainsString('role="group"', Blade::render('<tk:appearance.selector />'));
+});

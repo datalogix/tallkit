@@ -85,3 +85,16 @@ test('the heading anchor keeps 4.5:1 once shown', function () {
     $this->assertMatchesRegularExpression('/\[:where\(&\)\]:text-zinc-500\s.*dark:\[:where\(&\)\]:text-zinc-400/s', $html);
     $this->assertStringNotContainsString('[:where(&)]:text-zinc-400', preg_replace('/dark:\S+/', '', $html));
 });
+
+test('heading anchor link stays out of the heading name', function () {
+    $html = Blade::render('<tk:heading level="2" label="Billing" anchor />');
+    $slot = Blade::render('<tk:heading level="2" anchor>Getting <b>started</b></tk:heading>');
+    $own = Blade::render('<tk:heading level="2" label="Billing" anchor aria-label="Money" />');
+
+    $this->assertMatchesRegularExpression('/<h2[^>]*aria-labelledby="billing-text"/', $html);
+    $this->assertMatchesRegularExpression('/<span\b(?:[^>"]|"[^"]*")*\bid="billing-text"(?:[^>"]|"[^"]*")*>Billing<\/span>/', $html);
+    $this->assertMatchesRegularExpression('/<h2[^>]*aria-labelledby="getting-started-text"/', $slot);
+    $this->assertMatchesRegularExpression('/id="getting-started-text"(?:[^>"]|"[^"]*")*>\s*Getting <b>started<\/b>\s*<\/span>/', $slot);
+    $this->assertStringNotContainsString('aria-labelledby', $own);
+    $this->assertStringNotContainsString('aria-labelledby', Blade::render('<tk:heading level="2" label="Billing" />'));
+});

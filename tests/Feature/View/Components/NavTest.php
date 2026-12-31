@@ -86,7 +86,8 @@ test('expandable nav group is an open disclosure with a trigger', function () {
     $html = Blade::render('<tk:nav><tk:nav.group label="Team" expandable collapse><tk:nav.item label="A" href="/a" /></tk:nav.group></tk:nav>');
 
     $this->assertMatchesRegularExpression('/x-data="disclosure"[^>]*data-open/', $html);
-    $this->assertMatchesRegularExpression('/<button[^>]*aria-label="Team"/', $html);
+    $this->assertMatchesRegularExpression('/<button(?:[^>"]|"[^"]*")*>.*>Team<\/span><\/button>/s', $html);
+    $this->assertStringNotContainsString('aria-label="Team"', $html);
     $this->assertStringContainsString('x-collapse', $html);
     $this->assertStringContainsString('href="/a"', $html);
     $this->assertStringNotContainsString('data-open', Blade::render('<tk:nav><tk:nav.group label="Team" expandable :expanded="false" /></tk:nav>'));

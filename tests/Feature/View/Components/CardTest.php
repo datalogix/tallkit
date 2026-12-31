@@ -102,7 +102,7 @@ test('card with href is clickable through a stretched link named by its title', 
     $this->assertStringNotContainsString('target=', $card);
     $this->assertStringNotContainsString('aria-label=', $card);
     $this->assertStringContainsString('href="/projects/1"', $link);
-    $this->assertStringContainsString('aria-label="ignored-on-div"', $link);
+    $this->assertStringContainsString('aria-label="ignored-on-div (opens in a new tab)"', $link);
     $this->assertStringContainsString('target="_blank"', $link);
     $this->assertStringContainsString('rel="noopener noreferrer"', $link);
     $this->assertStringContainsString('absolute inset-0', $link);
@@ -112,7 +112,7 @@ test('card with href is clickable through a stretched link named by its title', 
     $this->assertStringContainsString('wire:navigate', $link);
     $this->assertStringNotContainsString('wire:navigate', Blade::render('<tk:card href="/p" :navigate="false" title="A">B</tk:card>'));
     $this->assertStringContainsString('aria-label="Sub"', Blade::render('<tk:card href="/p" subtitle="Sub">B</tk:card>'));
-    $this->assertStringContainsString('rel="me"', Blade::render('<tk:card href="/p" external rel="me" title="A">B</tk:card>'));
+    $this->assertStringContainsString('rel="me noopener noreferrer"', Blade::render('<tk:card href="/p" external rel="me" title="A">B</tk:card>'));
     $this->assertStringContainsString('link-class', Blade::render('<tk:card href="/p" link:class="link-class" title="A">B</tk:card>'));
     $this->assertStringNotContainsString('aria-label', Blade::render('<tk:card href="/p">B</tk:card>'));
     $this->assertStringNotContainsString('data-tallkit-card-link', Blade::render('<tk:card title="A">B</tk:card>'));

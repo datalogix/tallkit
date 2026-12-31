@@ -135,7 +135,7 @@ The spinner has an `aria-label`. By default it is a polite live region, so scree
 
 ## Behavior notes
 
-- The animations are SVG masks over the text color: they need no JavaScript and follow dark mode with the text.
+- The animations are SVG masks over the text color: they need no JavaScript and follow dark mode with the text. The masks live in the package CSS (`resources/css/loading.css`, one rule per variant on `data-tallkit-loading`), so each spinner only carries the attribute; an app that doesn't import the package CSS shows a plain square.
 - With reduced motion (`prefers-reduced-motion: reduce`) the spinner stands still on one frame of its variant and slowly fades in and out instead.
 
 ## Related

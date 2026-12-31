@@ -63,7 +63,9 @@ test('form actions ends the form with its submit button, the cancel link and the
     $html = Blade::render('<tk:form action="/x"><tk:input name="a" /><tk:form.actions label="Save" icon="check" cancel="/back" submit:class="save" cancel:label="Back"><tk:button>Draft</tk:button></tk:form.actions></tk:form>');
 
     $this->assertMatchesRegularExpression('/<div\s+x-data="formActions"\s+wire:ignore.self=""\s+data-tallkit-form-actions="data-tallkit-form-actions"\s+class="sticky -bottom-px\b[^"]*data-stuck:bg-white[^"]*dark:data-stuck:bg-zinc-900/', $html);
-    $this->assertMatchesRegularExpression('/Draft.*<a[^>]*aria-label="Back"[^>]*href="\/back".*<button[^>]*class="[^"]*\bsave"[^>]*aria-label="Save"[^>]*type="submit"[^>]*data-tallkit-button-loading/s', $html);
+    $this->assertMatchesRegularExpression('/Draft.*<a(?:[^>"]|"[^"]*")*\bhref="\/back"(?:[^>"]|"[^"]*")*>Back<\/a>.*<button(?:[^>"]|"[^"]*")*\bclass="[^"]*\bsave"(?:[^>"]|"[^"]*")*\btype="submit"(?:[^>"]|"[^"]*")*\bdata-tallkit-button-loading(?:[^>"]|"[^"]*")*>.*Save<\/span><\/button>/s', $html);
+    $this->assertStringNotContainsString('aria-label="Save"', $html);
+    $this->assertStringNotContainsString('aria-label="Back"', $html);
     $this->assertStringContainsString('data-tallkit-icon', $html);
     $this->assertSame(1, substr_count($html, 'type="submit"'));
 });
@@ -71,7 +73,7 @@ test('form actions ends the form with its submit button, the cancel link and the
 test('form actions with a bare cancel closes the modal it sits in and stacks on small screens', function () {
     $html = Blade::render('<tk:form.actions cancel label="Save" cancel:label="Back" />');
 
-    $this->assertMatchesRegularExpression('/<button[^>]*aria-label="Back"[^>]*data-tallkit-modal-close/s', $html);
+    $this->assertMatchesRegularExpression('/<button(?:[^>"]|"[^"]*")*\bdata-tallkit-modal-close(?:[^>"]|"[^"]*")*>Back<\/button>/s', $html);
     $this->assertStringNotContainsString('<a', $html);
     $this->assertStringContainsString('max-sm:flex-col-reverse', $html);
     $this->assertStringNotContainsString('max-sm:flex-col-reverse', Blade::render('<tk:form.actions cancel="/back" />'));
@@ -83,7 +85,8 @@ test('form actions without a cancel url or sticky has only the submit button in 
     $this->assertStringNotContainsString('x-data', $html);
     $this->assertStringNotContainsString('sticky', $html);
     $this->assertStringNotContainsString('<a', $html);
-    $this->assertStringContainsString('aria-label="Send"', $html);
+    $this->assertMatchesRegularExpression('/<button(?:[^>"]|"[^"]*")*\btype="submit"(?:[^>"]|"[^"]*")*>.*Send<\/span><\/button>/s', $html);
+    $this->assertStringNotContainsString('aria-label="Send"', $html);
 });
 
 test('form actions disables its submit button, not the row', function () {

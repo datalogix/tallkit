@@ -6,6 +6,8 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Js;
 use Illuminate\View\ComponentSlot;
+use Livewire\Features\SupportSlots\Slot as LivewireSlot;
+use Livewire\Features\SupportSlots\SlotProxy;
 use TALLKit\View\TranslatedText;
 
 trait InteractsWithText
@@ -56,7 +58,13 @@ trait InteractsWithText
     public function hasContent(mixed ...$values): bool
     {
         foreach ($values as $value) {
-            if ($this->isSlot($value) ? $value->hasActualContent($this->withoutComments(...)) : $value !== false && filled($value)) {
+            $filled = match (true) {
+                $this->isSlot($value) => $value->hasActualContent($this->withoutComments(...)),
+                $value instanceof LivewireSlot, $value instanceof SlotProxy => $this->withoutComments($value->toHtml()) !== '',
+                default => $value !== false && filled($value),
+            };
+
+            if ($filled) {
                 return true;
             }
         }
@@ -64,11 +72,14 @@ trait InteractsWithText
         return false;
     }
 
-    // A Livewire fragment marker stands for content the update didn't render again (a skipped @island, a slot of a
-    // child component): dropping it with the other comments would remove that content from the page.
+    // A Livewire fragment marker in skip mode stands for content the update didn't render again (a skipped @island or
+    // slot): it counts as content. One in morph mode wraps what was rendered, so only what sits between counts.
     protected function withoutComments(string $html): string
     {
-        return trim((string) preg_replace('/<!--(?!\[if (?:END)?FRAGMENT:)[\s\S]*?-->/', '', $html));
+        return trim((string) preg_replace([
+            '/<!--(?!\[if (?:END)?FRAGMENT:)[\s\S]*?-->/',
+            '/<!--\[if (?:END)?FRAGMENT:(?:(?!-->).)*?\bmode=morph\b(?:(?!-->).)*-->/s',
+        ], '', $html));
     }
 
     public function isSlot(mixed $slot): bool

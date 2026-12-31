@@ -58,8 +58,13 @@ class PropsCompiler
     public static function prepare(?string $component, ComponentAttributeBag $attributes): ComponentAttributeBag
     {
         $defaults = static::defaults($component);
+        $attributes = $defaults ? $attributes->merge($defaults) : $attributes;
 
-        return $defaults ? $attributes->merge($defaults) : $attributes;
+        if ($component !== null && app('tallkit')->isDebugging()) {
+            app('tallkit')->checkPropValues($component, $attributes);
+        }
+
+        return $attributes;
     }
 
     public static function defaults(?string $component): array

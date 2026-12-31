@@ -14878,6 +14878,7 @@ function listen() {
 var appearance = {
 	initial: "system",
 	mode: storedMode() ?? "system",
+	dark: false,
 	init(initial) {
 		this.initial = toMode(initial) ?? "system";
 		this.show(storedMode() ?? this.initial);
@@ -14890,7 +14891,8 @@ var appearance = {
 		return !this.isDark();
 	},
 	show(mode) {
-		document.documentElement.classList.toggle("dark", mode === "dark" || mode === "system" && systemDark().matches);
+		this.dark = mode === "dark" || mode === "system" && systemDark().matches;
+		document.documentElement.classList.toggle("dark", this.dark);
 		this.mode = mode;
 	},
 	apply(mode, { persist = true } = {}) {

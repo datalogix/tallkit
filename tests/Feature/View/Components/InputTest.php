@@ -145,8 +145,9 @@ test('a translated clearable or copyable text is the button label', function () 
         <tk:input name="q" :clearable="TALLKit::translated('Limpar busca')" :copyable="TALLKit::translated('Copiar &amp; colar')" />
     BLADE);
 
-    $this->assertStringContainsString('aria-label="Limpar busca"', $html);
-    $this->assertStringContainsString('aria-label="Copiar &amp;amp; colar"', $html);
+    $this->assertMatchesRegularExpression('/x-data="clearable\(null\)"(?:[^>"]|"[^"]*")*>.*Limpar busca<\/button>/s', $html);
+    $this->assertMatchesRegularExpression('/x-data="copyable\([^"]*"(?:[^>"]|"[^"]*")*>.*Copiar &amp;amp; colar<\/span>/s', $html);
+    $this->assertStringNotContainsString('aria-label="Limpar busca"', $html);
 });
 
 test('input stepper adds decrease and increase buttons to a number input', function () {

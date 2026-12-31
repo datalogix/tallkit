@@ -32,6 +32,7 @@ function listen() {
 export const appearance = {
   initial: 'system',
   mode: storedMode() ?? 'system',
+  dark: false,
 
   init(initial) {
     this.initial = toMode(initial) ?? 'system'
@@ -48,7 +49,8 @@ export const appearance = {
   },
 
   show(mode) {
-    document.documentElement.classList.toggle('dark', mode === 'dark' || (mode === 'system' && systemDark().matches))
+    this.dark = mode === 'dark' || (mode === 'system' && systemDark().matches)
+    document.documentElement.classList.toggle('dark', this.dark)
     this.mode = mode
   },
 

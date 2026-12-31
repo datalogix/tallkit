@@ -140,7 +140,7 @@ As [`tk:checkbox`](checkbox.md#customization).
 
 ## Accessibility
 
-A labelled native checkbox; the links inside the label are reachable with Tab and open in a new tab with `rel="noopener noreferrer"`.
+A labelled native checkbox; the links inside the label are reachable with Tab and open in a new tab with `rel="noopener noreferrer"`, each ending with a visually hidden "(opens in a new tab)" (translated), which screen readers also read in the checkbox's label.
 
 ## Behavior notes
 

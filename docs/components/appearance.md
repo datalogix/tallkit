@@ -123,7 +123,7 @@ An avatar that opens a menu. The first row is "Theme", with the selector at its 
 </div>
 ```
 
-`$tallkit.appearance` (or `$tk.appearance`) is what the controls use. `apply()` takes `system`, `light` or `dark` and stores it (`apply('dark', { persist: false })` shows it without storing it); `mode` is reactive and holds the mode in use (the [initial appearance](#initial-appearance) while nothing is stored); `isDark()` and `isLight()` tell what is on screen, which in `system` mode depends on the operating system.
+`$tallkit.appearance` (or `$tk.appearance`) is what the controls use. `apply()` takes `system`, `light` or `dark` and stores it (`apply('dark', { persist: false })` shows it without storing it); `mode` is reactive and holds the mode in use (the [initial appearance](#initial-appearance) while nothing is stored); `isDark()` and `isLight()` tell what is on screen, which in `system` mode depends on the operating system; `dark` is a reactive `true` while the page is dark (set by the controls and by a change of the system theme in `system` mode), for a binding (`x-bind:aria-pressed="$tallkit.appearance.dark"`).
 
 ### Without `tk:html`
 
@@ -235,7 +235,7 @@ Classes and attributes on a tag go to its root element, except on `tk:appearance
 
 ## Accessibility
 
-The selector follows the WAI-ARIA radio group pattern: the group has `role="radiogroup"` with the label "Theme", each button `role="radio"` with `aria-checked`, and only the checked one is in the tab order. The buttons have no text, so each takes its accessible name from its tooltip. The toggle is a plain button named by its tooltip, "Toggle light and dark mode", unless it has a `label`.
+The selector follows the WAI-ARIA radio group pattern: the group has `role="radiogroup"` with the label "Theme", each button `role="radio"` with `aria-checked`, and only the checked one is in the tab order. The buttons have no text, so each takes its accessible name from its tooltip. The toggle is a toggle button named by its tooltip, "Toggle light and dark mode", unless it has a `label`, with `aria-pressed="true"` while the page is dark and `"false"` while it is light, so screen readers say which mode is on.
 
 | Key | Action |
 |-----|--------|

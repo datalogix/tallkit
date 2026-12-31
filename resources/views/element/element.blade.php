@@ -30,15 +30,21 @@
     $as ??= 'span';
     $href ??= TALLKit::routeDetect($route, $parameters, $href);
     $href = TALLKit::safeHref($href);
+    // A label shown as content already names the element with what sits next to it (badge, suffix, kbd...): an
+    // aria-label would drop those. It names it only when nothing shows it: a label the slot replaced, a tooltip.
     $ariaLabel = $ariaLabel === true || $ariaLabel === null
         ? (in_array($as, ['a', 'button'], true) || $href || $type || $action || $attributes->has('role')
-            ? TALLKit::stringOr($label, TALLKit::hasContent($slot) ? null : $tooltip)
+            ? (TALLKit::hasContent($slot) ? TALLKit::stringOr($label) : (TALLKit::hasContent($label) ? null : TALLKit::stringOr($tooltip)))
             : null)
         : $ariaLabel;
     // Translated once: the content, the aria-label and the tooltip's name reuse the result.
     [$label, $ariaLabel] = array_map(fn ($text) => is_string($text) && $text !== '' ? TALLKit::translated(TALLKit::translate($text)) : $text, [$label, $ariaLabel]);
     $currentMatch = $current === null ? TALLKit::currentHrefMatch($href, (bool) $exact, $matchQuery !== false) : null;
     $current ??= TALLKit::isCurrentHref($href, (bool) $exact, $matchQuery !== false);
+
+    if ($href && is_string($action) && $action !== '') {
+        TALLKit::debugWarning("a link with an action: the action \"{$action}\" is dropped and the link to href \"{$href}\" kept. Put wire:click on the tag to run an action before following the link.");
+    }
 
     if ($href) {
         $as = 'a';
@@ -48,10 +54,16 @@
 
     $external ??= $attributes->get('target') === '_blank';
 
-    $linksToFile = $href && preg_match('/\.(?!html?$|php$)[a-z0-9]{2,5}$/i', (string) parse_url((string) $href, PHP_URL_PATH));
-    $navigable = ! $external && $navigate !== false && ($navigate === true || ! $linksToFile);
+    $navigable = ! $external && $navigate !== false && ($navigate === true || ! TALLKit::linksToFile($href));
 
     $isDisabledLink = $as === 'a' && $attributes->isEnabled('disabled');
+
+    // A new tab gets no window.opener and no referrer, also with a rel of the caller's own; an empty rel opts out.
+    if ($as === 'a' && in_array($external, [true, '_blank'], true) && is_string($rel = $attributes->get('rel')) && trim($rel) !== '') {
+        $tokens = preg_split('/\s+/', trim($rel));
+        $missing = array_diff(['noopener', 'noreferrer'], array_map(strtolower(...), $tokens));
+        $attributes = $missing ? $attributes->except('rel')->merge(['rel' => implode(' ', [...$tokens, ...$missing])], escape: false) : $attributes;
+    }
 
     if ($isDisabledLink) {
         $attributes = $attributes->except('disabled')->merge(['role' => 'link', 'aria-disabled' => 'true']);
@@ -70,6 +82,12 @@
     $iconDotLabel = (is_string($iconDot) || is_int($iconDot)) && strlen((string) $iconDot) <= 2 ? (string) $iconDot : null;
     $hasInfo = TALLKit::hasContent($info);
     $tip = TALLKit::parseTooltip($tooltip, $attributes, name: TALLKit::hasContent($tooltip) ? TALLKit::plainText($ariaLabel ?: null, $label, $slot) : null);
+    $newTabHint = $as === 'a' && ! $isDisabledLink && in_array($external, [true, '_blank'], true) ? __('(opens in a new tab)') : null;
+
+    // An aria-label hides the content, the hidden hint with it: the hint goes into the name.
+    if ($newTabHint !== null && TALLKit::hasContent($ariaLabel)) {
+        $ariaLabel = TALLKit::translated(TALLKit::plainText($ariaLabel).' '.$newTabHint);
+    }
 @endphp
 {{-- Each part is captured and printed trimmed, joined by one space: the line breaks of this template (and the ones next to Livewire's morph markers) would show under whitespace-pre-line. --}}
 @php(ob_start())
@@ -105,7 +123,7 @@
         :label="$iconDotLabel"
     />
     @php($iconParts[] = '<span class="absolute -top-2">'.trim(ob_get_clean()).'</span>')
-    <span {{ $attributes->prefixed('icon-wrapper:')->classes('relative') }}>{!! TALLKit::joinParts(...$iconParts) !!}</span>
+    <span {{ $attributes->prefixed('icon-wrapper:')->withDataKey('icon-wrapper')->classes('relative') }}>{!! TALLKit::joinParts(...$iconParts) !!}</span>
 @elseif ($hasIcon)
     @if (is_string($icon) && $icon !== '')
         <tk:icon
@@ -209,6 +227,9 @@
     />
 @endif
 @php($parts[] = ob_get_clean())
+{{-- After the label: an icon dot's text the dot can't show, then the new tab hint, read by screen readers only. --}}
+@php($parts[] = $hasIcon && $iconDotLabel === null && is_string($iconDot) && trim($iconDot) !== '' ? '<span class="sr-only">'.e(TALLKit::plainText($iconDot)).'</span>' : '')
+@php($parts[] = $newTabHint === null ? '' : '<span class="sr-only">'.e($newTabHint).'</span>')
 @php($parts[] = (string) ($append ?? ''))
 <{{ $as }}
     {{
@@ -227,7 +248,6 @@
             ])
             ->when($as === 'a' && ! $isDisabledLink, fn ($attrs) => $attrs->merge([
                 'target' => $external === true ? '_blank' : $external,
-                // A new tab gets no window.opener and no referrer; a rel of the caller's own, even empty, wins.
                 'rel' => in_array($external, [true, '_blank'], true) && ! $attrs->has('rel') ? 'noopener noreferrer' : null,
                 'wire:navigate' => $navigable,
                 'href' => $href,

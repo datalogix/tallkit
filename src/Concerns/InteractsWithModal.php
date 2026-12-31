@@ -3,77 +3,19 @@
 namespace TALLKit\Concerns;
 
 use Illuminate\Support\Facades\Session;
-use TALLKit\TALLKit;
+use TALLKit\Support\ModalHandle;
+use TALLKit\Support\ModalsHandle;
 
 trait InteractsWithModal
 {
-    public function modal(string $name, bool $scope = false): object
+    public function modal(string $name, bool $scope = false): ModalHandle
     {
-        return new class($this, $name, $scope)
-        {
-            public function __construct(
-                protected TALLKit $tallkit,
-                protected string $name,
-                protected bool $scope
-            ) {}
-
-            public function show(): void
-            {
-                $component = $this->tallkit->livewireComponent();
-
-                if (! $component) {
-                    $this->tallkit->flashModal($this->name);
-
-                    return;
-                }
-
-                $component->dispatch(
-                    $this->tallkit->eventName('modal-show'),
-                    name: $this->name,
-                    scope: $this->scope ? $component->getId() : null
-                );
-            }
-
-            public function close(): void
-            {
-                $component = $this->tallkit->livewireComponent();
-
-                if (! $component) {
-                    $this->tallkit->forgetFlashedModal($this->name);
-
-                    return;
-                }
-
-                $component->dispatch(
-                    $this->tallkit->eventName('modal-close'),
-                    name: $this->name,
-                    scope: $this->scope ? $component->getId() : null
-                );
-            }
-        };
+        return new ModalHandle($this, $name, $scope);
     }
 
-    public function modals(): object
+    public function modals(): ModalsHandle
     {
-        return new class($this)
-        {
-            public function __construct(
-                protected TALLKit $tallkit,
-            ) {}
-
-            public function close(): void
-            {
-                $component = $this->tallkit->livewireComponent();
-
-                if (! $component) {
-                    $this->tallkit->forgetFlashedModal();
-
-                    return;
-                }
-
-                $component->dispatch($this->tallkit->eventName('modal-close'));
-            }
-        };
+        return new ModalsHandle($this);
     }
 
     protected function modalSessionKey(): string

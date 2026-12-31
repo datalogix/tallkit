@@ -20,6 +20,19 @@ afterEach(() => {
 })
 
 describe('appearance', () => {
+  it('keeps whether the page is dark in a field a toggle can bind to', () => {
+    mockSystem(true)
+
+    appearance.init('light')
+    expect(appearance.dark).toBe(false)
+
+    appearance.apply('system')
+    expect(appearance.dark).toBe(true)
+
+    appearance.apply('light')
+    expect(appearance.dark).toBe(false)
+  })
+
   it('opens in the initial appearance without storing it', () => {
     mockSystem(true)
 
