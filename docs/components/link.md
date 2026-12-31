@@ -176,7 +176,7 @@ Classes and attributes go to the `<a>` element; the parts take the prefixes of t
 
 ## Accessibility
 
-A native `<a>` with `href`, so it is reached with Tab and opened with Enter. The link to the current page gets `aria-current="page"`. A disabled link (`disabled`) has no `href`, `role="link"` and `aria-disabled="true"`.
+A native `<a>` with `href`, so it is reached with Tab and opened with Enter. The link to the current page gets `aria-current="page"`. A disabled link (`disabled`) has no `href`, `role="link"` and `aria-disabled="true"`. A link that opens a new tab (`external`, `target="_blank"`) ends with a visually hidden "(opens in a new tab)" (translated), added to its `aria-label` when it has one.
 
 ## Behavior notes
 

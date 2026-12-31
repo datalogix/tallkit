@@ -82,6 +82,12 @@
     $iconDotLabel = (is_string($iconDot) || is_int($iconDot)) && strlen((string) $iconDot) <= 2 ? (string) $iconDot : null;
     $hasInfo = TALLKit::hasContent($info);
     $tip = TALLKit::parseTooltip($tooltip, $attributes, name: TALLKit::hasContent($tooltip) ? TALLKit::plainText($ariaLabel ?: null, $label, $slot) : null);
+    $newTabHint = $as === 'a' && ! $isDisabledLink && in_array($external, [true, '_blank'], true) ? __('(opens in a new tab)') : null;
+
+    // An aria-label hides the content, the hidden hint with it: the hint goes into the name.
+    if ($newTabHint !== null && TALLKit::hasContent($ariaLabel)) {
+        $ariaLabel = TALLKit::translated(TALLKit::plainText($ariaLabel).' '.$newTabHint);
+    }
 @endphp
 {{-- Each part is captured and printed trimmed, joined by one space: the line breaks of this template (and the ones next to Livewire's morph markers) would show under whitespace-pre-line. --}}
 @php(ob_start())
@@ -224,6 +230,7 @@
     />
 @endif
 @php($parts[] = ob_get_clean())
+@php($parts[] = $newTabHint === null ? '' : '<span class="sr-only">'.e($newTabHint).'</span>')
 @php($parts[] = (string) ($append ?? ''))
 <{{ $as }}
     {{

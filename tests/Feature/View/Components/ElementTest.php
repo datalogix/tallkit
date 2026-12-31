@@ -137,3 +137,26 @@ test('a link with an action keeps the link, drops the action and says so in debu
     $this->assertStringNotContainsString('wire:click', $html);
     \Illuminate\Support\Facades\Log::shouldHaveReceived('warning')->withArgs(fn ($message) => str_contains($message, 'action "save" is dropped') && str_contains($message, 'href "/users"'))->once();
 });
+
+test('a link opened in a new tab says so to screen readers', function () {
+    app('translator')->addLines(['*.(opens in a new tab)' => '(abre em nova aba)'], 'pt_BR');
+    app()->setLocale('pt_BR');
+
+    $text = Blade::render('<tk:link href="https://example.com" external>Docs</tk:link>');
+    $blank = Blade::render('<tk:button href="https://example.com" target="_blank" label="Site" />');
+    $icon = Blade::render('<tk:button href="https://example.com" external icon="mdi:github" tooltip="GitHub" />');
+    $card = Blade::render('<tk:card href="https://example.com" external title="Plans" />');
+
+    $this->assertMatchesRegularExpression('/Docs\s*<span class="sr-only">\(abre em nova aba\)<\/span>/', $text);
+    $this->assertStringContainsString('<span class="sr-only">(abre em nova aba)</span>', $blank);
+    $this->assertStringContainsString('aria-label="GitHub (abre em nova aba)"', $icon);
+    $this->assertStringContainsString('aria-label="Plans (abre em nova aba)"', $card);
+    $this->assertStringNotContainsString('nova aba', Blade::render('<tk:link href="/docs">Docs</tk:link>'));
+    $this->assertStringNotContainsString('nova aba', Blade::render('<tk:link href="https://example.com" target="_self">Docs</tk:link>'));
+});
+
+test('the terms links say they open in a new tab', function () {
+    $html = Blade::render('<tk:terms.acceptance name="terms" terms-of-service="https://example.com/terms" />');
+
+    $this->assertMatchesRegularExpression('/<a [^>]*target="_blank"[^>]*>Terms of Service<span class="sr-only"> \(opens in a new tab\)<\/span><\/a>/', $html);
+});

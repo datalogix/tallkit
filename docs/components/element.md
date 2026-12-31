@@ -238,7 +238,7 @@ Classes and attributes on the tag go to the element itself. Each part takes attr
 
 ## Accessibility
 
-A link is a real `<a>` and an action a real `<button>`, so neither needs a role. A disabled link (`disabled` with `href`) has no `href` and carries `role="link"` and `aria-disabled="true"`. The current page link gets `aria-current`. The tooltip is linked with `aria-describedby`, unless it repeats the accessible name. An element with only an icon has no name of its own: give it a `tooltip` or an `aria-label`.
+A link is a real `<a>` and an action a real `<button>`, so neither needs a role. A disabled link (`disabled` with `href`) has no `href` and carries `role="link"` and `aria-disabled="true"`. The current page link gets `aria-current`. A link that opens a new tab ends with a visually hidden "(opens in a new tab)" (translated); when the link has an `aria-label`, its own or one from the tooltip, the hint is added to it, since the label hides the content. The tooltip is linked with `aria-describedby`, unless it repeats the accessible name. An element with only an icon has no name of its own: give it a `tooltip` or an `aria-label`.
 
 ## Behavior notes
 
