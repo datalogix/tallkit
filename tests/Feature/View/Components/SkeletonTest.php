@@ -32,5 +32,6 @@ test('skeleton box without a size fills its container, so a height class alone s
     $this->assertStringNotContainsString('size-', $html);
     $this->assertStringContainsString('[:where(&)]:w-full', $html);
     $this->assertStringContainsString('h-48', $html);
+    $this->assertStringContainsString('[:where(&)]:h-9', Blade::render('<tk:skeleton.box />'));
     $this->assertStringContainsString('[:where(&)]:size-10', Blade::render('<tk:skeleton.box size="lg" />'));
 });
