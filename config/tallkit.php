@@ -38,6 +38,11 @@ return [
         'lookup' => true,
     ],
 
+    'phone' => [
+        // The country tk:phone starts on without a `country` (br, us...). Null: the app locale's region, else us.
+        'country' => null,
+    ],
+
     // By app locale (or its language), or one plain map for all: mask => input names, the most specific first.
     // A locale without one gets none.
     'masks' => [

@@ -47,3 +47,19 @@ test('a phone field takes the old input over its value', function () {
     $this->assertStringContainsString('\u0022value\u0022:\u0022+351912345678\u0022', $html);
     $this->assertStringNotContainsString('5511987654321', $html);
 });
+
+test('a phone field leaves out the locale tel mask, which would cut other countries numbers', function () {
+    app()->setLocale('pt_BR');
+
+    $this->assertStringNotContainsString('x-mask', Blade::render('<tk:phone name="phone" />'));
+    $this->assertStringNotContainsString('x-mask', Blade::render('<tk:phone name="phone" country="at" />'));
+    $this->assertStringContainsString('x-mask="999 999 9999"', Blade::render('<tk:phone name="phone" mask="999 999 9999" />'));
+});
+
+test('a phone field starts on the configured country without a country prop', function () {
+    config(['tallkit.phone.country' => 'PT']);
+    app()->setLocale('pt_BR');
+
+    $this->assertMatchesRegularExpression('/<option\s+value="pt"\s+selected/', Blade::render('<tk:phone name="phone" />'));
+    $this->assertMatchesRegularExpression('/<option\s+value="br"\s+selected/', Blade::render('<tk:phone name="phone" country="br" />'));
+});
