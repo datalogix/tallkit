@@ -10,7 +10,7 @@ Accepted by the components that render a label with decorations around it: butto
 |------|------|---------|-------------|
 | `prepend` | slot | `null` | Content before everything else. |
 | `icon` | string \| slot | `null` | An icon name, or any content, before the label. |
-| `iconDot` | bool \| string \| int | `null` | A dot over the icon. A value of one or two characters shows inside it, as a counter. |
+| `iconDot` | bool \| string \| int | `null` | A dot over the icon. A value of one to three characters shows inside it, as a counter ("99+" makes the dot a wider pill); a longer value shows a plain dot. |
 | `prefix` | string \| slot | `null` | Small muted text before the label. |
 | `label` | string \| slot | `null` | The text, translated. The default slot takes its place when it has content. |
 | `suffix` | string \| slot | `null` | Small muted text after the label. |

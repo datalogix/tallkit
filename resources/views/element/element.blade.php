@@ -67,7 +67,7 @@
     // state, and a persisted one follows the URL by the same rule (installCurrentLinkSync).
     $ownsCurrent = $navigable && $as === 'a' && ! $isDisabledLink && $attributes->whereStartsWith('wire:current')->isEmpty();
     $hasIcon = TALLKit::hasContent($icon);
-    $iconDotLabel = (is_string($iconDot) || is_int($iconDot)) && strlen((string) $iconDot) <= 2 ? (string) $iconDot : null;
+    $iconDotLabel = (is_string($iconDot) || is_int($iconDot)) && mb_strlen((string) $iconDot) <= 3 ? (string) $iconDot : null;
     $hasInfo = TALLKit::hasContent($info);
     $tip = TALLKit::parseTooltip($tooltip, $attributes, name: TALLKit::hasContent($tooltip) ? TALLKit::plainText($ariaLabel ?: null, $label, $slot) : null);
 @endphp
@@ -99,8 +99,11 @@
             '
                 flex items-center justify-center
                 text-white tracking-tighter font-bold
-                text-[11px] size-4
+                text-[11px] h-4
             ' => $iconDotLabel !== null,
+            'w-4' => $iconDotLabel !== null && mb_strlen($iconDotLabel) <= 2,
+            // Wider than the dot: it grows toward the icon, so its end stays where a two-character dot ends.
+            'w-auto min-w-4 px-0.5 -ms-2.5' => $iconDotLabel !== null && mb_strlen($iconDotLabel) > 2,
         ])"
         :label="$iconDotLabel"
     />

@@ -68,7 +68,7 @@
                 :$size
                 variant="subtle"
                 icon="mdi:bell-outline"
-                :iconDot="$unreadCount ? (string) min($unreadCount, 99) : null"
+                :iconDot="$unreadCount ? ($unreadCount > 99 ? '99+' : (string) $unreadCount) : null"
                 :icon-dot:class="TALLKit::classes('bg-blue-500!', $attributes->get('trigger:icon-dot:class'))"
                 ::data-active="opened"
             />

@@ -15,7 +15,7 @@ tk:notification
 <tk:notification grouped />
 ```
 
-A bell button; with unread notifications, a blue dot on it shows the count (up to 99), and its accessible name says "Notifications (3 unread)". Clicking it opens a panel titled "Notifications" with Unread and Read tabs. Each notification shows an icon colored by its type, the title, the message, the time ("5 minutes ago") and a link when it has a `url`. With `grouped`, they are under "Today", "Yesterday", "This week" and "Earlier".
+A bell button; with unread notifications, a blue dot on it shows the count ("99+" past 99), and its accessible name gives the full count: "Notifications (3 unread)". Clicking it opens a panel titled "Notifications" with Unread and Read tabs. Each notification shows an icon colored by its type, the title, the message, the time ("5 minutes ago") and a link when it has a `url`. With `grouped`, they are under "Today", "Yesterday", "This week" and "Earlier".
 
 The notifications are the authenticated user's `notifications()`, newest first, up to 50. Each one's `data` gives `title`, `message`, `type` (`success`, `error`, `warning`, `info`), `icon` and `url`:
 

@@ -59,3 +59,12 @@ test('notification panel tabs stay segmented under the inline variant of the not
         $this->assertStringNotContainsString('rounded-t-lg', $tab);
     }
 });
+
+test('notification bell shows 99+ past 99 unread and the full count in its name', function () {
+    $items = fn (int $count) => collect(range(1, $count))->map(fn ($id) => ['id' => $id, 'title' => 'N'.$id])->all();
+    $html = Blade::render('<tk:notification :items="$items" />', ['items' => $items(150)]);
+
+    $this->assertMatchesRegularExpression('/<span[^>]*class="[^"]*min-w-4[^"]*"[^>]*>99\+<\/span>/', $html);
+    $this->assertStringContainsString('Notifications (150 unread)', $html);
+    $this->assertMatchesRegularExpression('/<span[^>]*class="[^"]*\bw-4\b[^"]*"[^>]*>42<\/span>/', Blade::render('<tk:notification :items="$items" />', ['items' => $items(42)]));
+});
