@@ -103,3 +103,12 @@ test('a typed date picker opens a number keyboard and shows the typing pattern',
     $this->assertStringNotContainsString('typedPlaceholder', Blade::render('<tk:date-picker name="d" trigger="input" placeholder="Pick" />'));
     $this->assertStringNotContainsString('inputmode', Blade::render('<tk:date-picker name="d" />'));
 });
+
+test('a range or multiple date picker asks for dates', function () {
+    $this->assertStringContainsString('>Select dates</span>', Blade::render('<tk:date-picker name="d" range />'));
+    $this->assertStringContainsString('>Select dates</span>', Blade::render('<tk:date-picker name="d" multiple />'));
+    $this->assertStringContainsString('>Select date</span>', Blade::render('<tk:date-picker name="d" />'));
+
+    app()->setLocale('pt_BR');
+    $this->assertStringContainsString('>Selecione as datas</span>', Blade::render('<tk:date-picker name="d" range />'));
+});

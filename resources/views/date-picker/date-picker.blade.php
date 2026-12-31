@@ -44,7 +44,7 @@
         $value = array_values(array_filter(explode(',', $value)));
     }
 
-    $placeholderText = TALLKit::plainText($placeholder, 'Select date');
+    $placeholderText = TALLKit::plainText($placeholder, $range || $multiple ? 'Select dates' : 'Select date');
     $disabled = $attributes->isEnabled('disabled');
     $readonly = $attributes->isEnabled('readonly');
     $required = $attributes->isEnabled('required') && ! $readonly;
