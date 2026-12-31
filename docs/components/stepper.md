@@ -268,6 +268,7 @@ A `role="list"` with one `role="listitem"` per step, holding the step, its lines
 - The steps and the line are two siblings: classes and other attributes on `tk:stepper` reach the list of steps, so `class="hidden"` would hide the steps alone; give the line its classes with `compact:class`.
 - Steps written by hand get their state from their order inside the stepper, after those from `items`, and count in the "Step 2 of 3" total of the steps from `items`. They don't announce a position of their own.
 - A stepper can sit in a step's slot. The inner one keeps its own `current` (`0` when omitted) and `items`, and counts its steps separately. Its steps written by hand still inherit `size` and `vertical` from the outer stepper when the inner one doesn't set them, while its steps from `items` don't: set both on the inner stepper when they differ.
+- A nested Livewire component is a boundary: fields, steps or items it renders don't defer to, count in or inherit from a group, stepper or accordion of the parent's view.
 
 ## Related
 

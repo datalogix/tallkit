@@ -319,6 +319,7 @@ Disabled headers are skipped by the arrow keys, Home and End.
 - A value coming from `wire:model` / `x-model` on page load is applied without animation and without firing `opened` / `changed`.
 - With `exclusive`, if several items are marked `expanded`, only the first stays open.
 - A nested accordion inherits the props set on the item that holds it (`disabled`, `reversed`, `border`, `collapse`, `region`, `size`), and takes the next heading `level` (the outer one + 1, at most 6; none when the outer one is `false`). To reset one, pass it on the nested accordion (e.g. `:disabled="false"`, `level="2"`).
+- A nested Livewire component is a boundary: fields, steps or items it renders don't defer to, count in or inherit from a group, stepper or accordion of the parent's view.
 
 ## Related
 
