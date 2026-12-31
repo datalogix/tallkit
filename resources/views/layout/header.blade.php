@@ -26,7 +26,10 @@
     >{{ __('Skip to content') }}</a>
     <tk:header :attributes="$attributes->prefixed('header:')->classes(['flex-col items-start' => TALLKit::hasContent($header ?? null)])">
         <div {{ $attributes->prefixed('area:')->classes('flex-1 w-full flex items-center gap-2') }}>
-            <tk:sidebar.toggle :attributes="$attributes->prefixed('sidebar-open:')->classes('lg:hidden')" />
+            <tk:sidebar.toggle
+            :attributes="$attributes->prefixed('sidebar-open:')->classes('lg:hidden')"
+            tooltip="Open menu"
+        />
 
             <tk:brand :attributes="$attributes->prefixed('brand:')->classes('max-lg:hidden me-4')">
                 {{ $brand ?? '' }}
@@ -89,6 +92,7 @@
         <tk:sidebar.toggle
             :attributes="$attributes->prefixed('sidebar-close:')->classes('lg:hidden')"
             icon="mdi:close"
+            tooltip="Close menu"
         />
 
         <tk:brand :attributes="$attributes->prefixed('sidebar-brand:')"> {{ $brand ?? '' }} </tk:brand>
