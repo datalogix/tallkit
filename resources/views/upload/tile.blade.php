@@ -3,6 +3,7 @@
     'multiple' => null,
     'variant' => null,
     'color' => null,
+    'types' => null,
 ])
 <div
     x-bind:{{ TALLKit::dataKey('upload-item') }}="file.id"
@@ -146,6 +147,7 @@
     <tk:upload.preview
         :attributes="$attributes->prefixed('preview:')"
         :$size
+        :$types
         :embed-pdf="false"
     />
 

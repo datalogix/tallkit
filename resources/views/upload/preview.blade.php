@@ -3,10 +3,12 @@
     'variable' => 'file',
     'showError' => true,
     'embedPdf' => true,
+    'types' => null,
 ])
 @php
-    $previewTypes = $embedPdf ? ['image', 'video', 'audio', 'pdf'] : ['image', 'video', 'audio'];
-    $fallbackTypes = [...($embedPdf ? [] : ['pdf']), 'doc', 'xls', 'ppt', 'archive', 'text', 'csv', 'code'];
+    $types ??= TALLKit::fileIconTypes();
+    $previewTypes = array_values(array_intersect($embedPdf ? ['image', 'video', 'audio', 'pdf'] : ['image', 'video', 'audio'], $types));
+    $fallbackTypes = array_values(array_diff($types, $previewTypes));
     $knownTypes = [...$previewTypes, ...$fallbackTypes];
     $unknown = "!['".implode("', '", $knownTypes)."'].includes({$variable}.type)";
 @endphp
@@ -17,37 +19,43 @@
         'error:', 'error-message:',
     ])->classes('relative min-h-0 flex-1 overflow-hidden')
 }}>
-    <template x-if="{{ $variable }}.type === 'image' && {{ $variable }}.url">
-        <img
-            {{ $attributes->prefixed('image:')->classes('size-full object-contain') }}
-            :src="{{ $variable }}.url"
-            :alt="{{ $variable }}.name"
-            @load="{{ $variable }}.previewLoaded = true"
-            @@error="{{ $variable }}.previewFailed = true"
-        />
-    </template>
+    @if (in_array('image', $previewTypes, true))
+        <template x-if="{{ $variable }}.type === 'image' && {{ $variable }}.url">
+            <img
+                {{ $attributes->prefixed('image:')->classes('size-full object-contain') }}
+                :src="{{ $variable }}.url"
+                :alt="{{ $variable }}.name"
+                @load="{{ $variable }}.previewLoaded = true"
+                @@error="{{ $variable }}.previewFailed = true"
+            />
+        </template>
+    @endif
 
-    <template x-if="{{ $variable }}.type === 'video' && {{ $variable }}.url">
-        <video
-            {{ $attributes->prefixed('video:')->classes('size-full') }}
-            :src="{{ $variable }}.url"
-            controls
-            @loadeddata="{{ $variable }}.previewLoaded = true"
-            @@error="{{ $variable }}.previewFailed = true"
-        ></video>
-    </template>
+    @if (in_array('video', $previewTypes, true))
+        <template x-if="{{ $variable }}.type === 'video' && {{ $variable }}.url">
+            <video
+                {{ $attributes->prefixed('video:')->classes('size-full') }}
+                :src="{{ $variable }}.url"
+                controls
+                @loadeddata="{{ $variable }}.previewLoaded = true"
+                @@error="{{ $variable }}.previewFailed = true"
+            ></video>
+        </template>
+    @endif
 
-    <template x-if="{{ $variable }}.type === 'audio' && {{ $variable }}.url">
-        <audio
-            {{ $attributes->prefixed('audio:')->classes('size-full') }}
-            :src="{{ $variable }}.url"
-            controls
-            @loadeddata="{{ $variable }}.previewLoaded = true"
-            @@error="{{ $variable }}.previewFailed = true"
-        ></audio>
-    </template>
+    @if (in_array('audio', $previewTypes, true))
+        <template x-if="{{ $variable }}.type === 'audio' && {{ $variable }}.url">
+            <audio
+                {{ $attributes->prefixed('audio:')->classes('size-full') }}
+                :src="{{ $variable }}.url"
+                controls
+                @loadeddata="{{ $variable }}.previewLoaded = true"
+                @@error="{{ $variable }}.previewFailed = true"
+            ></audio>
+        </template>
+    @endif
 
-    @if ($embedPdf)
+    @if (in_array('pdf', $previewTypes, true))
         <template x-if="{{ $variable }}.type === 'pdf' && {{ $variable }}.url">
             <iframe
                 {{ $attributes->prefixed('pdf:')->classes('size-full') }}
@@ -82,17 +90,19 @@
         </template>
     @endforeach
 
-    <template x-if="['{{ implode("', '", $previewTypes) }}'].includes({{ $variable }}.type) && {{ $variable }}.url && ! {{ $variable }}.previewLoaded && ! {{ $variable }}.previewFailed && {{ $variable }}.status !== 'error'">
-        <div {{
-            $attributes->prefixed('loading:')
-                ->classes('absolute inset-0 z-10 flex items-center justify-center bg-black/10')
-        }}>
-            <tk:loading
-                :attributes="$attributes->prefixed('loading-icon:')->classes('text-white')"
-                :size="TALLKit::shiftSize(size: $size, move: 1)"
-            />
-        </div>
-    </template>
+    @if ($previewTypes)
+        <template x-if="['{{ implode("', '", $previewTypes) }}'].includes({{ $variable }}.type) && {{ $variable }}.url && ! {{ $variable }}.previewLoaded && ! {{ $variable }}.previewFailed && {{ $variable }}.status !== 'error'">
+            <div {{
+                $attributes->prefixed('loading:')
+                    ->classes('absolute inset-0 z-10 flex items-center justify-center bg-black/10')
+            }}>
+                <tk:loading
+                    :attributes="$attributes->prefixed('loading-icon:')->classes('text-white')"
+                    :size="TALLKit::shiftSize(size: $size, move: 1)"
+                />
+            </div>
+        </template>
+    @endif
 
     @if ($showError)
         <template x-if="{{ $variable }}.status === 'error'">

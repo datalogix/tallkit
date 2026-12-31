@@ -131,6 +131,49 @@ test('preview modal is named by the file', function () {
     $this->assertStringContainsString('x-bind:aria-label="previewFile()?.name"', Blade::render('<tk:upload name="p" />'));
 });
 
+test('previews render only the branches of the accepted types', function () {
+    expect(TALLKit::uploadPreviewTypes(null))->toBe(TALLKit::fileIconTypes())
+        ->and(TALLKit::uploadPreviewTypes('image/*'))->toBe(['image'])
+        ->and(TALLKit::uploadPreviewTypes('.PDF, image/png,video/mp4'))->toBe(['image', 'video', 'pdf'])
+        ->and(TALLKit::uploadPreviewTypes('application/pdf,application/zip,text/csv'))->toBe(['pdf', 'archive', 'csv'])
+        ->and(TALLKit::uploadPreviewTypes('image/*,.svg'))->toBe(TALLKit::fileIconTypes())
+        ->and(TALLKit::uploadPreviewTypes('image/*,application/*'))->toBe(TALLKit::fileIconTypes())
+        ->and(TALLKit::uploadPreviewTypes('application/x-unknown-thing'))->toBe(TALLKit::fileIconTypes());
+
+    $images = html_entity_decode(Blade::render('<tk:upload name="p" accept="image/*" />'));
+
+    $this->assertStringContainsString("file.type === 'image' && file.url", $images);
+    $this->assertStringNotContainsString('<video', $images);
+    $this->assertStringNotContainsString('<audio', $images);
+    $this->assertStringNotContainsString('<iframe', $images);
+    $this->assertStringNotContainsString("type === 'doc'", $images);
+    $this->assertStringContainsString("!['image'].includes(file.type)", $images);
+    $this->assertStringContainsString("!['image'].includes(previewFile().type)", $images);
+
+    $pdfs = html_entity_decode(Blade::render('<tk:upload name="p" variant="list" accept=".pdf" />'));
+
+    $this->assertStringContainsString("file.type === 'pdf'", $pdfs);
+    $this->assertStringContainsString("!['pdf'].includes(file.type)", $pdfs);
+    $this->assertStringNotContainsString("file.type === 'image'", $pdfs);
+
+    $any = html_entity_decode(Blade::render('<tk:upload name="p" />'));
+
+    foreach (['<video', '<audio', '<iframe', "type === 'code'"] as $branch) {
+        $this->assertStringContainsString($branch, $any);
+    }
+});
+
+test('the avatar and logo variants have no preview modal', function () {
+    foreach (['avatar', 'logo'] as $variant) {
+        $html = Blade::render('<tk:upload name="p" variant="'.$variant.'" />');
+
+        $this->assertStringNotContainsString('previewFile()', $html, $variant);
+        $this->assertStringContainsString('previewName\\u0022:null', $html, $variant);
+    }
+
+    $this->assertStringContainsString('previewFile()', Blade::render('<tk:upload name="p" variant="gallery" />'));
+});
+
 test('upload stored null or array means no directory check', function () {
     Storage::fake(TALLKit::uploadDisk());
     Storage::disk(TALLKit::uploadDisk())->put('uploads/a.png', 'x');
