@@ -36,3 +36,8 @@ test('kbd label in shortcut syntax is a shortcut, other labels are text', functi
     $this->assertStringContainsString('>slash<', preg_replace('/\s+/', '', Blade::render('<tk:kbd label="slash" />')));
     $this->assertStringContainsString('>CtrlK<', preg_replace('/\s+/', '', Blade::render('<tk:kbd label="Ctrl K" />')));
 });
+
+test('kbd keeps its key cap in forced colors, except as text', function () {
+    $this->assertStringContainsString('forced-colors:border forced-colors:border-[CanvasText]', Blade::render('<tk:kbd>Esc</tk:kbd>'));
+    $this->assertStringNotContainsString('forced-colors:border', Blade::render('<tk:kbd variant="text">Esc</tk:kbd>'));
+});

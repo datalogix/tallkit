@@ -143,7 +143,7 @@ Classes and attributes go to the line. With a label, classes go to both halves a
 
 ## Accessibility
 
-`role="separator"`, with `aria-orientation="vertical"` when vertical. The label is text inside the separator: Chrome exposes it, but ARIA treats a separator's children as presentational, so some screen readers announce only "separator". Don't put information only in the label.
+`role="separator"`, with `aria-orientation="vertical"` when vertical. The label is text inside the separator: Chrome exposes it, but ARIA treats a separator's children as presentational, so some screen readers announce only "separator". Don't put information only in the label. In forced colors mode (Windows high contrast) the line is drawn in the system text color, since a background alone would vanish.
 
 ## Related
 

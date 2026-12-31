@@ -156,4 +156,21 @@
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }
+
+  /* Lines, dots and key caps drawn with a background only, which forced colors drop. */
+  [data-tallkit-separator]:empty,
+  [data-tallkit-separator] > div,
+  [data-tallkit-carousel-indicators] button::before,
+  [data-tallkit-avatar-status] {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
+
+  [data-tallkit-carousel-indicators] button[data-active]::before {
+    background-color: Highlight;
+  }
+
+  [data-tallkit-avatar-status] {
+    --tw-ring-color: Canvas;
+  }
 }

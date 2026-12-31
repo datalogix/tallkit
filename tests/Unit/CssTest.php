@@ -135,3 +135,15 @@ test('code highlighting colors follow the scheme of the block, scoped to tallkit
     $this->assertMatchesRegularExpression('/\[data-tallkit-pretty-print-json\] \{\s*--tallkit-dark: 0;\s*@variant dark \{\s*--tallkit-dark: 1;/', $css);
     $this->assertDoesNotMatchRegularExpression('/^ {0,4}\.hljs/m', $css);
 });
+
+test('forced colors keep the lines and dots drawn with a background only', function () {
+    $css = File::get(__DIR__.'/../../resources/css/forced-colors.css');
+
+    preg_match('/\}([^{}]*\[data-tallkit-avatar-status\]) \{\s*forced-color-adjust: none;\s*background-color: CanvasText;/', $css, $rule);
+
+    foreach (['[data-tallkit-separator]:empty', '[data-tallkit-separator] > div', '[data-tallkit-carousel-indicators] button::before'] as $selector) {
+        $this->assertStringContainsString($selector, $rule[1] ?? '');
+    }
+
+    $this->assertMatchesRegularExpression('/\[data-tallkit-carousel-indicators\] button\[data-active\]::before \{\s*background-color: Highlight;/', $css);
+});

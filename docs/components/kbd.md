@@ -118,7 +118,7 @@ Classes and attributes go to the `<kbd>` element.
 
 ## Accessibility
 
-A native `<kbd>`, which marks the text as keyboard input. It has `pointer-events-none`, so it never takes clicks from the button or item around it.
+A native `<kbd>`, which marks the text as keyboard input. It has `pointer-events-none`, so it never takes clicks from the button or item around it. In forced colors mode (Windows high contrast) the key cap gets a border in the system text color, which replaces the background that mode removes; `variant="text"` stays plain.
 
 With `shortcut`, the keys of the other platform are hidden with `display: none`, so assistive technology reads only the ones shown: "⌘K" is read by VoiceOver as "command K".
 

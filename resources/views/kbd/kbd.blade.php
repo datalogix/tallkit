@@ -21,6 +21,8 @@
                     TALLKit::paddingInline(size: TALLKit::shiftSize(size: $size), mode: 'small'),
                     TALLKit::paddingBlock(size: TALLKit::shiftSize(size: $size), mode: 'smallest'),
                     TALLKit::neutralBackground(),
+                    // The background is the key cap, and forced colors drop it.
+                    'forced-colors:border forced-colors:border-[CanvasText]',
                 ),
             },
         )"
