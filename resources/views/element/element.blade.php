@@ -42,6 +42,10 @@
     $currentMatch = $current === null ? TALLKit::currentHrefMatch($href, (bool) $exact, $matchQuery !== false) : null;
     $current ??= TALLKit::isCurrentHref($href, (bool) $exact, $matchQuery !== false);
 
+    if ($href && is_string($action) && $action !== '') {
+        TALLKit::debugWarning("a link with an action: the action \"{$action}\" is dropped and the link to href \"{$href}\" kept. Put wire:click on the tag to run an action before following the link.");
+    }
+
     if ($href) {
         $as = 'a';
     } elseif ($type || $action) {
