@@ -95,6 +95,14 @@ Bind the attribute instead: a `false` or `null` value leaves it out.
 
 For classes, `@class(['opacity-50' => $locked])` works on the tag, as does `:class="$locked ? 'opacity-50' : null"`.
 
+## The log warns that "the component slot depth moved"
+
+With `APP_DEBUG` on, the log has `TALLKit: the component slot depth moved by N during the request…` after a page rendered without an error. To know which fields sit directly in a [`tk:field.group`](../components/field.md), the package counts, while a page renders, the component slots opened and closed (code added to each compiled view that has a `tk:` tag); a successful request should end where it started. A difference of N means N slots were counted as opened and never closed (a negative N, the reverse), so the field groups rendered after that point may show their fields' errors in the wrong place. Nothing is thrown, and the warning is logged at most once per request.
+
+- Run `php artisan view:clear`: views compiled by another version of the package, or before a change to a template, are the usual cause.
+- Look for a view that leaves a component tag half rendered on success: a `@php return; @endphp`, an `@break` or `@continue` out of a loop from inside a component's slot, or a directive among a tag's attributes ([above](#a-blade-directive-inside-a-tag-breaks-the-view)).
+- If it persists after clearing the views, report it with the template that triggers it; turning off `APP_DEBUG`, as in production, only hides the warning.
+
 ## A component keeps its old state after a Livewire update
 
 A Livewire request changes the options of a combobox, the content of an editor or the data of a chart, but the component on the page still shows the old ones.
