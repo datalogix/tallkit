@@ -50,8 +50,7 @@
 
     $external ??= $attributes->get('target') === '_blank';
 
-    $linksToFile = $href && preg_match('/\.(?!html?$|php$)[a-z0-9]{2,5}$/i', (string) parse_url((string) $href, PHP_URL_PATH));
-    $navigable = ! $external && $navigate !== false && ($navigate === true || ! $linksToFile);
+    $navigable = ! $external && $navigate !== false && ($navigate === true || ! TALLKit::linksToFile($href));
 
     $isDisabledLink = $as === 'a' && $attributes->isEnabled('disabled');
 

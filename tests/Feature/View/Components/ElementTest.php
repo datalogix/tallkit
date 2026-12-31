@@ -111,3 +111,15 @@ test('an icon dot with a text says it to screen readers', function () {
     $this->assertStringNotContainsString('sr-only', $count);
     $this->assertMatchesRegularExpression('/>3<\/span>/', $count);
 });
+
+test('only a path to a known file type skips wire:navigate, not one with a dot in its last segment', function () {
+    $link = fn (string $href) => Blade::render('<tk:link :$href>X</tk:link>', ['href' => $href]);
+
+    foreach (['/users/john.doe', '/docs/v1.10', '/tags/node.js-tips', '/page.html', '/shop/item.v2'] as $href) {
+        $this->assertStringContainsString('wire:navigate', $link($href), $href);
+    }
+
+    foreach (['/report.pdf', '/files/backup.ZIP', '/export.csv?x=1', '/img/a.webp#top', '/feed.xml', '/s/app.tar.gz'] as $href) {
+        $this->assertStringNotContainsString('wire:navigate', $link($href), $href);
+    }
+});
