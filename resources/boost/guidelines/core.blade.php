@@ -75,7 +75,7 @@ Before writing markup, Alpine or JavaScript for any interface (a form, a field, 
   - icon
   - display (read-only field)
   - property (compact property shown and changed in place, in a `property.group` row)
-  - time
+  - time (relative time; `live` keeps it up to date in the browser, `elapsed` is a running timer)
   - progress
   - skeleton
   - timeline (event history)

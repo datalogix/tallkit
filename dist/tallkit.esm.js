@@ -235,6 +235,19 @@ function readingDuration(title = "", message = "") {
 	time += lines * 300;
 	return clamp(time, min, max);
 }
+var secondListeners = /* @__PURE__ */ new Set();
+var secondTimer = null;
+function everySecond(callback) {
+	secondListeners.add(callback);
+	secondTimer ??= setInterval(() => secondListeners.forEach((listener) => listener()), 1e3);
+	return () => {
+		secondListeners.delete(callback);
+		if (!secondListeners.size) {
+			clearInterval(secondTimer);
+			secondTimer = null;
+		}
+	};
+}
 // resources/js/utils/animation.js
 function prefersReducedMotion() {
 	return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -1315,6 +1328,34 @@ function parseTypedTime(token) {
 	}
 	if (h > 23 || m > 59) return null;
 	return `${padDatePart(h)}:${padDatePart(m)}`;
+}
+var RELATIVE_UNITS = [
+	["year", 31557600],
+	["month", 2629800],
+	["week", 604800],
+	["day", 86400],
+	["hour", 3600],
+	["minute", 60],
+	["second", 1]
+];
+function relativeTimeParts(seconds) {
+	const whole = Math.trunc(seconds);
+	const size = Math.abs(whole);
+	const [unit, length] = RELATIVE_UNITS.find(([, length]) => size >= length) ?? ["second", 1];
+	const value = Math.floor(size / length);
+	return {
+		unit,
+		value: whole < 0 ? value : -value || 0
+	};
+}
+var relativeFormatters = /* @__PURE__ */ new Map();
+function formatRelativeTime(seconds, locale = null) {
+	const { unit, value } = relativeTimeParts(seconds);
+	const tag = resolveLocale(locale);
+	const numeric = value === 0 ? "auto" : "always";
+	const key = `${tag}|${numeric}`;
+	if (!relativeFormatters.has(key)) relativeFormatters.set(key, new Intl.RelativeTimeFormat(tag, { numeric }));
+	return relativeFormatters.get(key).format(value, unit);
 }
 // resources/js/utils/direction.js
 function isRtl(el = document.documentElement) {
@@ -12292,10 +12333,10 @@ function timeElapsed() {
 	return {
 		_value: null,
 		_start: 0,
-		_interval: null,
+		_stop: null,
 		init() {
 			this.tick();
-			this._interval = setInterval(() => this.tick(), 1e3);
+			this._stop = everySecond(() => this.tick());
 		},
 		tick() {
 			const seconds = this.$el.getAttribute(dataKey("time-elapsed"));
@@ -12308,7 +12349,8 @@ function timeElapsed() {
 			this.$el.textContent = formatElapsed(Math.floor((Date.now() - this._start) / 1e3));
 		},
 		destroy() {
-			clearInterval(this._interval);
+			this._stop?.();
+			this._stop = null;
 		}
 	};
 }
@@ -12576,6 +12618,41 @@ function timePicker({ value = null, multiple = null, format = null, locale = nul
 		},
 		scrollToSelected() {
 			this.slotTarget()?.scrollIntoView({ block: "nearest" });
+		}
+	};
+}
+// resources/js/components/time-relative.js
+var time_relative_exports = /* @__PURE__ */ __exportAll({ timeRelative: () => timeRelative });
+function timeRelative() {
+	return {
+		_seconds: null,
+		_start: 0,
+		_shown: null,
+		_stop: null,
+		init() {
+			this.tick();
+			this._stop = everySecond(() => this.tick());
+		},
+		tick() {
+			const seconds = this.$el.getAttribute(dataKey("time-relative"));
+			if (seconds === null) return this.destroy();
+			if (seconds !== this._seconds) {
+				this._seconds = seconds;
+				this._start = Date.now() - toNumber(seconds, 0) * 1e3;
+				this._shown = null;
+			}
+			const elapsed = (Date.now() - this._start) / 1e3;
+			const { unit, value } = relativeTimeParts(elapsed);
+			const key = `${value} ${unit}`;
+			if (this._shown === null) this._shown = key;
+			else if (key !== this._shown) {
+				this._shown = key;
+				this.$el.textContent = formatRelativeTime(elapsed);
+			}
+		},
+		destroy() {
+			this._stop?.();
+			this._stop = null;
 		}
 	};
 }
@@ -14561,6 +14638,7 @@ function registerAlpineComponents(Alpine) {
 		textarea_exports,
 		time_elapsed_exports,
 		time_picker_exports,
+		time_relative_exports,
 		timeline_exports,
 		tinymce_exports,
 		tiptap_exports,
