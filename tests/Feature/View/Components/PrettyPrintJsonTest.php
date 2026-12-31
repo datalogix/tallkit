@@ -31,3 +31,19 @@ test('pretty print json leaves the content to an x-html given on the tag', funct
 
     $this->assertMatchesRegularExpression('/<pre[^>]*x-html="render\(data\)"[^>]*><\/pre>/', $html);
 });
+
+test('pretty print json shows a spinner and an error only when their prefixes are given', function () {
+    $plain = Blade::render('<tk:pretty-print-json data="{}" />');
+
+    $this->assertStringNotContainsString('isLoading()', $plain);
+    $this->assertStringNotContainsString('isError()', $plain);
+
+    $loading = Blade::render('<tk:pretty-print-json data="{}" loadable:loading:class="size-10" />');
+
+    $this->assertMatchesRegularExpression('/<template x-if="isLoading\(\)">\s*<[^>]*size-10/', $loading);
+    $this->assertMatchesRegularExpression('/<pre[^>]*x-show="! isLoading\(\)"/', $loading);
+
+    $error = Blade::render('<tk:pretty-print-json data="{}" loadable:error:class="xx-error" />');
+
+    $this->assertMatchesRegularExpression('/<template x-if="isError\(\)">\s*<[^>]*xx-error/', $error);
+});

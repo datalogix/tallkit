@@ -25,3 +25,23 @@ test('highlightjs decodes its slot once', function () {
 
     $this->assertStringContainsString('>&lt;button&gt;Save&lt;/button&gt;</code>', $html);
 });
+
+test('highlightjs shows a spinner and an error only when their prefixes are given', function () {
+    $plain = Blade::render('<tk:highlightjs code="x" />');
+
+    $this->assertStringNotContainsString('isLoading()', $plain);
+    $this->assertStringNotContainsString('isError()', $plain);
+
+    $loading = Blade::render('<tk:highlightjs code="x" loadable:loading:class="size-10" />');
+
+    $this->assertMatchesRegularExpression('/<template x-if="isLoading\(\)">\s*<[^>]*size-10/', $loading);
+    $this->assertMatchesRegularExpression('/<pre[^>]*x-show="! isLoading\(\)"/', $loading);
+    $this->assertStringNotContainsString('isError()', $loading);
+    $this->assertStringNotContainsString('loading:class', $loading);
+
+    $error = Blade::render('<tk:highlightjs code="x" loadable:error:class="xx-error" />');
+
+    $this->assertMatchesRegularExpression('/<template x-if="isError\(\)">\s*<[^>]*xx-error/', $error);
+    $this->assertStringContainsString('x-text="error?.message ?? error"', $error);
+    $this->assertStringNotContainsString('isLoading()', $error);
+});

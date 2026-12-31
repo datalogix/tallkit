@@ -107,7 +107,7 @@ public array $payload = [
 
 ## Customization
 
-Classes and attributes on the tag go to the `<pre>`. Attributes prefixed with `loadable:` go to the wrapper around it; `loadable:silent` stops the `started` event.
+Classes and attributes on the tag go to the `<pre>`. Attributes prefixed with `loadable:` go to the wrapper around it; `loadable:silent` stops the `started` event. `loadable:loading:` and `loadable:error:` bring back the [`tk:loadable`](loadable.md#customization) spinner and error box, and only when an attribute with that prefix is given: the spinner then replaces the data while the library loads, and the error box shows above the plain data when it cannot load.
 
 ```blade
 <tk:pretty-print-json
