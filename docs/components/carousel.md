@@ -287,7 +287,7 @@ An onboarding with no arrows: each step's own buttons call `prev()`, `next()` an
 | `indicators` | bool \| string | `true` | `false` removes the dots; `counter` replaces them with a `2 / 5` counter. Off by default when `thumbnails` is on. |
 | `thumbnails` | bool | `false` | A scrollable strip of thumbnails under the slides, one per slide: the slide's `thumbnail`, else its first image, else its number. |
 | `autoplay` | bool | `false` | Moves to the next slide on its own and adds a pause button. |
-| `interval` | int | `5000` | With `autoplay`, the milliseconds each slide stays. |
+| `interval` | int \| string | `5000` | With `autoplay`, how long each slide stays: a number is milliseconds, a string can name the unit (`5s`, `500ms`). |
 | `progress` | bool \| string | `false` | With `autoplay`, a bar showing the time until the next slide, under the slides; `overlay` lays it over the bottom edge of the slides. |
 | `color` | string | the accent color | The color of the active dot, the active thumbnail ring and the progress bar. |
 | `name` | string | a generated id | Links the carousel to a `tk:carousel.controls` with the same name. |
