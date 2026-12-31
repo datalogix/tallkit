@@ -71,7 +71,7 @@ class PropValues
         'content', 'credit-card.fields', 'credit-card.form', 'data-list', 'data-list.item', 'datetime-picker',
         'empty', 'error', 'fab', 'field.control', 'field.group', 'field.group.prefix', 'field.group.side',
         'field.group.suffix', 'fieldset', 'file', 'file.group', 'file.preview', 'flag', 'form.card',
-        'form.section', 'heading', 'heatmap', 'icon', 'input.stepper', 'item', 'item.group', 'kanban',
+        'form.section', 'heading', 'heatmap', 'icon', 'image', 'input.stepper', 'item', 'item.group', 'kanban',
         'kanban.card', 'kanban.column', 'kbd', 'label', 'list', 'listbox', 'listbox.item', 'listbox.items',
         'loading', 'menu', 'menu.choice', 'menu.choice-group', 'menu.group', 'menu.heading', 'menu.item',
         'menu.submenu', 'modal', 'modal.confirm', 'nav', 'nav.group', 'nav.item', 'nav.menu', 'notification',
