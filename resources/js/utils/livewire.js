@@ -147,7 +147,15 @@ export function installIgnoredFieldSync() {
 
   syncingIgnoredFields = true
 
-  const attributes = ['aria-invalid', 'data-invalid', 'aria-describedby', 'disabled', 'readonly']
+  const attributes = [
+    'aria-invalid',
+    'data-invalid',
+    'aria-describedby',
+    'disabled',
+    'readonly',
+    'aria-required',
+    dataKey('required-message')
+  ]
 
   onLivewireMorphUpdating(({ el, toEl }) => {
     if (!toEl?.querySelectorAll) return

@@ -150,50 +150,89 @@ export function typedError(el, message) {
 }
 
 // A required picker keeps its value in a hidden input, which the browser never validates: the visible text input
-// takes the message, or a proxy input rendered by the server when the control is a button.
-export function requireValue(root, field) {
-  const message = field?.getAttribute(dataKey('required-message'))
-
-  if (!message) return null
-
+// takes the message, or a proxy input when the control is a button. The message sits on the control, where a Livewire
+// update (`:required`) changes it.
+export function requireValue(root, isEmpty) {
   const control = () => {
     const found = queryData(root, 'control')
 
     return found?.matches('input') ? found : (queryData(found, 'input') ?? found)
   }
   const proxy = () => queryData(root, 'required-proxy')
+  let checked = null
 
-  root.addEventListener(
-    'invalid',
-    (event) => {
-      if (event.target !== proxy()) return
-
-      // The proxy is not seen: the control takes the focus and shows the error.
-      event.preventDefault()
-
-      const target = control()
-
-      if (!target) return
-
-      markInvalid(target, 'required')
-
-      const first = Array.from(event.target.form?.elements ?? []).find((el) => el.willValidate && !el.validity.valid)
-
-      if (first !== event.target) return
-
-      setTimeout(() => target.focus())
-      announce(message, 'assertive')
-    },
-    true
-  )
-
-  return (empty) => {
+  const sync = () => {
     const target = proxy() ?? control()
+    const message = control()?.getAttribute(dataKey('required-message')) || null
+    const empty = !!message && isEmpty()
 
-    if (proxy()) proxy().disabled = !!control()?.disabled
+    if (checked && checked !== target) setValidityMessage(checked, 'required', null)
+
+    checked = target
+
+    if (proxy()) proxy().disabled = !message || !!control()?.disabled
 
     setValidityMessage(target, 'required', empty ? message : null)
 
     if (!empty) unmarkInvalid(control(), 'required')
   }
+
+  root.addEventListener(
+    'invalid',
+    (event) => {
+      const target = control()
+
+      if (event.target !== proxy() || !target) return
+
+      // Not cancelled, or the browser would report the next invalid field: the proxy lies over the control, so the
+      // browser's message points at it.
+      const box = target.getBoundingClientRect()
+      const style = event.target.style
+
+      Object.assign(style, {
+        width: `${box.width}px`,
+        height: `${box.height}px`,
+        translate: 'none',
+        clip: 'auto',
+        clipPath: 'none',
+        opacity: '0',
+        pointerEvents: 'none'
+      })
+
+      // Measured once sized: a flex parent centres it.
+      const own = event.target.getBoundingClientRect()
+
+      style.translate = `${box.left - own.left}px ${box.top - own.top}px`
+
+      markInvalid(target, 'required')
+
+      const first = Array.from(event.target.form?.elements ?? []).find((el) => el.willValidate && !el.validity.valid)
+
+      if (first === event.target) announce(event.target.validationMessage, 'assertive')
+    },
+    true
+  )
+
+  // The browser focused the proxy: a key goes to the control, Enter, Space and ArrowDown open it.
+  root.addEventListener('keydown', (event) => {
+    if (event.target !== proxy() || ['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) return
+
+    const target = control()
+
+    if (!target) return
+
+    event.preventDefault()
+    target.focus()
+
+    if (['Enter', ' ', 'ArrowDown'].includes(event.key)) target.click()
+  })
+
+  if (typeof MutationObserver !== 'undefined') {
+    const observer = new MutationObserver(sync)
+
+    observer.observe(root, { subtree: true, attributes: true, attributeFilter: [dataKey('required-message')] })
+    window.Alpine?.onElRemoved?.(root, () => observer.disconnect())
+  }
+
+  return sync
 }

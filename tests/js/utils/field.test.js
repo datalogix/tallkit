@@ -10,67 +10,93 @@ import {
 } from '../../../resources/js/utils/field'
 import { dataKey } from '../../../resources/js/utils/naming'
 
-function setup(control, { proxy = false, message = 'Fill in this field.' } = {}) {
+const MESSAGE = `${dataKey('required-message')}="Fill in this field."`
+
+function setup(control, { proxy = false, empty = true } = {}) {
   document.body.innerHTML = `<form><div>
-    <input type="hidden" ${message ? `${dataKey('required-message')}="${message}"` : ''}>
+    <input type="hidden">
     ${proxy ? `<input type="text" tabindex="-1" ${dataKey('required-proxy')}>` : ''}
     ${control}
   </div><input id="after" required></form>`
 
   const root = document.querySelector('div')
+  const state = { empty }
 
-  return { root, sync: requireValue(root, root.querySelector('input[type=hidden]')) }
+  return { root, state, sync: requireValue(root, () => state.empty) }
 }
 
 describe('requireValue', () => {
-  it('does nothing without the message rendered for a required field', () => {
-    expect(setup('<input data-tallkit-control>', { message: '' }).sync).toBe(null)
+  it('checks nothing while the control has no required message', () => {
+    const { root, sync } = setup(`<button type="button" ${dataKey('control')}>Pick</button>`, { proxy: true })
+    const proxy = root.querySelector(`[${dataKey('required-proxy')}]`)
+
+    sync()
+    expect([proxy.disabled, proxy.validity.valid]).toEqual([true, true])
   })
 
   it('puts the message on the visible text input', () => {
-    const { root, sync } = setup(`<input type="text" ${dataKey('control')}>`)
+    const { root, state, sync } = setup(`<input type="text" ${dataKey('control')} ${MESSAGE}>`)
     const input = root.querySelector(`[${dataKey('control')}]`)
 
-    sync(true)
+    sync()
     expect(input.validationMessage).toBe('Fill in this field.')
-    sync(false)
+    state.empty = false
+    sync()
     expect(input.validity.valid).toBe(true)
   })
 
   it('finds the text input inside a control wrapper', () => {
-    const { root, sync } = setup(`<div ${dataKey('control')}><input type="text" ${dataKey('input')}></div>`)
+    const { root, sync } = setup(`<div ${dataKey('control')}><input type="text" ${dataKey('input')} ${MESSAGE}></div>`)
 
-    sync(true)
+    sync()
     expect(root.querySelector(`[${dataKey('input')}]`).validationMessage).toBe('Fill in this field.')
   })
 
-  it('validates a proxy for a button and sends the focus to the button', () => {
-    vi.useFakeTimers()
-
+  it('follows the required message when an update adds or removes it', async () => {
     const { root, sync } = setup(`<button type="button" ${dataKey('control')}>Pick</button>`, { proxy: true })
     const proxy = root.querySelector(`[${dataKey('required-proxy')}]`)
     const button = root.querySelector('button')
 
-    sync(true)
+    sync()
+    button.setAttribute(dataKey('required-message'), 'Fill in this field.')
+    await new Promise((resolve) => setTimeout(resolve))
+    expect([proxy.disabled, proxy.validationMessage]).toEqual([false, 'Fill in this field.'])
+
+    button.removeAttribute(dataKey('required-message'))
+    await new Promise((resolve) => setTimeout(resolve))
+    expect([proxy.disabled, proxy.validity.valid]).toEqual([true, true])
+  })
+
+  it('lets the browser report the proxy, laid over the button, and marks the button', () => {
+    const { root, state, sync } = setup(`<button type="button" ${dataKey('control')} ${MESSAGE}>Pick</button>`, {
+      proxy: true
+    })
+    const proxy = root.querySelector(`[${dataKey('required-proxy')}]`)
+    const button = root.querySelector('button')
+
+    sync()
     expect(proxy.validationMessage).toBe('Fill in this field.')
 
     const event = new Event('invalid', { cancelable: true })
     proxy.dispatchEvent(event)
-    vi.runAllTimers()
 
-    expect(event.defaultPrevented).toBe(true)
+    expect(event.defaultPrevented).toBe(false)
+    expect(proxy.style.pointerEvents).toBe('none')
     expect(button.getAttribute('aria-invalid')).toBe('true')
+
+    proxy.focus()
+    proxy.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
     expect(document.activeElement).toBe(button)
 
-    sync(false)
+    state.empty = false
+    sync()
     expect(proxy.validity.valid).toBe(true)
     expect(button.hasAttribute('aria-invalid')).toBe(false)
 
     button.disabled = true
-    sync(true)
+    state.empty = true
+    sync()
     expect(proxy.disabled).toBe(true)
-
-    vi.useRealTimers()
   })
 })
 

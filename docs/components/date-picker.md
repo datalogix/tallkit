@@ -315,7 +315,7 @@ The button is labelled by the field label and the shown date (without a label, g
 
 ## Behavior notes
 
-- `required` blocks the submit while no date is picked: the text box (`trigger="input"`) shows the browser's message; the button gets the focus, is marked invalid and announces "Fill in this field.". It has `aria-required="true"`.
+- `required` blocks the submit while no date is picked: the text box (`trigger="input"`) shows the browser's message; for the button, the browser shows its message over the button (even when a later field is invalid too), which is marked invalid and announces "Fill in this field."; a key pressed then goes to the button (Enter, Space or ArrowDown open it). It has `aria-required="true"`. Inside Livewire, `:required` follows each update.
 - The text typed in `trigger="input"` always uses Gregorian years and Latin digits, so in locales such as `th` or `fa` the field shows 2026 while the calendar title keeps the local year.
 - A date object, or a value with a time and a `Z` or an offset (Eloquent's `toJson()` sends UTC), is read as the day in `app.timezone`, the same as on the server; a plain `2026-10-20` is taken as it is.
 - Inside Livewire, the trigger follows each update: its icon, its placeholder, its classes and the `trigger:` attributes change with the component's state (a date that turns red when it is late needs no `wire:key`), while an open calendar stays open and a date being typed is kept. `min`, `max`, `unavailable` and `disabled` follow too: a new `min` sent by the server applies on the next update. The popover's content (presets, `months`, the footer's labels) and the `picker:` attributes keep the values of the first render; change the component's `wire:key` to render them again.

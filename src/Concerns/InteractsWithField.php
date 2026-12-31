@@ -248,7 +248,7 @@ trait InteractsWithField
 
     public function fieldRequiredMessage(bool $required): array
     {
-        // The browser skips a hidden input: the script moves the check to the visible control.
+        // On the control, which a Livewire update changes: the script checks it, or a proxy input for a button.
         return $required ? [$this->dataKey('required-message') => __('Fill in this field.')] : [];
     }
 

@@ -344,7 +344,7 @@ With `trigger="input"`, focusing the input, typing in it or pressing an arrow ke
 
 ## Behavior notes
 
-- `required` blocks the submit while nothing is selected: the text box (`trigger="input"`) shows the browser's message; the button-like combobox gets the focus, is marked invalid and announces "Fill in this field.". The combobox has `aria-required="true"`.
+- `required` blocks the submit while nothing is selected: the text box (`trigger="input"`) shows the browser's message; for the button-like combobox, the browser shows its message over it (even when a later field is invalid too), and the combobox is marked invalid and announces "Fill in this field."; a key pressed then goes to the combobox (Enter, Space or ArrowDown open it). The combobox has `aria-required="true"`. Inside Livewire, `:required` follows each update.
 - The search ignores case and accents and matches anywhere in the label: `SAO` finds "São Paulo". The matches keep the order of the options, and the first one that is not disabled becomes the active option.
 - The search text is kept when the list closes, so reopening shows the same filtered list. Without `multiple`, picking an option empties it.
 - With `trigger="input"` the input holds the chosen label and follows the value when it changes on the server or with a form reset; focusing it again lists every option until the text is changed. After a pick or Escape, typing in the input or pressing Arrow Down / Arrow Up opens the list again, as do focusing it anew and the arrow button.

@@ -81,7 +81,6 @@
                             'name' => $name,
                             'value' => TALLKit::unlessWireModel(is_array($value) ? implode(',', $value) : $value, $attributes, $wireModel),
                             'wire:model' => $wireModel,
-                            ...TALLKit::fieldRequiredMessage($required),
                         ])
                         ->withoutFieldPrefixes([
                             'picker:', 'trigger:', 'placeholder:', 'formatted:', 'popover:', 'list:', 'slot:',
@@ -90,7 +89,7 @@
                 }}
             />
 
-            @if ($required && (($trigger !== 'input' && $dropdown !== false) || $multiple))
+            @if (($trigger !== 'input' && $dropdown !== false) || $multiple)
                 <input
                     type="text"
                     tabindex="-1"
@@ -98,7 +97,7 @@
                     autocomplete="off"
                     class="sr-only"
                     {{ TALLKit::dataKey('required-proxy') }}
-                    @disabled($disabled)
+                    @disabled($disabled || ! $required)
                 />
             @endif
 
@@ -120,6 +119,7 @@
                                 ...TALLKit::fieldInvalidAttributes($invalid),
                                 'aria-readonly' => $readonly ? 'true' : null,
                                 'aria-required' => $required ? 'true' : null,
+                                ...TALLKit::fieldRequiredMessage($required),
                                 'disabled' => $disabled ?: null,
                                 'readonly' => ($multiple || $readonly) ?: null,
                             ])
@@ -151,7 +151,7 @@
                 <tk:button
                     :attributes="$attributes->prefixed('trigger:')
                         ->withDataKey('control')
-                        ->merge(TALLKit::fieldInvalidAttributes($invalid))
+                        ->merge([...TALLKit::fieldInvalidAttributes($invalid), ...TALLKit::fieldRequiredMessage($required)])
                         ->classes(
                             '
                                 [:where(&)]:w-full

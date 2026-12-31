@@ -36,8 +36,7 @@ export function bindableField({
         return
       }
 
-      const required = requireValue(this.$root, this.field)
-      const syncRequired = () => required?.(String(serialize.call(this) ?? '') === '')
+      const syncRequired = requireValue(this.$root, () => String(serialize.call(this) ?? '') === '')
 
       const prop = this.$wire ? wireModel(this.field) : null
       const modifiers = modelModifiers(prop?.modifier)

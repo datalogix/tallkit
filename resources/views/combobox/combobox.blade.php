@@ -107,7 +107,6 @@
                                     'name' => $multiple ? null : $name,
                                     'value' => TALLKit::unlessWireModel(is_array($value) ? implode(',', $value) : $value, $attributes, $wireModel),
                                     'wire:model' => $wireModel,
-                                    ...TALLKit::fieldRequiredMessage($required),
                                 ])
                                 ->withoutFieldPrefixes([
                                     'trigger:', 'search:', 'selected:', 'selected-label:', 'selected-clear:', 'selected-option:', 'toggle:',
@@ -176,6 +175,7 @@
                                     ...TALLKit::fieldInvalidAttributes($invalid),
                                     'aria-readonly' => $readonly ? 'true' : null,
                                     'aria-required' => $required ? 'true' : null,
+                                    ...TALLKit::fieldRequiredMessage($required),
                                     'disabled' => $disabled ?: null,
                                     'readonly' => $readonly ?: null,
                                 ])
@@ -236,6 +236,7 @@
                                 ...TALLKit::fieldInvalidAttributes($invalid),
                                 'aria-readonly' => $readonly ? 'true' : null,
                                 'aria-required' => $required ? 'true' : null,
+                                ...TALLKit::fieldRequiredMessage($required),
                                 'disabled' => $disabled ?: null,
                                 'aria-disabled' => $disabled ? 'true' : null,
                             ])
@@ -286,7 +287,6 @@
                                     'name' => $multiple ? null : $name,
                                     'value' => TALLKit::unlessWireModel(is_array($value) ? implode(',', $value) : $value, $attributes, $wireModel),
                                     'wire:model' => $wireModel,
-                                    ...TALLKit::fieldRequiredMessage($required),
                                 ])
                                 ->withoutFieldPrefixes([
                                     'trigger:', 'search:', 'selected:', 'selected-label:', 'selected-clear:', 'selected-option:', 'toggle:',
@@ -296,17 +296,15 @@
                         }}
                     />
 
-                    @if ($required)
-                        <input
-                            type="text"
-                            tabindex="-1"
-                            aria-hidden="true"
-                            autocomplete="off"
-                            class="sr-only"
-                            {{ TALLKit::dataKey('required-proxy') }}
-                            @disabled($disabled)
-                        />
-                    @endif
+                    <input
+                        type="text"
+                        tabindex="-1"
+                        aria-hidden="true"
+                        autocomplete="off"
+                        class="sr-only"
+                        {{ TALLKit::dataKey('required-proxy') }}
+                        @disabled($disabled || ! $required)
+                    />
 
                     @if ($listName && ! TALLKit::isRenderingLivewire())
                         <template

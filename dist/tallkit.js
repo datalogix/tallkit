@@ -1831,7 +1831,9 @@
 			"data-invalid",
 			"aria-describedby",
 			"disabled",
-			"readonly"
+			"readonly",
+			"aria-required",
+			dataKey("required-message")
 		];
 		onLivewireMorphUpdating(({ el, toEl }) => {
 			if (!toEl?.querySelectorAll) return;
@@ -1957,30 +1959,70 @@
 		setValidityMessage(el, "typed", message);
 		markInvalid(el, "typed");
 	}
-	function requireValue(root, field) {
-		const message = field?.getAttribute(dataKey("required-message"));
-		if (!message) return null;
+	function requireValue(root, isEmpty) {
 		const control = () => {
 			const found = queryData(root, "control");
 			return found?.matches("input") ? found : queryData(found, "input") ?? found;
 		};
 		const proxy = () => queryData(root, "required-proxy");
-		root.addEventListener("invalid", (event) => {
-			if (event.target !== proxy()) return;
-			event.preventDefault();
-			const target = control();
-			if (!target) return;
-			markInvalid(target, "required");
-			if (Array.from(event.target.form?.elements ?? []).find((el) => el.willValidate && !el.validity.valid) !== event.target) return;
-			setTimeout(() => target.focus());
-			announce(message, "assertive");
-		}, true);
-		return (empty) => {
+		let checked = null;
+		const sync = () => {
 			const target = proxy() ?? control();
-			if (proxy()) proxy().disabled = !!control()?.disabled;
+			const message = control()?.getAttribute(dataKey("required-message")) || null;
+			const empty = !!message && isEmpty();
+			if (checked && checked !== target) setValidityMessage(checked, "required", null);
+			checked = target;
+			if (proxy()) proxy().disabled = !message || !!control()?.disabled;
 			setValidityMessage(target, "required", empty ? message : null);
 			if (!empty) unmarkInvalid(control(), "required");
 		};
+		root.addEventListener("invalid", (event) => {
+			const target = control();
+			if (event.target !== proxy() || !target) return;
+			const box = target.getBoundingClientRect();
+			const style = event.target.style;
+			Object.assign(style, {
+				width: `${box.width}px`,
+				height: `${box.height}px`,
+				translate: "none",
+				clip: "auto",
+				clipPath: "none",
+				opacity: "0",
+				pointerEvents: "none"
+			});
+			const own = event.target.getBoundingClientRect();
+			style.translate = `${box.left - own.left}px ${box.top - own.top}px`;
+			markInvalid(target, "required");
+			if (Array.from(event.target.form?.elements ?? []).find((el) => el.willValidate && !el.validity.valid) === event.target) announce(event.target.validationMessage, "assertive");
+		}, true);
+		root.addEventListener("keydown", (event) => {
+			if (event.target !== proxy() || [
+				"Tab",
+				"Shift",
+				"Control",
+				"Alt",
+				"Meta"
+			].includes(event.key)) return;
+			const target = control();
+			if (!target) return;
+			event.preventDefault();
+			target.focus();
+			if ([
+				"Enter",
+				" ",
+				"ArrowDown"
+			].includes(event.key)) target.click();
+		});
+		if (typeof MutationObserver !== "undefined") {
+			const observer = new MutationObserver(sync);
+			observer.observe(root, {
+				subtree: true,
+				attributes: true,
+				attributeFilter: [dataKey("required-message")]
+			});
+			window.Alpine?.onElRemoved?.(root, () => observer.disconnect());
+		}
+		return sync;
 	}
 	// resources/js/utils/model.js
 	function wireModel(element) {
@@ -5677,8 +5719,7 @@
 			init() {
 				this.field = queryData(this.$root, key);
 				if (!this.field) return;
-				const required = requireValue(this.$root, this.field);
-				const syncRequired = () => required?.(String(serialize.call(this) ?? "") === "");
+				const syncRequired = requireValue(this.$root, () => String(serialize.call(this) ?? "") === "");
 				const prop = this.$wire ? wireModel(this.field) : null;
 				const modifiers = modelModifiers(prop?.modifier);
 				if (prop) {

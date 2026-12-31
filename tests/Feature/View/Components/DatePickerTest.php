@@ -71,17 +71,23 @@ test('date picker preset labels are translated once', function () {
 test('a required date picker moves the check to the visible control', function () {
     $html = withoutClasses(Blade::render('<tk:date-picker name="d" required />'));
 
-    $this->assertMatchesRegularExpression('/type="hidden"[^>]*data-tallkit-required-message="Fill in this field."/', $html);
-    $this->assertMatchesRegularExpression('/<button[^>]*aria-required="true"/', $html);
+    $this->assertDoesNotMatchRegularExpression('/type="hidden"[^>]*data-tallkit-required-message/', $html);
+    $this->assertMatchesRegularExpression('/<button(?=[^>]*aria-required="true")(?=[^>]*data-tallkit-required-message="Fill in this field.")/', $html);
+    $this->assertMatchesRegularExpression('/<input[^>]*data-tallkit-required-proxy[^>]*>/', $html);
+    $this->assertDoesNotMatchRegularExpression('/<input[^>]*data-tallkit-required-proxy[^>]*disabled/', $html);
     $this->assertStringContainsString('data-tallkit-required-proxy', $html);
 
     $input = withoutClasses(Blade::render('<tk:date-picker name="d" required trigger="input" />'));
 
-    $this->assertMatchesRegularExpression('/role="combobox"[^>]*aria-required="true"/', $input);
+    $this->assertMatchesRegularExpression('/role="combobox"(?=[^>]*aria-required="true")(?=[^>]*data-tallkit-required-message)/', $input);
     $this->assertStringNotContainsString('data-tallkit-required-proxy', $input);
 
     $this->assertStringNotContainsString('required-message', Blade::render('<tk:date-picker name="d" required readonly />'));
-    $this->assertStringNotContainsString('aria-required', Blade::render('<tk:date-picker name="d" />'));
+
+    // Rendered disabled, so a Livewire update that makes the field required has a proxy to enable.
+    $optional = withoutClasses(Blade::render('<tk:date-picker name="d" />'));
+    $this->assertStringNotContainsString('aria-required', $optional);
+    $this->assertMatchesRegularExpression('/<input[^>]*data-tallkit-required-proxy[^>]*disabled/', $optional);
 });
 
 test('a typed date picker opens a number keyboard and shows the typing pattern', function () {
