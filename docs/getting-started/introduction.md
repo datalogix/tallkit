@@ -1,6 +1,6 @@
 # Introduction
 
-About a hundred Blade components for Laravel apps on the TALL stack (Tailwind, Alpine.js, Laravel, Livewire): layout, navigation, forms, data display, charts and editors, usable with or without Livewire.
+More than 120 Blade components for Laravel apps on the TALL stack (Tailwind, Alpine.js, Laravel, Livewire): layout, navigation, forms, data display, charts and editors, usable with or without Livewire.
 
 ## What it solves
 

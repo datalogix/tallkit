@@ -6,7 +6,7 @@
 [![codecov](https://codecov.io/gh/datalogix/tallkit/branch/main/graph/badge.svg)](https://codecov.io/gh/datalogix/tallkit)
 [![License](https://poser.pugx.org/datalogix/tallkit/license)](https://packagist.org/packages/datalogix/tallkit)
 
-About a hundred Blade components for Laravel apps on the TALL stack (Tailwind, Alpine.js, Laravel, Livewire), usable with or without Livewire: forms, layouts, navigation, data display, charts and editors.
+More than 120 Blade components for Laravel apps on the TALL stack (Tailwind, Alpine.js, Laravel, Livewire), usable with or without Livewire: forms, layouts, navigation, data display, charts and editors.
 
 ```bash
 composer require datalogix/tallkit
