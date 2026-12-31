@@ -4,6 +4,7 @@
     'bytes' => null,
     'type' => null,
     'download' => true,
+    'maxBytes' => 102400,
     'size' => null,
 ])
 @php
@@ -12,10 +13,13 @@
     $name = filled($name) ? (string) $name : $path;
     $type = TALLKit::fileType(pathinfo($name, PATHINFO_EXTENSION) !== '' ? $name : $path, $type);
     $download = $href && $download !== null && $download !== false ? ($download === true ? '' : (string) $download) : null;
+    $text = $href && in_array($type, ['text', 'csv', 'code'], true);
+    $played = $href && in_array($type, ['video', 'audio'], true);
+    $maxBytes = max(1, (int) $maxBytes);
 @endphp
 <div
     {{
-        $attributes->whereDoesntStartWith(['image:', 'pdf:', 'empty:', 'download:'])
+        $attributes->whereDoesntStartWith(['image:', 'pdf:', 'video:', 'audio:', 'text:', 'truncated:', 'empty:', 'download:'])
             ->withDataKey('file-preview')
             ->withDataKey('file-type', $type)
             ->classes(
@@ -41,6 +45,70 @@
             loading="lazy"
         ></iframe>
     @else
+        @if ($text || $played)
+            <div
+                x-data="filePreview({{ Js::from(['url' => $href, 'text' => $text, 'maxBytes' => $maxBytes]) }})"
+                wire:ignore
+                wire:key="{{ TALLKit::shortHash($href.'|'.$name.'|'.$type.'|'.$maxBytes.'|'.$download) }}"
+            >
+                @if ($type === 'video')
+                    <video
+                        {{ $attributes->prefixed('video:')->classes('block w-full max-h-[70vh] bg-black') }}
+                        src="{{ $href }}"
+                        aria-label="{{ $name }}"
+                        controls
+                        preload="metadata"
+                        x-show="! failed"
+                        x-on:error="failed = true"
+                    ></video>
+                @elseif ($type === 'audio')
+                    <audio
+                        {{ $attributes->prefixed('audio:')->classes('block w-full p-2') }}
+                        src="{{ $href }}"
+                        aria-label="{{ $name }}"
+                        controls
+                        preload="metadata"
+                        x-show="! failed"
+                        x-on:error="failed = true"
+                    ></audio>
+                @else
+                    <pre
+                        {{
+                            $attributes->prefixed('text:')
+                                ->classes(
+                                    'block max-h-[70vh] min-h-24 overflow-auto p-4 font-mono text-sm whitespace-pre outline-none focus-visible:tallkit-focus-outline',
+                                    TALLKit::neutralText(),
+                                )
+                        }}
+                        role="region"
+                        aria-label="{{ $name }}"
+                        tabindex="0"
+                        x-show="! failed"
+                        x-bind:aria-busy="text === null ? 'true' : null"
+                        x-text="text"
+                    ></pre>
+                    <p
+                        {{
+                            $attributes->prefixed('truncated:')
+                                ->classes(
+                                    'px-4 py-2 text-xs border-t border-zinc-200 dark:border-white/10',
+                                    TALLKit::neutralText(variant: 'subtle'),
+                                )
+                        }}
+                        x-show="truncated"
+                        x-cloak
+                    >
+                        {{ __('Showing the first :size.', ['size' => TALLKit::formatFileSize($maxBytes)]) }}
+                    </p>
+                @endif
+
+                <div
+                    x-show="failed"
+                    x-cloak
+                >
+
+        @endif
+
         <tk:empty
             :attributes="$attributes->prefixed('empty:')"
             :icon="TALLKit::fileTypeIcon($type)"
@@ -63,5 +131,10 @@
                 </x-slot:actions>
             @endif
         </tk:empty>
-    @endif
+
+        @if ($text || $played)
+</div>
+</div>
+@endif
+@endif
 </div>

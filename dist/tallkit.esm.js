@@ -1488,6 +1488,36 @@ function fileType(name, type, fileTypes = {}) {
 	const extension = name?.includes(".") ? name.split(".").pop().toLowerCase() : "";
 	return Object.keys(fileTypes).find((kind) => fileTypes[kind].includes(extension)) ?? "unknown";
 }
+async function readTextPrefix(response, maxBytes) {
+	const decoder = new TextDecoder();
+	const reader = response.body?.getReader();
+	if (!reader) {
+		const text = await response.text();
+		return {
+			text: text.slice(0, maxBytes),
+			truncated: text.length > maxBytes
+		};
+	}
+	let text = "";
+	let read = 0;
+	for (;;) {
+		const { done, value } = await reader.read();
+		if (done) return {
+			text: text + decoder.decode(),
+			truncated: false
+		};
+		const room = maxBytes - read;
+		if (value.byteLength > room) {
+			reader.cancel().catch(() => {});
+			return {
+				text: text + decoder.decode(value.subarray(0, room), { stream: true }),
+				truncated: true
+			};
+		}
+		read += value.byteLength;
+		text += decoder.decode(value, { stream: true });
+	}
+}
 // resources/js/utils/focus.js
 var FOCUSABLE = [
 	"a[href]",
@@ -9014,6 +9044,42 @@ function fetchable({ url = null, data = null, auto = null, options = {} } = {}) 
 		}
 	};
 }
+// resources/js/components/file-preview.js
+var file_preview_exports = /* @__PURE__ */ __exportAll({ filePreview: () => filePreview });
+function filePreview({ url = null, text = false, maxBytes = 102400 } = {}) {
+	return {
+		text: null,
+		truncated: false,
+		failed: false,
+		_abort: null,
+		_observer: null,
+		init() {
+			if (!text) return;
+			this._observer = new IntersectionObserver(([entry]) => {
+				if (!entry.isIntersecting) return;
+				this._observer.disconnect();
+				this.load();
+			}, { rootMargin: "200px" });
+			this._observer.observe(this.$el);
+		},
+		async load() {
+			this._abort = new AbortController();
+			try {
+				const response = await fetch(url, { signal: this._abort.signal });
+				if (!response.ok) throw new Error(response.statusText);
+				const { text, truncated } = await readTextPrefix(response, maxBytes);
+				this.text = text;
+				this.truncated = truncated;
+			} catch {
+				if (!this._abort?.signal.aborted) this.failed = true;
+			}
+		},
+		destroy() {
+			this._observer?.disconnect();
+			this._abort?.abort();
+		}
+	};
+}
 // resources/js/components/form-actions.js
 var form_actions_exports = /* @__PURE__ */ __exportAll({ formActions: () => formActions });
 function formActions() {
@@ -14454,6 +14520,7 @@ function registerAlpineComponents(Alpine) {
 		echarts_exports,
 		editorjs_exports,
 		fetchable_exports,
+		file_preview_exports,
 		form_actions_exports,
 		form_exports,
 		frappe_charts_exports,
