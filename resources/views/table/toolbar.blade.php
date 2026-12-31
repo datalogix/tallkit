@@ -5,6 +5,7 @@
     'actions' => null,
     'active' => null,
     'clearable' => null,
+    'clearAction' => null,
     'collapsible' => true,
     'open' => null,
 ])
@@ -18,8 +19,10 @@
     // An array names each active filter (its property or query parameter) with the text of its badge.
     $activeFilters = is_iterable($active) ? collect($active)->filter(fn ($label) => TALLKit::hasContent($label)) : null;
     $activeCount = $activeFilters?->count() ?? (is_numeric($active) ? (int) $active : null);
+    // A Livewire method in `clearable` is the old form of `clear-action`.
+    $clearAction ??= TALLKit::clearableLabel($clearable);
     // Without an active count the clear button is always there: nothing says whether a filter is on.
-    $showClear = $clearable && ($activeCount === null || $activeCount > 0 || ($searchState['value'] ?? '') !== '');
+    $showClear = (TALLKit::clearableEnabled($clearable) || $clearAction !== null) && ($activeCount === null || $activeCount > 0 || ($searchState['value'] ?? '') !== '');
     $filtersId = $collapsed ? TALLKit::stableId('table-filters') : null;
 @endphp
 <div {{
@@ -104,7 +107,7 @@
                 @if ($showClear)
                     <tk:button
                         :attributes="$attributes->prefixed('clear:')
-                            ->merge(is_string($clearable) ? ['wire:click' => $clearable] : ['href' => TALLKit::tableClearHref()])
+                            ->merge($clearAction !== null ? ['wire:click' => $clearAction] : ['href' => TALLKit::tableClearHref()])
                             ->merge([TALLKit::dataKey('refocus') => 'clear'])"
                         icon="mdi:filter-remove-outline"
                         tooltip="Clear filters"

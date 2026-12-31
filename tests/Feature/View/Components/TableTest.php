@@ -842,3 +842,11 @@ test('table writes the max selection in the singular for one result', function (
 
     $this->assertStringContainsString('No máximo 1.000 resultados podem ser selecionados de uma vez.', $html);
 });
+
+test('the toolbar clear button calls clear-action, or the method an old clearable string names', function () {
+    $this->assertStringContainsString('wire:click="resetFilters"', Blade::render('<tk:table.toolbar :active="1" clear-action="resetFilters" />'));
+    $this->assertStringContainsString('wire:click="resetFilters"', Blade::render('<tk:table.toolbar :active="1" clearable clear-action="resetFilters" />'));
+    $this->assertStringContainsString('wire:click="resetFilters"', Blade::render('<tk:table.toolbar :active="1" clearable="resetFilters" />'));
+    $this->assertStringNotContainsString('wire:click', Blade::render('<tk:table.toolbar :active="1" clearable="true" />'));
+    $this->assertStringNotContainsString('Clear filters', Blade::render('<tk:table.toolbar :active="1" clearable="false" />'));
+});

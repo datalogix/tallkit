@@ -4,12 +4,28 @@ namespace TALLKit\Concerns;
 
 use Illuminate\View\ComponentAttributeBag;
 use TALLKit\View\ClassBuilder;
+use TALLKit\View\TranslatedText;
 
 trait InteractsWithAttributes
 {
     public function isAttributeEnabled(mixed $value): bool
     {
         return ! in_array($value, [null, false, '', '0', 0, 'false'], true);
+    }
+
+    // `clearable` shows the button; a string in it was its label before `clearable:label`, still read unless it reads
+    // as a boolean ("true", "false").
+    public function clearableEnabled(mixed $clearable, bool $default = false): bool
+    {
+        return $clearable === null ? $default : $this->isAttributeEnabled($clearable);
+    }
+
+    public function clearableLabel(mixed $clearable, mixed $label = null, mixed $default = null): mixed
+    {
+        $text = $clearable instanceof TranslatedText ? $clearable->toHtml() : $clearable;
+        $legacy = is_string($text) && ! in_array(strtolower(trim($text)), ['true', 'false', '1', '0'], true) ? $clearable : null;
+
+        return $this->stringOr($label) ?? $this->stringOr($legacy) ?? $default;
     }
 
     public function attributesMerge(array|ComponentAttributeBag|null ...$sets): ComponentAttributeBag

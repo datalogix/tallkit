@@ -23,6 +23,7 @@
         'month' => TALLKit::fieldDateValue($value, 'Y-m'),
         default => $value,
     };
+    $clearable = TALLKit::clearableEnabled($clearable) ? TALLKit::clearableLabel($clearable, $attributes->get('clearable:label'), true) : false;
     $hasControl = $clearable || $copyable || $viewable || $stepper || TALLKit::hasContent($prepend, $icon, $append) || $loading || $iconTrailing || $kbd || $attributes->has('class');
 @endphp
 @if ($type === 'file')

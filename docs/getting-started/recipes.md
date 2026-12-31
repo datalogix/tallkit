@@ -378,7 +378,7 @@ A paginated [`tk:table`](../components/table.md) with a [toolbar](../components/
         <tk:table.toolbar
             searchable
             :active="['status' => ['paid' => 'Paid', 'pending' => 'Pending', 'refunded' => 'Refunded'][$status] ?? null]"
-            clearable="clearOrderFilters"
+            clear-action="clearOrderFilters"
         >
             <x-slot:filters>
                 <tk:select

@@ -211,7 +211,7 @@ A Today button to jump to the current month, month and year selects instead of t
 | `presets` | bool \| string | `false` | With `range`, adds a column of preset ranges. `true` shows Today, Yesterday, This week, Last 7 days, Last 14 days, Last 30 days, This month, Last month, This year and Last year. A string lists the presets to show, separated by spaces (`"today last7Days thisMonth"`); unknown names are ignored. |
 | `inputs` | bool | `false` | Adds native date inputs under the calendar: one, or start and end with `range`. Not shown with `multiple`. |
 | `confirm` | bool | `false` | Adds Cancel and Apply buttons: the selection is written only on Apply. |
-| `clearable` | bool \| string | `null` | The Clear button at the bottom of the popover is shown unless this is `false`. A string is its text. |
+| `clearable` | bool | `true` | Shows the Clear button at the bottom of the popover; `false` hides it. `clearable:label` changes its text (a string in `clearable` is still read as the text, deprecated). |
 | `months` | int | `1` | How many consecutive months the popover shows side by side. |
 | `min` | string \| date | `null` | The earliest day that can be picked. |
 | `max` | string \| date | `null` | The latest day that can be picked. |

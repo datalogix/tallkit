@@ -181,15 +181,15 @@
                     }}
                 />
 
-                @if ($clearable || $copyable)
+                @if (TALLKit::clearableEnabled($clearable) || $copyable)
                     <x-slot:append>
                         {{ $append ?? '' }}
 
-                        @if ($clearable)
+                        @if (TALLKit::clearableEnabled($clearable))
                             <tk:clearable
                                 :attributes="$attributes->prefixed('clearable:')"
                                 :$size
-                                :label="TALLKit::stringOr($clearable)"
+                                :label="TALLKit::clearableLabel($clearable, $attributes->get('clearable:label'))"
                                 action="clear()"
                             />
                         @endif

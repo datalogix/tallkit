@@ -217,7 +217,7 @@ Every header but Order has a button to hide its column. Each change fires `colum
         <tk:table.toolbar
             searchable
             :active="['role' => $role]"
-            clearable="clearPeopleFilters"
+            clear-action="clearPeopleFilters"
         >
             <x-slot:filters>
                 <tk:select
@@ -642,7 +642,8 @@ Each customer with an avatar and the order number under the name, the totals ali
 |------|------|---------|-------------|
 | `searchable` | bool \| string | `false` | Adds a search box bound to `search`, or to the name given (`searchable="q"`): inside a Livewire component with that public property, by `wire:model.live` (300 ms debounce); otherwise as a `GET` form on that query parameter. |
 | `active` | int \| array | `null` | How many filters are on: the button reads "Filters (2)", and the clear button is hidden at `0` while the search is empty. An array names them, `['status' => 'Paid']`, by Livewire property or query parameter (dot notation reaches `filters.status`), and shows a closable badge with each text under the bar: closing one sets the property back to its declared value (`wire:click="$set('status', null)"`) inside Livewire, or follows a link without that query parameter. A filter holding several values (an array, or a `Collection` property) takes a map of each value to its text (`['tags' => ['php' => 'PHP', 'js' => 'JavaScript']]`) and shows a badge per value, closing only that value (read from `$wire` when clicked, keys kept). A list of enum cases (`['statuses' => $statuses]`) is one: each case's value (its name without one) is the value, its `label()` (else its name) the text, as an enum given as a single filter's text. Empty texts are left out. |
-| `clearable` | bool \| string | `false` | Adds a "Clear filters" button: a string is the Livewire method it calls (`clearable="resetFilters"`); `true` is a link to the page with only the sort and the page size left in the query string. |
+| `clearable` | bool | `false` | Adds a "Clear filters" button: a link to the page with only the sort and the page size left in the query string, or a call to `clear-action`. A string other than `"true"`/`"false"` is still read as `clear-action` (deprecated). |
+| `clear-action` | string | `null` | The Livewire method the clear button calls (`clear-action="resetFilters"`), in place of the link. Adds the button on its own. |
 | `collapsible` | bool | `true` | With `false`, the `filters` slot sits in the bar beside the search, with no Filters button. |
 | `open` | bool | `false` | Shows the filters panel when the page loads. |
 

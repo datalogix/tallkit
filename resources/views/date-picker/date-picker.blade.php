@@ -386,7 +386,7 @@
                 </div>
             </div>
 
-            @if ($clearable !== false || $confirm)
+            @if (TALLKit::clearableEnabled($clearable, true) || $confirm)
                 <div
                     {{
                         $attributes->prefixed('footer:')
@@ -399,11 +399,11 @@
                             )
                     }}
                 >
-                    @if ($clearable !== false)
+                    @if (TALLKit::clearableEnabled($clearable, true))
                         <tk:clearable
                             :attributes="$attributes->prefixed('clearable:')->classes(['me-auto' => $confirm])"
                             :size="$innerSize"
-                            :label="TALLKit::stringOr($clearable, 'Clear')"
+                            :label="TALLKit::clearableLabel($clearable, $attributes->get('clearable:label'), 'Clear')"
                             :icon="false"
                             action="clear()"
                         />

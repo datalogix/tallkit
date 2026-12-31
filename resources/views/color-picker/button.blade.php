@@ -129,11 +129,11 @@
                 @endif
             </div>
 
-            @if ($clearable !== false)
+            @if (TALLKit::clearableEnabled($clearable, true))
                 <tk:clearable
                     :attributes="$attributes->prefixed('clearable:')"
                     :size="TALLKit::shiftSize(size: $size)"
-                    :label="TALLKit::stringOr($clearable, 'Clear')"
+                    :label="TALLKit::clearableLabel($clearable, $attributes->get('clearable:label'), 'Clear')"
                     :icon="false"
                     action="clear()"
                     x-bind:class="{ hidden: ! value }"
