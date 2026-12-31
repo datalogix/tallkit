@@ -71,6 +71,6 @@ test('carousel interval reads a duration, five seconds by default', function () 
 test('carousel pause button comes first in tab order and is shown last', function () {
     $html = Blade::render('<tk:carousel autoplay arrows:class="xx-arrows" pause-area:class="xx-pause" :slides="[[\'src\' => \'/a.jpg\'], [\'src\' => \'/b.jpg\']]" />');
 
-    $this->assertLessThan(strpos($html, TALLKit::dataKey('carousel-viewport')), strpos($html, 'togglePause()'));
+    $this->assertLessThan(strpos($html, (string) TALLKit::dataKey('carousel-viewport')), strpos($html, 'togglePause()'));
     $this->assertMatchesRegularExpression('/class="[^"]*order-last[^"]*xx-pause/', $html);
 });

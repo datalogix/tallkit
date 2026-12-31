@@ -175,6 +175,5 @@
                 :variant="$indicators === 'counter' ? 'counter' : null"
             />
         @endif
-
     </div>
 @endif

@@ -27,9 +27,9 @@
     <tk:header :attributes="$attributes->prefixed('header:')->classes(['flex-col items-start' => TALLKit::hasContent($header ?? null)])">
         <div {{ $attributes->prefixed('area:')->classes('flex-1 w-full flex items-center gap-2') }}>
             <tk:sidebar.toggle
-            :attributes="$attributes->prefixed('sidebar-open:')->classes('lg:hidden')"
-            tooltip="Open menu"
-        />
+                :attributes="$attributes->prefixed('sidebar-open:')->classes('lg:hidden')"
+                tooltip="Open menu"
+            />
 
             <tk:brand :attributes="$attributes->prefixed('brand:')->classes('max-lg:hidden me-4')">
                 {{ $brand ?? '' }}
