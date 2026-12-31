@@ -8,7 +8,7 @@ The guides, in the order the site's menu shows them. Each component has its own 
 - [Installation](getting-started/installation.md): Composer, the stylesheet, the script, dark mode and a first form
 - [Scripts & assets](getting-started/scripts.md): how the package script reaches the page, Alpine.js, the ESM plugin and the Content Security Policy
 - [Configuration](getting-started/configuration.md): the config file, the translations and replacing a component's view
-- [Recipes](getting-started/recipes.md): whole screens built from several components (a form, a dashboard, a modal, tabs, a filtered table, toasts)
+- [Recipes](getting-started/recipes.md): whole screens built from several components (a form, a dashboard, a modal, tabs, a filtered table, an admin create and edit panel, a confirmed bulk action, toasts)
 
 ## Guides
 
