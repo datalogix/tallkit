@@ -34,6 +34,15 @@ describe('requireValue', () => {
     expect([proxy.disabled, proxy.validity.valid]).toEqual([true, true])
   })
 
+  it('leaves the custom validity of a control that is not required alone', () => {
+    const { root, sync } = setup(`<input type="text" ${dataKey('control')}>`)
+    const input = root.querySelector('input[type=text]')
+
+    input.setCustomValidity('Its own message.')
+    sync()
+    expect(input.validationMessage).toBe('Its own message.')
+  })
+
   it('puts the message on the visible text input', () => {
     const { root, state, sync } = setup(`<input type="text" ${dataKey('control')} ${MESSAGE}>`)
     const input = root.querySelector(`[${dataKey('control')}]`)

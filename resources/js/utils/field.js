@@ -166,13 +166,15 @@ export function requireValue(root, isEmpty) {
     const message = control()?.getAttribute(dataKey('required-message')) || null
     const empty = !!message && isEmpty()
 
-    if (checked && checked !== target) setValidityMessage(checked, 'required', null)
+    // Only what this check set is taken back: the control may have a custom validity of its own.
+    if (checked && checked !== target && checked._tallkitValidity?.required)
+      setValidityMessage(checked, 'required', null)
 
     checked = target
 
     if (proxy()) proxy().disabled = !message || !!control()?.disabled
 
-    setValidityMessage(target, 'required', empty ? message : null)
+    if (message || target?._tallkitValidity?.required) setValidityMessage(target, 'required', empty ? message : null)
 
     if (!empty) unmarkInvalid(control(), 'required')
   }

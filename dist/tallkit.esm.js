@@ -1961,10 +1961,10 @@ function requireValue(root, isEmpty) {
 		const target = proxy() ?? control();
 		const message = control()?.getAttribute(dataKey("required-message")) || null;
 		const empty = !!message && isEmpty();
-		if (checked && checked !== target) setValidityMessage(checked, "required", null);
+		if (checked && checked !== target && checked._tallkitValidity?.required) setValidityMessage(checked, "required", null);
 		checked = target;
 		if (proxy()) proxy().disabled = !message || !!control()?.disabled;
-		setValidityMessage(target, "required", empty ? message : null);
+		if (message || target?._tallkitValidity?.required) setValidityMessage(target, "required", empty ? message : null);
 		if (!empty) unmarkInvalid(control(), "required");
 	};
 	root.addEventListener("invalid", (event) => {
