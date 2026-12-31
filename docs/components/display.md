@@ -100,7 +100,7 @@ public array $lines = [
 ];
 ```
 
-One labeled box per line of the order: "Subtotal" with "$90.00" and "Shipping" with "$10.00".
+One labelled box per line of the order: "Subtotal" with "$90.00" and "Shipping" with "$10.00".
 
 ### Icon and decorations
 
