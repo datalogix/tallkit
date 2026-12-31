@@ -6,6 +6,8 @@ use Illuminate\Support\Facades\Session;
 use Livewire\Component;
 use Livewire\Livewire;
 use TALLKit\Facades\TALLKit;
+use TALLKit\Support\ModalHandle;
+use TALLKit\Support\ModalsHandle;
 
 test('show outside livewire flashes the modal', function () {
     $this->startSession();
@@ -135,8 +137,8 @@ test('a modal handle is a named class that opens with show or open', function ()
     $handle = TALLKit::modal('edit');
     $handle->open();
 
-    $this->assertInstanceOf(\TALLKit\Support\ModalHandle::class, $handle);
-    $this->assertInstanceOf(\TALLKit\Support\ModalsHandle::class, TALLKit::modals());
+    $this->assertInstanceOf(ModalHandle::class, $handle);
+    $this->assertInstanceOf(ModalsHandle::class, TALLKit::modals());
     $this->assertSame(['edit'], Session::get('tallkit.modals'));
 
     $handle->close();

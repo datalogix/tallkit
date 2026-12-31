@@ -3,6 +3,7 @@
 namespace TALLKit\Tests\Feature\View\Components;
 
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Log;
 use Livewire\Component;
 use Livewire\Livewire;
 
@@ -129,13 +130,13 @@ test('only a path to a known file type skips wire:navigate, not one with a dot i
 
 test('a link with an action keeps the link, drops the action and says so in debug', function () {
     config(['app.debug' => true]);
-    \Illuminate\Support\Facades\Log::spy();
+    Log::spy();
 
     $html = Blade::render('<tk:button href="/users" action="save" label="Users" />');
 
     $this->assertStringContainsString('href="/users"', $html);
     $this->assertStringNotContainsString('wire:click', $html);
-    \Illuminate\Support\Facades\Log::shouldHaveReceived('warning')->withArgs(fn ($message) => str_contains($message, 'action "save" is dropped') && str_contains($message, 'href "/users"'))->once();
+    Log::shouldHaveReceived('warning')->withArgs(fn ($message) => str_contains($message, 'action "save" is dropped') && str_contains($message, 'href "/users"'))->once();
 });
 
 test('a link opened in a new tab says so to screen readers', function () {
