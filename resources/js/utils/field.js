@@ -1,4 +1,5 @@
 import { announce } from './announce'
+import { onLivewireMorphUpdating } from './livewire'
 import { dataKey, dataSelector, queryData } from './naming'
 
 export function setFieldValue(el, value) {
@@ -82,18 +83,62 @@ export function setValidityMessage(el, key, message) {
   el.setCustomValidity(messages.typed ?? Object.values(messages)[0] ?? '')
 }
 
+let keepingMarks = false
+
+// Marks set in the browser (a wrong typed date, an empty required picker) would be dropped by a Livewire morph while the
+// custom validity stays: the incoming element gets them, and whether the server marked it too is kept apart.
+function keepMarksOnMorph() {
+  if (keepingMarks || !window.Livewire) return
+
+  keepingMarks = true
+
+  onLivewireMorphUpdating(({ el, toEl }) => {
+    const marks = el?._tallkitMarks
+
+    if (!marks?.keys.size || !toEl?.setAttribute) return
+
+    marks.server = toEl.getAttribute('aria-invalid') === 'true'
+    toEl.setAttribute('aria-invalid', 'true')
+    toEl.setAttribute('data-invalid', '')
+  })
+}
+
+export function markInvalid(el, key) {
+  if (!el) return
+
+  el._tallkitMarks ??= { keys: new Set(), server: el.getAttribute('aria-invalid') === 'true' }
+  el._tallkitMarks.keys.add(key)
+  el.setAttribute('aria-invalid', 'true')
+  el.setAttribute('data-invalid', '')
+
+  keepMarksOnMorph()
+}
+
+export function unmarkInvalid(el, key) {
+  const marks = el?._tallkitMarks
+
+  if (!marks?.keys.delete(key) || marks.keys.size) return
+
+  delete el._tallkitMarks
+
+  if (marks.server) return
+
+  el.removeAttribute('aria-invalid')
+  el.removeAttribute('data-invalid')
+}
+
+// Marked only by a check in the browser, not by the server's validation.
+export function isClientInvalid(el) {
+  return !!el?._tallkitMarks?.keys.size && !el._tallkitMarks.server
+}
+
 // A message for a value typed in a field: its custom validity, aria-invalid while it is wrong, announced once.
 export function typedError(el, message) {
   if (!el) return
 
   if (!message) {
     setValidityMessage(el, 'typed', null)
-
-    if (el._tallkitTypedMarked) {
-      el.removeAttribute('aria-invalid')
-      el.removeAttribute('data-invalid')
-      el._tallkitTypedMarked = false
-    }
+    unmarkInvalid(el, 'typed')
 
     return
   }
@@ -101,12 +146,7 @@ export function typedError(el, message) {
   if (el.validationMessage !== message) announce(message, 'assertive')
 
   setValidityMessage(el, 'typed', message)
-
-  if (!el.hasAttribute('aria-invalid')) {
-    el.setAttribute('aria-invalid', 'true')
-    el.setAttribute('data-invalid', '')
-    el._tallkitTypedMarked = true
-  }
+  markInvalid(el, 'typed')
 }
 
 // A required picker keeps its value in a hidden input, which the browser never validates: the visible text input
@@ -122,7 +162,6 @@ export function requireValue(root, field) {
     return found?.matches('input') ? found : (queryData(found, 'input') ?? found)
   }
   const proxy = () => queryData(root, 'required-proxy')
-  let marked = false
 
   root.addEventListener(
     'invalid',
@@ -136,9 +175,7 @@ export function requireValue(root, field) {
 
       if (!target) return
 
-      target.setAttribute('aria-invalid', 'true')
-      target.setAttribute('data-invalid', '')
-      marked = true
+      markInvalid(target, 'required')
 
       const first = Array.from(event.target.form?.elements ?? []).find((el) => el.willValidate && !el.validity.valid)
 
@@ -157,10 +194,6 @@ export function requireValue(root, field) {
 
     setValidityMessage(target, 'required', empty ? message : null)
 
-    if (!empty && marked) {
-      control()?.removeAttribute('aria-invalid')
-      control()?.removeAttribute('data-invalid')
-      marked = false
-    }
+    if (!empty) unmarkInvalid(control(), 'required')
   }
 }

@@ -168,6 +168,12 @@ export function installIgnoredFieldSync() {
       for (const name of attributes) {
         let value = to.getAttribute(name)
 
+        // A mark set in the browser stays (see markInvalid in field.js); the server's own error is noted under it.
+        if (from._tallkitMarks?.keys.size && (name === 'aria-invalid' || name === 'data-invalid')) {
+          if (name === 'aria-invalid') from._tallkitMarks.server = value === 'true'
+          continue
+        }
+
         if (name === 'aria-describedby') {
           const tips = (from.getAttribute(name) ?? '')
             .split(' ')

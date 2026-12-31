@@ -1509,112 +1509,6 @@ function focusTargetOutside(el, { backward = false } = {}) {
 	const preceding = () => candidates.findLast((node) => el.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_PRECEDING);
 	return (backward ? preceding() ?? following() : following() ?? preceding()) ?? null;
 }
-// resources/js/utils/field.js
-function setFieldValue(el, value) {
-	if (!el) return;
-	el.value = value?.toString() ?? "";
-	el.dispatchEvent(new Event("input", { bubbles: true }));
-	el.dispatchEvent(new Event("change", { bubbles: true }));
-}
-function setFieldChecked(el, checked) {
-	if (!el || el.checked === checked) return;
-	el.checked = checked;
-	el.dispatchEvent(new Event("input", { bubbles: true }));
-	el.dispatchEvent(new Event("change", { bubbles: true }));
-}
-function findInField(el, childKey, ancestorKey = "field") {
-	return queryData(el?.closest(dataSelector(ancestorKey)), childKey);
-}
-function findFieldInput(el) {
-	return findInField(el, "input", "field-control");
-}
-var labelTargets = /* @__PURE__ */ new Map();
-function onLabelClick(e) {
-	const label = e.target?.closest?.("label");
-	const target = label?.htmlFor ? document.getElementById(label.htmlFor) : null;
-	const focus = target && labelTargets.get(target);
-	if (!focus) return;
-	e.preventDefault();
-	focus();
-}
-function focusLabelledTarget(label) {
-	if (!label?.id) return false;
-	for (const [target, focus] of labelTargets) if (target.getAttribute("aria-labelledby")?.split(/\s+/).includes(label.id)) {
-		focus();
-		return true;
-	}
-	return false;
-}
-function hasLabelFocus(target) {
-	return labelTargets.has(target);
-}
-function focusOnLabelClick(target, focus) {
-	if (!target?.id) return () => {};
-	if (labelTargets.size === 0) document.addEventListener("click", onLabelClick);
-	labelTargets.set(target, focus);
-	return () => {
-		labelTargets.delete(target);
-		if (labelTargets.size === 0) document.removeEventListener("click", onLabelClick);
-	};
-}
-function setValidityMessage(el, key, message) {
-	if (!el?.setCustomValidity) return;
-	const messages = el._tallkitValidity ??= {};
-	if (message) messages[key] = message;
-	else delete messages[key];
-	el.setCustomValidity(messages.typed ?? Object.values(messages)[0] ?? "");
-}
-function typedError(el, message) {
-	if (!el) return;
-	if (!message) {
-		setValidityMessage(el, "typed", null);
-		if (el._tallkitTypedMarked) {
-			el.removeAttribute("aria-invalid");
-			el.removeAttribute("data-invalid");
-			el._tallkitTypedMarked = false;
-		}
-		return;
-	}
-	if (el.validationMessage !== message) announce(message, "assertive");
-	setValidityMessage(el, "typed", message);
-	if (!el.hasAttribute("aria-invalid")) {
-		el.setAttribute("aria-invalid", "true");
-		el.setAttribute("data-invalid", "");
-		el._tallkitTypedMarked = true;
-	}
-}
-function requireValue(root, field) {
-	const message = field?.getAttribute(dataKey("required-message"));
-	if (!message) return null;
-	const control = () => {
-		const found = queryData(root, "control");
-		return found?.matches("input") ? found : queryData(found, "input") ?? found;
-	};
-	const proxy = () => queryData(root, "required-proxy");
-	let marked = false;
-	root.addEventListener("invalid", (event) => {
-		if (event.target !== proxy()) return;
-		event.preventDefault();
-		const target = control();
-		if (!target) return;
-		target.setAttribute("aria-invalid", "true");
-		target.setAttribute("data-invalid", "");
-		marked = true;
-		if (Array.from(event.target.form?.elements ?? []).find((el) => el.willValidate && !el.validity.valid) !== event.target) return;
-		setTimeout(() => target.focus());
-		announce(message, "assertive");
-	}, true);
-	return (empty) => {
-		const target = proxy() ?? control();
-		if (proxy()) proxy().disabled = !!control()?.disabled;
-		setValidityMessage(target, "required", empty ? message : null);
-		if (!empty && marked) {
-			control()?.removeAttribute("aria-invalid");
-			control()?.removeAttribute("data-invalid");
-			marked = false;
-		}
-	};
-}
 // resources/js/utils/shortcut.js
 var SYSTEM_MODIFIERS = [
 	"mod",
@@ -1941,6 +1835,10 @@ function installIgnoredFieldSync() {
 		}
 		for (const [from, to] of pairs) for (const name of attributes) {
 			let value = to.getAttribute(name);
+			if (from._tallkitMarks?.keys.size && (name === "aria-invalid" || name === "data-invalid")) {
+				if (name === "aria-invalid") from._tallkitMarks.server = value === "true";
+				continue;
+			}
 			if (name === "aria-describedby") {
 				const tips = (from.getAttribute(name) ?? "").split(" ").filter((id) => id && document.getElementById(id)?.closest(dataSelector("tooltip-descriptions")));
 				if (tips.length) value = [.../* @__PURE__ */ new Set([...(value ?? "").split(" ").filter(Boolean), ...tips])].join(" ");
@@ -1949,6 +1847,131 @@ function installIgnoredFieldSync() {
 			else if (from.getAttribute(name) !== value) from.setAttribute(name, value);
 		}
 	});
+}
+// resources/js/utils/field.js
+function setFieldValue(el, value) {
+	if (!el) return;
+	el.value = value?.toString() ?? "";
+	el.dispatchEvent(new Event("input", { bubbles: true }));
+	el.dispatchEvent(new Event("change", { bubbles: true }));
+}
+function setFieldChecked(el, checked) {
+	if (!el || el.checked === checked) return;
+	el.checked = checked;
+	el.dispatchEvent(new Event("input", { bubbles: true }));
+	el.dispatchEvent(new Event("change", { bubbles: true }));
+}
+function findInField(el, childKey, ancestorKey = "field") {
+	return queryData(el?.closest(dataSelector(ancestorKey)), childKey);
+}
+function findFieldInput(el) {
+	return findInField(el, "input", "field-control");
+}
+var labelTargets = /* @__PURE__ */ new Map();
+function onLabelClick(e) {
+	const label = e.target?.closest?.("label");
+	const target = label?.htmlFor ? document.getElementById(label.htmlFor) : null;
+	const focus = target && labelTargets.get(target);
+	if (!focus) return;
+	e.preventDefault();
+	focus();
+}
+function focusLabelledTarget(label) {
+	if (!label?.id) return false;
+	for (const [target, focus] of labelTargets) if (target.getAttribute("aria-labelledby")?.split(/\s+/).includes(label.id)) {
+		focus();
+		return true;
+	}
+	return false;
+}
+function hasLabelFocus(target) {
+	return labelTargets.has(target);
+}
+function focusOnLabelClick(target, focus) {
+	if (!target?.id) return () => {};
+	if (labelTargets.size === 0) document.addEventListener("click", onLabelClick);
+	labelTargets.set(target, focus);
+	return () => {
+		labelTargets.delete(target);
+		if (labelTargets.size === 0) document.removeEventListener("click", onLabelClick);
+	};
+}
+function setValidityMessage(el, key, message) {
+	if (!el?.setCustomValidity) return;
+	const messages = el._tallkitValidity ??= {};
+	if (message) messages[key] = message;
+	else delete messages[key];
+	el.setCustomValidity(messages.typed ?? Object.values(messages)[0] ?? "");
+}
+var keepingMarks = false;
+function keepMarksOnMorph() {
+	if (keepingMarks || !window.Livewire) return;
+	keepingMarks = true;
+	onLivewireMorphUpdating(({ el, toEl }) => {
+		const marks = el?._tallkitMarks;
+		if (!marks?.keys.size || !toEl?.setAttribute) return;
+		marks.server = toEl.getAttribute("aria-invalid") === "true";
+		toEl.setAttribute("aria-invalid", "true");
+		toEl.setAttribute("data-invalid", "");
+	});
+}
+function markInvalid(el, key) {
+	if (!el) return;
+	el._tallkitMarks ??= {
+		keys: /* @__PURE__ */ new Set(),
+		server: el.getAttribute("aria-invalid") === "true"
+	};
+	el._tallkitMarks.keys.add(key);
+	el.setAttribute("aria-invalid", "true");
+	el.setAttribute("data-invalid", "");
+	keepMarksOnMorph();
+}
+function unmarkInvalid(el, key) {
+	const marks = el?._tallkitMarks;
+	if (!marks?.keys.delete(key) || marks.keys.size) return;
+	delete el._tallkitMarks;
+	if (marks.server) return;
+	el.removeAttribute("aria-invalid");
+	el.removeAttribute("data-invalid");
+}
+function isClientInvalid(el) {
+	return !!el?._tallkitMarks?.keys.size && !el._tallkitMarks.server;
+}
+function typedError(el, message) {
+	if (!el) return;
+	if (!message) {
+		setValidityMessage(el, "typed", null);
+		unmarkInvalid(el, "typed");
+		return;
+	}
+	if (el.validationMessage !== message) announce(message, "assertive");
+	setValidityMessage(el, "typed", message);
+	markInvalid(el, "typed");
+}
+function requireValue(root, field) {
+	const message = field?.getAttribute(dataKey("required-message"));
+	if (!message) return null;
+	const control = () => {
+		const found = queryData(root, "control");
+		return found?.matches("input") ? found : queryData(found, "input") ?? found;
+	};
+	const proxy = () => queryData(root, "required-proxy");
+	root.addEventListener("invalid", (event) => {
+		if (event.target !== proxy()) return;
+		event.preventDefault();
+		const target = control();
+		if (!target) return;
+		markInvalid(target, "required");
+		if (Array.from(event.target.form?.elements ?? []).find((el) => el.willValidate && !el.validity.valid) !== event.target) return;
+		setTimeout(() => target.focus());
+		announce(message, "assertive");
+	}, true);
+	return (empty) => {
+		const target = proxy() ?? control();
+		if (proxy()) proxy().disabled = !!control()?.disabled;
+		setValidityMessage(target, "required", empty ? message : null);
+		if (!empty) unmarkInvalid(control(), "required");
+	};
 }
 // resources/js/utils/model.js
 function wireModel(element) {
@@ -9091,7 +9114,7 @@ function form({ action = null, focusError = null, clearErrorsOnSubmit = null, to
 				succeed(({ snapshot }) => {
 					if (!this.$el?.isConnected) return;
 					const id = this.$el?.getAttribute("id") ?? component?.el.getAttribute("wire:id") ?? void 0;
-					if (Object.keys(snapshot?.memo?.errors ?? {}).length > 0 || !!this.$el.querySelector("[data-invalid], [aria-invalid=\"true\"]")) {
+					if (Object.keys(snapshot?.memo?.errors ?? {}).length > 0 || Array.from(this.$el.querySelectorAll("[data-invalid], [aria-invalid=\"true\"]")).some((field) => !isClientInvalid(field))) {
 						if ((toast === true || toast === "error") && errorMessage) this.$tallkit.toast().error({
 							message: errorMessage,
 							id,
@@ -9113,6 +9136,10 @@ function form({ action = null, focusError = null, clearErrorsOnSubmit = null, to
 		},
 		clearErrors() {
 			this.$el.querySelectorAll("[data-invalid], [aria-invalid=\"true\"]").forEach((field) => {
+				if (field._tallkitMarks) {
+					field._tallkitMarks.server = false;
+					return;
+				}
 				field.removeAttribute("data-invalid");
 				field.removeAttribute("aria-invalid");
 			});

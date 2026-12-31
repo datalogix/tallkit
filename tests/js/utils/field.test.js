@@ -1,6 +1,13 @@
 // @vitest-environment happy-dom
-import { describe, expect, it, vi } from 'vitest'
-import { requireValue, setValidityMessage, typedError } from '../../../resources/js/utils/field'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  isClientInvalid,
+  markInvalid,
+  requireValue,
+  setValidityMessage,
+  typedError,
+  unmarkInvalid
+} from '../../../resources/js/utils/field'
 import { dataKey } from '../../../resources/js/utils/naming'
 
 function setup(control, { proxy = false, message = 'Fill in this field.' } = {}) {
@@ -97,5 +104,52 @@ describe('typedError', () => {
     expect(input.validationMessage).toBe('Fill in this field.')
     setValidityMessage(input, 'required', null)
     expect(input.validity.valid).toBe(true)
+  })
+})
+
+describe('client marks', () => {
+  afterEach(() => delete window.Livewire)
+
+  it('keep aria-invalid through a Livewire morph and give it back to the server when cleared', async () => {
+    const hooks = []
+
+    window.Livewire = { hook: vi.fn((name, handler) => hooks.push([name, handler])) }
+
+    vi.resetModules()
+    const field = await import('../../../resources/js/utils/field')
+    const morph = (el, toEl) =>
+      hooks.filter(([name]) => name === 'morph.updating').forEach(([, handler]) => handler({ el, toEl }))
+
+    document.body.innerHTML = '<input id="a">'
+    const input = document.querySelector('input')
+
+    field.typedError(input, 'Enter a valid date.')
+
+    const plain = document.createElement('input')
+    morph(input, plain)
+    expect([plain.getAttribute('aria-invalid'), plain.hasAttribute('data-invalid')]).toEqual(['true', true])
+    expect(field.isClientInvalid(input)).toBe(true)
+
+    const flagged = document.createElement('input')
+    flagged.setAttribute('aria-invalid', 'true')
+    morph(input, flagged)
+    expect(field.isClientInvalid(input)).toBe(false)
+
+    field.typedError(input, null)
+    expect(input.getAttribute('aria-invalid')).toBe('true')
+
+    expect(hooks.filter(([name]) => name === 'morph.updating')).toHaveLength(1)
+  })
+
+  it('are counted per check', () => {
+    document.body.innerHTML = '<input>'
+    const input = document.querySelector('input')
+
+    markInvalid(input, 'typed')
+    markInvalid(input, 'required')
+    unmarkInvalid(input, 'typed')
+    expect(isClientInvalid(input)).toBe(true)
+    unmarkInvalid(input, 'required')
+    expect([isClientInvalid(input), input.hasAttribute('aria-invalid')]).toEqual([false, false])
   })
 })
