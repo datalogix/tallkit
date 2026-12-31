@@ -658,7 +658,8 @@ test('bulk actions turn on row selection and show the count, select all results 
     // Both buttons hide themselves: the focus goes to Clear selection, then to the header checkbox.
     $flat = preg_replace('/\s+/', ' ', $html);
     $this->assertStringContainsString('x-on:click="selectAllResults(); $nextTick(() => selectionAll && $root.querySelector(\'[data-tallkit-table-clear-selection]\')?.focus());"', $flat);
-    $this->assertMatchesRegularExpression('/<button[^>]*x-on:click="resetSelection\(\); \$nextTick\(\(\) => ?\( ?\$root\.querySelector\(\'thead input\[type=checkbox\]:not\(:disabled\)\'\)[^"]*"[^>]*data-tallkit-table-clear-selection|<button[^>]*data-tallkit-table-clear-selection[^>]*x-on:click="resetSelection\(\); \$nextTick\(\(\) => ?\( ?\$root\.querySelector\(\'thead input/', $flat);
+    // resetSelection() moves the focus out of the bar it hides (table.js).
+    $this->assertMatchesRegularExpression('/<button[^>]*x-on:click="resetSelection\(\)"[^>]*data-tallkit-table-clear-selection|<button[^>]*data-tallkit-table-clear-selection[^>]*x-on:click="resetSelection\(\)"/', $flat);
     $this->assertStringContainsString('Clear selection', $html);
     $this->assertStringContainsString('Archive', $html);
 
