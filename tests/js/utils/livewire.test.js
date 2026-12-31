@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeAll, describe, expect, it } from 'vitest'
+import { markInvalid, unmarkInvalid } from '../../../resources/js/utils/field'
 import { installIgnoredFieldSync } from '../../../resources/js/utils/livewire'
 import { dataKey } from '../../../resources/js/utils/naming'
 
@@ -48,5 +49,18 @@ describe('installIgnoredFieldSync', () => {
     morph(el, html('<div wire:ignore.self></div>'))
 
     expect(el.hasAttribute('data-invalid')).toBe(true)
+  })
+
+  it('keeps a mark set in the browser and notes the server error under it', () => {
+    const el = html('<div wire:ignore><input id="a"></div>')
+    const input = el.querySelector('input')
+
+    markInvalid(input, 'typed')
+    morph(el, html('<div wire:ignore><input id="a"></div>'))
+    expect(input.getAttribute('aria-invalid')).toBe('true')
+
+    morph(el, html('<div wire:ignore><input id="a" aria-invalid="true" data-invalid></div>'))
+    unmarkInvalid(input, 'typed')
+    expect(input.getAttribute('aria-invalid')).toBe('true')
   })
 })

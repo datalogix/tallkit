@@ -44,7 +44,7 @@
         $value = array_values(array_filter(explode(',', $value)));
     }
 
-    $placeholderText = TALLKit::plainText($placeholder, 'Select date');
+    $placeholderText = TALLKit::plainText($placeholder, $range || $multiple ? 'Select dates' : 'Select date');
     $disabled = $attributes->isEnabled('disabled');
     $readonly = $attributes->isEnabled('readonly');
     $required = $attributes->isEnabled('required') && ! $readonly;
@@ -132,7 +132,6 @@
                             'name' => $name,
                             'value' => TALLKit::unlessWireModel($initialCommittedString, $attributes, $wireModel),
                             'wire:model' => $wireModel,
-                            ...TALLKit::fieldRequiredMessage($required),
                         ])
                         ->withoutFieldPrefixes([
                             'picker:', 'trigger:', 'placeholder:', 'formatted:', 'popover:', 'layout:', 'presets:', 'preset:', 'calendar:', 'inputs:',
@@ -143,7 +142,7 @@
                 }}
             />
 
-            @if ($required && ($trigger !== 'input' || $multiple))
+            @if ($trigger !== 'input' || $multiple)
                 <input
                     type="text"
                     tabindex="-1"
@@ -151,7 +150,7 @@
                     autocomplete="off"
                     class="sr-only"
                     {{ TALLKit::dataKey('required-proxy') }}
-                    @disabled($disabled)
+                    @disabled($disabled || ! $required)
                 />
             @endif
 
@@ -173,6 +172,7 @@
                                 ...TALLKit::fieldInvalidAttributes($invalid),
                                 'aria-readonly' => $readonly ? 'true' : null,
                                 'aria-required' => $required ? 'true' : null,
+                                ...TALLKit::fieldRequiredMessage($required),
                                 'disabled' => $disabled ?: null,
                                 'readonly' => ($multiple || $readonly) ?: null,
                             ])
@@ -203,7 +203,7 @@
                 <tk:button
                     :attributes="$attributes->prefixed('trigger:')
                         ->withDataKey('control')
-                        ->merge(TALLKit::fieldInvalidAttributes($invalid))
+                        ->merge([...TALLKit::fieldInvalidAttributes($invalid), ...TALLKit::fieldRequiredMessage($required)])
                         ->classes(
                             '
                                 [:where(&)]:w-full
@@ -230,7 +230,7 @@
                         x-show="! formatted()"
                         {{
                             $attributes->prefixed('placeholder:')
-                                ->classes(TALLKit::neutralText(variant: 'subtle'))
+                                ->classes('tallkit-placeholder-text')
                         }}
                     >{{ $placeholderText }}</span>
                     <span
@@ -386,7 +386,7 @@
                 </div>
             </div>
 
-            @if ($clearable !== false || $confirm)
+            @if (TALLKit::clearableEnabled($clearable, true) || $confirm)
                 <div
                     {{
                         $attributes->prefixed('footer:')
@@ -399,11 +399,11 @@
                             )
                     }}
                 >
-                    @if ($clearable !== false)
+                    @if (TALLKit::clearableEnabled($clearable, true))
                         <tk:clearable
                             :attributes="$attributes->prefixed('clearable:')->classes(['me-auto' => $confirm])"
                             :size="$innerSize"
-                            :label="TALLKit::stringOr($clearable, 'Clear')"
+                            :label="TALLKit::clearableLabel($clearable, $attributes->get('clearable:label'), 'Clear')"
                             :icon="false"
                             action="clear()"
                         />

@@ -215,7 +215,7 @@ Saving with fewer than 3 characters shows the message under the field in red, tu
 |------|------|---------|-------------|
 | `type` | string | from the name | The input type. Guessed from the name when not given: `email`, `url` (website, social links), `tel` (phone, whatsapp), `password`, `date` (date, `_on`), `datetime-local` (datetime, `_at`), `time`, `color`, `file` (image, photo, file...). Otherwise `text`. |
 | `mask` | string \| false | from the name | An Alpine `x-mask` pattern (`9` digit, `a` letter, `*` any), or the name of a configured mask (`cpf`). Guessed from the name, the type or a credit card `autocomplete` token for `text` and `tel` inputs. `false` turns it off. |
-| `clearable` | bool \| string | `false` | Adds a button that empties the field. A string is its `label`. |
+| `clearable` | bool | `false` | Adds a button that empties the field; `clearable:label` is its text. A string in `clearable` is still read as the text (deprecated). |
 | `copyable` | bool \| string | `false` | Adds a button that copies the value. A string is its `label`. |
 | `viewable` | bool \| string | `true` for passwords | Adds a button that shows and hides a password. A string is its `label`, shown in place of the tooltip. |
 | `stepper` | bool | `false` | Adds a minus and a plus button at the end of the box that step the value by `step` (1 by default), between `min` and `max`, and makes the type `number` when none is given. |

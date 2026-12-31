@@ -3,7 +3,14 @@ import { popover } from './popover'
 import { listbox } from './listbox'
 import { bindableField } from '../mixins/bindable-field'
 
-export function combobox({ value = null, multiple = false, trigger = null, creatable = false, texts = {} } = {}) {
+export function combobox({
+  value = null,
+  multiple = false,
+  trigger = null,
+  creatable = false,
+  nullable = false,
+  texts = {}
+} = {}) {
   const isInputTrigger = trigger === 'input'
   const _popover = popover({ mode: 'manual', position: 'bottom', align: 'start', matchTriggerWidth: true })
   const _listbox = listbox({ hideEmpty: false, clearOnSelect: !multiple, tabSelects: false, texts })
@@ -18,11 +25,16 @@ export function combobox({ value = null, multiple = false, trigger = null, creat
 
       return raw ? String(raw).split(',').filter(Boolean) : []
     },
+    // The hidden input would send '' for no value: a nullable property gets null instead.
     toWire: multiple
       ? function () {
           return [...(this.value ?? [])]
         }
-      : null
+      : nullable
+        ? function () {
+            return this.value ?? null
+          }
+        : null
   })
 
   return {

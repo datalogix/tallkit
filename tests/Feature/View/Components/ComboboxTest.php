@@ -89,18 +89,51 @@ test('combobox aria-labelledby beats the label id', function () {
 test('a required combobox moves the check to the combobox', function () {
     $html = withoutClasses(Blade::render('<tk:combobox name="c" required :options="[\'a\' => \'Apple\']" />'));
 
-    $this->assertMatchesRegularExpression('/type="hidden"[^>]*data-tallkit-required-message="Fill in this field."/', $html);
-    $this->assertMatchesRegularExpression('/role="combobox"[^>]*aria-required="true"/', $html);
+    $this->assertDoesNotMatchRegularExpression('/type="hidden"[^>]*data-tallkit-required-message/', $html);
+    $this->assertMatchesRegularExpression('/role="combobox"(?=[^>]*aria-required="true")(?=[^>]*data-tallkit-required-message="Fill in this field.")/', $html);
+    $this->assertMatchesRegularExpression('/<input[^>]*data-tallkit-required-proxy[^>]*disabled/', withoutClasses(Blade::render('<tk:combobox name="c" :options="[\'a\' => \'Apple\']" />')));
     $this->assertStringContainsString('data-tallkit-required-proxy', $html);
 
     $input = withoutClasses(Blade::render('<tk:combobox name="c" required trigger="input" :options="[\'a\' => \'Apple\']" />'));
 
-    $this->assertMatchesRegularExpression('/role="combobox"[^>]*aria-required="true"/s', $input);
+    $this->assertMatchesRegularExpression('/role="combobox"(?=[^>]*aria-required="true")(?=[^>]*data-tallkit-required-message)/s', $input);
     $this->assertStringNotContainsString('data-tallkit-required-proxy', $input);
 });
 
 test('combobox placeholder text uses the field placeholder colors', function () {
     foreach (['<tk:combobox :options="[1]" />', '<tk:combobox multiple :options="[1]" />'] as $tag) {
-        $this->assertStringContainsString('text-zinc-500 dark:text-zinc-300', Blade::render($tag));
+        $this->assertStringContainsString('tallkit-placeholder-text', Blade::render($tag));
     }
+});
+
+test('a single combobox sends null when cleared to a property that takes null', function () {
+    Livewire::component('combobox-nullable-test', new class extends Component
+    {
+        public ?string $nullable = null;
+
+        public string $text = '';
+
+        public $untyped;
+
+        public array $tags = [];
+
+        public function render()
+        {
+            return <<<'BLADE'
+                <div>
+                    <tk:combobox wire:model="nullable" :options="['a' => 'A']" />
+                    <tk:combobox wire:model="text" :options="['a' => 'A']" />
+                    <tk:combobox wire:model="untyped" :options="['a' => 'A']" />
+                    <tk:combobox wire:model="tags" multiple :options="['a' => 'A']" />
+                    <tk:combobox wire:model="missing" :options="['a' => 'A']" />
+                </div>
+                BLADE;
+        }
+    });
+
+    $html = Livewire::test('combobox-nullable-test')->html();
+
+    preg_match_all('/\\\\u0022nullable\\\\u0022:(true|false)/', $html, $flags);
+    $this->assertSame(['true', 'false', 'true', 'false', 'false'], $flags[1]);
+    $this->assertStringContainsString('\u0022nullable\u0022:false', Blade::render('<tk:combobox name="c" :options="[\'a\' => \'A\']" />'));
 });

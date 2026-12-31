@@ -17,6 +17,17 @@ export function money({
     init() {
       const input = this.$el
 
+      // 1.234,5 reads as 1.234,50 once left: the amount is the same, so no model changes.
+      input.addEventListener('blur', () => {
+        const value = toValue(input.value)
+        const padded = value === null ? input.value : fromValue(value)
+
+        if (padded === input.value) return
+
+        input.value = padded
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+
       listenWhileConnected(this.$root, input.form, 'formdata', (event) => {
         if (input.name && !input.disabled) event.formData.set(input.name, toValue(input.value) ?? '')
       })

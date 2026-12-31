@@ -19,7 +19,7 @@
         ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE);
 
     $localeCountry = TALLKit::localeRegion();
-    $country = strtolower((string) ($country ?? ($localeCountry !== null && $options->has($localeCountry) ? $localeCountry : 'us')));
+    $country = strtolower((string) ($country ?? config('tallkit.phone.country') ?? ($localeCountry !== null && $options->has($localeCountry) ? $localeCountry : 'us')));
     $country = $options->has($country) ? $country : $options->keys()->first();
 
     $modelAttributes = $attributes->whereStartsWith(['wire:model', 'x-model'])->getAttributes();
@@ -36,9 +36,11 @@
     x-modelable="value"
     {{ TALLKit::dataKey('phone') }}
 >
+    {{-- The locale's tel mask fits one country's numbers: it would cut the others. --}}
     <tk:input
-        :attributes="$attributes->whereDoesntStartWith(['wire:model', 'x-model', 'country:'])->merge(['name' => $attributes->get('name', $model)])"
+        :attributes="$attributes->whereDoesntStartWith(['wire:model', 'x-model', 'country:'])->except('mask')->merge(['name' => $attributes->get('name', $model)])"
         type="tel"
+        :mask="$attributes->get('mask', false)"
         :value="$local"
         :old="false"
         x-model="local"

@@ -1580,112 +1580,6 @@ function focusTargetOutside(el, { backward = false } = {}) {
 	const preceding = () => candidates.findLast((node) => el.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_PRECEDING);
 	return (backward ? preceding() ?? following() : following() ?? preceding()) ?? null;
 }
-// resources/js/utils/field.js
-function setFieldValue(el, value) {
-	if (!el) return;
-	el.value = value?.toString() ?? "";
-	el.dispatchEvent(new Event("input", { bubbles: true }));
-	el.dispatchEvent(new Event("change", { bubbles: true }));
-}
-function setFieldChecked(el, checked) {
-	if (!el || el.checked === checked) return;
-	el.checked = checked;
-	el.dispatchEvent(new Event("input", { bubbles: true }));
-	el.dispatchEvent(new Event("change", { bubbles: true }));
-}
-function findInField(el, childKey, ancestorKey = "field") {
-	return queryData(el?.closest(dataSelector(ancestorKey)), childKey);
-}
-function findFieldInput(el) {
-	return findInField(el, "input", "field-control");
-}
-var labelTargets = /* @__PURE__ */ new Map();
-function onLabelClick(e) {
-	const label = e.target?.closest?.("label");
-	const target = label?.htmlFor ? document.getElementById(label.htmlFor) : null;
-	const focus = target && labelTargets.get(target);
-	if (!focus) return;
-	e.preventDefault();
-	focus();
-}
-function focusLabelledTarget(label) {
-	if (!label?.id) return false;
-	for (const [target, focus] of labelTargets) if (target.getAttribute("aria-labelledby")?.split(/\s+/).includes(label.id)) {
-		focus();
-		return true;
-	}
-	return false;
-}
-function hasLabelFocus(target) {
-	return labelTargets.has(target);
-}
-function focusOnLabelClick(target, focus) {
-	if (!target?.id) return () => {};
-	if (labelTargets.size === 0) document.addEventListener("click", onLabelClick);
-	labelTargets.set(target, focus);
-	return () => {
-		labelTargets.delete(target);
-		if (labelTargets.size === 0) document.removeEventListener("click", onLabelClick);
-	};
-}
-function setValidityMessage(el, key, message) {
-	if (!el?.setCustomValidity) return;
-	const messages = el._tallkitValidity ??= {};
-	if (message) messages[key] = message;
-	else delete messages[key];
-	el.setCustomValidity(messages.typed ?? Object.values(messages)[0] ?? "");
-}
-function typedError(el, message) {
-	if (!el) return;
-	if (!message) {
-		setValidityMessage(el, "typed", null);
-		if (el._tallkitTypedMarked) {
-			el.removeAttribute("aria-invalid");
-			el.removeAttribute("data-invalid");
-			el._tallkitTypedMarked = false;
-		}
-		return;
-	}
-	if (el.validationMessage !== message) announce(message, "assertive");
-	setValidityMessage(el, "typed", message);
-	if (!el.hasAttribute("aria-invalid")) {
-		el.setAttribute("aria-invalid", "true");
-		el.setAttribute("data-invalid", "");
-		el._tallkitTypedMarked = true;
-	}
-}
-function requireValue(root, field) {
-	const message = field?.getAttribute(dataKey("required-message"));
-	if (!message) return null;
-	const control = () => {
-		const found = queryData(root, "control");
-		return found?.matches("input") ? found : queryData(found, "input") ?? found;
-	};
-	const proxy = () => queryData(root, "required-proxy");
-	let marked = false;
-	root.addEventListener("invalid", (event) => {
-		if (event.target !== proxy()) return;
-		event.preventDefault();
-		const target = control();
-		if (!target) return;
-		target.setAttribute("aria-invalid", "true");
-		target.setAttribute("data-invalid", "");
-		marked = true;
-		if (Array.from(event.target.form?.elements ?? []).find((el) => el.willValidate && !el.validity.valid) !== event.target) return;
-		setTimeout(() => target.focus());
-		announce(message, "assertive");
-	}, true);
-	return (empty) => {
-		const target = proxy() ?? control();
-		if (proxy()) proxy().disabled = !!control()?.disabled;
-		setValidityMessage(target, "required", empty ? message : null);
-		if (!empty && marked) {
-			control()?.removeAttribute("aria-invalid");
-			control()?.removeAttribute("data-invalid");
-			marked = false;
-		}
-	};
-}
 // resources/js/utils/shortcut.js
 var SYSTEM_MODIFIERS = [
 	"mod",
@@ -1999,7 +1893,9 @@ function installIgnoredFieldSync() {
 		"data-invalid",
 		"aria-describedby",
 		"disabled",
-		"readonly"
+		"readonly",
+		"aria-required",
+		dataKey("required-message")
 	];
 	onLivewireMorphUpdating(({ el, toEl }) => {
 		if (!toEl?.querySelectorAll) return;
@@ -2012,6 +1908,10 @@ function installIgnoredFieldSync() {
 		}
 		for (const [from, to] of pairs) for (const name of attributes) {
 			let value = to.getAttribute(name);
+			if (from._tallkitMarks?.keys.size && (name === "aria-invalid" || name === "data-invalid")) {
+				if (name === "aria-invalid") from._tallkitMarks.server = value === "true";
+				continue;
+			}
 			if (name === "aria-describedby") {
 				const tips = (from.getAttribute(name) ?? "").split(" ").filter((id) => id && document.getElementById(id)?.closest(dataSelector("tooltip-descriptions")));
 				if (tips.length) value = [.../* @__PURE__ */ new Set([...(value ?? "").split(" ").filter(Boolean), ...tips])].join(" ");
@@ -2020,6 +1920,171 @@ function installIgnoredFieldSync() {
 			else if (from.getAttribute(name) !== value) from.setAttribute(name, value);
 		}
 	});
+}
+// resources/js/utils/field.js
+function setFieldValue(el, value) {
+	if (!el) return;
+	el.value = value?.toString() ?? "";
+	el.dispatchEvent(new Event("input", { bubbles: true }));
+	el.dispatchEvent(new Event("change", { bubbles: true }));
+}
+function setFieldChecked(el, checked) {
+	if (!el || el.checked === checked) return;
+	el.checked = checked;
+	el.dispatchEvent(new Event("input", { bubbles: true }));
+	el.dispatchEvent(new Event("change", { bubbles: true }));
+}
+function findInField(el, childKey, ancestorKey = "field") {
+	return queryData(el?.closest(dataSelector(ancestorKey)), childKey);
+}
+function findFieldInput(el) {
+	return findInField(el, "input", "field-control");
+}
+var labelTargets = /* @__PURE__ */ new Map();
+function onLabelClick(e) {
+	const label = e.target?.closest?.("label");
+	const target = label?.htmlFor ? document.getElementById(label.htmlFor) : null;
+	const focus = target && labelTargets.get(target);
+	if (!focus) return;
+	e.preventDefault();
+	focus();
+}
+function focusLabelledTarget(label) {
+	if (!label?.id) return false;
+	for (const [target, focus] of labelTargets) if (target.getAttribute("aria-labelledby")?.split(/\s+/).includes(label.id)) {
+		focus();
+		return true;
+	}
+	return false;
+}
+function hasLabelFocus(target) {
+	return labelTargets.has(target);
+}
+function focusOnLabelClick(target, focus) {
+	if (!target?.id) return () => {};
+	if (labelTargets.size === 0) document.addEventListener("click", onLabelClick);
+	labelTargets.set(target, focus);
+	return () => {
+		labelTargets.delete(target);
+		if (labelTargets.size === 0) document.removeEventListener("click", onLabelClick);
+	};
+}
+function setValidityMessage(el, key, message) {
+	if (!el?.setCustomValidity) return;
+	const messages = el._tallkitValidity ??= {};
+	if (message) messages[key] = message;
+	else delete messages[key];
+	el.setCustomValidity(messages.typed ?? Object.values(messages)[0] ?? "");
+}
+var keepingMarks = false;
+function keepMarksOnMorph() {
+	if (keepingMarks || !window.Livewire) return;
+	keepingMarks = true;
+	onLivewireMorphUpdating(({ el, toEl }) => {
+		const marks = el?._tallkitMarks;
+		if (!marks?.keys.size || !toEl?.setAttribute) return;
+		marks.server = toEl.getAttribute("aria-invalid") === "true";
+		toEl.setAttribute("aria-invalid", "true");
+		toEl.setAttribute("data-invalid", "");
+	});
+}
+function markInvalid(el, key) {
+	if (!el) return;
+	el._tallkitMarks ??= {
+		keys: /* @__PURE__ */ new Set(),
+		server: el.getAttribute("aria-invalid") === "true"
+	};
+	el._tallkitMarks.keys.add(key);
+	el.setAttribute("aria-invalid", "true");
+	el.setAttribute("data-invalid", "");
+	keepMarksOnMorph();
+}
+function unmarkInvalid(el, key) {
+	const marks = el?._tallkitMarks;
+	if (!marks?.keys.delete(key) || marks.keys.size) return;
+	delete el._tallkitMarks;
+	if (marks.server) return;
+	el.removeAttribute("aria-invalid");
+	el.removeAttribute("data-invalid");
+}
+function isClientInvalid(el) {
+	return !!el?._tallkitMarks?.keys.size && !el._tallkitMarks.server;
+}
+function typedError(el, message) {
+	if (!el) return;
+	if (!message) {
+		setValidityMessage(el, "typed", null);
+		unmarkInvalid(el, "typed");
+		return;
+	}
+	if (el.validationMessage !== message) announce(message, "assertive");
+	setValidityMessage(el, "typed", message);
+	markInvalid(el, "typed");
+}
+function requireValue(root, isEmpty) {
+	const control = () => {
+		const found = queryData(root, "control");
+		return found?.matches("input") ? found : queryData(found, "input") ?? found;
+	};
+	const proxy = () => queryData(root, "required-proxy");
+	let checked = null;
+	const sync = () => {
+		const target = proxy() ?? control();
+		const message = control()?.getAttribute(dataKey("required-message")) || null;
+		const empty = !!message && isEmpty();
+		if (checked && checked !== target && checked._tallkitValidity?.required) setValidityMessage(checked, "required", null);
+		checked = target;
+		if (proxy()) proxy().disabled = !message || !!control()?.disabled;
+		if (message || target?._tallkitValidity?.required) setValidityMessage(target, "required", empty ? message : null);
+		if (!empty) unmarkInvalid(control(), "required");
+	};
+	root.addEventListener("invalid", (event) => {
+		const target = control();
+		if (event.target !== proxy() || !target) return;
+		const box = target.getBoundingClientRect();
+		const style = event.target.style;
+		Object.assign(style, {
+			width: `${box.width}px`,
+			height: `${box.height}px`,
+			translate: "none",
+			clip: "auto",
+			clipPath: "none",
+			opacity: "0",
+			pointerEvents: "none"
+		});
+		const own = event.target.getBoundingClientRect();
+		style.translate = `${box.left - own.left}px ${box.top - own.top}px`;
+		markInvalid(target, "required");
+		if (Array.from(event.target.form?.elements ?? []).find((el) => el.willValidate && !el.validity.valid) === event.target) announce(event.target.validationMessage, "assertive");
+	}, true);
+	root.addEventListener("keydown", (event) => {
+		if (event.target !== proxy() || [
+			"Tab",
+			"Shift",
+			"Control",
+			"Alt",
+			"Meta"
+		].includes(event.key)) return;
+		const target = control();
+		if (!target) return;
+		event.preventDefault();
+		target.focus();
+		if ([
+			"Enter",
+			" ",
+			"ArrowDown"
+		].includes(event.key)) target.click();
+	});
+	if (typeof MutationObserver !== "undefined") {
+		const observer = new MutationObserver(sync);
+		observer.observe(root, {
+			subtree: true,
+			attributes: true,
+			attributeFilter: [dataKey("required-message")]
+		});
+		window.Alpine?.onElRemoved?.(root, () => observer.disconnect());
+	}
+	return sync;
 }
 // resources/js/utils/model.js
 function wireModel(element) {
@@ -5716,8 +5781,7 @@ function bindableField({ key, property = "value", serialize = function() {
 		init() {
 			this.field = queryData(this.$root, key);
 			if (!this.field) return;
-			const required = requireValue(this.$root, this.field);
-			const syncRequired = () => required?.(String(serialize.call(this) ?? "") === "");
+			const syncRequired = requireValue(this.$root, () => String(serialize.call(this) ?? "") === "");
 			const prop = this.$wire ? wireModel(this.field) : null;
 			const modifiers = modelModifiers(prop?.modifier);
 			if (prop) {
@@ -5725,6 +5789,12 @@ function bindableField({ key, property = "value", serialize = function() {
 				this.$wire.$watch(prop.name, (value) => {
 					this[property] = deserialize.call(this, value ?? null);
 				});
+				const stop = onLivewireCommit(({ component, commit, succeed }) => {
+					if (component?.id !== this.$wire.$id) return;
+					if (!Object.keys(commit?.updates ?? {}).some((key) => key === prop.name || key.startsWith(`${prop.name}.`))) return;
+					succeed(() => this.onExternalValue?.());
+				});
+				window.Alpine.onElRemoved(this.$root, stop);
 			}
 			if (!prop && [
 				null,
@@ -5745,13 +5815,14 @@ function bindableField({ key, property = "value", serialize = function() {
 				});
 				window.Alpine.onElRemoved(this.$root, () => window.Alpine.release(effect));
 			});
-			if (!prop && this.field.form) {
+			if (this.field.form) {
 				let initial = null;
-				this.$nextTick(() => {
+				if (!prop) this.$nextTick(() => {
 					initial = JSON.stringify(this[property] ?? null);
 				});
 				onFormReset(this.$root, this.field.form, () => {
 					if (initial !== null) this[property] = deserialize.call(this, JSON.parse(initial));
+					this.onFieldReset?.();
 				});
 			}
 			if (hasBlurModel(this.field)) blurOnFocusLeave(this.$root, this.field, prop && toWire ? () => {
@@ -6893,7 +6964,7 @@ function colorPicker({ value = null, format = null } = {}) {
 }
 // resources/js/components/combobox.js
 var combobox_exports = /* @__PURE__ */ __exportAll({ combobox: () => combobox });
-function combobox({ value = null, multiple = false, trigger = null, creatable = false, texts = {} } = {}) {
+function combobox({ value = null, multiple = false, trigger = null, creatable = false, nullable = false, texts = {} } = {}) {
 	const isInputTrigger = trigger === "input";
 	const _popover = popover({
 		mode: "manual",
@@ -6919,6 +6990,8 @@ function combobox({ value = null, multiple = false, trigger = null, creatable = 
 		},
 		toWire: multiple ? function() {
 			return [...this.value ?? []];
+		} : nullable ? function() {
+			return this.value ?? null;
 		} : null
 	});
 	return {
@@ -8093,6 +8166,10 @@ function datePicker({ range = false, dateRange = false, multiple = null, format 
 			if (confirm || mode === "range" && this.value && !(this.value.start && this.value.end)) this.revert();
 			_popover.close.call(this);
 		},
+		clear() {
+			_calendar.clear.call(this);
+			this.discardTyped();
+		},
 		revert() {
 			this.value = this.committed;
 			this.rangeAnchor = null;
@@ -8160,9 +8237,12 @@ function datePicker({ range = false, dateRange = false, multiple = null, format 
 			const single = typedDatePattern(this.locale, patternLetters);
 			return mode === "range" ? `${single} – ${single}` : single;
 		},
+		typedInput() {
+			return findFieldInput(this.field) ?? queryData(this.$root, "input");
+		},
 		setTypedError(message = null) {
 			this.typedInvalid = !!message;
-			typedError(queryData(this.$root, "input"), message);
+			typedError(this.typedInput(), message);
 		},
 		requiredDigitCount() {
 			return mode === "range" ? 16 : 8;
@@ -8171,6 +8251,19 @@ function datePicker({ range = false, dateRange = false, multiple = null, format 
 			if (!this.typable()) return;
 			this.typed = this.formattedEditable();
 			if (this.typedInvalid) this.setTypedError();
+		},
+		discardTyped() {
+			if (!this.typable()) return;
+			this.typing = false;
+			this.syncTyped();
+			const input = this.typedInput();
+			if (input && input.value !== this.typed) input.value = this.typed;
+		},
+		onFieldReset() {
+			this.discardTyped();
+		},
+		onExternalValue() {
+			if (!this.typing) this.discardTyped();
 		},
 		formattedEditable() {
 			if (mode === "range") {
@@ -9204,7 +9297,7 @@ function form({ action = null, focusError = null, clearErrorsOnSubmit = null, to
 				succeed(({ snapshot }) => {
 					if (!this.$el?.isConnected) return;
 					const id = this.$el?.getAttribute("id") ?? component?.el.getAttribute("wire:id") ?? void 0;
-					if (Object.keys(snapshot?.memo?.errors ?? {}).length > 0 || !!this.$el.querySelector("[data-invalid], [aria-invalid=\"true\"]")) {
+					if (Object.keys(snapshot?.memo?.errors ?? {}).length > 0 || Array.from(this.$el.querySelectorAll("[data-invalid], [aria-invalid=\"true\"]")).some((field) => !isClientInvalid(field))) {
 						if ((toast === true || toast === "error") && errorMessage) this.$tallkit.toast().error({
 							message: errorMessage,
 							id,
@@ -9226,6 +9319,10 @@ function form({ action = null, focusError = null, clearErrorsOnSubmit = null, to
 		},
 		clearErrors() {
 			this.$el.querySelectorAll("[data-invalid], [aria-invalid=\"true\"]").forEach((field) => {
+				if (field._tallkitMarks) {
+					field._tallkitMarks.server = false;
+					return;
+				}
 				field.removeAttribute("data-invalid");
 				field.removeAttribute("aria-invalid");
 			});
@@ -10181,6 +10278,13 @@ function money({ delimiter = ",", thousands = ".", precision = 2, as = "decimal"
 	const same = (a, b) => a === null || a === "" || a === void 0 ? b === null || b === "" || b === void 0 : Number(a) === Number(b);
 	return { init() {
 		const input = this.$el;
+		input.addEventListener("blur", () => {
+			const value = toValue(input.value);
+			const padded = value === null ? input.value : fromValue(value);
+			if (padded === input.value) return;
+			input.value = padded;
+			input.dispatchEvent(new Event("input", { bubbles: true }));
+		});
 		listenWhileConnected(this.$root, input.form, "formdata", (event) => {
 			if (input.name && !input.disabled) event.formData.set(input.name, toValue(input.value) ?? "");
 		});
@@ -10518,8 +10622,10 @@ function otp(submit, digitLabel = "Digit :n of :total") {
 				this.emitOnBox("completed", { value: this.value });
 				if (this.value !== this._submitted) {
 					this._submitted = this.value;
-					if (submit === "auto") this.$root.closest("form")?.requestSubmit();
-					else if (submit && hasLivewire()) window.Livewire.dispatch(submit, this.value);
+					if (submit === "auto") {
+						if (this.field && this.field.value !== this.value) setFieldValue(this.field, this.value);
+						this.$root.closest("form")?.requestSubmit();
+					} else if (submit && hasLivewire()) window.Livewire.dispatch(submit, this.value);
 				}
 			} else {
 				this._submitted = null;
@@ -12604,9 +12710,12 @@ function timePicker({ value = null, multiple = null, format = null, locale = nul
 			const pattern = `${patternLetters.hour ?? "hh"}:${patternLetters.minute ?? "mm"}`;
 			return this.usesHour12() ? `${pattern} AM` : pattern;
 		},
+		typedInput() {
+			return findFieldInput(this.field) ?? queryData(this.$root, "input");
+		},
 		setTypedError(message = null) {
 			this.typedInvalid = !!message;
-			typedError(queryData(this.$root, "input"), message);
+			typedError(this.typedInput(), message);
 		},
 		editable(hhmm) {
 			if (!hhmm || !this.usesHour12()) return hhmm ?? "";
@@ -12617,6 +12726,19 @@ function timePicker({ value = null, multiple = null, format = null, locale = nul
 			if (!this.typable()) return;
 			this.typed = this.editable(this.value);
 			if (this.typedInvalid) this.setTypedError();
+		},
+		discardTyped() {
+			if (!this.typable()) return;
+			this.typing = false;
+			this.syncTyped();
+			const input = this.typedInput();
+			if (input && input.value !== this.typed) input.value = this.typed;
+		},
+		onFieldReset() {
+			this.discardTyped();
+		},
+		onExternalValue() {
+			if (!this.typing) this.discardTyped();
 		},
 		commitTyped(final = false) {
 			if (this.isDisabled()) return;
@@ -12669,7 +12791,7 @@ function timePicker({ value = null, multiple = null, format = null, locale = nul
 		},
 		clear() {
 			this.value = multiple ? [] : null;
-			this.typed = "";
+			this.discardTyped();
 		},
 		nearestSlot(hhmm) {
 			const target = timeToMinutes(hhmm);

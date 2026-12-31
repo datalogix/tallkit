@@ -2,6 +2,7 @@
 
 namespace TALLKit\Tests\Unit;
 
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\File;
 
 test('every css file is imported by tallkit css', function () {
@@ -92,7 +93,12 @@ test('a selected or checked tree item keeps a highlight in forced colors', funct
 test('field placeholders keep 4.5:1 on every dark surface and stay apart from the value', function () {
     $css = File::get(__DIR__.'/../../resources/css/fields.css');
 
-    $this->assertStringContainsString('dark:text-white dark:placeholder-zinc-300', $css);
+    // White over the page (zinc-900), a card or modal (zinc-800) and a popover (zinc-700), each with the control's
+    // white/10: 60% gives 5.8:1, 5.1:1 and only 4.0:1 on the popover, which takes 70% (4.7:1); white text is 2.3:1 apart.
+    $this->assertStringContainsString('placeholder-zinc-500 dark:placeholder-white/60 dark:[[popover]_&]:placeholder-white/70', $css);
+    $this->assertStringContainsString('@apply text-zinc-500 dark:text-white/60 dark:[[popover]_&]:text-white/70;', $css);
+    $this->assertStringContainsString('tallkit-placeholder-text', Blade::render('<tk:date-picker name="d" />'));
+    $this->assertStringContainsString('tallkit-placeholder-text', Blade::render('<tk:time-picker name="t" />'));
 });
 
 test('heatmap days pick black or white text from the blended level', function () {

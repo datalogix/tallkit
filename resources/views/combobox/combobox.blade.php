@@ -56,6 +56,7 @@
                     'multiple' => $multiple,
                     'trigger' => $trigger,
                     'creatable' => (bool) $creatable,
+                    'nullable' => ! $multiple && TALLKit::isLivewirePropertyNullable((string) ($attributes->whereStartsWith('wire:model')->first() ?: $wireModel)),
                     'texts' => TALLKit::resultCountMessages(),
                 ])
             }})"
@@ -107,7 +108,6 @@
                                     'name' => $multiple ? null : $name,
                                     'value' => TALLKit::unlessWireModel(is_array($value) ? implode(',', $value) : $value, $attributes, $wireModel),
                                     'wire:model' => $wireModel,
-                                    ...TALLKit::fieldRequiredMessage($required),
                                 ])
                                 ->withoutFieldPrefixes([
                                     'trigger:', 'search:', 'selected:', 'selected-label:', 'selected-clear:', 'selected-option:', 'toggle:',
@@ -176,6 +176,7 @@
                                     ...TALLKit::fieldInvalidAttributes($invalid),
                                     'aria-readonly' => $readonly ? 'true' : null,
                                     'aria-required' => $required ? 'true' : null,
+                                    ...TALLKit::fieldRequiredMessage($required),
                                     'disabled' => $disabled ?: null,
                                     'readonly' => $readonly ?: null,
                                 ])
@@ -236,6 +237,7 @@
                                 ...TALLKit::fieldInvalidAttributes($invalid),
                                 'aria-readonly' => $readonly ? 'true' : null,
                                 'aria-required' => $required ? 'true' : null,
+                                ...TALLKit::fieldRequiredMessage($required),
                                 'disabled' => $disabled ?: null,
                                 'aria-disabled' => $disabled ? 'true' : null,
                             ])
@@ -286,7 +288,6 @@
                                     'name' => $multiple ? null : $name,
                                     'value' => TALLKit::unlessWireModel(is_array($value) ? implode(',', $value) : $value, $attributes, $wireModel),
                                     'wire:model' => $wireModel,
-                                    ...TALLKit::fieldRequiredMessage($required),
                                 ])
                                 ->withoutFieldPrefixes([
                                     'trigger:', 'search:', 'selected:', 'selected-label:', 'selected-clear:', 'selected-option:', 'toggle:',
@@ -296,17 +297,15 @@
                         }}
                     />
 
-                    @if ($required)
-                        <input
-                            type="text"
-                            tabindex="-1"
-                            aria-hidden="true"
-                            autocomplete="off"
-                            class="sr-only"
-                            {{ TALLKit::dataKey('required-proxy') }}
-                            @disabled($disabled)
-                        />
-                    @endif
+                    <input
+                        type="text"
+                        tabindex="-1"
+                        aria-hidden="true"
+                        autocomplete="off"
+                        class="sr-only"
+                        {{ TALLKit::dataKey('required-proxy') }}
+                        @disabled($disabled || ! $required)
+                    />
 
                     @if ($listName && ! TALLKit::isRenderingLivewire())
                         <template
@@ -324,7 +323,7 @@
 
                     @if ($multiple)
                         <span
-                            {{ $attributes->prefixed('selected-label:')->classes('truncate text-zinc-500 dark:text-zinc-300') }}
+                            {{ $attributes->prefixed('selected-label:')->classes('truncate tallkit-placeholder-text') }}
                             x-show="selectedValues().length === 0"
                             x-text="{{ Js::from($placeholderText) }}"
                         ></span>
@@ -360,7 +359,7 @@
                             <span
                                 {{ $attributes->prefixed('selected-label:')->classes('truncate flex-1') }}
                                 x-text="selectedLabel() ?? {{ Js::from($placeholderText) }}"
-                                :class="{ 'text-zinc-500 dark:text-zinc-300': ! selectedLabel() }"
+                                :class="{ 'tallkit-placeholder-text': ! selectedLabel() }"
                             ></span>
 
                             <tk:button

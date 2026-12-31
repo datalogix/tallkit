@@ -12,6 +12,7 @@ import {
   parseTypedDate,
   typedDatePattern,
   typedError,
+  findFieldInput,
   focusTargetOutside
 } from '../utils'
 import { popover } from './popover'
@@ -150,6 +151,11 @@ export function datePicker({
       _popover.close.call(this)
     },
 
+    clear() {
+      _calendar.clear.call(this)
+      this.discardTyped()
+    },
+
     revert() {
       this.value = this.committed
       this.rangeAnchor = null
@@ -248,9 +254,14 @@ export function datePicker({
       return mode === 'range' ? `${single} – ${single}` : single
     },
 
+    // Called from a clear button, whose own x-data is $root.
+    typedInput() {
+      return findFieldInput(this.field) ?? queryData(this.$root, 'input')
+    },
+
     setTypedError(message = null) {
       this.typedInvalid = !!message
-      typedError(queryData(this.$root, 'input'), message)
+      typedError(this.typedInput(), message)
     },
 
     requiredDigitCount() {
@@ -262,6 +273,26 @@ export function datePicker({
 
       this.typed = this.formattedEditable()
       if (this.typedInvalid) this.setTypedError()
+    },
+
+    // Typed text the value never took (a wrong date) goes away on a reset, a clear or a value set from outside.
+    discardTyped() {
+      if (!this.typable()) return
+
+      this.typing = false
+      this.syncTyped()
+
+      const input = this.typedInput()
+
+      if (input && input.value !== this.typed) input.value = this.typed
+    },
+
+    onFieldReset() {
+      this.discardTyped()
+    },
+
+    onExternalValue() {
+      if (!this.typing) this.discardTyped()
     },
 
     formattedEditable() {
