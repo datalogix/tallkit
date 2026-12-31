@@ -85,3 +85,12 @@ test('form actions without a cancel url or sticky has only the submit button in 
     $this->assertStringNotContainsString('<a', $html);
     $this->assertStringContainsString('aria-label="Send"', $html);
 });
+
+test('form actions disables its submit button, not the row', function () {
+    $html = withoutClasses(Blade::render('<tk:form.actions label="Save" disabled><tk:button>Draft</tk:button></tk:form.actions>'));
+
+    $this->assertMatchesRegularExpression('/<button[^>]*type="submit"[^>]*\sdisabled/', $html);
+    $this->assertDoesNotMatchRegularExpression('/<div[^>]*data-tallkit-form-actions[^>]*\sdisabled/', $html);
+    $this->assertDoesNotMatchRegularExpression('/<button(?![^>]*type="submit")[^>]*\sdisabled/', $html);
+    $this->assertDoesNotMatchRegularExpression('/\sdisabled/', withoutClasses(Blade::render('<tk:form.actions label="Save" :disabled="false" />')));
+});

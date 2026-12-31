@@ -470,6 +470,7 @@ Every prop of `tk:form`, plus the section's: `title`, `subtitle`, `description`,
 | `icon` | string | `null` | The icon of the submit button. |
 | `cancel` | string \| bool | `null` | The URL of the "Cancel" link, shown only when set. `true` (`cancel` written alone) makes it a button that closes the [modal](modal.md) the form is in, and stacks the buttons on small screens, the submit button on top; it only works inside a modal, so outside one pass a URL. |
 | `sticky` | bool | `true` | Sticks the row to the bottom of the screen while its place is below it. `false` leaves it in its place. |
+| `disabled` | bool | `false` | Disables the submit button; the other buttons stay usable. |
 
 ## Slots
 
@@ -494,10 +495,10 @@ Classes and attributes on `tk:form` go to the `<form>`. To reach the parts, pref
 | `error-group:` | `tk:form`, `tk:form.card`, `tk:form.section` | The error summary. |
 | `card:` | `tk:form.card` | The card, and its own prefixes (`card:title:`...); `icon`, `badge`, `image` and the card's prefixes (`title:`, `actions:`...) also reach it written as they are. |
 | `section:` | `tk:form.section` | The section, and its own prefixes. |
-| `submit:` | `tk:form.actions` | Its submit button (`submit:variant="danger"`). |
+| `submit:` | `tk:form.actions` | Its submit button (`submit:variant="danger"`). Any attribute of a [Submit](submit.md) works with the prefix, Alpine and Livewire ones too: `submit:x-bind:disabled="! agreed"`, `submit:wire:loading.attr="disabled"`. |
 | `cancel:` | `tk:form.actions` | The "Cancel" link, or the button that closes the modal (`cancel:label="Back"`). |
 
-Classes and attributes on `tk:form.actions` go to the row. While stuck it has a `data-stuck` attribute, for the `data-stuck:` variant.
+Classes and attributes on `tk:form.actions` go to the row, except `disabled`, which goes to the submit button; anything else meant for the submit button takes the `submit:` prefix. While stuck it has a `data-stuck` attribute, for the `data-stuck:` variant.
 
 ```blade
 <tk:form
