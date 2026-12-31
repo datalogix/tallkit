@@ -45,3 +45,11 @@ test('toast message text keeps 4.5:1 on the toast surface, inverted or not', fun
 test('the toast progress shrinks toward the inline start side', function () {
     $this->assertStringContainsString('origin-left rtl:origin-right', Blade::render('<tk:toast />'));
 });
+
+test('toast area renders the toast template once for every position', function () {
+    $html = Blade::render('<tk:toast :flashed="false" />');
+
+    $this->assertSame(1, substr_count($html, 'x-bind:'.TALLKit::dataKey('toast-id').'="toast.id"'));
+    $this->assertSame(3, substr_count($html, 'x-for='));
+    $this->assertLessThan(20000, strlen($html));
+});
