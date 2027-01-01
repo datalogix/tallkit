@@ -111,6 +111,8 @@
 | date-picker | `<tk:date-picker name="d" />` | 2.13 ms | 2026-11-19 |
 | date-picker | `range presets confirm inputs` (10 presets) | 4.55 ms | 2026-11-19 |
 | date-picker | `trigger="input"` | 1.92 ms | 2026-11-19 |
+| date-picker | browser: Alpine init per instance, `wire:model`, 50 instances (`measureInit`) | 2.5 ms (33.1 ms before the grid waited for the first open) | 2027-01-01 |
+| datetime-picker | browser: Alpine init per instance, `wire:model`, 50 instances (`measureInit`) | 3.7 ms (46.3 ms before) | 2027-01-01 |
 | display | `<tk:display label="Total" value="R$ 10,00" />` | 0.33 ms | 2026-10-14 |
 | dropdown | `<tk:dropdown.button label="Options" />` | 0.355 ms | 2026-11-19 |
 | dropdown | `<tk:dropdown>` + `dropdown.button` + `tk:menu` with 2 items | 0.939 ms | 2026-11-19 |
@@ -247,6 +249,7 @@
 | textarea | `maxlength="100" rows="2" max-rows="6" copyable` | 0.837 ms | 2026-10-14 |
 | time | `<tk:time :value="now()->subHours(3)" />` | 0.113 ms | 2026-10-14 |
 | time-picker | `<tk:time-picker name="t" label="Start" />` | 1.058 ms | 2026-11-19 |
+| time-picker | browser: Alpine init per instance, `wire:model`, 50 instances (`measureInit`) | 1.8 ms (17.0 ms before the list waited for the first open) | 2027-01-01 |
 | timeline | `:items` with 3 events (icon, time, description) | 1.36 ms | 2026-11-27 |
 | tinymce | `<tk:tinymce name="body" label="Body" />` | 0.492 ms | 2026-11-30 |
 | tiptap | `<tk:tiptap name="body" label="Body" />` | 11.673 ms (toolbar="none": 11.906 ms) | 2026-11-30 |

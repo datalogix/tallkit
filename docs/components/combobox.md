@@ -169,7 +169,7 @@ The search ignores case and accents: typing `sao` finds São Paulo, and picking 
 />
 ```
 
-Keyed nested arrays render a heading before their options. `:searchable="false"` removes the search box, for short lists.
+Keyed nested arrays render a heading before their options, and a group whose options the search hides all is hidden with them. `:searchable="false"` removes the search box, for short lists.
 
 ### States and sizes
 
@@ -329,7 +329,7 @@ The [field props](../guides/shared-props.md#field-props) prefixes (`label:`, `he
 
 ## Accessibility
 
-Follows the WAI-ARIA combobox pattern with a listbox popup. The field has `role="combobox"`, `aria-haspopup="listbox"`, `aria-expanded` and `aria-controls` pointing to the list, and is labelled by the field label; without one, give it an `aria-label` (translated), which goes to that element along with `aria-labelledby` and `aria-describedby` (added to the description and error ids). The list is a `role="listbox"`, with `aria-multiselectable` when `multiple`, of `role="option"` items carrying `aria-selected`. While the list is open, focus is in the search box (or stays in the input with `trigger="input"`), and the active option is exposed through `aria-activedescendant`. After typing, the number of results is announced ("2 results available", "No records found"); with `searchable="false"` the active option is exposed on the field itself. Each badge's remove button is named "Remove" followed by the option label (the "Remove :name" text, translated).
+Follows the WAI-ARIA combobox pattern with a listbox popup. The field has `role="combobox"`, `aria-haspopup="listbox"`, `aria-expanded` and `aria-controls` pointing to the list, and is labelled by the field label; without one, give it an `aria-label` (translated), which goes to that element along with `aria-labelledby` and `aria-describedby` (added to the description and error ids). The list is a `role="listbox"`, with `aria-multiselectable` when `multiple`, of `role="option"` items carrying `aria-selected`; the options of a group sit in a `role="group"` named by its heading. While the list is open, focus is in the search box (or stays in the input with `trigger="input"`), and the active option is exposed through `aria-activedescendant`. After typing, the number of results is announced ("2 results available", "No records found"); with `searchable="false"` the active option is exposed on the field itself. Each badge's remove button is named "Remove" followed by the option label (the "Remove :name" text, translated).
 
 | Key | Action |
 |-----|--------|
@@ -344,14 +344,14 @@ With `trigger="input"`, focusing the input, typing in it or pressing an arrow ke
 
 ## Behavior notes
 
-- `required` blocks the submit while nothing is selected: the text box (`trigger="input"`) shows the browser's message; for the button-like combobox, the browser shows its message over it (even when a later field is invalid too), and the combobox is marked invalid and announces "Fill in this field."; a key pressed then goes to the combobox (Enter, Space or ArrowDown open it). The combobox has `aria-required="true"`. Inside Livewire, `:required` follows each update.
+- `required` blocks the submit while nothing is selected: the text box (`trigger="input"`) shows the browser's message; for the button-like combobox, the browser shows its message over it (even when a later field is invalid too), and the combobox is marked invalid and announces "Fill in this field." (the focus the browser puts under the message takes the combobox's name); a key pressed then goes to the combobox (Enter, Space or ArrowDown open it). The combobox has `aria-required="true"`. Inside Livewire, `:required` follows each update.
 - The search ignores case and accents and matches anywhere in the label: `SAO` finds "São Paulo". The matches keep the order of the options, and the first one that is not disabled becomes the active option.
 - The search text is kept when the list closes, so reopening shows the same filtered list. Without `multiple`, picking an option empties it.
 - With `trigger="input"` the input holds the chosen label and follows the value when it changes on the server or with a form reset; focusing it again lists every option until the text is changed. After a pick or Escape, typing in the input or pressing Arrow Down / Arrow Up opens the list again, as do focusing it anew and the arrow button.
 - Clearing a single value with the clear button, Backspace or Delete dispatches `picked` with `null` and sets a bound Livewire property to `null` when its type takes it (`?string`, `?int`, a union with `null`, or no type); a property typed without null (`string $status = ''`) gets `''`, since `null` would not fit it. A native form submit sends an empty string.
 - A `disabled` field is out of the tab order and never opens. A `readonly` field does not open and cannot be cleared; with `trigger="input"` it still opens its list on focus, and a `multiple` one still takes a picked option.
 - A disabled option cannot be picked, and the arrow keys and the pointer skip it.
-- The options are rendered once (the combobox has `wire:ignore`, like the other pickers that keep their value in a hidden field): a Livewire update that changes `options` or the slot does not reach a combobox already on the page. The value still follows `wire:model` both ways. To change the options, give the combobox a `wire:key` that changes with them, so it is rendered again.
+- The options are rendered once (the combobox has `wire:ignore`, like the other pickers that keep their value in a hidden field): a Livewire update that changes `options` or the slot does not reach a combobox already on the page. The value still follows `wire:model` both ways, and so do `disabled`, `readonly`, `required` and the error. To change the options, give the combobox a `wire:key` that changes with them, so it is rendered again.
 - Inside a Livewire component, bind the combobox with `wire:model`. Unbound (`:wire-model="false"`), the field shows `value` but the hidden input starts empty until the user picks something.
 - Outside Livewire, a `multiple` combobox sends one `name[]` input per chosen value. A form reset brings back the value the combobox started with.
 - Each option's value is compared as a string: `1` and `'1'` are the same option.

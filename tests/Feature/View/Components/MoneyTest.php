@@ -20,3 +20,7 @@ test('the currency symbol is isolated for right-to-left pages', function () {
     $this->assertStringContainsString('<bdi>R$</bdi>', Blade::render('<tk:money name="price" currency="BRL" />'));
     $this->assertStringContainsString('<bdi>&lt;b&gt;</bdi>', Blade::render('<tk:money name="price" symbol="<b>" />'));
 });
+
+test('the masked field is ignored by Livewire, so each update does not add mask listeners', function () {
+    $this->assertMatchesRegularExpression('/<input[^>]*wire:ignore[^>]*x-mask:dynamic/s', Blade::render('<tk:money name="price" />'));
+});

@@ -172,7 +172,10 @@ export function requireValue(root, isEmpty) {
 
     checked = target
 
-    if (proxy()) proxy().disabled = !message || !!control()?.disabled
+    const off = !message || !!control()?.hasAttribute('disabled')
+
+    // Set only when it changes: this runs on every change of disabled, the proxy's own included.
+    if (proxy() && proxy().disabled !== off) proxy().disabled = off
 
     if (message || target?._tallkitValidity?.required) setValidityMessage(target, 'required', empty ? message : null)
 
@@ -215,6 +218,32 @@ export function requireValue(root, isEmpty) {
     true
   )
 
+  // The browser focuses the first invalid proxy: while it has focus it takes the control's name, so a screen reader
+  // says which field it is.
+  const named = ['aria-label', 'aria-labelledby', 'aria-describedby']
+
+  root.addEventListener('focusin', (event) => {
+    const target = control()
+
+    if (event.target !== proxy() || !target) return
+
+    event.target.removeAttribute('aria-hidden')
+    event.target.setAttribute('aria-invalid', 'true')
+    event.target.setAttribute('aria-required', 'true')
+
+    for (const name of named) {
+      if (target.hasAttribute(name)) event.target.setAttribute(name, target.getAttribute(name))
+    }
+  })
+
+  root.addEventListener('focusout', (event) => {
+    if (event.target !== proxy()) return
+
+    event.target.setAttribute('aria-hidden', 'true')
+
+    for (const name of ['aria-invalid', 'aria-required', ...named]) event.target.removeAttribute(name)
+  })
+
   // The browser focused the proxy: a key goes to the control, Enter, Space and ArrowDown open it.
   root.addEventListener('keydown', (event) => {
     if (event.target !== proxy() || ['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) return
@@ -232,7 +261,11 @@ export function requireValue(root, isEmpty) {
   if (typeof MutationObserver !== 'undefined') {
     const observer = new MutationObserver(sync)
 
-    observer.observe(root, { subtree: true, attributes: true, attributeFilter: [dataKey('required-message')] })
+    observer.observe(root, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: [dataKey('required-message'), 'disabled']
+    })
     window.Alpine?.onElRemoved?.(root, () => observer.disconnect())
   }
 

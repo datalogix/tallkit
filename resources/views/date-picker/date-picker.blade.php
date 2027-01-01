@@ -48,7 +48,7 @@
     $disabled = $attributes->isEnabled('disabled');
     $readonly = $attributes->isEnabled('readonly');
     $required = $attributes->isEnabled('required') && ! $readonly;
-    $describedBy = TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError);
+    $describedBy = TALLKit::describedBy($attributes->get('aria-describedby'), TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError));
     $innerSize = TALLKit::shiftSize(size: $size);
 
     $initialCommittedString = match (true) {
@@ -138,7 +138,7 @@
                             'start-date:', 'divider:', 'end-date:', 'single-date:',
                             'footer:', 'clearable:', 'cancel:', 'apply:',
                         ])
-                        ->except(['class', 'wire:key'])
+                        ->except(['class', 'wire:key', 'aria-describedby'])
                 }}
             />
 
@@ -191,6 +191,7 @@
                         @unless (TALLKit::hasContent($placeholder))
                             x-bind:placeholder="typedPlaceholder()"
                         @endunless
+                        wire:ignore
                         x-model="typed"
                         x-mask:dynamic="maskPattern()"
                         @focus="typing = true"
@@ -203,7 +204,13 @@
                 <tk:button
                     :attributes="$attributes->prefixed('trigger:')
                         ->withDataKey('control')
-                        ->merge([...TALLKit::fieldInvalidAttributes($invalid), ...TALLKit::fieldRequiredMessage($required)])
+                        ->merge([
+                            ...TALLKit::fieldInvalidAttributes($invalid),
+                            ...TALLKit::fieldRequiredMessage($required),
+                            // A button takes no aria-readonly: the picker reads this mark instead.
+                            TALLKit::dataKey('readonly') => $readonly ?: null,
+                            'x-bind:aria-labelledby' => TALLKit::hasContent($label) ? 'formatted() ? '.Js::from(TALLKit::fieldLabelId($id).' '.$id.'-value').' : '.Js::from(TALLKit::fieldLabelId($id).' '.$id.'-placeholder') : null,
+                        ])
                         ->classes(
                             '
                                 [:where(&)]:w-full
@@ -219,10 +226,8 @@
                     "
                     variant="none"
                     :$id
-                    :aria-labelledby="TALLKit::hasContent($label) ? TALLKit::fieldLabelId($id).' '.$id.'-value' : null"
+                    :aria-labelledby="TALLKit::hasContent($label) ? TALLKit::fieldLabelId($id).' '.$id.'-placeholder' : null"
                     :aria-describedby="$describedBy"
-                    :aria-readonly="$readonly ? 'true' : null"
-                    :aria-required="$required ? 'true' : null"
                     :$disabled
                     :$size
                 >
@@ -230,6 +235,7 @@
                         x-show="! formatted()"
                         {{
                             $attributes->prefixed('placeholder:')
+                                ->merge(['id' => $id.'-placeholder'])
                                 ->classes('tallkit-placeholder-text')
                         }}
                     >{{ $placeholderText }}</span>

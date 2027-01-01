@@ -71,6 +71,8 @@ export function datePicker({
     ..._calendar,
     ..._bindableField,
 
+    // The grid is built on the first open: most pickers on a page are never opened.
+    rendered: false,
     committed: null,
     preset: null,
     typed: '',
@@ -131,10 +133,12 @@ export function datePicker({
     open(focus = true) {
       if (this.isDisabled()) return
 
+      this.rendered = true
       _popover.open.call(this, focus)
     },
 
     onOpen() {
+      this.rendered = true
       if (confirm) this.value = this.committed
       if (forceOpenTo && openTo) this.anchorMonth = startOfMonth(parseIsoDate(openTo))
       else if (this.firstSelectedIso()) {

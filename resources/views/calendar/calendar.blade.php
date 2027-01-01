@@ -268,7 +268,7 @@
                     @endif
 
                     <template
-                        x-for="(label, index) in weekdayLabels()"
+                        x-for="(label, index) in rendered ? weekdayLabels() : []"
                         :key="index"
                     >
                         <div
@@ -283,7 +283,7 @@
                 </div>
 
                 <template
-                    x-for="week in weeksFor({{ $m }})"
+                    x-for="week in rendered ? weeksFor({{ $m }}) : []"
                     :key="week.key"
                 >
                     <div
@@ -363,7 +363,7 @@
                                 ::data-in-range="isInRange(day.iso)"
                                 ::data-range-start="isRangeStart(day.iso)"
                                 ::data-range-end="isRangeEnd(day.iso)"
-                                ::tabindex="day.inMonth && tabbableIso() === day.iso ? 0 : -1"
+                                ::tabindex="day.inMonth && tabbable === day.iso ? 0 : -1"
                                 ::disabled="isDayDisabled(day.iso)"
                                 ::data-unavailable="isUnavailable(day.iso)"
                                 @click="selectDate(day.iso)"

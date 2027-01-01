@@ -24,6 +24,10 @@
 
     $modelAttributes = $attributes->whereStartsWith(['wire:model', 'x-model'])->getAttributes();
     $model = $modelAttributes ? reset($modelAttributes) : null;
+    // wire:model is kept by the script, which honors its modifiers (.blur, .change, .live.blur) as a text input does.
+    $wireModelKey = array_key_first($attributes->whereStartsWith('wire:model')->getAttributes());
+    $wireModel = $wireModelKey ? $attributes->get($wireModelKey) : null;
+    $modifiers = $wireModelKey ? Str::after($wireModelKey, 'wire:model') : '';
     $dials = $options->pluck('dial', 'code')->all();
     $mains = $options->where('main', true)->pluck('code', 'dial')->all();
     $value = $model === null ? TALLKit::stringOr(TALLKit::fieldOldValue($attributes->has('name') ? TALLKit::errorKey($attributes->get('name')) : null, $value)) : null;
@@ -31,8 +35,8 @@
     [$country, $local] = TALLKit::phoneParts($value, $dials, $country, $mains);
 @endphp
 <div
-    {{ new \Illuminate\View\ComponentAttributeBag($modelAttributes) }}
-    x-data="phone({{ Js::from(['dials' => $dials, 'mains' => $mains, 'country' => $country, 'value' => $value]) }})"
+    {{ $attributes->whereStartsWith('x-model') }}
+    x-data="phone({{ Js::from(['dials' => $dials, 'mains' => $mains, 'country' => $country, 'value' => $value, 'model' => $wireModel, 'modifiers' => $modifiers]) }})"
     x-modelable="value"
     {{ TALLKit::dataKey('phone') }}
 >
@@ -44,11 +48,11 @@
         :value="$local"
         :old="false"
         x-model="local"
-        autocomplete="tel-national"
+        autocomplete="tel"
         :$size
     >
         <x-slot:prepend>
-            <span class="relative inline-flex shrink-0 items-center gap-1 ps-3 whitespace-nowrap tabular-nums">
+            <span class="has-[select:focus-visible]:tallkit-focus-outline relative ms-1.5 inline-flex shrink-0 items-center gap-1 rounded-md ps-1.5 pe-1 whitespace-nowrap tabular-nums">
                 <span aria-hidden="true" x-text="label()"
                     >{{ $options[$country]['flag'] }} +{{ $options[$country]['dial'] }}</span>
                 <tk:icon
@@ -65,14 +69,8 @@
                     x-model="country"
                     @disabled($attributes->isEnabled('disabled') || $attributes->isEnabled('readonly'))
                 >
-                    @foreach ($options as $option)
-                        <option
-                            value="{{ $option['code'] }}"
-                            @selected($option['code'] === $country)
-                        >
-                            {{ $option['flag'] }} {{ $option['name'] }} (+{{ $option['dial'] }})
-                        </option>
-                    @endforeach
+                    {{-- One line each: with the template's indentation the options were most of a phone's HTML. --}}
+                    {!! $options->map(fn ($option) => '<option value="'.e($option['code']).'"'.($option['code'] === $country ? ' selected' : '').'>'.e($option['flag'].' '.$option['name'].' (+'.$option['dial'].')').'</option>')->implode('') !!}
                 </select>
             </span>
         </x-slot:prepend>

@@ -13,6 +13,9 @@
     $fieldName = $name ?? $model;
     $initial = $model === null ? TALLKit::fieldOldValue($fieldName, $value) : null;
     $initial = $initial instanceof DateTimeInterface ? $initial->format('Y-m-d H:i') : TALLKit::stringOr($initial);
+    // The error sits under both pickers: each takes it as its own, so a screen reader and tk:form's focus-error find it.
+    $invalid = $fieldName && filled(TALLKit::errorMessage(name: $fieldName, bag: $attributes->get('error:bag')));
+    $errorId = $invalid ? TALLKit::stableId('datetime-picker', $fieldName, 'error') : null;
 @endphp
 <div
     {{ new \Illuminate\View\ComponentAttributeBag($modelAttributes) }}
@@ -37,6 +40,8 @@
                     label:sr-only
                     :name="$fieldName ? $fieldName.'_dates' : null"
                     :show-error="false"
+                    :invalid="$invalid ?: null"
+                    :aria-describedby="$errorId"
                     :readonly="$attributes->isEnabled('readonly') ?: null"
                     :$size
                 />
@@ -47,6 +52,8 @@
                     label:sr-only
                     :name="$fieldName ? $fieldName.'_start_time' : null"
                     :show-error="false"
+                    :invalid="$invalid ?: null"
+                    :aria-describedby="$errorId"
                     :readonly="$attributes->isEnabled('readonly') ?: null"
                     :$size
                 />
@@ -57,6 +64,8 @@
                     label:sr-only
                     :name="$fieldName ? $fieldName.'_end_time' : null"
                     :show-error="false"
+                    :invalid="$invalid ?: null"
+                    :aria-describedby="$errorId"
                     :readonly="$attributes->isEnabled('readonly') ?: null"
                     :$size
                 />
@@ -69,6 +78,8 @@
                     label:sr-only
                     :name="$fieldName ? $fieldName.'_date' : null"
                     :show-error="false"
+                    :invalid="$invalid ?: null"
+                    :aria-describedby="$errorId"
                     :readonly="$attributes->isEnabled('readonly') ?: null"
                     :$size
                 />
@@ -79,6 +90,8 @@
                     label:sr-only
                     :name="$fieldName ? $fieldName.'_time' : null"
                     :show-error="false"
+                    :invalid="$invalid ?: null"
+                    :aria-describedby="$errorId"
                     :readonly="$attributes->isEnabled('readonly') ?: null"
                     :$size
                 />
@@ -94,7 +107,7 @@
         @endif
 
         <tk:error
-            :attributes="$attributes->prefixed('error:')"
+            :attributes="$attributes->prefixed('error:')->merge(['id' => $errorId])"
             :name="$fieldName"
         />
     </tk:fieldset>

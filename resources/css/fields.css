@@ -63,7 +63,7 @@
 
 /* The pickers' input is also readonly in multiple mode, where only aria-readonly marks a read-only field. */
 @utility tallkit-control-readonly-nested {
-  &:has([data-tallkit-control][aria-readonly='true']),
+  &:has([data-tallkit-control]:is([aria-readonly='true'], [data-tallkit-readonly])),
   &:not(:has([data-tallkit-date-picker], [data-tallkit-time-picker])):has([data-tallkit-control][readonly]) {
     @apply bg-zinc-50 shadow-none dark:bg-white/5;
   }

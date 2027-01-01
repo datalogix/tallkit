@@ -15,7 +15,8 @@
     :$color
     :input:class="TALLKit::classes(
         $attributes->get('input:class'),
-        'px-0! text-center uppercase',
+        // Boxes shrink below their width on a narrow screen rather than overflow it.
+        'px-0! text-center uppercase min-w-0',
         TALLKit::width(size: $size).'!',
     )"
     :type="$private ? 'password' : 'text'"

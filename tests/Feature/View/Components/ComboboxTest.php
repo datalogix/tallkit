@@ -137,3 +137,35 @@ test('a single combobox sends null when cleared to a property that takes null', 
     $this->assertSame(['true', 'false', 'true', 'false', 'false'], $flags[1]);
     $this->assertStringContainsString('\u0022nullable\u0022:false', Blade::render('<tk:combobox name="c" :options="[\'a\' => \'A\']" />'));
 });
+
+test('the disabled state follows the control in the browser, since the root is ignored by Livewire', function (string $trigger) {
+    $html = Blade::render('<tk:combobox name="fruit" :trigger="$trigger" :options="[\'a\' => \'A\']" />', ['trigger' => $trigger ?: null]);
+
+    $this->assertStringContainsString('aria-disabled:pointer-events-none', $html);
+    $this->assertMatchesRegularExpression('/data-tallkit-combobox-field[^>]*x-bind:disabled="disabled"|x-bind:disabled="disabled"[^>]*data-tallkit-combobox-field/s', $html);
+    $this->assertMatchesRegularExpression('/x-bind:aria-disabled="disabled \? &#039;true&#039; : null"|:aria-disabled="disabled \? \'true\' : null"/', $html);
+})->with(['button' => [''], 'input' => ['input']]);
+
+test('the search inside the popup is expanded only while it is open, so the field with an icon has no ring at rest', function () {
+    $html = Blade::render('<tk:combobox name="fruit" icon="mdi:fruit-cherries" :options="[\'a\' => \'A\']" />');
+
+    $this->assertMatchesRegularExpression('/<input[^>]*x-bind:aria-expanded="opened \? &#039;true&#039; : &#039;false&#039;"[^>]*id="tallkit-field-fruit-search"|<input[^>]*id="tallkit-field-fruit-search"[^>]*x-bind:aria-expanded="opened/s', $html);
+});
+
+test('grouped options are exposed as groups named by their heading', function () {
+    $html = Blade::render('<tk:combobox name="fruit" :options="[\'Red\' => [\'apple\' => \'Apple\'], \'Yellow\' => [\'banana\' => \'Banana\']]" />');
+
+    preg_match_all('/<ul[^>]*role="group"[^>]*aria-labelledby="([^"]+)"|<ul[^>]*aria-labelledby="([^"]+)"[^>]*role="group"/s', $html, $groups);
+    $ids = array_values(array_filter([...$groups[1], ...$groups[2]]));
+
+    $this->assertCount(2, $ids);
+    $this->assertMatchesRegularExpression('/<p[^>]*id="'.preg_quote($ids[0], '/').'"[^>]*>.*Red/sU', $html);
+    $this->assertSame(2, substr_count($html, 'role="presentation"'));
+    $this->assertDoesNotMatchRegularExpression('/role="listbox"[^>]*>\s*(<!--[^>]*-->\s*)*<p/s', $html);
+});
+
+test('the label of the button-like combobox is a span, since a label for can only point at a form control', function () {
+    $this->assertMatchesRegularExpression('/<span[^>]*id="fruit-label"/', Blade::render('<tk:combobox name="fruit" id="fruit" label="Fruit" :options="[\'a\' => \'A\']" />'));
+    $this->assertStringNotContainsString('for="fruit"', Blade::render('<tk:combobox name="fruit" id="fruit" label="Fruit" :options="[\'a\' => \'A\']" />'));
+    $this->assertMatchesRegularExpression('/<label[^>]*for="fruit"/', Blade::render('<tk:combobox name="fruit" id="fruit" label="Fruit" trigger="input" :options="[\'a\' => \'A\']" />'));
+});

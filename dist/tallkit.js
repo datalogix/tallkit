@@ -1953,6 +1953,7 @@
 			"aria-describedby",
 			"disabled",
 			"readonly",
+			"aria-readonly",
 			"aria-required",
 			dataKey("required-message")
 		];
@@ -2093,7 +2094,8 @@
 			const empty = !!message && isEmpty();
 			if (checked && checked !== target && checked._tallkitValidity?.required) setValidityMessage(checked, "required", null);
 			checked = target;
-			if (proxy()) proxy().disabled = !message || !!control()?.disabled;
+			const off = !message || !!control()?.hasAttribute("disabled");
+			if (proxy() && proxy().disabled !== off) proxy().disabled = off;
 			if (message || target?._tallkitValidity?.required) setValidityMessage(target, "required", empty ? message : null);
 			if (!empty) unmarkInvalid(control(), "required");
 		};
@@ -2116,6 +2118,28 @@
 			markInvalid(target, "required");
 			if (Array.from(event.target.form?.elements ?? []).find((el) => el.willValidate && !el.validity.valid) === event.target) announce(event.target.validationMessage, "assertive");
 		}, true);
+		const named = [
+			"aria-label",
+			"aria-labelledby",
+			"aria-describedby"
+		];
+		root.addEventListener("focusin", (event) => {
+			const target = control();
+			if (event.target !== proxy() || !target) return;
+			event.target.removeAttribute("aria-hidden");
+			event.target.setAttribute("aria-invalid", "true");
+			event.target.setAttribute("aria-required", "true");
+			for (const name of named) if (target.hasAttribute(name)) event.target.setAttribute(name, target.getAttribute(name));
+		});
+		root.addEventListener("focusout", (event) => {
+			if (event.target !== proxy()) return;
+			event.target.setAttribute("aria-hidden", "true");
+			for (const name of [
+				"aria-invalid",
+				"aria-required",
+				...named
+			]) event.target.removeAttribute(name);
+		});
 		root.addEventListener("keydown", (event) => {
 			if (event.target !== proxy() || [
 				"Tab",
@@ -2139,7 +2163,7 @@
 			observer.observe(root, {
 				subtree: true,
 				attributes: true,
-				attributeFilter: [dataKey("required-message")]
+				attributeFilter: [dataKey("required-message"), "disabled"]
 			});
 			window.Alpine?.onElRemoved?.(root, () => observer.disconnect());
 		}
@@ -3756,7 +3780,7 @@
 				this.popoverElement?.removeEventListener("beforetoggle", this._onBeforeToggle);
 			},
 			isPopoverReadonly() {
-				return this.ariaTrigger?.getAttribute("aria-readonly") === "true";
+				return this.ariaTrigger?.getAttribute("aria-readonly") === "true" || !!this.ariaTrigger?.hasAttribute(dataKey("readonly"));
 			},
 			open(focus = true) {
 				if (this.isPopoverReadonly()) return;
@@ -5949,6 +5973,8 @@
 			focused: null,
 			hoverIso: null,
 			rangeAnchor: null,
+			rendered: true,
+			tabbable: null,
 			destroy() {
 				this.stopFollowingServerOptions();
 			},
@@ -5970,6 +5996,10 @@
 				if (!this.firstSelectedIso()) this.$nextTick(() => {
 					this.anchorMonth = startOfMonth(this.firstAnchorDate());
 				});
+				const tabbable = window.Alpine.effect(() => {
+					this.tabbable = this.rendered ? this.tabbableIso() : null;
+				});
+				window.Alpine.onElRemoved(this.$root, () => window.Alpine.release(tabbable));
 			},
 			parseInitialValue(raw) {
 				if (mode === "range") return this.normalizeRange(raw);
@@ -7061,7 +7091,9 @@
 			..._bindableField,
 			value: value ?? (multiple ? [] : null),
 			combobox: null,
+			disabled: false,
 			_stopLabelFocus: null,
+			_disabledObserver: null,
 			selectedLabel() {
 				if (multiple || this.value == null) return null;
 				const item = this.items.find((i) => String(this.getElementValue(i.el)) === String(this.value));
@@ -7094,12 +7126,19 @@
 				_popover.destroy.call(this);
 				_listbox.destroy.call(this);
 				this._stopLabelFocus?.();
+				this._disabledObserver?.disconnect();
 			},
 			init() {
 				_popover.init.call(this);
 				_listbox.init.call(this);
 				this.combobox = isInputTrigger ? this.input : queryData(this.$root, "combobox");
 				_bindableField.init.call(this);
+				this.disabled = this.isDisabled();
+				this._disabledObserver = new MutationObserver(() => this.disabled = this.isDisabled());
+				this._disabledObserver.observe(this.combobox, {
+					attributes: true,
+					attributeFilter: ["disabled"]
+				});
 				if (creatable && this.list) {
 					const button = this.$root.querySelector(dataSelector("combobox-create"));
 					if (button) this.list.setAttribute("aria-owns", button.id);
@@ -8267,6 +8306,7 @@
 			..._popover,
 			..._calendar,
 			..._bindableField,
+			rendered: false,
 			committed: null,
 			preset: null,
 			typed: "",
@@ -8306,9 +8346,11 @@
 			},
 			open(focus = true) {
 				if (this.isDisabled()) return;
+				this.rendered = true;
 				_popover.open.call(this, focus);
 			},
 			onOpen() {
+				this.rendered = true;
 				if (confirm) this.value = this.committed;
 				if (forceOpenTo && openTo) this.anchorMonth = startOfMonth(parseIsoDate(openTo));
 				else if (this.firstSelectedIso()) {
@@ -10847,7 +10889,7 @@
 		"sm",
 		"va"
 	];
-	function phone({ dials = {}, mains = {}, country = "us", value = null } = {}) {
+	function phone({ dials = {}, mains = {}, country = "us", value = null, model = null, modifiers = "" } = {}) {
 		return {
 			dials,
 			mains,
@@ -10856,6 +10898,7 @@
 			value,
 			init() {
 				const input = this.$root.querySelector("input[type=tel]");
+				if (model && this.$wire) this.value = this.$wire.get(model) ?? null;
 				this.read(this.value);
 				const initial = {
 					country: this.country,
@@ -10877,6 +10920,23 @@
 					this.country = initial.country;
 					this.local = initial.local;
 				});
+				if (model && this.$wire) this.bindWire(model);
+			},
+			bindWire(model) {
+				const root = this.$root;
+				const { live, lazy, syncOn, commitOn, debounce: wait } = modelModifiers(modifiers);
+				this.$wire.$watch(model, (next) => {
+					if ((next ?? null) !== (this.value ?? null)) this.value = next ?? null;
+				});
+				const on = (type, handler) => type === "blur" ? root.addEventListener("focusout", (event) => root.contains(event.relatedTarget) || handler()) : root.addEventListener(type, handler);
+				const sync = () => this.$nextTick(() => {
+					if ((this.value ?? null) !== (this.$wire.get(model) ?? null)) this.$wire.set(model, this.value ?? null, false);
+				});
+				on(syncOn, sync);
+				if (live || lazy) {
+					const commit = () => this.$nextTick(() => this.$wire.$commit());
+					on(commitOn ?? syncOn, commitOn ? commit : debounce(commit, wait));
+				}
 			},
 			label() {
 				const code = this.country ?? "";
@@ -12780,6 +12840,7 @@
 			minTime: min ? parseTypedTime(min) : null,
 			maxTime: max ? parseTypedTime(max) : null,
 			unavailableRanges: parseRanges(unavailable),
+			rendered: false,
 			value: null,
 			typed: "",
 			typing: false,
@@ -12813,6 +12874,7 @@
 			},
 			open(focus = true) {
 				if (this.isDisabled()) return;
+				this.rendered = true;
 				_popover.open.call(this, false);
 				if (focus) this.$nextTick(() => requestAnimationFrame(() => this.focusSlot(focus)));
 			},
@@ -12828,6 +12890,7 @@
 				return selected ?? (time ? this.$root.querySelector(`[data-slot="${this.nearestSlot(time)}"]`) : null);
 			},
 			onOpen() {
+				this.rendered = true;
 				_popover.onOpen.call(this);
 				this.$nextTick(() => this.scrollToSelected());
 			},

@@ -1,4 +1,5 @@
 import {
+  dataKey,
   dataSelector,
   queryData,
   eventName,
@@ -518,7 +519,10 @@ export function popover({
     },
 
     isPopoverReadonly() {
-      return this.ariaTrigger?.getAttribute('aria-readonly') === 'true'
+      return (
+        this.ariaTrigger?.getAttribute('aria-readonly') === 'true' ||
+        !!this.ariaTrigger?.hasAttribute(dataKey('readonly'))
+      )
     },
 
     open(focus = true) {

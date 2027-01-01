@@ -34,3 +34,7 @@ test('the color text stays left to right in a right-to-left page', function () {
 test('color picker swatches are marked for the forced colors outline of the picked one', function () {
     $this->assertStringContainsString('data-tallkit-color-picker-swatch', Blade::render('<tk:color-picker name="c" />'));
 });
+
+test('the native custom color input has an accessible name', function () {
+    $this->assertMatchesRegularExpression('/<input[^>]*type="color"[^>]*aria-label="Custom color"/s', withoutClasses(Blade::render('<tk:color-picker name="c" trigger="button" />')));
+});

@@ -8,7 +8,8 @@ test('a phone field has a country select and a tel input bound through its own m
     $html = Blade::render('<tk:phone wire:model="phone" label="Phone" country="br" :countries="[\'br\', \'pt\']" />');
 
     $this->assertStringContainsString('x-modelable="value"', $html);
-    $this->assertStringContainsString('wire:model="phone"', $html);
+    $this->assertStringNotContainsString('wire:model', $html);
+    $this->assertStringContainsString('\u0022model\u0022:\u0022phone\u0022', $html);
     $this->assertStringContainsString('type="tel"', $html);
     $this->assertSame(2, preg_match_all('/<option\s/', $html));
     $this->assertMatchesRegularExpression('/<option\s+value="br"\s+selected/', $html);
@@ -62,4 +63,27 @@ test('a phone field starts on the configured country without a country prop', fu
 
     $this->assertMatchesRegularExpression('/<option\s+value="pt"\s+selected/', Blade::render('<tk:phone name="phone" />'));
     $this->assertMatchesRegularExpression('/<option\s+value="br"\s+selected/', Blade::render('<tk:phone name="phone" country="br" />'));
+});
+
+test('a phone field hands its wire:model modifiers to the script and keeps x-model on its root', function () {
+    $this->assertStringContainsString('\u0022modifiers\u0022:\u0022.live.blur\u0022', Blade::render('<tk:phone wire:model.live.blur="phone" />'));
+    $this->assertMatchesRegularExpression('/<div\s+x-model="tel"/', Blade::render('<tk:phone x-model="tel" />'));
+});
+
+test('a phone field writes each country option on one line', function () {
+    $html = Blade::render('<tk:phone name="phone" country="br" />');
+
+    $this->assertMatchesRegularExpression('/<option value="br" selected>\S+ Brazil \(\+55\)<\/option><option /u', $html);
+    $this->assertLessThan(30000, strlen($html));
+});
+
+test('the country select, drawn invisible over its label, outlines the label when focused', function () {
+    $this->assertStringContainsString('has-[select:focus-visible]:tallkit-focus-outline', Blade::render('<tk:phone name="phone" />'));
+});
+
+test('the number box asks for the full number autofill, the only phone token valid on a tel input', function () {
+    $html = withoutClasses(Blade::render('<tk:phone name="phone" />'));
+
+    $this->assertMatchesRegularExpression('/type="tel"[^>]*autocomplete="tel"|autocomplete="tel"[^>]*type="tel"/s', $html);
+    $this->assertStringNotContainsString('tel-national', $html);
 });

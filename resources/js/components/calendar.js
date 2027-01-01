@@ -87,6 +87,8 @@ export function calendar({
 
     hoverIso: null,
     rangeAnchor: null,
+    rendered: true,
+    tabbable: null,
 
     destroy() {
       this.stopFollowingServerOptions()
@@ -117,6 +119,13 @@ export function calendar({
         this.$nextTick(() => {
           this.anchorMonth = startOfMonth(this.firstAnchorDate())
         })
+
+      // Worked out once for the grid, not once per day.
+      const tabbable = window.Alpine.effect(() => {
+        this.tabbable = this.rendered ? this.tabbableIso() : null
+      })
+
+      window.Alpine.onElRemoved(this.$root, () => window.Alpine.release(tabbable))
     },
 
     parseInitialValue(raw) {

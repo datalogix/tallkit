@@ -46,7 +46,9 @@ export function combobox({
 
     value: value ?? (multiple ? [] : null),
     combobox: null,
+    disabled: false,
     _stopLabelFocus: null,
+    _disabledObserver: null,
 
     selectedLabel() {
       if (multiple || this.value == null) return null
@@ -94,6 +96,7 @@ export function combobox({
       _popover.destroy.call(this)
       _listbox.destroy.call(this)
       this._stopLabelFocus?.()
+      this._disabledObserver?.disconnect()
     },
 
     init() {
@@ -103,6 +106,11 @@ export function combobox({
       this.combobox = isInputTrigger ? this.input : queryData(this.$root, 'combobox')
 
       _bindableField.init.call(this)
+
+      // The root is wire:ignore: Livewire syncs only the control's disabled attribute, the rest follows it.
+      this.disabled = this.isDisabled()
+      this._disabledObserver = new MutationObserver(() => (this.disabled = this.isDisabled()))
+      this._disabledObserver.observe(this.combobox, { attributes: true, attributeFilter: ['disabled'] })
 
       if (creatable && this.list) {
         // The Create button sits after the list: owned by it, it is the list's last option for screen readers.
