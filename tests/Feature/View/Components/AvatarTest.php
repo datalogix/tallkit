@@ -159,3 +159,14 @@ test('avatar group moves the status dot to the start corner', function () {
     $this->assertStringContainsString('data-tallkit-avatar-group', $html);
     $this->assertStringContainsString('[[data-tallkit-avatar-group]>*>&]:start-0', $html);
 });
+
+test('interactive avatar keeps its name without the img role', function () {
+    foreach (['as="button"', 'as="a"', 'href="/u/1"', 'type="button"'] as $attribute) {
+        $html = Blade::render('<tk:avatar name="Ana Lima" '.$attribute.' />');
+
+        $this->assertStringNotContainsString('role="img"', $html, $attribute);
+        $this->assertStringContainsString('aria-label="Ana Lima"', $html, $attribute);
+    }
+
+    $this->assertStringContainsString('role="img"', Blade::render('<tk:avatar name="Ana Lima" as="div" />'));
+});
