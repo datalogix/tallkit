@@ -29,9 +29,14 @@ describe('confirmPhrase', () => {
     expect(data.typed).toBe('')
     expect(data.matched).toBe(false)
 
+    data.typed = 'ana@example.com'
+    dialog.dispatchEvent(new CustomEvent('closed'))
+    expect(data.typed).toBe('')
+
     data.destroy()
     data.typed = 'ana@example.com'
     dialog.dispatchEvent(new Event('close'))
+    dialog.dispatchEvent(new CustomEvent('closed'))
     expect(data.typed).toBe('ana@example.com')
   })
 })

@@ -232,6 +232,20 @@ describe('table', () => {
 
     expect(document.activeElement).toBe(boxes[0])
 
+    dialog.setAttribute('open', '')
+    dialog.querySelector('button').focus()
+    data.resetSelection()
+    dialog.removeAttribute('open')
+    bar.querySelector('button').focus()
+    dialog.dispatchEvent(new CustomEvent('closed'))
+
+    expect(document.activeElement).toBe(boxes[0])
+
+    boxes[1].focus()
+    dialog.dispatchEvent(new Event('close'))
+
+    expect(document.activeElement).toBe(boxes[1])
+
     const outside = document.createElement('button')
     root.append(outside)
     outside.focus()

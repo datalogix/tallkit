@@ -303,7 +303,14 @@ export function table({
 
       // A dialog still open in the bar keeps the focus until it closes and gives it back to its hidden trigger.
       if (dialog && bar.contains(dialog)) {
-        dialog.addEventListener('close', () => this.$nextTick(refocus), { once: true })
+        // The modal's own `closed` is the one to trust: a dialog with closedby="none" may not fire `close`.
+        const done = () => {
+          dialog.removeEventListener('close', done)
+          dialog.removeEventListener('closed', done)
+          this.$nextTick(refocus)
+        }
+        dialog.addEventListener('close', done)
+        dialog.addEventListener('closed', done)
       } else {
         this.$nextTick(refocus)
       }

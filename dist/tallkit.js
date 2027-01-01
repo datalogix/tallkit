@@ -7467,9 +7467,11 @@
 				};
 				dialog = this.$el.closest("dialog");
 				dialog?.addEventListener("close", clear);
+				dialog?.addEventListener("closed", clear);
 			},
 			destroy() {
 				dialog?.removeEventListener("close", clear);
+				dialog?.removeEventListener("closed", clear);
 			}
 		};
 	}
@@ -12215,8 +12217,15 @@
 					(root.querySelector("thead input[type=checkbox]:not(:disabled)") ?? root.querySelector("tbody [data-role=row-selection]:not(:disabled)"))?.focus();
 				};
 				const dialog = active.closest("dialog[open]");
-				if (dialog && bar.contains(dialog)) dialog.addEventListener("close", () => this.$nextTick(refocus), { once: true });
-				else this.$nextTick(refocus);
+				if (dialog && bar.contains(dialog)) {
+					const done = () => {
+						dialog.removeEventListener("close", done);
+						dialog.removeEventListener("closed", done);
+						this.$nextTick(refocus);
+					};
+					dialog.addEventListener("close", done);
+					dialog.addEventListener("closed", done);
+				} else this.$nextTick(refocus);
 			},
 			selectAllResults(all = true) {
 				this.selectionAll = all && allSelectable && this.selectAllChecked;
