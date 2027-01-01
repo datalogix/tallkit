@@ -29,7 +29,7 @@ One tag gets the label, the validation error, the old input and dark mode:
 </tk:button>
 ```
 
-Requires PHP 8.2+, Laravel 12.14+ or 13 and Tailwind CSS 4; Livewire 4.4.8+ is optional.
+Requires PHP 8.2+, Laravel 12.14+ or 13 and Tailwind CSS 4; Livewire 4.4.14+ is optional.
 
 ## Documentation
 
