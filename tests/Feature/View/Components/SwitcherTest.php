@@ -56,3 +56,9 @@ test('two switchers with the same items never share option ids', function () {
     $this->assertCount(6, $ids[1]);
     $this->assertSame($ids[1], array_unique($ids[1]));
 });
+
+test('switcher option links stay out of the tab order', function () {
+    $html = Blade::render('<tk:switcher label="A" :items="[[\'label\' => \'Acme\', \'href\' => \'/clients/1\']]" /><tk:listbox.item href="/home" label="Home" />');
+
+    $this->assertSame(2, preg_match_all('/<a[^>]*tabindex="-1"/', $html));
+});

@@ -14,10 +14,12 @@
     id="{{ $attributes->has('wire:key') ? TALLKit::stableId('listbox-item', TALLKit::shortHash((string) $attributes->get('wire:key'))) : TALLKit::stableId('listbox-item') }}"
     role="option"
 >
-    {{-- No pointer events: the list highlights the option under the mouse; a CSS hover would light a second one. --}}
+    {{-- No pointer events: the list highlights the option under the mouse; a CSS hover would light a second one.
+    A link stays out of the tab order, the list moves through its options, but keeps its href for a middle click. --}}
     <tk:button
         :attributes="$attributes->withElementProps(get_defined_vars())->except(['type', 'wire:key'])->whereDoesntStartWith(['container:'])
-            ->classes('w-full justify-start pointer-events-none [&[disabled]]:opacity-disabled')"
+            ->classes('w-full justify-start pointer-events-none [&[disabled]]:opacity-disabled')
+            ->merge($attributes->hasAny(['href', 'route']) ? ['tabindex' => '-1'] : [])"
         variant="ghost"
         :$size
         :$label
