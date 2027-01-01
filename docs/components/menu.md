@@ -281,7 +281,7 @@ A `tk:menu` outside a dropdown is shown in place, as a plain list of actions. Bi
             />
             <div class="grid text-sm">
                 <span class="font-medium">Maria Silva</span>
-                <span class="text-xs text-zinc-500">maria@example.com</span>
+                <span class="text-xs text-zinc-500 dark:text-zinc-300">maria@example.com</span>
             </div>
         </div>
     </x-slot:prepend>
@@ -291,7 +291,7 @@ A `tk:menu` outside a dropdown is shown in place, as a plain list of actions. Bi
     <tk:menu.item icon="mdi:logout">Sign out</tk:menu.item>
 
     <x-slot:append>
-        <p class="px-2 py-1.5 text-xs text-zinc-500">Version 2.4.0</p>
+        <p class="px-2 py-1.5 text-xs text-zinc-500 dark:text-zinc-300">Version 2.4.0</p>
     </x-slot:append>
 </tk:menu>
 ```

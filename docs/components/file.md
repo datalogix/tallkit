@@ -13,7 +13,7 @@ tk:file
 ```blade
 <tk:file
     name="Q3 report.pdf"
-    url="https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
+    url="https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf"
     :bytes="1258291"
 />
 ```
@@ -25,13 +25,13 @@ A bordered pill with the PDF icon, the name and "1.2 MB" in muted text, as a lin
 ```blade
 <tk:file
     name="Invoice 2024-118.pdf"
-    url="https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
+    url="https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf"
     :bytes="48213"
     download
 />
 <tk:file
     name="Contract.pdf"
-    url="https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
+    url="https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf"
     external
 />
 ```
@@ -63,7 +63,7 @@ The icon follows the type, read from the `type` prop (a kind such as `pdf`, `ima
 <tk:file.group
     label="Attachments"
     :items="[
-        ['name' => 'Q3 report.pdf', 'url' => 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf', 'bytes' => 1258291],
+        ['name' => 'Q3 report.pdf', 'url' => 'https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf', 'bytes' => 1258291],
         ['name' => 'Photo.jpg', 'url' => 'https://picsum.photos/id/1015/800/600', 'bytes' => 245760],
         ['name' => 'Data.csv', 'bytes' => 3120],
     ]"
@@ -89,7 +89,7 @@ Files from `items` (each an array of `tk:file` props, or a URL) or written insid
 ```blade
 <tk:file.preview
     name="Q3 report.pdf"
-    url="https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
+    url="https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf"
 />
 <tk:file.preview
     name="Mountains.jpg"
@@ -175,7 +175,7 @@ Classes and attributes go to the root: the link (or `<div>`) of `tk:file`, the g
 ```blade
 <tk:file.preview
     name="Q3 report.pdf"
-    url="https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
+    url="https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf"
     pdf:class="h-[32rem]"
 />
 ```

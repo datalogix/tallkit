@@ -79,7 +79,7 @@ The image covers the full width of the card at the top, with no padding around i
     </x-slot:prepend>
 
     <x-slot:append>
-        <span class="text-xs text-zinc-500">Renews on Jan 1</span>
+        <span class="text-xs text-zinc-500 dark:text-zinc-400">Renews on Jan 1</span>
     </x-slot:append>
 
     <tk:progress
@@ -448,7 +448,7 @@ Classes and attributes go to the card's root `<div>`. To reach an inner element,
     title="Orders"
     title:level="2"
     section:class="p-8"
-    content:class="text-zinc-500"
+    content:class="text-zinc-500 dark:text-zinc-400"
 >
     No orders yet.
 </tk:card>

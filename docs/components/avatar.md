@@ -291,10 +291,10 @@ Each row has the avatar, the name with the email under it, and the button at the
     color="auto"
 >
     <x-slot:prepend>
-        <span class="text-xs text-zinc-500">Owner</span>
+        <span class="text-xs text-zinc-500 dark:text-zinc-400">Owner</span>
     </x-slot:prepend>
     <x-slot:append>
-        <span class="text-xs text-zinc-500">Member since 2020</span>
+        <span class="text-xs text-zinc-500 dark:text-zinc-400">Member since 2020</span>
     </x-slot:append>
     <x-slot:actions>
         <tk:button size="sm">Edit</tk:button>

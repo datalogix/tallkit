@@ -124,7 +124,7 @@ Classes and attributes go to the `<ul>` or `<ol>`. To reach the items from `item
     marker="none"
     :items="['Unlimited projects', 'Priority support']"
     item:icon="mdi:check"
-    item:class="text-green-700"
+    item:class="text-green-700 dark:text-green-400"
 />
 ```
 
