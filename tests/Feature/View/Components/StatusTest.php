@@ -159,3 +159,13 @@ test('status sparkline draws the values under the value in the color of the tile
     $this->assertStringNotContainsString('data-tallkit-sparkline', Blade::render('<tk:status value="6" />'));
     $this->assertStringContainsString('data-tallkit-sparkline', Blade::render('<tk:status.group :items="[[\'value\' => 6, \'sparkline\' => [1, 6]]]" />'));
 });
+
+test('a tinted status tile deepens the subtle text inside it', function () {
+    $tinted = '[--tallkit-subtle:var(--color-zinc-600)] [--tallkit-subtle-dark:var(--color-zinc-300)]';
+
+    $this->assertStringContainsString($tinted, Blade::render('<tk:status value="99%" title="Availability" />'));
+    $this->assertStringContainsString($tinted, Blade::render('<tk:status value="99%" color="green" />'));
+    $this->assertStringNotContainsString($tinted, Blade::render('<tk:status value="99%" variant="solid" />'));
+    $this->assertStringNotContainsString($tinted, Blade::render('<tk:status value="99%" color="inverse" />'));
+    $this->assertStringNotContainsString($tinted, Blade::render('<tk:status value="99%" variant="outline" />'));
+});

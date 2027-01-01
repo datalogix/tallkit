@@ -158,3 +158,9 @@ test('a subtle badge has a faint enough background for every palette text to kee
 
     $this->assertStringContainsString('bg-zinc-800/4 dark:bg-white/8', $html);
 });
+
+test('badge suffix takes the badge text color, readable on its tinted background', function () {
+    $html = Blade::render('<tk:badge color="sky" suffix="12" suffix:class="ms-1">Messages</tk:badge>');
+
+    $this->assertMatchesRegularExpression('/<span[^>]*class="[^"]*text-current[^"]*ms-1[^"]*"[^>]*>\s*12/', $html);
+});

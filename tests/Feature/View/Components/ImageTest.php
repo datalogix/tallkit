@@ -89,3 +89,9 @@ test('image alt and caption are translated once, data stays as is', function () 
     $this->assertStringContainsString('Lago ao amanhecer', $html);
     $this->assertStringContainsString('alt="Lake"', Blade::render('<tk:image src="/a.jpg" :alt="TALLKit::untranslated(\'Lake\')" />'));
 });
+
+test('the image fallback initials keep 4.5:1 on their gray surface', function () {
+    $html = Blade::render('<tk:image src="https://example.com/missing.jpg" alt="Project Atlas" initials="PA" />');
+
+    $this->assertStringContainsString('text-zinc-600 dark:text-zinc-400', $html);
+});

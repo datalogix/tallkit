@@ -104,6 +104,8 @@ Here `--color-brand-*` are shades your `@theme` defines; any color value works. 
 
 The derived variables come from a rule in `resources/css/colors.css` that matches every `tallkit-color-*` class. Setting one in the palette class replaces it in both modes; set it again in `@variant dark` for a different dark value. A palette that sets every variable itself keeps working. `--tallkit-solid`, `--tallkit-solid-hover`, `--tallkit-on-solid`, `--tallkit-frame` and `--tallkit-on-frame` keep their light values in dark mode. Keep text on its background at WCAG AA contrast (4.5:1) in both modes, as the package palettes do.
 
+The muted neutral text (a `subtle` text, a menu heading, a suffix, a description) is `zinc-500` in light mode and `zinc-400` in dark mode, read from `--tallkit-subtle` and `--tallkit-subtle-dark` when they are set. Surfaces where those fall under 4.5:1 set them: popovers and menus set `--tallkit-subtle-dark` to `zinc-300`, and the gray status tiles and kanban columns set `--tallkit-subtle` to `zinc-600` and `--tallkit-subtle-dark` to `zinc-300`. Set them on a gray panel of your own the same way (`class="bg-zinc-100 [--tallkit-subtle:var(--color-zinc-600)]"`).
+
 ## Color schemes
 
 The `dark:` classes, the package's and yours, follow the page's mode, and inside a scheme panel the panel's scheme. Three classes make a panel:

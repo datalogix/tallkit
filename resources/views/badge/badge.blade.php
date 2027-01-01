@@ -52,7 +52,9 @@
         $hasClick = $attributes->filter(fn ($value, $key) => $isClick($key))->isNotEmpty();
         $split = $closable && ($hasClick || $attributes->hasAny($linkAttributes) || in_array($attributes->get('as'), ['a', 'button'], true));
 
-        $attributes = $attributes->withElementProps(get_defined_vars());
+        // The suffix's gray sinks into a tinted badge (4.07:1 on sky): it takes the badge's own text color.
+        $attributes = $attributes->withElementProps(get_defined_vars())->except('suffix:class')
+            ->merge(['suffix:class' => TALLKit::classes('text-current', $attributes->get('suffix:class'))]);
 
         // Only a badge that renders its own close button needs its name.
         $closeName = $closable && ! $hasOwnClose ? TALLKit::plainText($label, $slot) : '';

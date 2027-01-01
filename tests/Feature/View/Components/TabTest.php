@@ -81,3 +81,9 @@ test('vertical tabs put their borders on the inline end side, for right-to-left 
         $this->assertDoesNotMatchRegularExpression('/[\s"](-mr-px|border-r(-\d)?|rounded-l-lg)[\s"]/', $html);
     }
 });
+
+test('the selected segmented tab is white on its dark surface, also in a popover', function () {
+    $html = Blade::render('<tk:tab.group variant="segmented"><tk:tab.tabs><tk:tab name="a" label="A" /></tk:tab.tabs></tk:tab.group>');
+
+    $this->assertStringContainsString('dark:[&[data-selected]]:text-white', $html);
+});

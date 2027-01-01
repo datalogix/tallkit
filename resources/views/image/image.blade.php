@@ -75,7 +75,8 @@
                     'flex items-center justify-center select-none',
                     $ratio || $intrinsic ? 'absolute inset-0' : 'min-h-24 min-w-24',
                     TALLKit::neutralBackground(variant: 'faint'),
-                    TALLKit::neutralText(variant: 'subtle'),
+                    // zinc-500 is 4.38:1 on this gray.
+                    'text-zinc-600 dark:text-zinc-400',
                     TALLKit::fontSize(size: $size, weight: true),
                 )
                 ->merge(TALLKit::hasContent($altText) ? ['role' => 'img', 'aria-label' => $altText] : ['aria-hidden' => 'true'])

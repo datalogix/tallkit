@@ -18,6 +18,8 @@
         ->withDataKey('kanban-column')
         ->classes(
             'flex w-72 shrink-0 flex-col bg-zinc-100 dark:bg-white/5',
+            // Its gray takes zinc-500 text under 4.5:1.
+            '[--tallkit-subtle:var(--color-zinc-600)] [--tallkit-subtle-dark:var(--color-zinc-300)]',
             TALLKit::roundedSize(size: $size, mode: 'large'),
             TALLKit::padding(size: $size, mode: 'small'),
             TALLKit::gap(size: $size),
