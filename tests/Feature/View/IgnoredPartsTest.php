@@ -27,7 +27,9 @@ beforeEach(function () {
 test('date picker trigger follows livewire updates while the panel stays as the user left it', function (string $trigger) {
     $html = Blade::render("<tk:date-picker name=\"d\" id=\"d\" trigger=\"{$trigger}\" />");
 
-    $this->assertSame(0, ($this->ignored)($html, '//*[@id="d"]'));
+    // The typed input is ignored on itself (its mask would add listeners on each update); its disabled, invalid and
+    // describedby still follow through the [id] sync in livewire.js.
+    $this->assertSame($trigger === 'input' ? 1 : 0, ($this->ignored)($html, '//*[@id="d"]'));
     $this->assertSame(0, ($this->ignored)($html, '//*[@'.TALLKit::dataKey('field-control').']'));
     $this->assertSame(0, ($this->ignored)($html, '//*[starts-with(@x-data, "datePicker")]'));
     $this->assertGreaterThan(0, ($this->ignored)($html, '//*[@popover]'));
