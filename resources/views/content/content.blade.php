@@ -6,8 +6,11 @@
     'description' => null,
     'append' => null,
     'actions' => null,
+    'as' => null,
 ])
 @php
+    // Inside a button or a link only phrasing content is valid: as="span" keeps every wrapper a span.
+    $tag = $as === 'span' ? 'span' : 'div';
     $hasContent = TALLKit::hasContent($slot);
     $hasIcon = TALLKit::hasContent($icon);
     $hasPrepend = TALLKit::hasContent($prepend);
@@ -18,7 +21,7 @@
     $descriptionIsString = TALLKit::stringOr($description) !== null;
 @endphp
 @if ($hasIcon || $hasPrepend || $hasTitle || $hasDescription || $hasAppend || $hasActions || $hasContent)
-    <div {{
+    <{{ $tag }} {{
         $attributes
             ->whereDoesntStartWith(['container:', 'icon:', 'title:', 'description:', 'list:', 'actions:'])
             ->classes(
@@ -30,14 +33,14 @@
     }}>
         @if ($hasIcon && TALLKit::isSlot(slot: $icon))
             @php($iconAttrs = $attributes->prefixed('icon:'))
-            <div {{
+            <{{ $tag }} {{
                 $iconAttrs->classes('shrink-0')->when(
                     ! $iconAttrs->has('aria-label') && ! $iconAttrs->has('aria-labelledby'),
                     fn ($attrs) => $attrs->merge(['aria-hidden' => 'true'])
                 )
             }}>
                 {{ $icon }}
-            </div>
+            </{{ $tag }}>
         @elseif ($hasIcon)
             <tk:icon
                 :attributes="$attributes->prefixed('icon:')"
@@ -46,7 +49,7 @@
             />
         @endif
 
-        <div {{
+        <{{ $tag }} {{
             $attributes->prefixed('container:')
                 ->classes(
                     'flex-1',
@@ -56,7 +59,7 @@
             {{ $prepend }}
 
             <tk:heading
-                :attributes="$attributes->prefixed('title:')"
+                :attributes="$attributes->prefixed('title:')->merge($as === 'span' ? ['as' => 'span'] : [])"
                 :label="$title"
                 :$size
             />
@@ -64,7 +67,7 @@
             @php($descriptionIsContent = $description !== null && ! is_string($description) && ! is_array($description) && TALLKit::hasContent($description))
             @if ($descriptionIsString || $descriptionIsContent)
                 <tk:text
-                    :attributes="$attributes->prefixed('description:')"
+                    :attributes="$attributes->prefixed('description:')->merge($as === 'span' ? ['as' => 'span'] : [])"
                     :label="$descriptionIsString ? $description : null"
                     :$size
                 >
@@ -76,7 +79,7 @@
 
             @if ($hasContent)
                 <tk:text
-                    :attributes="$attributes->prefixed('description:')->when($descriptionIsString || $descriptionIsContent, fn ($attrs) => $attrs->except('id'))"
+                    :attributes="$attributes->prefixed('description:')->when($descriptionIsString || $descriptionIsContent, fn ($attrs) => $attrs->except('id'))->merge($as === 'span' ? ['as' => 'span'] : [])"
                     :$size
                 >
                     {{ $slot }}
@@ -92,17 +95,17 @@
             @endif
 
             {{ $append }}
-        </div>
+        </{{ $tag }}>
 
         @if ($hasActions)
-            <div {{
+            <{{ $tag }} {{
                 $attributes->prefixed('actions:')->classes(
                     'shrink-0 flex items-center',
                     TALLKit::gap(size: $size)
                 )
             }}>
                 {{ $actions }}
-            </div>
+            </{{ $tag }}>
         @endif
-    </div>
+    </{{ $tag }}>
 @endif

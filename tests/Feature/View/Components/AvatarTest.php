@@ -170,3 +170,11 @@ test('interactive avatar keeps its name without the img role', function () {
 
     $this->assertStringContainsString('role="img"', Blade::render('<tk:avatar name="Ana Lima" as="div" />'));
 });
+
+test('avatar menu showing the profile keeps valid content in its button', function () {
+    $html = Blade::render('<tk:avatar.menu name="Ada Lovelace" email="ada@example.com" profile />');
+
+    preg_match('/<button.*?<\/button>/s', $html, $button);
+    $this->assertDoesNotMatchRegularExpression('/<(div|p|h[1-6])[\s>]/', $button[0]);
+    $this->assertStringContainsString('Ada Lovelace', $button[0]);
+});

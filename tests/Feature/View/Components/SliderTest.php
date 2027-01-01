@@ -18,3 +18,12 @@ test('the slider thumb outline gets a style of its own over the input outline-no
     $this->assertStringContainsString('focus-visible:[&::-webkit-slider-thumb]:outline-solid', $html);
     $this->assertStringContainsString('focus-visible:[&::-moz-range-thumb]:outline-solid', $html);
 });
+
+test('a readonly slider is marked with aria-readonly, not the readonly attribute a range input does not take', function () {
+    $html = Blade::render('<tk:slider name="level" readonly />');
+
+    $this->assertMatchesRegularExpression('/<input[^>]*type="range"/s', $html);
+    preg_match('/<input\s+type="range".*?>/s', $html, $input);
+    $this->assertStringContainsString('aria-readonly="true"', $input[0]);
+    $this->assertDoesNotMatchRegularExpression('/\sreadonly(="[^"]*")?[\s>]/', $input[0]);
+});

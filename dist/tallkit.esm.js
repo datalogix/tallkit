@@ -11389,7 +11389,7 @@ function slider() {
 			this._stopMorphHooks?.forEach((off) => off());
 		},
 		isReadonly() {
-			return this.input.hasAttribute("readonly");
+			return this.input.getAttribute("aria-readonly") === "true" || this.input.hasAttribute("readonly");
 		},
 		setValue(value) {
 			if (this.input.disabled || this.isReadonly()) return;

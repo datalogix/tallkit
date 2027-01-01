@@ -92,7 +92,7 @@ export function slider() {
     },
 
     isReadonly() {
-      return this.input.hasAttribute('readonly')
+      return this.input.getAttribute('aria-readonly') === 'true' || this.input.hasAttribute('readonly')
     },
 
     setValue(value) {

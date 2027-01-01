@@ -25,7 +25,7 @@
     >
         @if ($profile)
             <tk:avatar.profile
-                :attributes="TALLKit::attributesMerge($attrs, $attributes->prefixed('profile:'))"
+                :attributes="TALLKit::attributesMerge($attrs, $attributes->prefixed('profile:'))->merge(['content:as' => 'span'])"
                 :$size
             />
         @else

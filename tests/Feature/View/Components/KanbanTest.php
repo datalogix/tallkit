@@ -100,3 +100,11 @@ test('kanban cards keep their own id and description, and stay put without a boa
     $this->assertStringNotContainsString('aria-description', $lone);
     $this->assertStringNotContainsString('data-tallkit-kanban-key="1"', $lone);
 });
+
+test('a kanban card button wraps its header and footer in spans', function () {
+    $html = Blade::render("<tk:kanban.card as=\"button\">\n<x-slot:header>H</x-slot:header>\nBody\n<x-slot:footer>F</x-slot:footer>\n</tk:kanban.card>");
+
+    $this->assertDoesNotMatchRegularExpression('/<div[\s>]/', $html);
+    $this->assertMatchesRegularExpression('/<span[^>]*class="[^"]*block[^"]*mb-2[^"]*"[^>]*>H<\/span>/', $html);
+    $this->assertMatchesRegularExpression('/<div[^>]*class="mb-2"[^>]*>H<\/div>/', Blade::render("<tk:kanban.card>\n<x-slot:header>H</x-slot:header>\nBody\n</tk:kanban.card>"));
+});

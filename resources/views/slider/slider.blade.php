@@ -70,7 +70,8 @@
                             ...TALLKit::fieldInvalidAttributes($invalid),
                         ])
                         ->withoutFieldPrefixes(['slider:', 'ticks:', 'tick:', 'value:'])
-                        ->except(['class', 'wire:key'])
+                        // A range input does not take readonly: aria-readonly marks it, and the script blocks the changes.
+                        ->except(['class', 'wire:key', 'readonly'])
                         ->classes(
                             '
                     [--range-active:rgb(0_0_0_/_.8)]
