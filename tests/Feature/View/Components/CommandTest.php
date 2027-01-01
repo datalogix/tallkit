@@ -33,3 +33,11 @@ test('the command palette in a modal shrinks to the viewport', function () {
 
     $this->assertStringContainsString('[:where(&)]:w-md [:where(&)]:max-w-full', $html);
 });
+
+test('the command search keeps a focus outline, drawn inside the panel', function () {
+    $html = Blade::render('<tk:command><tk:listbox.item>A</tk:listbox.item></tk:command>');
+
+    preg_match('/<div[^>]*data-tallkit-field-control="[^"]*"[^>]*class="([^"]*)"/', $html, $wrapper);
+    $this->assertStringContainsString('-outline-offset-2!', $wrapper[1]);
+    $this->assertStringNotContainsString('outline-none', $wrapper[1]);
+});
