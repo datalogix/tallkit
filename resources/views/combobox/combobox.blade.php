@@ -406,6 +406,7 @@
                     :standalone="false"
                     :search:color="$color"
                     search:id="{{ $id.'-search' }}"
+                    search:x-bind:aria-expanded="opened ? 'true' : 'false'"
                     items:class="focus-visible:ring-0!"
                     items:id="{{ $id.'-listbox' }}"
                     :items:aria-labelledby="TALLKit::fieldLabelId($id, $label)"

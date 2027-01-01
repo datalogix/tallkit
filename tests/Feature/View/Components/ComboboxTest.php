@@ -145,3 +145,9 @@ test('the disabled state follows the control in the browser, since the root is i
     $this->assertMatchesRegularExpression('/data-tallkit-combobox-field[^>]*x-bind:disabled="disabled"|x-bind:disabled="disabled"[^>]*data-tallkit-combobox-field/s', $html);
     $this->assertMatchesRegularExpression('/x-bind:aria-disabled="disabled \? &#039;true&#039; : null"|:aria-disabled="disabled \? \'true\' : null"/', $html);
 })->with(['button' => [''], 'input' => ['input']]);
+
+test('the search inside the popup is expanded only while it is open, so the field with an icon has no ring at rest', function () {
+    $html = Blade::render('<tk:combobox name="fruit" icon="mdi:fruit-cherries" :options="[\'a\' => \'A\']" />');
+
+    $this->assertMatchesRegularExpression('/<input[^>]*x-bind:aria-expanded="opened \? &#039;true&#039; : &#039;false&#039;"[^>]*id="tallkit-field-fruit-search"|<input[^>]*id="tallkit-field-fruit-search"[^>]*x-bind:aria-expanded="opened/s', $html);
+});
