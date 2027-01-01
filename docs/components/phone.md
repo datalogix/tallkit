@@ -75,7 +75,7 @@ The country picker is a native `<select>` named "Country", over the flag and cod
 - The number is not validated: check it on the server (`regex:/^\+[1-9]\d{6,14}$/`, or a package such as `propaganistas/laravel-phone`).
 - A leading 0 typed in the number (the trunk prefix) is dropped, except for Italy, San Marino and Vatican City, where it is part of the number.
 - Countries that share a code (+1, +44, +7) keep the one selected when the number arrives from the server; when another is selected, the number goes to the code's main country (the United States for +1, the United Kingdom for +44, Russia for +7).
-- A full number pasted or autofilled in the box (`+351 912 345 678`) selects its country and keeps only the local digits.
+- A full number pasted or autofilled in the box (`+351 912 345 678`) selects its country and keeps only the local digits. The box has `autocomplete="tel"` (the full number: `tel-national` is not valid on a `type="tel"` input).
 - The country and local number of `value` (or of the old input) are rendered by the server, so a form reset brings them back.
 - The number has no mask: the locale's `tel` mask in `tallkit.masks` (`(99) 999999999` in `pt_BR`) fits one country and would cut longer numbers of others. Pass `mask` to set one yourself.
 - The flags are emoji: on Windows they show as the two letters of the country.

@@ -48,7 +48,7 @@
         :value="$local"
         :old="false"
         x-model="local"
-        autocomplete="tel-national"
+        autocomplete="tel"
         :$size
     >
         <x-slot:prepend>
