@@ -58,6 +58,8 @@
         default => collect($rows),
     };
 
+    TALLKit::pushTablePageName($rows);
+
     if ($cols->isEmpty() && ($rows?->isNotEmpty() || $query !== null && ! $query instanceof \Illuminate\Database\Query\Builder)) {
         $cols = collect(TALLKit::tableDefaultColumns($rows?->first() ?? $query->getModel()));
     } elseif ($idColumn === null) {
@@ -685,3 +687,4 @@
         />
     @endif
 </div>
+@php(TALLKit::popTablePageName())

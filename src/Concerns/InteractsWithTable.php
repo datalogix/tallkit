@@ -6,6 +6,7 @@ use BackedEnum;
 use Carbon\Carbon;
 use DateTimeInterface;
 use Illuminate\Contracts\Container\BindingResolutionException;
+use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Model;
@@ -83,9 +84,26 @@ trait InteractsWithTable
             return null;
         }
 
-        $reset = method_exists($this->livewireComponent(), 'resetPage') ? '; resetPage()' : '; $commit()';
+        $pageNames = $this->state('table-page-names')['stack'] ?? [];
+        $pageName = $pageNames === [] ? null : $pageNames[array_key_last($pageNames)];
+        $reset = method_exists($this->livewireComponent(), 'resetPage')
+            ? '; resetPage('.($pageName !== null && $pageName !== 'page' ? Js::from($pageName) : '').')'
+            : '; $commit()';
 
         return '$set(\'sortBy\', '.Js::from($column).', false); $set(\'sortDirection\', '.Js::from($direction).', false)'.$reset;
+    }
+
+    // The columns of a table read its paginator's page name, which a sort sends back to the first page.
+    public function pushTablePageName(mixed $rows): void
+    {
+        $state = $this->state('table-page-names');
+        $state['stack'] = [...$state['stack'] ?? [], $rows instanceof Paginator && method_exists($rows, 'getPageName') ? $rows->getPageName() : null];
+    }
+
+    public function popTablePageName(): void
+    {
+        $state = $this->state('table-page-names');
+        $state['stack'] = array_slice($state['stack'] ?? [], 0, -1);
     }
 
     protected function tableSortsLivewire(): bool
