@@ -1812,13 +1812,59 @@ function onDocument(type, callback) {
 }
 var onLivewireNavigating = (callback) => onDocument("livewire:navigating", callback);
 var onLivewireNavigated = (callback) => onDocument("livewire:navigated", callback);
-function keepAttributesOnMorph(match, names) {
-	return onLivewireMorphUpdating(({ el, toEl }) => {
-		if (!toEl?.setAttribute || !el?.getAttribute || !match(el)) return;
+var elementMorphs = /* @__PURE__ */ new WeakMap();
+var subtreeMorphs = /* @__PURE__ */ new WeakMap();
+var subtrees = 0;
+var runningMorphs = false;
+function runMorphs(args) {
+	if (!args.toEl || !args.el?.getAttribute) return;
+	elementMorphs.get(args.el)?.forEach((callback) => callback(args));
+	if (!subtrees) return;
+	for (let node = args.el; node; node = node.parentElement) subtreeMorphs.get(node)?.forEach((callback) => callback(args));
+}
+function registerMorph(registry, key, callback) {
+	if (!runningMorphs && window.Livewire) {
+		runningMorphs = true;
+		onLivewireMorphUpdating(runMorphs);
+	}
+	let callbacks = registry.get(key);
+	if (!callbacks) registry.set(key, callbacks = /* @__PURE__ */ new Set());
+	callbacks.add(callback);
+	return () => {
+		callbacks.delete(callback);
+		if (!callbacks.size && registry.get(key) === callbacks) registry.delete(key);
+	};
+}
+var onElementMorph = (el, callback) => registerMorph(elementMorphs, el, callback);
+function onSubtreeMorph(root, callback) {
+	const stop = registerMorph(subtreeMorphs, root, callback);
+	let stopped = false;
+	subtrees++;
+	return () => {
+		if (stopped) return;
+		stopped = true;
+		subtrees--;
+		stop();
+	};
+}
+function keepAttributes(names) {
+	return ({ el, toEl }) => {
+		if (!toEl.setAttribute) return;
 		for (const name of typeof names === "function" ? names(el, toEl) : names) {
 			const value = el.getAttribute(name);
 			if (value !== null) toEl.setAttribute(name, value);
 		}
+	};
+}
+function keepAttributesOnMorph(elements, names) {
+	const keep = keepAttributes(names);
+	const stops = [elements].flat().filter(Boolean).map((el) => onElementMorph(el, keep));
+	return () => stops.forEach((stop) => stop());
+}
+function keepAttributesInside(root, match, names) {
+	const keep = keepAttributes(names);
+	return onSubtreeMorph(root, (args) => {
+		if (match(args.el)) keep(args);
 	});
 }
 var idKeepers = /* @__PURE__ */ new WeakMap();
@@ -3582,7 +3628,7 @@ function popover({ mode = "hover", position = "bottom", align = "end", matchTrig
 					if (this.isOpened()) this.boundSetPosition();
 					else this.open();
 				};
-				cleanups.push(cancelPress, keepAttributesOnMorph((el) => el === trigger, ["tabindex"]));
+				cleanups.push(cancelPress, keepAttributesOnMorph(trigger, ["tabindex"]));
 				on(trigger, "contextmenu", (event) => {
 					if (claimedEvents.has(event)) return;
 					claimedEvents.add(event);
@@ -7951,7 +7997,7 @@ function copyable({ failedText = null } = {}) {
 				this.$el.remove();
 				return;
 			}
-			this._stopMorphHook = keepAttributesOnMorph((el) => el === this.$el && this.timeout !== null, [dataKey("tooltip")]);
+			this._stopMorphHook = keepAttributesOnMorph(this.$el, () => this.timeout !== null ? [dataKey("tooltip")] : []);
 			bind(this.$el, { async ["@click"]() {
 				clearTimeout(this.timeout);
 				tooltip.hide(this.$el);
@@ -8645,14 +8691,14 @@ function disclosure() {
 			});
 			this.observer.observe(this.$root, { attributeFilter: ["data-open"] });
 			const stops = [
-				keepAttributesOnMorph((el) => buttons.includes(el), [
+				keepAttributesOnMorph(buttons, [
 					"id",
 					"aria-controls",
 					"aria-expanded"
 				]),
-				keepAttributesOnMorph((el) => el === panel, ["id", "aria-labelledby"]),
-				onLivewireMorphUpdating(({ el, toEl }) => {
-					if (el !== this.$root || !toEl?.querySelectorAll) return;
+				keepAttributesOnMorph(panel, ["id", "aria-labelledby"]),
+				onElementMorph(this.$root, ({ toEl }) => {
+					if (!toEl.querySelectorAll) return;
 					const incoming = [...toEl.querySelectorAll(TRIGGER_SELECTOR), toEl.querySelector(":scope > button + *, :scope > [role=\"heading\"] + *")];
 					[...buttons, panel].forEach((node, index) => {
 						if (node && incoming[index]) incoming[index].id ||= node.id;
@@ -9621,8 +9667,8 @@ function imageFallback({ fallback = null } = {}) {
 				image.removeAttribute("srcset");
 				image.removeAttribute("sizes");
 				image.setAttribute("src", fallback);
-				this._stopMorphHook ??= onLivewireMorphUpdating(({ el, toEl }) => {
-					if (el !== image || toEl?.getAttribute?.("src") !== broken) return;
+				this._stopMorphHook ??= onElementMorph(image, ({ toEl }) => {
+					if (toEl.getAttribute?.("src") !== broken) return;
 					toEl.removeAttribute("srcset");
 					toEl.removeAttribute("sizes");
 					toEl.setAttribute("src", fallback);
@@ -9811,7 +9857,7 @@ function inputViewable() {
 				attributes: true,
 				attributeFilter: ["type"]
 			});
-			this._stopMorphHook = keepAttributesOnMorph((el) => el === input, ["type"]);
+			this._stopMorphHook = keepAttributesOnMorph(input, ["type"]);
 		},
 		destroy() {
 			this.inputObserver?.disconnect();
@@ -11372,12 +11418,12 @@ function slider() {
 				if (prop) this.$wire.$watch(prop.name, () => this.updateRange());
 			}
 			this._stopMorphHooks = [
-				keepAttributesOnMorph((el) => el === this.input, [
+				keepAttributesOnMorph(this.input, [
 					"style",
 					"data-low",
 					"aria-valuetext"
 				]),
-				keepAttributesOnMorph((el) => this.$root.contains(el) && (el.hasAttribute(dataKey("slider-ticks")) || el.hasAttribute(dataKey("slider-tick"))), ["style", "data-positioned"]),
+				keepAttributesInside(this.$root, (el) => el.hasAttribute(dataKey("slider-ticks")) || el.hasAttribute(dataKey("slider-tick")), ["style", "data-positioned"]),
 				onLivewireMorphed(({ el }) => {
 					if (el?.contains?.(this.$root)) this.$nextTick(() => this.updateRange());
 				})
@@ -11927,7 +11973,7 @@ function table({ draggable = false, resizable = false, toggleable = false, pinna
 					childList: true,
 					subtree: true
 				});
-				this._stopMorphHook = keepAttributesOnMorph((el) => tbody.contains(el) && el.closest("tbody") === tbody, (el, toEl) => {
+				this._stopMorphHook = keepAttributesInside(tbody, (el) => el.closest("tbody") === tbody, (el, toEl) => {
 					if (el.matches("tr[role=row]")) return [
 						"data-state",
 						"data-expanded",
@@ -14221,13 +14267,13 @@ function tree({ value = null, checkable = false, selectable = false, expanded = 
 			this.sync();
 			this.$watch("value", () => this.sync());
 			const own = (el) => el?.closest?.("[role=tree]") === this.tree;
-			this._stopMorphHook = [keepAttributesOnMorph((el) => el.getAttribute?.("role") === "treeitem" && own(el), (el, toEl) => [
+			this._stopMorphHook = [keepAttributesInside(this.tree, (el) => el.getAttribute("role") === "treeitem" && own(el), (el, toEl) => [
 				...toEl.hasAttribute("aria-expanded") ? ["aria-expanded"] : [],
 				"aria-checked",
 				"aria-selected",
 				"tabindex"
-			]), onLivewireMorphUpdating(({ el, toEl }) => {
-				if (toEl && el?.getAttribute?.("role") === "group" && own(el)) toEl.hidden = el.hidden;
+			]), onSubtreeMorph(this.tree, ({ el, toEl }) => {
+				if (el.getAttribute("role") === "group" && own(el)) toEl.hidden = el.hidden;
 			})];
 			this._observer = new MutationObserver(() => this.sync());
 			this._observer.observe(this.tree, {

@@ -42,7 +42,7 @@ export function inputViewable() {
         attributeFilter: ['type']
       })
 
-      this._stopMorphHook = keepAttributesOnMorph((el) => el === input, ['type'])
+      this._stopMorphHook = keepAttributesOnMorph(input, ['type'])
     },
 
     destroy() {

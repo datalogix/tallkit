@@ -13,7 +13,7 @@ import {
   emit,
   clamp,
   prefersReducedMotion,
-  keepAttributesOnMorph
+  keepAttributesInside
 } from '../utils'
 
 function columnVar(side, name) {
@@ -113,9 +113,9 @@ export function table({
         })
         this.observer.observe(tbody, { childList: true, subtree: true })
 
-        // One hook for the whole table, cheap for the elements of the rest of the page.
-        this._stopMorphHook = keepAttributesOnMorph(
-          (el) => tbody.contains(el) && el.closest('tbody') === tbody,
+        this._stopMorphHook = keepAttributesInside(
+          tbody,
+          (el) => el.closest('tbody') === tbody,
           (el, toEl) => {
             if (el.matches('tr[role=row]'))
               return [

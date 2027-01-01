@@ -351,10 +351,7 @@ export function popover({
           else this.open()
         }
 
-        cleanups.push(
-          cancelPress,
-          keepAttributesOnMorph((el) => el === trigger, ['tabindex'])
-        )
+        cleanups.push(cancelPress, keepAttributesOnMorph(trigger, ['tabindex']))
 
         on(trigger, 'contextmenu', (event) => {
           if (claimedEvents.has(event)) return
