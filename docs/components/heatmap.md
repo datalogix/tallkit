@@ -127,6 +127,8 @@ Classes and attributes go to the outer `<div>`. The parts take prefixes:
 
 Each month is a `<table>` named by its `<caption>`, with a header per weekday (its short name, with the full name in an `<abbr>`). Each cell holds its date and count as text for screen readers ("December 4, 2026: 2"), so the numbers the colors stand for are read, cell by cell, in the order of the calendar; the visible day number is hidden from them. The legend is hidden from them too, as the counts are already in the cells; each of its colors has the counts it stands for as a tooltip ("2–3"). The cell's text is also its `title`, a tooltip for the mouse. Without `href` or `action` the cells take no focus, so a keyboard user without a screen reader sees the colors and the day numbers, not the counts: where the exact numbers matter to everyone, show them next to the heatmap too, in a [Table](table.md) for instance. With `href` or `action`, each day is a link or a button named by that text, reached with Tab, with the focus outline of the other links; a year is then 365 Tab stops, so keep a long range without them or give the page a way past it.
 
+With `variant="weeks"`, the grid scrolls sideways in a region named by its date range, which takes the focus (`tabindex="0"`) so keyboard users can scroll it with the arrow keys.
+
 ## Behavior notes
 
 - The levels split the range from 1 to the busiest day shown evenly (values outside `start` and `end` don't count): with `4`, a day reaches the strongest color at more than three quarters of the busiest day's count. A day with nothing, or with `0`, is gray.

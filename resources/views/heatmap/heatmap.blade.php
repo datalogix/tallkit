@@ -141,15 +141,21 @@
                 $last = array_key_last($monthGroups);
                 $last !== null && $monthGroups[$last]['month'] === $month ? $monthGroups[$last]['span']++ : $monthGroups[] = ['month' => $month, 'span' => 1];
             }
+
+            $range = Str::ucfirst($start->copy()->locale($locale)->isoFormat('LL')).' – '.$end->copy()->locale($locale)->isoFormat('LL');
         @endphp
-        <div class="overflow-x-auto">
+        {{-- Relative: the cells' sr-only texts are placed in the scroller, not past it. Focusable to scroll with the keyboard. --}}
+        <div
+            class="relative overflow-x-auto rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+            tabindex="0"
+            role="region"
+            aria-label="{{ $range }}"
+        >
             <table
                 {{ $attributes->prefixed('month:')->classes('border-separate border-spacing-[3px]') }}
                 wire:key="{{ TALLKit::elementId(prefix: 'heatmap-weeks', name: $startDay.'-'.$endDay) }}"
             >
-                <caption {{ $attributes->prefixed('caption:')->classes('sr-only') }}>
-                    {{ Str::ucfirst($start->copy()->locale($locale)->isoFormat('LL')) }} – {{ $end->copy()->locale($locale)->isoFormat('LL') }}
-                </caption>
+                <caption {{ $attributes->prefixed('caption:')->classes('sr-only') }}>{{ $range }}</caption>
                 <thead>
                     <tr>
                         <td></td>
