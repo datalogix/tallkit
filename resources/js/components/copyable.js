@@ -34,10 +34,7 @@ export function copyable({ failedText = null } = {}) {
         return
       }
 
-      this._stopMorphHook = keepAttributesOnMorph(
-        (el) => el === this.$el && this.timeout !== null,
-        [dataKey('tooltip')]
-      )
+      this._stopMorphHook = keepAttributesOnMorph(this.$el, () => (this.timeout !== null ? [dataKey('tooltip')] : []))
 
       bind(this.$el, {
         async ['@click']() {

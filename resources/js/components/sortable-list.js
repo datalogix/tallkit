@@ -37,7 +37,7 @@ function mergeOrder(previous, shown) {
     merged.splice(index ? merged.indexOf(shown[index - 1]) + 1 : 0, 0, key)
   })
 
-  return merged
+  return [...new Set(merged)]
 }
 
 export function sortableList({ texts = {}, named = false, old = [] } = {}) {
@@ -62,7 +62,10 @@ export function sortableList({ texts = {}, named = false, old = [] } = {}) {
     value: [],
     grabbed: null,
     _origin: null,
+    _grabOrder: null,
     _moving: false,
+    _morphing: false,
+    _pending: null,
     _nodes: null,
     _stopMorph: null,
     _stopMorphed: null,
@@ -83,7 +86,8 @@ export function sortableList({ texts = {}, named = false, old = [] } = {}) {
 
       this.$root.addEventListener('keydown', (event) => this.onKeydown(event))
       this.$root.addEventListener('focusout', (event) => {
-        if (this._moving || !this.grabbed || this.grabbed.contains(event.relatedTarget)) return
+        // A morph moving the grabbed row takes its focus: that is no drop, and the order read mid-morph is half done.
+        if (this._moving || this._morphing || !this.grabbed || this.grabbed.contains(event.relatedTarget)) return
 
         this.drop()
       })
@@ -103,10 +107,17 @@ export function sortableList({ texts = {}, named = false, old = [] } = {}) {
           ?.closest(dataSelector('sortable-handle'))
           ?.closest(dataSelector('sortable-item'))
 
+        this._morphing = true
+        this._pending = this.grabbed ? this.order() : null
         this._refocus = row?.parentElement === this.$root ? keyOf(row) : null
       })
       this._stopMorphed = onLivewireMorphed(({ el }) => {
-        if (!el?.contains(this.$root) || this._refocus === null) return
+        if (!el?.contains(this.$root)) return
+
+        this._morphing = false
+        this.afterMorph()
+
+        if (this._refocus === null) return
 
         const key = this._refocus
 
@@ -122,6 +133,30 @@ export function sortableList({ texts = {}, named = false, old = [] } = {}) {
     destroy() {
       this._stopMorph?.()
       this._stopMorphed?.()
+    },
+
+    // The morph puts the rows back in the server's order. A grab still moving over that same order goes on where it was;
+    // when the server changed the rows, the move is cancelled without sending anything.
+    afterMorph() {
+      const row = this.grabbed
+      const pending = this._pending
+
+      this._pending = null
+      if (!row) return
+
+      const current = this.rows().find((other) => keyOf(other) === keyOf(row))
+
+      if (current && JSON.stringify(this.order()) === JSON.stringify(this._grabOrder)) {
+        this.grabbed = current
+        this.arrange(pending)
+        this.handle(current)?.setAttribute('aria-pressed', 'true')
+
+        return
+      }
+
+      this.grabbed = current ?? null
+      this.release()
+      this.say(texts.cancelled, current ?? row)
     },
 
     rows() {
@@ -160,7 +195,7 @@ export function sortableList({ texts = {}, named = false, old = [] } = {}) {
     commit(row) {
       if (!row) return
 
-      const shown = this.order()
+      const shown = [...new Set(this.order())]
       const item = keyOf(row)
       const order = mergeOrder((this.value ?? []).map(String), shown)
 
@@ -229,6 +264,7 @@ export function sortableList({ texts = {}, named = false, old = [] } = {}) {
     grab(row) {
       this.grabbed = row
       this._origin = this.rows().indexOf(row)
+      this._grabOrder = this.order()
       this.handle(row)?.setAttribute('aria-pressed', 'true')
       this.say(texts.grabbed, row)
     },

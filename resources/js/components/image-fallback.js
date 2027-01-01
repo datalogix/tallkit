@@ -1,4 +1,4 @@
-import { onLivewireMorphUpdating } from '../utils'
+import { onElementMorph } from '../utils'
 
 export function imageFallback({ fallback = null } = {}) {
   return {
@@ -29,8 +29,8 @@ export function imageFallback({ fallback = null } = {}) {
         image.setAttribute('src', fallback)
 
         // A Livewire update sends the broken source again: keep the fallback unless the source changed.
-        this._stopMorphHook ??= onLivewireMorphUpdating(({ el, toEl }) => {
-          if (el !== image || toEl?.getAttribute?.('src') !== broken) return
+        this._stopMorphHook ??= onElementMorph(image, ({ toEl }) => {
+          if (toEl.getAttribute?.('src') !== broken) return
 
           toEl.removeAttribute('srcset')
           toEl.removeAttribute('sizes')

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { kanban } from '../../../resources/js/components/kanban'
 import { fakeAlpine, html, mount } from '../alpine'
 
@@ -231,5 +231,62 @@ describe('kanban keyboard', () => {
 
     data.destroy()
     delete window.Livewire
+  })
+  describe('while a Livewire update morphs the board', () => {
+    const hooks = {}
+
+    beforeEach(() => {
+      window.Livewire = { hook: (name, callback) => ((hooks[name] = callback), () => delete hooks[name]) }
+    })
+
+    afterEach(() => {
+      delete window.Livewire
+    })
+
+    // As the morph does: the cards back where the server has them, the grabbed mark gone and the focus lost.
+    const morph = (root, el, columns, focused) => {
+      hooks.morph({ el: root })
+      el(focused).dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }))
+      for (const [key, cards] of Object.entries(columns)) {
+        const list = root.querySelector(`[data-tallkit-kanban-cards][data-tallkit-kanban-key="${key}"]`)
+        cards.forEach((c) => list.insertBefore(el(c), list.lastChild))
+      }
+      el(focused).removeAttribute('data-tallkit-kanban-grabbed')
+      el(focused).blur()
+      hooks.morphed({ el: root })
+      vi.runAllTimers()
+    }
+
+    it('keeps the grab and the move when the server board did not change', () => {
+      const { root, el, key, moved, board } = setup()
+
+      el('1').focus()
+      key(' ', el('1'))
+      key('ArrowRight', el('1'))
+      morph(root, el, { a: ['1', '2', '3'], b: ['4'] }, '1')
+
+      expect(moved).toEqual([])
+      expect(board()).toBe('2,3 | 1,4 | ')
+      expect(el('1').hasAttribute('data-tallkit-kanban-grabbed')).toBe(true)
+      expect(document.activeElement).toBe(el('1'))
+
+      key('Escape', el('1'))
+      expect(board()).toBe('1,2,3 | 4 | ')
+      expect(moved).toEqual([])
+    })
+
+    it('cancels the grab without an event when the server changed the board', () => {
+      const { root, data, el, key, moved, board } = setup()
+
+      el('1').focus()
+      key(' ', el('1'))
+      key('ArrowRight', el('1'))
+      morph(root, el, { a: ['2', '3'], b: ['4', '1'] }, '1')
+
+      expect(moved).toEqual([])
+      expect(data.grabbed).toBeNull()
+      expect(board()).toBe('2,3 | 4,1 | ')
+      expect(announced()).toBe('Card 1 back in Col b, 2 of 2')
+    })
   })
 })

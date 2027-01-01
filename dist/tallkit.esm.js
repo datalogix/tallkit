@@ -1812,13 +1812,59 @@ function onDocument(type, callback) {
 }
 var onLivewireNavigating = (callback) => onDocument("livewire:navigating", callback);
 var onLivewireNavigated = (callback) => onDocument("livewire:navigated", callback);
-function keepAttributesOnMorph(match, names) {
-	return onLivewireMorphUpdating(({ el, toEl }) => {
-		if (!toEl?.setAttribute || !el?.getAttribute || !match(el)) return;
+var elementMorphs = /* @__PURE__ */ new WeakMap();
+var subtreeMorphs = /* @__PURE__ */ new WeakMap();
+var subtrees = 0;
+var runningMorphs = false;
+function runMorphs(args) {
+	if (!args.toEl || !args.el?.getAttribute) return;
+	elementMorphs.get(args.el)?.forEach((callback) => callback(args));
+	if (!subtrees) return;
+	for (let node = args.el; node; node = node.parentElement) subtreeMorphs.get(node)?.forEach((callback) => callback(args));
+}
+function registerMorph(registry, key, callback) {
+	if (!runningMorphs && window.Livewire) {
+		runningMorphs = true;
+		onLivewireMorphUpdating(runMorphs);
+	}
+	let callbacks = registry.get(key);
+	if (!callbacks) registry.set(key, callbacks = /* @__PURE__ */ new Set());
+	callbacks.add(callback);
+	return () => {
+		callbacks.delete(callback);
+		if (!callbacks.size && registry.get(key) === callbacks) registry.delete(key);
+	};
+}
+var onElementMorph = (el, callback) => registerMorph(elementMorphs, el, callback);
+function onSubtreeMorph(root, callback) {
+	const stop = registerMorph(subtreeMorphs, root, callback);
+	let stopped = false;
+	subtrees++;
+	return () => {
+		if (stopped) return;
+		stopped = true;
+		subtrees--;
+		stop();
+	};
+}
+function keepAttributes(names) {
+	return ({ el, toEl }) => {
+		if (!toEl.setAttribute) return;
 		for (const name of typeof names === "function" ? names(el, toEl) : names) {
 			const value = el.getAttribute(name);
 			if (value !== null) toEl.setAttribute(name, value);
 		}
+	};
+}
+function keepAttributesOnMorph(elements, names) {
+	const keep = keepAttributes(names);
+	const stops = [elements].flat().filter(Boolean).map((el) => onElementMorph(el, keep));
+	return () => stops.forEach((stop) => stop());
+}
+function keepAttributesInside(root, match, names) {
+	const keep = keepAttributes(names);
+	return onSubtreeMorph(root, (args) => {
+		if (match(args.el)) keep(args);
 	});
 }
 var idKeepers = /* @__PURE__ */ new WeakMap();
@@ -3582,7 +3628,7 @@ function popover({ mode = "hover", position = "bottom", align = "end", matchTrig
 					if (this.isOpened()) this.boundSetPosition();
 					else this.open();
 				};
-				cleanups.push(cancelPress, keepAttributesOnMorph((el) => el === trigger, ["tabindex"]));
+				cleanups.push(cancelPress, keepAttributesOnMorph(trigger, ["tabindex"]));
 				on(trigger, "contextmenu", (event) => {
 					if (claimedEvents.has(event)) return;
 					claimedEvents.add(event);
@@ -7951,7 +7997,7 @@ function copyable({ failedText = null } = {}) {
 				this.$el.remove();
 				return;
 			}
-			this._stopMorphHook = keepAttributesOnMorph((el) => el === this.$el && this.timeout !== null, [dataKey("tooltip")]);
+			this._stopMorphHook = keepAttributesOnMorph(this.$el, () => this.timeout !== null ? [dataKey("tooltip")] : []);
 			bind(this.$el, { async ["@click"]() {
 				clearTimeout(this.timeout);
 				tooltip.hide(this.$el);
@@ -8645,14 +8691,14 @@ function disclosure() {
 			});
 			this.observer.observe(this.$root, { attributeFilter: ["data-open"] });
 			const stops = [
-				keepAttributesOnMorph((el) => buttons.includes(el), [
+				keepAttributesOnMorph(buttons, [
 					"id",
 					"aria-controls",
 					"aria-expanded"
 				]),
-				keepAttributesOnMorph((el) => el === panel, ["id", "aria-labelledby"]),
-				onLivewireMorphUpdating(({ el, toEl }) => {
-					if (el !== this.$root || !toEl?.querySelectorAll) return;
+				keepAttributesOnMorph(panel, ["id", "aria-labelledby"]),
+				onElementMorph(this.$root, ({ toEl }) => {
+					if (!toEl.querySelectorAll) return;
 					const incoming = [...toEl.querySelectorAll(TRIGGER_SELECTOR), toEl.querySelector(":scope > button + *, :scope > [role=\"heading\"] + *")];
 					[...buttons, panel].forEach((node, index) => {
 						if (node && incoming[index]) incoming[index].id ||= node.id;
@@ -9621,8 +9667,8 @@ function imageFallback({ fallback = null } = {}) {
 				image.removeAttribute("srcset");
 				image.removeAttribute("sizes");
 				image.setAttribute("src", fallback);
-				this._stopMorphHook ??= onLivewireMorphUpdating(({ el, toEl }) => {
-					if (el !== image || toEl?.getAttribute?.("src") !== broken) return;
+				this._stopMorphHook ??= onElementMorph(image, ({ toEl }) => {
+					if (toEl.getAttribute?.("src") !== broken) return;
 					toEl.removeAttribute("srcset");
 					toEl.removeAttribute("sizes");
 					toEl.setAttribute("src", fallback);
@@ -9811,7 +9857,7 @@ function inputViewable() {
 				attributes: true,
 				attributeFilter: ["type"]
 			});
-			this._stopMorphHook = keepAttributesOnMorph((el) => el === input, ["type"]);
+			this._stopMorphHook = keepAttributesOnMorph(input, ["type"]);
 		},
 		destroy() {
 			this.inputObserver?.disconnect();
@@ -9847,6 +9893,9 @@ function kanban({ group = "kanban", texts = {} } = {}) {
 		grabbed: null,
 		_origin: null,
 		_moving: false,
+		_morphing: false,
+		_board: null,
+		_pending: null,
 		_refocus: null,
 		_stopMorph: null,
 		_stopMorphed: null,
@@ -9856,16 +9905,24 @@ function kanban({ group = "kanban", texts = {} } = {}) {
 				if (event.key === " " && this._cardOf(event.target)) event.preventDefault();
 			});
 			this.$root.addEventListener("focusout", (event) => {
-				if (this._moving || !this.grabbed || this.grabbed.contains(event.relatedTarget)) return;
+				if (this._moving || this._morphing || !this.grabbed || this.grabbed.contains(event.relatedTarget)) return;
 				this._dropCard();
 			});
 			this._stopMorph = onLivewireHook("morph", ({ el }) => {
 				if (!el?.contains(this.$root)) return;
 				const card = this._cardOf(document.activeElement);
+				this._morphing = true;
+				this._pending = this.grabbed ? {
+					list: keyOf$1(this.grabbed.parentElement),
+					index: this._cards(this.grabbed.parentElement).indexOf(this.grabbed)
+				} : null;
 				this._refocus = card ? keyOf$1(card) : null;
 			});
 			this._stopMorphed = onLivewireMorphed(({ el }) => {
-				if (!el?.contains(this.$root) || this._refocus === null) return;
+				if (!el?.contains(this.$root)) return;
+				this._morphing = false;
+				this._afterMorph();
+				if (this._refocus === null) return;
 				const key = this._refocus;
 				this._refocus = null;
 				if (document.activeElement && document.activeElement !== document.body) return;
@@ -9875,6 +9932,29 @@ function kanban({ group = "kanban", texts = {} } = {}) {
 		destroy() {
 			this._stopMorph?.();
 			this._stopMorphed?.();
+		},
+		_afterMorph() {
+			const card = this.grabbed;
+			const pending = this._pending;
+			this._pending = null;
+			if (!card) return;
+			const lists = this._lists();
+			const current = lists.flatMap((list) => this._cards(list)).find((other) => keyOf$1(other) === keyOf$1(card));
+			const list = lists.find((other) => keyOf$1(other) === pending?.list);
+			const origin = lists.find((other) => keyOf$1(other) === keyOf$1(this._origin.list));
+			if (current && list && origin && this._boardState() === this._board) {
+				this.grabbed = current;
+				this._origin.list = origin;
+				this._place(current, list, pending.index);
+				current.setAttribute(dataKey("kanban-grabbed"), "");
+				return;
+			}
+			this.grabbed = current ?? card;
+			this._releaseCard();
+			this._say(texts.cancelled, current ?? card);
+		},
+		_boardState() {
+			return JSON.stringify(this._lists().map((list) => [keyOf$1(list), this._cards(list).map(keyOf$1)]));
 		},
 		moved(card, position, column) {
 			emit(this.$root, "moved", {
@@ -9960,6 +10040,7 @@ function kanban({ group = "kanban", texts = {} } = {}) {
 				list: card.parentElement,
 				index: this._cards(card.parentElement).indexOf(card)
 			};
+			this._board = this._boardState();
 			card.setAttribute(dataKey("kanban-grabbed"), "");
 			this._say(texts.grabbed, card);
 		},
@@ -9983,6 +10064,7 @@ function kanban({ group = "kanban", texts = {} } = {}) {
 			this.grabbed?.removeAttribute(dataKey("kanban-grabbed"));
 			this.grabbed = null;
 			this._origin = null;
+			this._board = null;
 		},
 		_onCardKeydown(event) {
 			const card = this._cardOf(event.target);
@@ -11336,12 +11418,12 @@ function slider() {
 				if (prop) this.$wire.$watch(prop.name, () => this.updateRange());
 			}
 			this._stopMorphHooks = [
-				keepAttributesOnMorph((el) => el === this.input, [
+				keepAttributesOnMorph(this.input, [
 					"style",
 					"data-low",
 					"aria-valuetext"
 				]),
-				keepAttributesOnMorph((el) => this.$root.contains(el) && (el.hasAttribute(dataKey("slider-ticks")) || el.hasAttribute(dataKey("slider-tick"))), ["style", "data-positioned"]),
+				keepAttributesInside(this.$root, (el) => el.hasAttribute(dataKey("slider-ticks")) || el.hasAttribute(dataKey("slider-tick")), ["style", "data-positioned"]),
 				onLivewireMorphed(({ el }) => {
 					if (el?.contains?.(this.$root)) this.$nextTick(() => this.updateRange());
 				})
@@ -11449,7 +11531,7 @@ function mergeOrder(previous, shown) {
 		if (known.has(key)) return;
 		merged.splice(index ? merged.indexOf(shown[index - 1]) + 1 : 0, 0, key);
 	});
-	return merged;
+	return [...new Set(merged)];
 }
 function sortableList({ texts = {}, named = false, old = [] } = {}) {
 	const _bindableField = bindableField({
@@ -11470,7 +11552,10 @@ function sortableList({ texts = {}, named = false, old = [] } = {}) {
 		value: [],
 		grabbed: null,
 		_origin: null,
+		_grabOrder: null,
 		_moving: false,
+		_morphing: false,
+		_pending: null,
 		_nodes: null,
 		_stopMorph: null,
 		_stopMorphed: null,
@@ -11484,7 +11569,7 @@ function sortableList({ texts = {}, named = false, old = [] } = {}) {
 			});
 			this.$root.addEventListener("keydown", (event) => this.onKeydown(event));
 			this.$root.addEventListener("focusout", (event) => {
-				if (this._moving || !this.grabbed || this.grabbed.contains(event.relatedTarget)) return;
+				if (this._moving || this._morphing || !this.grabbed || this.grabbed.contains(event.relatedTarget)) return;
 				this.drop();
 			});
 			this.$root.addEventListener("pointerdown", () => {
@@ -11493,10 +11578,15 @@ function sortableList({ texts = {}, named = false, old = [] } = {}) {
 			this._stopMorph = onLivewireHook("morph", ({ el }) => {
 				if (!el?.contains(this.$root)) return;
 				const row = document.activeElement?.closest(dataSelector("sortable-handle"))?.closest(dataSelector("sortable-item"));
+				this._morphing = true;
+				this._pending = this.grabbed ? this.order() : null;
 				this._refocus = row?.parentElement === this.$root ? keyOf(row) : null;
 			});
 			this._stopMorphed = onLivewireMorphed(({ el }) => {
-				if (!el?.contains(this.$root) || this._refocus === null) return;
+				if (!el?.contains(this.$root)) return;
+				this._morphing = false;
+				this.afterMorph();
+				if (this._refocus === null) return;
 				const key = this._refocus;
 				this._refocus = null;
 				if (document.activeElement && document.activeElement !== document.body) return;
@@ -11507,6 +11597,22 @@ function sortableList({ texts = {}, named = false, old = [] } = {}) {
 		destroy() {
 			this._stopMorph?.();
 			this._stopMorphed?.();
+		},
+		afterMorph() {
+			const row = this.grabbed;
+			const pending = this._pending;
+			this._pending = null;
+			if (!row) return;
+			const current = this.rows().find((other) => keyOf(other) === keyOf(row));
+			if (current && JSON.stringify(this.order()) === JSON.stringify(this._grabOrder)) {
+				this.grabbed = current;
+				this.arrange(pending);
+				this.handle(current)?.setAttribute("aria-pressed", "true");
+				return;
+			}
+			this.grabbed = current ?? null;
+			this.release();
+			this.say(texts.cancelled, current ?? row);
 		},
 		rows() {
 			return Array.from(this.$root.querySelectorAll(`:scope > ${dataSelector("sortable-item")}`));
@@ -11537,7 +11643,7 @@ function sortableList({ texts = {}, named = false, old = [] } = {}) {
 		},
 		commit(row) {
 			if (!row) return;
-			const shown = this.order();
+			const shown = [...new Set(this.order())];
 			const item = keyOf(row);
 			const order = mergeOrder((this.value ?? []).map(String), shown);
 			this.value = order;
@@ -11589,6 +11695,7 @@ function sortableList({ texts = {}, named = false, old = [] } = {}) {
 		grab(row) {
 			this.grabbed = row;
 			this._origin = this.rows().indexOf(row);
+			this._grabOrder = this.order();
 			this.handle(row)?.setAttribute("aria-pressed", "true");
 			this.say(texts.grabbed, row);
 		},
@@ -11866,7 +11973,7 @@ function table({ draggable = false, resizable = false, toggleable = false, pinna
 					childList: true,
 					subtree: true
 				});
-				this._stopMorphHook = keepAttributesOnMorph((el) => tbody.contains(el) && el.closest("tbody") === tbody, (el, toEl) => {
+				this._stopMorphHook = keepAttributesInside(tbody, (el) => el.closest("tbody") === tbody, (el, toEl) => {
 					if (el.matches("tr[role=row]")) return [
 						"data-state",
 						"data-expanded",
@@ -14160,13 +14267,13 @@ function tree({ value = null, checkable = false, selectable = false, expanded = 
 			this.sync();
 			this.$watch("value", () => this.sync());
 			const own = (el) => el?.closest?.("[role=tree]") === this.tree;
-			this._stopMorphHook = [keepAttributesOnMorph((el) => el.getAttribute?.("role") === "treeitem" && own(el), (el, toEl) => [
+			this._stopMorphHook = [keepAttributesInside(this.tree, (el) => el.getAttribute("role") === "treeitem" && own(el), (el, toEl) => [
 				...toEl.hasAttribute("aria-expanded") ? ["aria-expanded"] : [],
 				"aria-checked",
 				"aria-selected",
 				"tabindex"
-			]), onLivewireMorphUpdating(({ el, toEl }) => {
-				if (toEl && el?.getAttribute?.("role") === "group" && own(el)) toEl.hidden = el.hidden;
+			]), onSubtreeMorph(this.tree, ({ el, toEl }) => {
+				if (el.getAttribute("role") === "group" && own(el)) toEl.hidden = el.hidden;
 			})];
 			this._observer = new MutationObserver(() => this.sync());
 			this._observer.observe(this.tree, {
@@ -14377,6 +14484,45 @@ var PREVIEWABLE_TYPES = [
 	"audio",
 	"pdf"
 ];
+var UPLOAD_ACTIONS = [
+	"_startUpload",
+	"_finishUpload",
+	"_uploadErrored"
+];
+var uploadingForms = /* @__PURE__ */ new WeakMap();
+var guardingUploads = false;
+function guardUploads() {
+	if (guardingUploads) return;
+	guardingUploads = true;
+	document.addEventListener("submit", (event) => {
+		if (!uploadingForms.get(event.target)?.size) return;
+		event.preventDefault();
+		event.stopImmediatePropagation();
+	}, true);
+}
+function setUploading(form, owner, active) {
+	const owners = uploadingForms.get(form) ?? /* @__PURE__ */ new Set();
+	uploadingForms.set(form, owners);
+	active ? owners.add(owner) : owners.delete(owner);
+	const busy = owners.size > 0;
+	const mark = dataKey("uploading");
+	for (const button of form.elements) {
+		if (!button.matches(`button[type=submit]${dataSelector("button-loading")}`)) continue;
+		if (busy && !button.disabled) {
+			button.disabled = true;
+			button.setAttribute(mark, "");
+			button._tallkitUploading = onElementMorph(button, ({ toEl }) => {
+				toEl.setAttribute("disabled", "");
+				toEl.setAttribute(mark, "");
+			});
+		} else if (!busy && button.hasAttribute(mark)) {
+			button.disabled = false;
+			button.removeAttribute(mark);
+			button._tallkitUploading?.();
+			delete button._tallkitUploading;
+		}
+	}
+}
 var draggingFiles = (event) => !!event?.dataTransfer?.types?.includes("Files");
 function droppedFiles(event) {
 	const items = Array.from(event.dataTransfer?.items ?? []).filter((item) => item.kind === "file");
@@ -14415,7 +14561,11 @@ function upload({ wireModel = false, multiple = false, droppable = true, maxSize
 		needsValueSync: false,
 		_root: null,
 		_stopCommits: null,
+		_stopActions: null,
+		_failedId: null,
 		_requiredEffect: null,
+		_uploadingEffect: null,
+		_releaseForm: null,
 		wired() {
 			return !!(this.$wire && wireModel);
 		},
@@ -14462,12 +14612,27 @@ function upload({ wireModel = false, multiple = false, droppable = true, maxSize
 			} });
 			const input = this.$refs.fileInput;
 			if (input?.required) this._requiredEffect = window.Alpine.effect(() => {
-				input.required = !this.hasFiles();
+				input.required = !this.files.some((file) => file.status === "done");
 			});
-			if (this.wired()) this._stopCommits = onLivewireCommit(({ component, succeed }) => {
-				if (!component?.el?.contains(this.$root)) return;
-				succeed(() => this.$nextTick(() => this.syncFromServer()));
-			});
+			if (input?.form) {
+				const form = input.form;
+				guardUploads();
+				this._uploadingEffect = window.Alpine.effect(() => setUploading(form, this._root, this.hasPendingUploads()));
+				this._releaseForm = () => setUploading(form, this._root, false);
+			}
+			if (this.wired()) {
+				this._stopCommits = onLivewireCommit(({ component, succeed }) => {
+					if (!component?.el?.contains(this.$root)) return;
+					succeed(() => this.$nextTick(() => this.syncFromServer()));
+				});
+				this._stopActions = window.Livewire?.interceptAction?.(({ action, onError, onFailure }) => {
+					if (action.component?.id !== this.$wire.$id || !UPLOAD_ACTIONS.includes(action.name)) return;
+					if (action.params?.[0] !== wireModel) return;
+					const fail = () => this.failUpload(this.activeId);
+					onFailure(fail);
+					onError(fail);
+				});
+			}
 			if (!this.wired() && this.$refs.fileInput?.form) {
 				const initial = this.files.map((file) => ({ ...file }));
 				onFormReset(this.$root, this.$refs.fileInput.form, () => {
@@ -14499,7 +14664,10 @@ function upload({ wireModel = false, multiple = false, droppable = true, maxSize
 		destroy() {
 			this.files.forEach((file) => this.revoke(file));
 			this._stopCommits?.();
+			this._stopActions?.();
 			if (this._requiredEffect) window.Alpine.release(this._requiredEffect);
+			if (this._uploadingEffect) window.Alpine.release(this._uploadingEffect);
+			this._releaseForm?.();
 		},
 		syncInput() {
 			if (this.wired() || !this.$refs.fileInput) return;
@@ -14668,8 +14836,11 @@ function upload({ wireModel = false, multiple = false, droppable = true, maxSize
 			}, (e) => {
 				entry.progress = e.detail.progress;
 			}, () => {
+				const failed = this._failedId === entry.id;
 				this.keepFocus(entry.id);
-				entry.status = "cancelled";
+				this._failedId = null;
+				entry.status = failed ? "error" : "cancelled";
+				if (failed) entry.error = uploadFailedMessage;
 				this.activeId = null;
 				this.processQueue();
 				this.syncValues();
@@ -14696,6 +14867,11 @@ function upload({ wireModel = false, multiple = false, droppable = true, maxSize
 			this.processQueue();
 			this.syncInput();
 			this.syncFieldError();
+		},
+		failUpload(id) {
+			if (id === null || this.find(id)?.status !== "uploading") return;
+			this._failedId = id;
+			this.$wire.cancelUpload(wireModel);
 		},
 		cancelUpload(id) {
 			if (id !== this.activeId || !this.wired()) return;

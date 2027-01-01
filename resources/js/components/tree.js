@@ -4,8 +4,8 @@ import {
   emit,
   focusOnLabelClick,
   isRtl,
-  keepAttributesOnMorph,
-  onLivewireMorphUpdating,
+  keepAttributesInside,
+  onSubtreeMorph,
   storageKey,
   browserStorage
 } from '../utils'
@@ -69,8 +69,9 @@ export function tree({ value = null, checkable = false, selectable = false, expa
       const own = (el) => el?.closest?.('[role=tree]') === this.tree
 
       this._stopMorphHook = [
-        keepAttributesOnMorph(
-          (el) => el.getAttribute?.('role') === 'treeitem' && own(el),
+        keepAttributesInside(
+          this.tree,
+          (el) => el.getAttribute('role') === 'treeitem' && own(el),
           // An item the update left without children must not come back as a branch.
           (el, toEl) => [
             ...(toEl.hasAttribute('aria-expanded') ? ['aria-expanded'] : []),
@@ -79,8 +80,8 @@ export function tree({ value = null, checkable = false, selectable = false, expa
             'tabindex'
           ]
         ),
-        onLivewireMorphUpdating(({ el, toEl }) => {
-          if (toEl && el?.getAttribute?.('role') === 'group' && own(el)) toEl.hidden = el.hidden
+        onSubtreeMorph(this.tree, ({ el, toEl }) => {
+          if (el.getAttribute('role') === 'group' && own(el)) toEl.hidden = el.hidden
         })
       ]
 

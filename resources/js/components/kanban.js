@@ -37,6 +37,9 @@ export function kanban({ group = 'kanban', texts = {} } = {}) {
     grabbed: null,
     _origin: null,
     _moving: false,
+    _morphing: false,
+    _board: null,
+    _pending: null,
     _refocus: null,
     _stopMorph: null,
     _stopMorphed: null,
@@ -48,7 +51,8 @@ export function kanban({ group = 'kanban', texts = {} } = {}) {
         if (event.key === ' ' && this._cardOf(event.target)) event.preventDefault()
       })
       this.$root.addEventListener('focusout', (event) => {
-        if (this._moving || !this.grabbed || this.grabbed.contains(event.relatedTarget)) return
+        // A morph moving the grabbed card takes its focus: that is no drop, and the server hasn't seen the move.
+        if (this._moving || this._morphing || !this.grabbed || this.grabbed.contains(event.relatedTarget)) return
 
         this._dropCard()
       })
@@ -58,10 +62,22 @@ export function kanban({ group = 'kanban', texts = {} } = {}) {
 
         const card = this._cardOf(document.activeElement)
 
+        this._morphing = true
+        this._pending = this.grabbed
+          ? {
+              list: keyOf(this.grabbed.parentElement),
+              index: this._cards(this.grabbed.parentElement).indexOf(this.grabbed)
+            }
+          : null
         this._refocus = card ? keyOf(card) : null
       })
       this._stopMorphed = onLivewireMorphed(({ el }) => {
-        if (!el?.contains(this.$root) || this._refocus === null) return
+        if (!el?.contains(this.$root)) return
+
+        this._morphing = false
+        this._afterMorph()
+
+        if (this._refocus === null) return
 
         const key = this._refocus
 
@@ -78,6 +94,38 @@ export function kanban({ group = 'kanban', texts = {} } = {}) {
     destroy() {
       this._stopMorph?.()
       this._stopMorphed?.()
+    },
+
+    // The morph puts the cards back where the server has them. A grab over that same board goes on where it was;
+    // when the server changed the board, the move is cancelled without an event.
+    _afterMorph() {
+      const card = this.grabbed
+      const pending = this._pending
+
+      this._pending = null
+      if (!card) return
+
+      const lists = this._lists()
+      const current = lists.flatMap((list) => this._cards(list)).find((other) => keyOf(other) === keyOf(card))
+      const list = lists.find((other) => keyOf(other) === pending?.list)
+      const origin = lists.find((other) => keyOf(other) === keyOf(this._origin.list))
+
+      if (current && list && origin && this._boardState() === this._board) {
+        this.grabbed = current
+        this._origin.list = origin
+        this._place(current, list, pending.index)
+        current.setAttribute(dataKey('kanban-grabbed'), '')
+
+        return
+      }
+
+      this.grabbed = current ?? card
+      this._releaseCard()
+      this._say(texts.cancelled, current ?? card)
+    },
+
+    _boardState() {
+      return JSON.stringify(this._lists().map((list) => [keyOf(list), this._cards(list).map(keyOf)]))
     },
 
     moved(card, position, column) {
@@ -198,6 +246,7 @@ export function kanban({ group = 'kanban', texts = {} } = {}) {
     _grabCard(card) {
       this.grabbed = card
       this._origin = { list: card.parentElement, index: this._cards(card.parentElement).indexOf(card) }
+      this._board = this._boardState()
       card.setAttribute(dataKey('kanban-grabbed'), '')
       this._say(texts.grabbed, card)
     },
@@ -231,6 +280,7 @@ export function kanban({ group = 'kanban', texts = {} } = {}) {
       this.grabbed?.removeAttribute(dataKey('kanban-grabbed'))
       this.grabbed = null
       this._origin = null
+      this._board = null
     },
 
     _onCardKeydown(event) {

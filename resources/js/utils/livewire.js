@@ -24,14 +24,87 @@ function onDocument(type, callback) {
 export const onLivewireNavigating = (callback) => onDocument('livewire:navigating', callback)
 export const onLivewireNavigated = (callback) => onDocument('livewire:navigated', callback)
 
-export function keepAttributesOnMorph(match, names) {
-  return onLivewireMorphUpdating(({ el, toEl }) => {
-    if (!toEl?.setAttribute || !el?.getAttribute || !match(el)) return
+// One morph.updating hook for the page, reading a registry: a hook per instance would run for every updated element of
+// the page, so hundreds of instances made every update quadratic.
+const elementMorphs = new WeakMap()
+const subtreeMorphs = new WeakMap()
+let subtrees = 0
+let runningMorphs = false
+
+function runMorphs(args) {
+  if (!args.toEl || !args.el?.getAttribute) return
+
+  elementMorphs.get(args.el)?.forEach((callback) => callback(args))
+
+  if (!subtrees) return
+
+  for (let node = args.el; node; node = node.parentElement)
+    subtreeMorphs.get(node)?.forEach((callback) => callback(args))
+}
+
+function registerMorph(registry, key, callback) {
+  if (!runningMorphs && window.Livewire) {
+    runningMorphs = true
+    onLivewireMorphUpdating(runMorphs)
+  }
+
+  let callbacks = registry.get(key)
+
+  if (!callbacks) registry.set(key, (callbacks = new Set()))
+  callbacks.add(callback)
+
+  return () => {
+    callbacks.delete(callback)
+    if (!callbacks.size && registry.get(key) === callbacks) registry.delete(key)
+  }
+}
+
+// Runs callback({ el, toEl, skip, ... }) when the morph updates this element.
+export const onElementMorph = (el, callback) => registerMorph(elementMorphs, el, callback)
+
+// Runs callback({ el, toEl, skip, ... }) when the morph updates root or any element inside it.
+export function onSubtreeMorph(root, callback) {
+  const stop = registerMorph(subtreeMorphs, root, callback)
+  let stopped = false
+
+  subtrees++
+
+  return () => {
+    if (stopped) return
+
+    stopped = true
+    subtrees--
+    stop()
+  }
+}
+
+function keepAttributes(names) {
+  return ({ el, toEl }) => {
+    if (!toEl.setAttribute) return
 
     for (const name of typeof names === 'function' ? names(el, toEl) : names) {
       const value = el.getAttribute(name)
       if (value !== null) toEl.setAttribute(name, value)
     }
+  }
+}
+
+// names: a list, or (el, toEl) => list.
+export function keepAttributesOnMorph(elements, names) {
+  const keep = keepAttributes(names)
+  const stops = [elements]
+    .flat()
+    .filter(Boolean)
+    .map((el) => onElementMorph(el, keep))
+
+  return () => stops.forEach((stop) => stop())
+}
+
+export function keepAttributesInside(root, match, names) {
+  const keep = keepAttributes(names)
+
+  return onSubtreeMorph(root, (args) => {
+    if (match(args.el)) keep(args)
   })
 }
 

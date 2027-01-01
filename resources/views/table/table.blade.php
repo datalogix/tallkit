@@ -294,7 +294,7 @@
     <div
         @if ($tableData === []) x-data @endif
         wire:ignore.self
-        x-init="new ResizeObserver(() => {
+        x-init="const observer = new ResizeObserver(() => {
             if ($el.scrollWidth > $el.clientWidth) {
                 $el.tabIndex = 0
                 $el.setAttribute('role', 'region')
@@ -304,7 +304,9 @@
                 $el.removeAttribute('role')
                 $el.removeAttribute('aria-label')
             }
-        }).observe($el.firstElementChild)"
+        });
+        observer.observe($el.firstElementChild);
+        Alpine.onElRemoved($el, () => observer.disconnect())"
         {{ $attributes->prefixed('area:')->classes('overflow-x-auto') }}
     >
         <table

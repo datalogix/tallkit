@@ -6,6 +6,7 @@ import {
   dataKey,
   wireModel,
   keepAttributesOnMorph,
+  keepAttributesInside,
   onLivewireMorphed,
   setFieldValue,
   onFormReset,
@@ -31,11 +32,10 @@ export function slider() {
       }
 
       this._stopMorphHooks = [
-        keepAttributesOnMorph((el) => el === this.input, ['style', 'data-low', 'aria-valuetext']),
-        keepAttributesOnMorph(
-          (el) =>
-            this.$root.contains(el) &&
-            (el.hasAttribute(dataKey('slider-ticks')) || el.hasAttribute(dataKey('slider-tick'))),
+        keepAttributesOnMorph(this.input, ['style', 'data-low', 'aria-valuetext']),
+        keepAttributesInside(
+          this.$root,
+          (el) => el.hasAttribute(dataKey('slider-ticks')) || el.hasAttribute(dataKey('slider-tick')),
           ['style', 'data-positioned']
         ),
         onLivewireMorphed(({ el }) => {

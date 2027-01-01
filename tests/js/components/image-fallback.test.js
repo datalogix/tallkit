@@ -59,7 +59,10 @@ describe('imageFallback', () => {
       expect(changed.getAttribute('src')).toBe('/new.jpg')
 
       data.destroy()
-      expect(hooks['morph.updating']).toBeUndefined()
+      const after = document.createElement('img')
+      after.setAttribute('src', '/a.jpg')
+      hooks['morph.updating']({ el: image, toEl: after })
+      expect(after.getAttribute('src')).toBe('/a.jpg')
     } finally {
       delete window.Livewire
     }

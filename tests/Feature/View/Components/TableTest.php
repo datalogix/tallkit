@@ -851,3 +851,11 @@ test('the toolbar clear button calls clear-action, or the method an old clearabl
     $this->assertStringNotContainsString('wire:click', Blade::render('<tk:table.toolbar :active="1" clearable="true" />'));
     $this->assertStringNotContainsString('Clear filters', Blade::render('<tk:table.toolbar :active="1" clearable="false" />'));
 });
+
+test('the scroll area disconnects its resize observer when Alpine destroys it', function () {
+    $html = Blade::render('<tk:table :rows="[[\'name\' => \'Ana\']]" />');
+
+    expect($html)
+        ->toContain('const observer = new ResizeObserver(')
+        ->toContain('Alpine.onElRemoved($el, () => observer.disconnect())');
+});
