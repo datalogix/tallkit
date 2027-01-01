@@ -40,7 +40,7 @@ test('empty takes its texts, actions and no border or icon', function () {
 test('empty puts no size attribute on an icon given as a slot', function () {
     $html = Blade::render('<tk:empty><x-slot:icon><span>I</span></x-slot:icon></tk:empty>');
 
-    $this->assertMatchesRegularExpression('/<div aria-hidden="true"[^>]*>\s*<span>I<\/span>/', $html);
+    $this->assertMatchesRegularExpression('/<div\s+aria-hidden="true"[^>]*>\s*<span>I<\/span>/', $html);
     $this->assertStringNotContainsString(' size="', $html);
 });
 

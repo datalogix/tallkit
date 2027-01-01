@@ -112,6 +112,6 @@ test('a kanban card button wraps its header and footer in spans', function () {
     $html = Blade::render("<tk:kanban.card as=\"button\">\n<x-slot:header>H</x-slot:header>\nBody\n<x-slot:footer>F</x-slot:footer>\n</tk:kanban.card>");
 
     $this->assertDoesNotMatchRegularExpression('/<div[\s>]/', $html);
-    $this->assertMatchesRegularExpression('/<span[^>]*class="[^"]*block[^"]*mb-2[^"]*"[^>]*>H<\/span>/', $html);
-    $this->assertMatchesRegularExpression('/<div[^>]*class="mb-2"[^>]*>H<\/div>/', Blade::render("<tk:kanban.card>\n<x-slot:header>H</x-slot:header>\nBody\n</tk:kanban.card>"));
+    $this->assertMatchesRegularExpression('/<span[^>]*class="[^"]*block[^"]*mb-2[^"]*"[^>]*>\s*H\s*<\/span>/', $html);
+    $this->assertMatchesRegularExpression('/<div[^>]*class="mb-2"[^>]*>\s*H\s*<\/div>/', Blade::render("<tk:kanban.card>\n<x-slot:header>H</x-slot:header>\nBody\n</tk:kanban.card>"));
 });
