@@ -110,3 +110,27 @@ test('string or', function () {
     $this->assertSame('d', TALLKit::stringOr(TALLKit::translated(' '), 'd'));
     $this->assertNull(TALLKit::stringOr(new ComponentSlot('a')));
 });
+
+test('fragment markers split an empty livewire slot around its first fragment, slot or falls back inside them', function () {
+    $start = '<!--[if FRAGMENT:name=default|type=slot|id=a|token=1|mode=morph]><![endif]-->';
+    $end = '<!--[if ENDFRAGMENT:name=default|type=slot|id=a|token=1|mode=morph]><![endif]-->';
+    $empty = new ComponentSlot("<!--[if BLOCK]><![endif]-->{$start}<!-- c -->\n{$end} ");
+
+    [$open, $close] = TALLKit::fragmentMarkers($empty);
+    $this->assertSame('<!--[if BLOCK]><![endif]-->'.$start, $open->toHtml());
+    $this->assertSame($end.' ', $close->toHtml());
+    $this->assertSame(['', ''], array_map(fn ($part) => $part->toHtml(), TALLKit::fragmentMarkers(new ComponentSlot("{$start}Save{$end}"))));
+    $this->assertSame(['', ''], array_map(fn ($part) => $part->toHtml(), TALLKit::fragmentMarkers('text')));
+    $this->assertSame(['', ''], array_map(fn ($part) => $part->toHtml(), TALLKit::fragmentMarkers(new ComponentSlot($start))));
+
+    $this->assertSame('<!--[if BLOCK]><![endif]-->'.$start.'A &amp; B'.$end.' ', TALLKit::slotOr($empty, 'A & B')->toHtml());
+    $this->assertSame('<!--[if BLOCK]><![endif]-->'.$start.'<b>B</b>'.$end.' ', TALLKit::slotOr($empty, new HtmlString('<b>B</b>'))->toHtml());
+    $this->assertSame('<!--[if BLOCK]><![endif]-->'.$start.$end.' ', TALLKit::slotOr($empty, null)->toHtml());
+    $this->assertSame('Label', TALLKit::slotOr(new ComponentSlot(''), 'Label'));
+    $filled = new ComponentSlot("{$start}Save{$end}");
+    $this->assertSame($filled, TALLKit::slotOr($filled, 'Label'));
+
+    $this->assertTrue(TALLKit::rendersSlot($empty));
+    $this->assertTrue(TALLKit::rendersSlot($filled));
+    $this->assertFalse(TALLKit::rendersSlot(new ComponentSlot('<!-- c -->')));
+});

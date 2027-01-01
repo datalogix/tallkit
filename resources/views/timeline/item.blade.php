@@ -120,7 +120,7 @@
             variant="subtle"
         />
 
-        @if (TALLKit::hasContent($slot))
+        @if (TALLKit::rendersSlot($slot))
             <div class="mt-2">{{ $slot }}</div>
         @endif
     </div>

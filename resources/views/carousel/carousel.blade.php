@@ -22,7 +22,7 @@
     $slides = collect($slides)->map(fn ($slide) => is_array($slide) ? $slide : ['src' => $slide]);
     $gap = is_numeric($gap) ? 'calc(var(--spacing) * '.$gap.')' : $gap;
     $indicators ??= $thumbnails ? false : null;
-    $hasSlotSlides = TALLKit::hasContent($slot);
+    $hasSlotSlides = TALLKit::rendersSlot($slot);
     $progressOverlay = $autoplay && $progress === 'overlay';
     $progressAttributes = $attributes->prefixed('progress:')
         ->when($progressOverlay, fn ($attrs) => $attrs->classes('bg-black/10 dark:bg-black/10'))

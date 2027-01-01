@@ -10,7 +10,7 @@
 @php
     $items = collect($items);
 @endphp
-@if ($items->isNotEmpty() || TALLKit::hasContent($slot))
+@if ($items->isNotEmpty() || TALLKit::rendersSlot($slot))
     <dl {{
         $attributes
             ->withDataKey('data-list')

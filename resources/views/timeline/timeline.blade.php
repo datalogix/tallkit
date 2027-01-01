@@ -4,7 +4,7 @@
     'max' => null,
     'variant' => null,
 ])
-@if (collect($items)->isNotEmpty() || TALLKit::hasContent($slot))
+@if (collect($items)->isNotEmpty() || TALLKit::rendersSlot($slot))
     @php
         $max = $max !== null ? max(1, (int) $max) : null;
         // Hand-written items are already rendered: count them in the slot to know what the button reveals.

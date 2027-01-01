@@ -11,7 +11,7 @@
         'border-0 [print-color-adjust:exact]',
     );
 @endphp
-@if (TALLKit::hasContent($slot) || TALLKit::hasContent($label))
+@if (TALLKit::rendersSlot($slot) || TALLKit::hasContent($label))
     <div
         role="separator"
         @if ($vertical) aria-orientation="vertical" @endif

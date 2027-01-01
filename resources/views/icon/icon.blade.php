@@ -29,7 +29,7 @@
         : [];
     $own = fn ($attrs) => TALLKit::withTooltip($attrs, $tip, describe: (bool) $named)->merge($focusable);
 @endphp
-@if ($image || $svg || TALLKit::hasContent($slot))
+@if ($image || $svg || TALLKit::rendersSlot($slot))
     @if ($image)
         <img
             src="{{ $image }}"

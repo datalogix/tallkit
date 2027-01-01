@@ -185,7 +185,7 @@
                 }}
             />
 
-            @if (TALLKit::hasContent($slot) || $ticks)
+            @if (TALLKit::rendersSlot($slot) || $ticks)
                 <div {{
                     $attributes->prefixed('ticks:')
                         ->withDataKey('slider-ticks')

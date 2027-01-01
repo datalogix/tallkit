@@ -19,7 +19,7 @@
     $iconOn ??= $icon;
     $iconOff ??= $icon;
     $hasStateLabel = TALLKit::hasContent($labelOn, $labelOff);
-    $content = TALLKit::hasContent($slot) ? $slot : $label;
+    $content = TALLKit::slotOr($slot, $label);
     $hasContent = TALLKit::hasContent($content) || $hasStateLabel;
     $isColored = $color && TALLKit::isColor($color) && ! in_array($color, ['slate', 'gray', 'zinc', 'stone'], true);
 
@@ -195,7 +195,7 @@
                 :attributes="$attributes->prefixed('label-unchecked:')->classes('label-unchecked inline peer-checked:hidden')->merge(['aria-hidden' => 'true'])"
                 :label="$labelOff"
             />
-        @elseif (TALLKit::hasContent($content))
+        @elseif (TALLKit::rendersSlot($content))
             <tk:element
                 :attributes="$attributes->prefixed('label:')"
                 :label="$content"

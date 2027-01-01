@@ -11,16 +11,20 @@
 >
     @if (TALLKit::hasContent($slot))
         {{ $slot }}
-    @elseif ($chart)
-        <tk:chart
-            :library="$chart"
-            :attributes="$attributes->prefixed('chart:')"
-            x-effect="render(data)"
-        />
     @else
-        <tk:pretty-print-json
-            :attributes="$attributes->prefixed('json:')"
-            x-html="render(data)"
-        />
+        {{ ($slotMarkers = TALLKit::fragmentMarkers($slot))[0] }}
+        @if ($chart)
+            <tk:chart
+                :library="$chart"
+                :attributes="$attributes->prefixed('chart:')"
+                x-effect="render(data)"
+            />
+        @else
+            <tk:pretty-print-json
+                :attributes="$attributes->prefixed('json:')"
+                x-html="render(data)"
+            />
+        @endif
+        {{ $slotMarkers[1] }}
     @endif
 </tk:loadable>

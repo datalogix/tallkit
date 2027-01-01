@@ -48,7 +48,7 @@
             $filled && ! $isColored ? TALLKit::neutralText(variant: 'strong', prefix: '[:where(&)]:') : null,
         )"
     >{{ $content }}</tk:element>
-@elseif (TALLKit::hasContent($slot))
+@elseif (TALLKit::rendersSlot($slot))
     <tk:dropdown
         :$position
         :$align

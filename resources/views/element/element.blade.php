@@ -168,6 +168,8 @@
     > {{ $slot }} </tk:element>
 @elseif (TALLKit::hasContent($slot) || $label === true)
     {{ $slot }}
+@elseif (($slotLabel = TALLKit::slotOr($slot, $label)) !== $label)
+    {{ $slotLabel }}
 @elseif (TALLKit::isSlot(slot: $label))
     {{ $label }}
 @elseif ($label instanceof \TALLKit\View\TranslatedText)

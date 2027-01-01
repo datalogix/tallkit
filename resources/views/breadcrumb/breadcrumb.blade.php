@@ -4,7 +4,7 @@
     'scale' => null,
     'separator' => null,
 ])
-@if (TALLKit::hasContent($slot) || collect($items)->isNotEmpty())
+@if (TALLKit::rendersSlot($slot) || collect($items)->isNotEmpty())
     @if (Str::of($slot)->trim()->startsWith('<'.'nav'))
         {{ $slot }}
     @else
