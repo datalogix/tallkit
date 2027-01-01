@@ -163,3 +163,9 @@ test('grouped options are exposed as groups named by their heading', function ()
     $this->assertSame(2, substr_count($html, 'role="presentation"'));
     $this->assertDoesNotMatchRegularExpression('/role="listbox"[^>]*>\s*(<!--[^>]*-->\s*)*<p/s', $html);
 });
+
+test('the label of the button-like combobox is a span, since a label for can only point at a form control', function () {
+    $this->assertMatchesRegularExpression('/<span[^>]*id="fruit-label"/', Blade::render('<tk:combobox name="fruit" id="fruit" label="Fruit" :options="[\'a\' => \'A\']" />'));
+    $this->assertStringNotContainsString('for="fruit"', Blade::render('<tk:combobox name="fruit" id="fruit" label="Fruit" :options="[\'a\' => \'A\']" />'));
+    $this->assertMatchesRegularExpression('/<label[^>]*for="fruit"/', Blade::render('<tk:combobox name="fruit" id="fruit" label="Fruit" trigger="input" :options="[\'a\' => \'A\']" />'));
+});

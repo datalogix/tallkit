@@ -199,7 +199,7 @@ Classes on the tag go to the row of boxes; other attributes go to each box, exce
 
 ## Accessibility
 
-The boxes are a `role="group"` named by the label (or "One-time passcode"), and each box is named "Digit 1 of 6"... The first box has `autocomplete="one-time-code"`, so browsers and phones offer the code received by SMS. Boxes written by hand get the same names and the autofill on the first box when they don't bring their own. The direction is always left to right.
+The boxes are a `role="group"` named by the label (or "One-time passcode"); the label is a `<span>`, since a `<label for>` can only point at a form control, and a click on it focuses the first box, and each box is named "Digit 1 of 6"... The first box has `autocomplete="one-time-code"`, so browsers and phones offer the code received by SMS. Boxes written by hand get the same names and the autofill on the first box when they don't bring their own. The direction is always left to right.
 
 | Key | Action |
 |-----|--------|

@@ -31,9 +31,10 @@
         'aria-describedby' => TALLKit::describedBy($attributes->get('aria-describedby'), TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError)),
     ];
 @endphp
+{{-- The button-like combobox is a div, which a <label for> can't target: a span, whose click it takes (see label.js). --}}
 <tk:field.wrapper
     :$name
-    :attributes="$attributes->withFieldProps(get_defined_vars())"
+    :attributes="$attributes->withFieldProps(get_defined_vars())->merge($isInputTrigger ? [] : ['label:as' => 'span'])"
 >
     <tk:field.control
         :$size

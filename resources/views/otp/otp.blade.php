@@ -23,9 +23,10 @@
         default => ['aria-label' => __('One-time passcode')],
     };
 @endphp
+{{-- The label names a group, which a <label for> can't target: a span, whose click the group takes (see label.js). --}}
 <tk:field.wrapper
     :$name
-    :attributes="$attributes->withFieldProps(get_defined_vars())"
+    :attributes="$attributes->withFieldProps(get_defined_vars())->merge(['label:as' => 'span'])"
 >
     <div
         wire:ignore
