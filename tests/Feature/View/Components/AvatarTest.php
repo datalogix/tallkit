@@ -55,7 +55,7 @@ test('avatar menu shows the avatar in the button and the profile in the menu', f
     $html = Blade::render('<tk:avatar.menu name="Ada Lovelace" :items="[[\'label\' => \'Sign out\', \'href\' => \'/logout\']]" />');
 
     $this->assertMatchesRegularExpression('/<button[^>]*aria-label="Account menu"[^>]*>\s*<span[^>]*aria-label="Ada Lovelace"/', $html);
-    $this->assertMatchesRegularExpression('/role="menu".*Ada Lovelace.*role="separator".*href="\/logout"/s', $html);
+    $this->assertMatchesRegularExpression('/Ada Lovelace.*role="separator".*role="menu".*href="\/logout"/s', $html);
 });
 
 test('avatar menu with a profile shows it in the button only', function () {

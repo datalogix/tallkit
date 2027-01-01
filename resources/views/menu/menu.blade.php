@@ -5,9 +5,18 @@
     'keepOpen' => null,
     'animation' => null,
 ])
+@php
+    // Content around the items is not part of the menu: only items may sit in role="menu".
+    $wrapped = TALLKit::hasContent($prepend ?? null) || TALLKit::hasContent($append ?? null);
+    $separators = '
+        [&>[data-tallkit-menu-separator-container]:first-child]:hidden
+        [&>[data-tallkit-menu-separator-container]:last-child]:hidden
+        [&_[data-tallkit-menu-separator-container]:has(+[data-tallkit-menu-separator-container])]:hidden
+    ';
+@endphp
 <tk:popover
     x-data="menu"
-    role="menu"
+    :role="$wrapped ? null : 'menu'"
     :$size
     :$keepOpen
     :$animation
@@ -15,17 +24,18 @@
         $attributes
             ->withDataKey('menu')
             ->whereDoesntStartWith(['item:', 'separator:'])
-            ->classes(
-                '
-                    [&>[data-tallkit-menu-separator-container]:first-child]:hidden
-                    [&>[data-tallkit-menu-separator-container]:last-child]:hidden
-                    [&_[data-tallkit-menu-separator-container]:has(+[data-tallkit-menu-separator-container])]:hidden
-                ',
-                '[:where(&)]:max-w-[min(24rem,calc(100vw-1rem))]',
-            )
+            ->when($wrapped, fn ($attrs) => $attrs->except(['aria-label', 'aria-labelledby']))
+            ->classes($separators, '[:where(&)]:max-w-[min(24rem,calc(100vw-1rem))]')
     }}
 >
-    {{ $prepend ?? '' }}
+    @if ($wrapped)
+        {{ $prepend ?? '' }}
+
+        <div
+            {{ $attributes->only(['aria-label', 'aria-labelledby'])->translateAriaLabel()->classes($separators) }}
+            role="menu"
+        >
+    @endif
 
     @foreach (collect($items) as $item)
         @if ($item)
@@ -42,5 +52,9 @@
 
     {{ $slot }}
 
-    {{ $append ?? '' }}
+    @if ($wrapped)
+        </div>
+
+        {{ $append ?? '' }}
+    @endif
 </tk:popover>

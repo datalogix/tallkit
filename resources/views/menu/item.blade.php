@@ -46,7 +46,7 @@
     :data-keep-open="$keepOpen"
 >
     <x-slot:icon-empty>
-        <span class="[[data-tallkit-menu]:has(>[data-tallkit-menu-item-has-icon])_&]:block hidden w-5"></span>
+        <span class="[:is([data-tallkit-menu],[data-tallkit-menu]>[role=menu]):has(>[data-tallkit-menu-item-has-icon])_&]:block hidden w-5"></span>
     </x-slot:icon-empty>
 
     {{ $slot }}
