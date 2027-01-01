@@ -46,3 +46,13 @@ test('switcher item marks the current record whatever the query, unless asked to
     $this->assertStringNotContainsString('aria-current', Blade::render('<tk:switcher.item href="/clients/1?tab=invoices" match-query label="Acme" />'));
     $this->assertStringNotContainsString('aria-current', Blade::render('<tk:switcher.item href="/clients/12" label="Initech" />'));
 });
+
+test('two switchers with the same items never share option ids', function () {
+    $items = [['label' => 'Acme', 'href' => '/clients/1'], ['label' => 'Globex', 'href' => '/clients/2']];
+    $html = Blade::render('<tk:switcher label="A" :items="$items" /><tk:switcher label="B" :items="$items" /><tk:listbox><tk:listbox.item wire:key="same">One</tk:listbox.item></tk:listbox><tk:listbox><tk:listbox.item wire:key="same">Two</tk:listbox.item></tk:listbox>', ['items' => $items]);
+
+    preg_match_all('/<li[^>]*\sid="([^"]+)"[^>]*role="option"/', $html, $ids);
+
+    $this->assertCount(6, $ids[1]);
+    $this->assertSame($ids[1], array_unique($ids[1]));
+});

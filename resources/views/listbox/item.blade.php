@@ -10,8 +10,8 @@
             ->classes('w-full group/item data-hidden:hidden cursor-pointer aria-disabled:cursor-default')
             ->merge(['wire:key' => $attributes->get('wire:key')])
     }}
-    {{-- Counted only without a key: get()'s default is evaluated either way and would use up a number. --}}
-    id="{{ $attributes->get('wire:key') ?? TALLKit::stableId('listbox-item') }}"
+    {{-- Not the key itself: two lists on a page may use the same keys, and aria-activedescendant needs a unique id. --}}
+    id="{{ $attributes->has('wire:key') ? TALLKit::stableId('listbox-item', TALLKit::shortHash((string) $attributes->get('wire:key'))) : TALLKit::stableId('listbox-item') }}"
     role="option"
 >
     {{-- No pointer events: the list highlights the option under the mouse; a CSS hover would light a second one. --}}
