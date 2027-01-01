@@ -112,7 +112,7 @@
                                 TALLKit::roundedSize(size: $size),
                                 TALLKit::widthHeight(size: $size)
                             )
-                            ->merge(['title' => __('Custom color')])
+                            ->merge(['title' => __('Custom color'), 'aria-label' => __('Custom color')])
                     }}
                 />
 
