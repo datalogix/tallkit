@@ -58,7 +58,8 @@
                         bg-zinc-800 text-white [&:is(a)]:hover:bg-zinc-700 [--tallkit-frame-ring:var(--color-white)]
                         dark:bg-zinc-100 dark:text-zinc-900 dark:[&:is(a)]:hover:bg-zinc-200 dark:[--tallkit-frame-ring:var(--color-zinc-900)]
                     ',
-                default => $color === 'inverse' ? TALLKit::inverseSurface() : TALLKit::mutedBackground(color: $color) ?? 'bg-zinc-400/20 dark:bg-zinc-400/40 [&:is(a)]:hover:bg-zinc-400/30 dark:[&:is(a)]:hover:bg-zinc-400/50',
+                // The tinted tile takes zinc-500 (and dark zinc-400) text under 4.5:1.
+                default => $color === 'inverse' ? TALLKit::inverseSurface() : (TALLKit::mutedBackground(color: $color) ?? 'bg-zinc-400/20 dark:bg-zinc-400/40 [&:is(a)]:hover:bg-zinc-400/30 dark:[&:is(a)]:hover:bg-zinc-400/50').' [--tallkit-subtle:var(--color-zinc-600)] [--tallkit-subtle-dark:var(--color-zinc-300)]',
             },
         )
     "

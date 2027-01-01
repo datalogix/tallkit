@@ -162,7 +162,7 @@ For a company or project rather than a person. With `logo`, the image is shown w
 ### Status
 
 ```blade
-<div class="flex items-center gap-4">
+<div class="flex flex-wrap items-center gap-4">
     <tk:avatar
         name="Ana Lima"
         status="online"
@@ -291,10 +291,10 @@ Each row has the avatar, the name with the email under it, and the button at the
     color="auto"
 >
     <x-slot:prepend>
-        <span class="text-xs text-zinc-500">Owner</span>
+        <span class="text-xs text-zinc-500 dark:text-zinc-400">Owner</span>
     </x-slot:prepend>
     <x-slot:append>
-        <span class="text-xs text-zinc-500">Member since 2020</span>
+        <span class="text-xs text-zinc-500 dark:text-zinc-400">Member since 2020</span>
     </x-slot:append>
     <x-slot:actions>
         <tk:button size="sm">Edit</tk:button>
@@ -454,7 +454,7 @@ Classes and attributes on `tk:avatar` and `tk:avatar.group` go to the root eleme
 
 ## Accessibility
 
-An avatar with a name is exposed as an image: `role="img"` with the name in `aria-label`, taken from `alt`, then `name`, the tooltip text, `email` or `username`. The name, email and username are shown as written, never looked up as translation keys; `alt` and `tooltip` are translated. The `<img>` inside is decorative. `alt=""` hides the whole avatar from screen readers, which is what `tk:avatar.profile` does, since the name is written beside it. As a link or a button the avatar keeps its own role and takes the name as its label. With `status`, the status text joins the name in that label ("Ana Lima, Online") and the dot itself is hidden; an avatar without a name gives the dot `role="img"` and the status text as its name. In forced colors mode (Windows high contrast) the dot is drawn in the system text color: the status colors are lost there, so the status text in the name is what tells them apart.
+An avatar with a name is exposed as an image: `role="img"` with the name in `aria-label`, taken from `alt`, then `name`, the tooltip text, `email` or `username`. The name, email and username are shown as written, never looked up as translation keys; `alt` and `tooltip` are translated. The `<img>` inside is decorative. `alt=""` hides the whole avatar from screen readers, which is what `tk:avatar.profile` does, since the name is written beside it. As a link or a button (`href`, `route`, `action`, `type`, or `as="a"` or `as="button"`) the avatar keeps its own role and takes the name as its label. With `status`, the status text joins the name in that label ("Ana Lima, Online") and the dot itself is hidden; an avatar without a name gives the dot `role="img"` and the status text as its name. In forced colors mode (Windows high contrast) the dot is drawn in the system text color: the status colors are lost there, so the status text in the name is what tells them apart.
 
 `tk:avatar.group` has `role="group"`; give it an `aria-label` saying what the people are. The button of `tk:avatar.menu` is labelled "Account menu", translated, unless it shows the profile, and it carries `aria-haspopup` and `aria-expanded`.
 

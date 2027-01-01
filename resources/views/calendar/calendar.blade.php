@@ -117,7 +117,7 @@
 
     <div {{
         $attributes->prefixed('header:')
-            ->classes('flex items-center justify-between gap-2')
+            ->classes('flex flex-wrap items-center justify-between gap-2')
     }}>
         <div class="flex items-center gap-2">
             @if ($selectableHeader && $canNavigate && $monthsCount === 1)

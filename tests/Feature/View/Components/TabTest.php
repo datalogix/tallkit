@@ -10,7 +10,7 @@ test('tab and panel ids pair up across groups with the same names', function () 
     $html = Blade::render($group.$group);
 
     preg_match_all('/role="tab"[^>]*|<[^>]*role="tab"/', preg_replace('/\sclass="[^"]*"/', '', $html), $tabs);
-    preg_match_all('/aria-controls="([^"]+)"/', $html, $controls);
+    preg_match_all('/:aria-controls="panelOf\(\'([^\']+)\'\)"/', $html, $controls);
     preg_match_all('/aria-labelledby="([^"]+)"/', $html, $labelledBy);
 
     $this->assertCount(2, array_unique($controls[1]));
@@ -80,4 +80,10 @@ test('vertical tabs put their borders on the inline end side, for right-to-left 
     foreach ([$line, $default] as $html) {
         $this->assertDoesNotMatchRegularExpression('/[\s"](-mr-px|border-r(-\d)?|rounded-l-lg)[\s"]/', $html);
     }
+});
+
+test('the selected segmented tab is white on its dark surface, also in a popover', function () {
+    $html = Blade::render('<tk:tab.group variant="segmented"><tk:tab.tabs><tk:tab name="a" label="A" /></tk:tab.tabs></tk:tab.group>');
+
+    $this->assertStringContainsString('dark:[&[data-selected]]:text-white', $html);
 });

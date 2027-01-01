@@ -88,6 +88,29 @@ test('radio written by hand is a checked radio item', function () {
 test('menu heading and trailing icon keep their contrast on the popover surface', function () {
     $html = Blade::render('<tk:menu><tk:menu.heading>Group</tk:menu.heading><tk:menu.item icon-trailing="mdi:chevron-right">Item</tk:menu.item></tk:menu>');
 
-    $this->assertStringContainsString('dark:[[popover]_&]:text-zinc-300', $html);
+    $this->assertStringContainsString('dark:text-[color:var(--tallkit-subtle-dark,var(--color-zinc-400))]', $html);
+    $this->assertStringContainsString('[--tallkit-subtle-dark:var(--color-zinc-300)]', $html);
     $this->assertMatchesRegularExpression('/class="[^"]*text-zinc-500 dark:text-zinc-400 \[\[data-tallkit-icon\]:hover_/', $html);
+});
+
+test('prepend and append stay outside the menu role', function () {
+    $html = Blade::render('<tk:menu aria-label="Account"><x-slot:prepend><p id="pre">Maria</p></x-slot:prepend><tk:menu.item>Profile</tk:menu.item><x-slot:append><p id="post">v2</p></x-slot:append></tk:menu>');
+
+    $this->assertSame(1, substr_count($html, 'role="menu"'));
+    $this->assertMatchesRegularExpression('/data-tallkit-menu="[^"]*"[^>]*>\s*<p id="pre">Maria<\/p>\s*<div[^<]*role="menu"\s*>.*Profile.*<\/div>\s*<p id="post">/s', $html);
+    $this->assertMatchesRegularExpression('/<div\s+aria-label="Account"[^<]*role="menu"/', $html);
+    $this->assertSame(1, substr_count($html, 'aria-label="Account"'));
+
+    $plain = Blade::render('<tk:menu><tk:menu.item>Profile</tk:menu.item></tk:menu>');
+    $this->assertMatchesRegularExpression('/role="menu"[^>]*data-tallkit-menu|data-tallkit-menu[^>]*role="menu"/', $plain);
+});
+
+test('subtle text reads on the dark popover surface, also in a menu shown in place', function () {
+    $subtle = 'dark:[:where(&)]:text-[color:var(--tallkit-subtle-dark,var(--color-zinc-400))]';
+
+    $menu = Blade::render('<tk:menu><tk:menu.heading>Group</tk:menu.heading><tk:menu.item suffix="Pro">Billing</tk:menu.item></tk:menu>');
+    $this->assertStringContainsString('[--tallkit-subtle-dark:var(--color-zinc-300)]', $menu);
+    $this->assertStringContainsString($subtle, $menu);
+    $this->assertStringContainsString('dark:text-[color:var(--tallkit-subtle-dark,var(--color-zinc-400))]', Blade::render('<tk:menu.heading>Group</tk:menu.heading>'));
+    $this->assertStringContainsString($subtle, Blade::render('<tk:notification.list :items="[]" />'));
 });

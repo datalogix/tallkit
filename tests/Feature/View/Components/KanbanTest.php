@@ -100,3 +100,18 @@ test('kanban cards keep their own id and description, and stay put without a boa
     $this->assertStringNotContainsString('aria-description', $lone);
     $this->assertStringNotContainsString('data-tallkit-kanban-key="1"', $lone);
 });
+
+test('a kanban column is a tinted surface for its subtle texts', function () {
+    $html = Blade::render('<tk:kanban.column heading="Todo" subheading="Next sprint" empty />');
+
+    $this->assertMatchesRegularExpression('/<section[^>]*\[--tallkit-subtle:var\(--color-zinc-600\)\] \[--tallkit-subtle-dark:var\(--color-zinc-300\)\]/', $html);
+    $this->assertStringContainsString('[:where(&)]:text-[color:var(--tallkit-subtle,var(--color-zinc-500))]', $html);
+});
+
+test('a kanban card button wraps its header and footer in spans', function () {
+    $html = Blade::render("<tk:kanban.card as=\"button\">\n<x-slot:header>H</x-slot:header>\nBody\n<x-slot:footer>F</x-slot:footer>\n</tk:kanban.card>");
+
+    $this->assertDoesNotMatchRegularExpression('/<div[\s>]/', $html);
+    $this->assertMatchesRegularExpression('/<span[^>]*class="[^"]*block[^"]*mb-2[^"]*"[^>]*>\s*H\s*<\/span>/', $html);
+    $this->assertMatchesRegularExpression('/<div[^>]*class="mb-2"[^>]*>\s*H\s*<\/div>/', Blade::render("<tk:kanban.card>\n<x-slot:header>H</x-slot:header>\nBody\n</tk:kanban.card>"));
+});

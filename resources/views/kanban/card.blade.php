@@ -9,6 +9,8 @@
 ])
 @php
     $tag = in_array($as, ['button', 'a'], true) ? $as : 'div';
+    // A button or a link holds only phrasing content.
+    $part = $tag === 'div' ? 'div' : 'span';
     // Only a card with a key, in a board, moves with the keyboard: the key is what moved sends.
     $movable = $board && $key !== null && $key !== '';
     // A div card takes the focus as a named group: its name is its own text, unless it has one.
@@ -38,12 +40,16 @@
     }}
 >
     @if (TALLKit::hasContent($header))
-        <div {{ $attributes->prefixed('header:')->classes('mb-2') }}>{{ $header }}</div>
+        <{{ $part }} {{ $attributes->prefixed('header:')->classes($part === 'span' ? 'block' : null, 'mb-2') }}>
+            {{ $header }}
+        </{{ $part }}>
     @endif
 
     {{ $slot }}
 
     @if (TALLKit::hasContent($footer))
-        <div {{ $attributes->prefixed('footer:')->classes('mt-2') }}>{{ $footer }}</div>
+        <{{ $part }} {{ $attributes->prefixed('footer:')->classes($part === 'span' ? 'block' : null, 'mt-2') }}>
+            {{ $footer }}
+        </{{ $part }}>
     @endif
 </{{ $tag }}>

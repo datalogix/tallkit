@@ -48,6 +48,12 @@
     color: HighlightText;
   }
 
+  /* Their focus ring sits on the Canvas around the Highlight, in the frame's color, which the opt-out keeps. */
+  [data-tallkit-nav-item][data-current]:focus-visible,
+  [data-tallkit-button][aria-current='page']:focus-visible {
+    outline-color: CanvasText;
+  }
+
   [data-tallkit-stepper-step][data-status='active'] > :first-child {
     forced-color-adjust: none;
     border-color: Highlight;
@@ -86,9 +92,15 @@
     color: HighlightText;
   }
 
-  :is([data-tallkit-carousel-indicators], [data-tallkit-carousel-thumbnails]) [data-active] {
+  /* A current dot is filled with Highlight (below): an outline on it would look like the focus. */
+  [data-tallkit-carousel-thumbnails] [data-active] {
     outline: 2px solid Highlight;
     outline-offset: 2px;
+  }
+
+  [data-tallkit-carousel-thumbnails] [data-active]:focus-visible {
+    outline-color: CanvasText;
+    outline-offset: 4px;
   }
 
   [data-tallkit-badge] {

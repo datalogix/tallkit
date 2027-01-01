@@ -172,7 +172,8 @@ trait InteractsWithColor
         $value = match ($variant) {
             'emphasis' => 'text-zinc-900 dark:text-white',
             'strong' => 'text-zinc-800 dark:text-white',
-            'subtle' => 'text-zinc-500 dark:text-zinc-400',
+            // A surface where zinc-500 or zinc-400 falls under 4.5:1 (the gray tiles, the zinc-700 popover) sets the variables.
+            'subtle' => 'text-[color:var(--tallkit-subtle,var(--color-zinc-500))] dark:text-[color:var(--tallkit-subtle-dark,var(--color-zinc-400))]',
             default => 'text-zinc-700 dark:text-white/80',
         };
 

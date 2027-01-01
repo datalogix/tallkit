@@ -104,7 +104,7 @@ test('frame classes', function (?string $variant, string $expected) {
 test('text neutral', function () {
     $this->assertSame('text-zinc-900 dark:text-white', TALLKit::neutralText('emphasis'));
     $this->assertSame('text-zinc-800 dark:text-white', TALLKit::neutralText('strong'));
-    $this->assertSame('text-zinc-500 dark:text-zinc-400', TALLKit::neutralText('subtle'));
+    $this->assertSame('text-[color:var(--tallkit-subtle,var(--color-zinc-500))] dark:text-[color:var(--tallkit-subtle-dark,var(--color-zinc-400))]', TALLKit::neutralText('subtle'));
     $this->assertSame('text-zinc-700 dark:text-white/80', TALLKit::neutralText('muted'));
     $this->assertSame('text-zinc-700 dark:text-white/80', TALLKit::neutralText());
     $this->assertSame('hover:text-zinc-900 dark:hover:text-white', TALLKit::neutralText('emphasis', 'hover:'));

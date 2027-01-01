@@ -205,13 +205,13 @@ public function with(): array
     label="Receipt"
     :hint="false"
 >
-    <div class="grid justify-items-center gap-1 text-sm text-zinc-500">
+    <span class="grid justify-items-center gap-1 text-sm text-zinc-500 dark:text-zinc-400">
         <tk:icon
             name="mdi:receipt-text-outline"
             class="size-8"
         />
         <span>Drop the receipt here</span>
-    </div>
+    </span>
 </tk:upload>
 
 <tk:upload

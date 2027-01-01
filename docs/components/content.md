@@ -160,6 +160,7 @@ One row per member, separated by a line, with the role at the end of each row.
 | `append` | slot | `null` | Content under the description and the body. |
 | `actions` | slot | `null` | Content at the end of the row, such as buttons or a badge. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets the font size and the spacing, and is passed to the icon, title and texts. |
+| `as` | string | `div` | `span` renders every wrapper, the title and the texts as `<span>`, for a row inside a button or a link, where only phrasing content is valid (`tk:avatar.menu` does this for its profile button). |
 
 ## Slots
 

@@ -135,6 +135,8 @@
                             motion-reduce:w-full motion-reduce:animate-pulse
                         ' => $indeterminate,
                         'rounded-full' => ! $square,
+                        // Behind the parent's text: a full-strength bar would leave it unreadable.
+                        'opacity-20' => $overlay === 'fill',
                         $variable && $stops->isNotEmpty() ? null : (($stops->first(fn ($stop) => (float) $value >= $stop[0]) ?? [0, $barColor])[1]),
                     ])
             }}

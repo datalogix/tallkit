@@ -54,7 +54,8 @@
                         $color === 'accent' => '[&[data-selected]]:text-[var(--color-accent-content)]',
                         // Dark mode's 400 text sinks into the translucent white of the selected tab.
                         TALLKit::isColor($color) => 'tallkit-color-'.$color.' [&[data-selected]]:text-(--tallkit-text) dark:[&[data-selected]]:text-(--tallkit-on-soft)',
-                        default => null,
+                        // The muted tab text is 3.1:1 on the selected white/20 over a dark popover.
+                        default => 'dark:[&[data-selected]]:text-white',
                     },
                 ),
                 default => TALLKit::classes('border-zinc-800/10 dark:border-white/20', $selectedFill),
@@ -84,7 +85,7 @@
     :wire:key="$tabId"
     :data-name="$name"
     :id="$tabId"
-    :aria-controls="$panelId"
+    ::aria-controls="panelOf({{ Js::from($panelId) }})"
     role="tab"
     ::tabindex="(isSelected({{ Js::from($name) }}) || (! tabs().some((tab) => isSelected(tab.dataset.name)) && tabs()[0] === $el)) ? 0 : -1"
     ::aria-selected="isSelected({{ Js::from($name) }})"

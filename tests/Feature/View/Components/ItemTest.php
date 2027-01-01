@@ -19,7 +19,7 @@ test('a linked item stretches its title link over the row and keeps its actions 
     $this->assertMatchesRegularExpression('/<a[^>]*class="[^"]*after:absolute after:inset-0[^"]*custom"[^>]*wire:navigate[^>]*href="\/tasks\/1"[^>]*data-tallkit-item-link/', $html);
     $this->assertStringContainsString('Fix &lt;b&gt;', $html);
     $this->assertStringNotContainsString('Fix &amp;lt;', $html);
-    $this->assertMatchesRegularExpression('/<div class="[^"]*:z-10 end">/', $html);
+    $this->assertMatchesRegularExpression('/<div\s+class="[^"]*:z-10 end"\s*>/', $html);
     $this->assertDoesNotMatchRegularExpression('/<div[^>]*href=/', $html);
 });
 
@@ -85,7 +85,7 @@ test('read-action puts a mark as read button in place of the dot of an unread it
 test('the mark as read button stops its click, so the action left on a row without a title does not run too', function () {
     $html = Blade::render('<tk:item wire:click="open(1)" :read="false" read-action="markAsRead(1)" />');
 
-    $this->assertMatchesRegularExpression('/<div class="[^"]*group\/item[^"]*"[^>]*wire:click="open\(1\)"/', $html);
+    $this->assertMatchesRegularExpression('/<div\s+class="[^"]*group\/item[^"]*"[^>]*wire:click="open\(1\)"/', $html);
     $this->assertMatchesRegularExpression('/wire:click="markAsRead\(1\)"[^\n]*x-on:click.stop=""/', $html);
 });
 
@@ -113,11 +113,11 @@ test('an item with an action stretches its title button over the row and keeps i
     $html = Blade::render('<tk:item.group><tk:item wire:click.prevent="markRead(1)" title="Fix <b>" title:class="custom"><x-slot:actions><tk:button wire:click="remove">Remove</tk:button></x-slot:actions></tk:item></tk:item.group>');
     $action = Blade::render('<tk:item action="open(1)" title="Open" />');
 
-    $this->assertMatchesRegularExpression('/relative min-h-11[^"]*hover:bg-zinc-50[^"]*" data-tallkit-item="data-tallkit-item">/', $html);
+    $this->assertMatchesRegularExpression('/relative min-h-11[^"]*hover:bg-zinc-50[^"]*" data-tallkit-item="data-tallkit-item"\s*>/', $html);
     $this->assertMatchesRegularExpression('/<button[^>]*class="[^"]*cursor-pointer[^"]*after:absolute after:inset-0[^"]*custom"[^>]*type="button"[^>]*wire:click\.prevent="markRead\(1\)"[^>]*data-tallkit-item-link/', $html);
     $this->assertStringContainsString('Fix &lt;b&gt;', $html);
     $this->assertDoesNotMatchRegularExpression('/<div[^>]*wire:click/', $html);
-    $this->assertMatchesRegularExpression('/:z-10">\s*<button[^"]*"[^"]*"[^>]*wire:click="remove"/', $html);
+    $this->assertMatchesRegularExpression('/:z-10"\s*>\s*<button[^"]*"[^"]*"[^>]*wire:click="remove"/', $html);
     $this->assertMatchesRegularExpression('/<button[^>]*type="button"[^>]*wire:click="open\(1\)"[^>]*data-tallkit-item-link/', $action);
     $this->assertDoesNotMatchRegularExpression('/<div[^>]*action=/', $action);
 });
@@ -128,7 +128,7 @@ test('an item with an action sends confirm to its title button, and without a ti
 
     $this->assertMatchesRegularExpression('/<button[^>]*x-on:click="\$tallkit\.confirm\([^"]*\$wire\.remove\(1\)/', $confirm);
     $this->assertStringNotContainsString('wire:click', $confirm);
-    $this->assertMatchesRegularExpression('/" data-tallkit-item="data-tallkit-item" wire:click="open">/', $untitled);
+    $this->assertMatchesRegularExpression('/" data-tallkit-item="data-tallkit-item" wire:click="open"\s*>/', $untitled);
     $this->assertStringNotContainsString('min-h-11', $untitled);
     $this->assertStringNotContainsString('<button', $untitled);
 });

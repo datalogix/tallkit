@@ -292,7 +292,7 @@ Classes and attributes on a tag go to its root element. To reach an inner elemen
     <tk:accordion.item
         label="Billing"
         trigger:class="font-semibold"
-        content:class="text-zinc-500"
+        content:class="text-zinc-500 dark:text-zinc-400"
     >
         Your invoices are issued on the first day of each month.
     </tk:accordion.item>

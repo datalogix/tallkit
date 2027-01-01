@@ -29,3 +29,7 @@ test('calendar weekdays and week numbers keep their contrast in a dark popover',
 
     $this->assertSame(2, substr_count($html, 'dark:[[popover]_&]:text-zinc-300'));
 });
+
+test('the calendar header wraps on a narrow screen', function () {
+    $this->assertStringContainsString('flex flex-wrap items-center justify-between gap-2', Blade::render('<tk:calendar selectable-header week-numbers />'));
+});

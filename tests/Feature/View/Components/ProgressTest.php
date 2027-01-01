@@ -92,3 +92,10 @@ test('an indeterminate progress has no value, no percentage and a sweeping bar',
 
     $this->assertStringContainsString('aria-valuenow="40"', Blade::render('<tk:progress :value="40" :indeterminate="false" />'));
 });
+
+test('progress fill overlay is a tint, so the text over it stays readable', function () {
+    $bar = fn (string $html) => preg_match('/<div[^>]*data-tallkit-progress-bar[^>]*>/', $html, $m) ? $m[0] : '';
+
+    expect($bar(Blade::render('<tk:progress :value="55" overlay="fill" color="blue" />')))->toContain('opacity-20');
+    expect($bar(Blade::render('<tk:progress :value="55" overlay="bottom" color="blue" />')))->not->toContain('opacity-20');
+});

@@ -241,7 +241,7 @@ Each link has `data-level` (the heading level, `2` for an `h2`) and, when curren
     class="sticky top-20"
     heading:class="uppercase tracking-wide text-xs"
     list:class="border-s border-zinc-200"
-    item:class="-ms-px border-s border-transparent ps-[calc(0.75rem+var(--tallkit-toc-depth)*0.75rem)] data-current:border-sky-500 data-current:text-sky-600"
+    item:class="-ms-px border-s border-transparent ps-[calc(0.75rem+var(--tallkit-toc-depth)*0.75rem)] data-current:border-sky-500 data-current:text-sky-700 dark:data-current:text-sky-400"
 />
 ```
 

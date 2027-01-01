@@ -193,7 +193,7 @@ Classes and attributes go to the wrapper around the title and the panel. To reac
 
 ## Accessibility
 
-The heading holds a `button` with an `aria-label` ("Switch from Acme Inc." by default), `aria-haspopup="listbox"`, `aria-expanded` and `aria-controls` pointing to the panel. The button is at least 44 by 44 pixels, so it is easy to hit on a touch screen. The panel follows the [`tk:command`](command.md#accessibility) pattern: a `role="combobox"` search box over a `role="listbox"` named by the title, whose items are `role="option"`; the current one has `aria-selected="true"` and its link `aria-current="page"`.
+The heading holds a `button` with an `aria-label` ("Switch from Acme Inc." by default), `aria-haspopup="listbox"`, `aria-expanded` and `aria-controls` pointing to the panel. The button is at least 44 by 44 pixels, so it is easy to hit on a touch screen. The panel follows the [`tk:command`](command.md#accessibility) pattern: a `role="combobox"` search box over a `role="listbox"` named by the title, whose items are `role="option"`; the current one has `aria-selected="true"` and its link `aria-current="page"`. The links are out of the tab order (`tabindex="-1"`): the arrows move through them and Tab leaves the panel.
 
 | Key | Action |
 |-----|--------|

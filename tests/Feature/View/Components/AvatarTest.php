@@ -55,7 +55,7 @@ test('avatar menu shows the avatar in the button and the profile in the menu', f
     $html = Blade::render('<tk:avatar.menu name="Ada Lovelace" :items="[[\'label\' => \'Sign out\', \'href\' => \'/logout\']]" />');
 
     $this->assertMatchesRegularExpression('/<button[^>]*aria-label="Account menu"[^>]*>\s*<span[^>]*aria-label="Ada Lovelace"/', $html);
-    $this->assertMatchesRegularExpression('/role="menu".*Ada Lovelace.*role="separator".*href="\/logout"/s', $html);
+    $this->assertMatchesRegularExpression('/Ada Lovelace.*role="separator".*role="menu".*href="\/logout"/s', $html);
 });
 
 test('avatar menu with a profile shows it in the button only', function () {
@@ -158,4 +158,23 @@ test('avatar group moves the status dot to the start corner', function () {
 
     $this->assertStringContainsString('data-tallkit-avatar-group', $html);
     $this->assertStringContainsString('[[data-tallkit-avatar-group]>*>&]:start-0', $html);
+});
+
+test('interactive avatar keeps its name without the img role', function () {
+    foreach (['as="button"', 'as="a"', 'href="/u/1"', 'type="button"'] as $attribute) {
+        $html = Blade::render('<tk:avatar name="Ana Lima" '.$attribute.' />');
+
+        $this->assertStringNotContainsString('role="img"', $html, $attribute);
+        $this->assertStringContainsString('aria-label="Ana Lima"', $html, $attribute);
+    }
+
+    $this->assertStringContainsString('role="img"', Blade::render('<tk:avatar name="Ana Lima" as="div" />'));
+});
+
+test('avatar menu showing the profile keeps valid content in its button', function () {
+    $html = Blade::render('<tk:avatar.menu name="Ada Lovelace" email="ada@example.com" profile />');
+
+    preg_match('/<button.*?<\/button>/s', $html, $button);
+    $this->assertDoesNotMatchRegularExpression('/<(div|p|h[1-6])[\s>]/', $button[0]);
+    $this->assertStringContainsString('Ada Lovelace', $button[0]);
 });

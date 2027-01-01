@@ -92,7 +92,7 @@ A map pin before "Delivery address". The other element props (`badge`, `suffix`.
         <tk:icon name="mdi:tag-outline" />
     </x-slot:labelPrepend>
     <x-slot:labelAppend>
-        <span class="text-xs text-zinc-500">3 of 5</span>
+        <span class="text-xs text-zinc-500 dark:text-zinc-400">3 of 5</span>
     </x-slot:labelAppend>
 </tk:label>
 ```

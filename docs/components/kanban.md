@@ -187,7 +187,7 @@ A column with a card and two empty ones, each showing a dashed box: "No cards" i
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `key` | string \| int | `null` | The card's key, sent in `moved`. In a `tk:kanban`, a card with a key can also be moved with the keyboard. |
-| `as` | string | `div` | `button` or `a` makes the card clickable. |
+| `as` | string | `div` | `button` or `a` makes the card clickable; its header and footer are then `<span>`s, as a button or link holds only phrasing content, so keep the card's own content inline too. |
 
 ## Slots
 
@@ -244,7 +244,7 @@ Classes go to the board, the column's `<section>` and the card. The column takes
 <tk:kanban.column
     key="done"
     heading="Done"
-    class="w-80 bg-green-50 dark:bg-green-950"
+    class="w-80 max-w-full bg-green-50 dark:bg-green-950"
 />
 ```
 
