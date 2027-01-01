@@ -1,6 +1,7 @@
 @props([
     'code' => null,
     'language' => null,
+    'label' => null,
 ])
 @php
     $loadable = $attributes->prefixed('loadable:');
@@ -13,7 +14,7 @@
 @endphp
 <div
     wire:ignore
-    x-data="highlightjs({{ Js::from(['language' => $language]) }})"
+    x-data="highlightjs({{ Js::from(['language' => $language, 'label' => TALLKit::plainText($label) ?: __('Code')]) }})"
     {{
         $loadable->except('silent')
             ->whereDoesntStartWith(['loading:', 'error:', 'empty:'])

@@ -75,6 +75,7 @@ One highlighted block per snippet, each in its own language.
 |------|------|---------|-------------|
 | `code` | string | `null` | The code to show. When not given, the slot is used. |
 | `language` | string | auto | The language name or alias (`php`, `js`, `html`, `bash`...). Without it, the language is detected. |
+| `label` | string | `"Code"` | The name of the code block while it scrolls sideways, as a keyboard reachable region. |
 
 ## Slots
 
@@ -131,6 +132,8 @@ Classes and attributes on the tag go to the `<code>` element. To reach the eleme
 The theme gives the `<code>` its colors, background and padding; classes on the tag replace them.
 
 ## Accessibility
+
+While the code is wider than its box, the block is focusable (`tabindex="0"`, `role="region"`, named by `label`, else "Code"), so keyboard users can scroll it with the arrow keys; the attributes go away when it fits again.
 
 The code is plain text inside `<pre><code>`, so screen readers read it as written; the colors are only visual.
 

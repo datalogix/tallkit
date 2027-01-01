@@ -1584,6 +1584,27 @@ function focusTargetOutside(el, { backward = false } = {}) {
 	const preceding = () => candidates.findLast((node) => el.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_PRECEDING);
 	return (backward ? preceding() ?? following() : following() ?? preceding()) ?? null;
 }
+function watchScrollRegion(el, label) {
+	if (!el) return () => {};
+	const mark = () => {
+		const scrolls = el.scrollWidth > el.clientWidth;
+		const own = el.hasAttribute(dataKey("scroll-region"));
+		if (scrolls && !own && !el.hasAttribute("tabindex")) {
+			el.setAttribute("tabindex", "0");
+			el.setAttribute("role", "region");
+			el.setAttribute("aria-label", label);
+			el.setAttribute(dataKey("scroll-region"), "");
+		} else if (!scrolls && own) [
+			"tabindex",
+			"role",
+			"aria-label",
+			dataKey("scroll-region")
+		].forEach((name) => el.removeAttribute(name));
+	};
+	mark();
+	window.addEventListener("resize", mark);
+	return () => window.removeEventListener("resize", mark);
+}
 // resources/js/utils/shortcut.js
 var SYSTEM_MODIFIERS = [
 	"mod",
@@ -9583,13 +9604,20 @@ function header() {
 // resources/js/components/highlightjs.js
 var highlightjs_exports = /* @__PURE__ */ __exportAll({ highlightjs: () => highlightjs });
 var CDN$1 = "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build";
-function highlightjs({ language = null } = {}) {
+function highlightjs({ language = null, label = "" } = {}) {
+	const _loadable = loadable();
 	return {
-		...loadable(),
+		..._loadable,
+		_stopScrollRegion: null,
 		_source: "",
 		init() {
 			this._source = this.$root.querySelector("code")?.textContent ?? "";
+			this._stopScrollRegion = watchScrollRegion(this.$root.querySelector("pre"), label);
 			this.load(() => loadRemoteAssets(() => !!window.hljs, `${CDN$1}/highlight.min.js`));
+		},
+		destroy() {
+			_loadable.destroy.call(this);
+			this._stopScrollRegion?.();
 		},
 		render(code = this._source, lang = language) {
 			if (!this.isCompleted() || !window.hljs) return escapeHtml(code);
@@ -11112,6 +11140,19 @@ function rating({ clearable = false } = {}) {
 			clear(input);
 		});
 	} };
+}
+// resources/js/components/scrollable.js
+var scrollable_exports = /* @__PURE__ */ __exportAll({ scrollable: () => scrollable });
+function scrollable({ label = "" } = {}) {
+	return {
+		_stopScrollRegion: null,
+		init() {
+			this._stopScrollRegion = watchScrollRegion(this.$el, label);
+		},
+		destroy() {
+			this._stopScrollRegion?.();
+		}
+	};
 }
 // resources/js/components/sidebar.js
 var sidebar_exports = /* @__PURE__ */ __exportAll({ sidebar: () => sidebar });
@@ -14919,6 +14960,7 @@ function registerAlpineComponents(Alpine) {
 		quill_exports,
 		range_exports,
 		rating_exports,
+		scrollable_exports,
 		sidebar_exports,
 		slider_exports,
 		sortable_list_exports,

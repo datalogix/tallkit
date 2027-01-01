@@ -84,9 +84,13 @@
                     :attributes="$attributes->prefixed('highlight:')"
                     :code="$text"
                     :$language
+                    :label="$title"
                 />
             @else
-                <pre dir="ltr"><code {{ $attributes->prefixed('highlight:') }}>{{ $text }}</code></pre>
+                <pre
+                    dir="ltr"
+                    x-data="scrollable({{ Js::from(['label' => TALLKit::plainText($title) ?: __('Code')]) }})"
+                ><code {{ $attributes->prefixed('highlight:') }}>{{ $text }}</code></pre>
             @endif
         </div>
 
