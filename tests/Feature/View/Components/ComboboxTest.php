@@ -151,3 +151,15 @@ test('the search inside the popup is expanded only while it is open, so the fiel
 
     $this->assertMatchesRegularExpression('/<input[^>]*x-bind:aria-expanded="opened \? &#039;true&#039; : &#039;false&#039;"[^>]*id="tallkit-field-fruit-search"|<input[^>]*id="tallkit-field-fruit-search"[^>]*x-bind:aria-expanded="opened/s', $html);
 });
+
+test('grouped options are exposed as groups named by their heading', function () {
+    $html = Blade::render('<tk:combobox name="fruit" :options="[\'Red\' => [\'apple\' => \'Apple\'], \'Yellow\' => [\'banana\' => \'Banana\']]" />');
+
+    preg_match_all('/<ul[^>]*role="group"[^>]*aria-labelledby="([^"]+)"|<ul[^>]*aria-labelledby="([^"]+)"[^>]*role="group"/s', $html, $groups);
+    $ids = array_values(array_filter([...$groups[1], ...$groups[2]]));
+
+    $this->assertCount(2, $ids);
+    $this->assertMatchesRegularExpression('/<p[^>]*id="'.preg_quote($ids[0], '/').'"[^>]*>.*Red/sU', $html);
+    $this->assertSame(2, substr_count($html, 'role="presentation"'));
+    $this->assertDoesNotMatchRegularExpression('/role="listbox"[^>]*>\s*(<!--[^>]*-->\s*)*<p/s', $html);
+});

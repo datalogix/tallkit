@@ -420,24 +420,10 @@
                     @endif
 
                     @php
-                        $optionRows = [];
-
-                        foreach ($options as $optionItemValue => $optionItemLabel) {
-                            if (is_array($optionItemLabel)) {
-                                $optionRows[] = ['heading', $optionItemValue, null];
-
-                                foreach ($optionItemLabel as $optionItemGroupValue => $optionItemGroupLabel) {
-                                    $optionRows[] = ['option', $optionItemGroupValue, $optionItemGroupLabel];
-                                }
-                            } else {
-                                $optionRows[] = ['option', $optionItemValue, $optionItemLabel];
-                            }
-                        }
-
                         $optionTemplate = null;
                     @endphp
 
-                    @if ($optionRows !== [])
+                    @if ($options !== [])
                         @php
                             ob_start();
                         @endphp
@@ -476,13 +462,42 @@
                         };
                     @endphp
 
-                    @foreach ($optionRows as [$optionRowType, $optionItemValue, $optionItemLabel])
-                        @if ($optionRowType === 'heading')
-                            <tk:heading
-                                :attributes="$attributes->prefixed('heading:')->classes('px-1')"
-                                :label="$optionItemValue ?: '---'"
-                                :size="TALLKit::shiftSize(size: $size)"
-                            />
+                    @foreach ($options as $optionItemValue => $optionItemLabel)
+                        @if (is_array($optionItemLabel))
+                            @php
+                                $optionGroupId = TALLKit::elementId(prefix: 'combobox-group', name: $id.'-'.$optionItemValue);
+                            @endphp
+                            {{-- A group whose options the search hid all goes away with them. --}}
+                            <li
+                                role="presentation"
+                                class="[&:not(:has([role=option]:not([hidden])))]:hidden {{ TALLKit::spaceBlock(size: $size, mode: 'smallest') }}"
+                            >
+                                <tk:heading
+                                    :attributes="$attributes->prefixed('heading:')->classes('px-1')"
+                                    :id="$optionGroupId"
+                                    :label="$optionItemValue ?: '---'"
+                                    :size="TALLKit::shiftSize(size: $size)"
+                                />
+                                <ul
+                                    role="group"
+                                    aria-labelledby="{{ $optionGroupId }}"
+                                    class="{{ TALLKit::spaceBlock(size: $size, mode: 'smallest') }}"
+                                >
+                                    @foreach ($optionItemLabel as $optionItemGroupValue => $optionItemGroupLabel)
+                                        @if (($stampedOption = $stampOption($optionItemGroupValue, $optionItemGroupLabel)) !== null)
+                                            {!! $stampedOption !!}
+                                        @else
+                                            <tk:combobox.option
+                                                :attributes="$attributes->prefixed('option:')
+                                                    ->wireKey(TALLKit::elementId(prefix: 'combobox-option', name: $id.'-'.$optionItemGroupValue))
+                                                "
+                                                :value="$optionItemGroupValue"
+                                                :label="$optionItemGroupLabel"
+                                            />
+                                        @endif
+                                    @endforeach
+                                </ul>
+                            </li>
                         @elseif (($stampedOption = $stampOption($optionItemValue, $optionItemLabel)) !== null)
                             {!! $stampedOption !!}
                         @else
