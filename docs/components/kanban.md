@@ -244,7 +244,7 @@ Classes go to the board, the column's `<section>` and the card. The column takes
 <tk:kanban.column
     key="done"
     heading="Done"
-    class="w-80 bg-green-50 dark:bg-green-950"
+    class="w-80 max-w-full bg-green-50 dark:bg-green-950"
 />
 ```
 

@@ -133,3 +133,7 @@ test('page header with a text title slot keeps it in the h1', function () {
     $this->assertStringNotContainsString('prepend-x', $html);
     $this->assertStringNotContainsString('facts-x', $html);
 });
+
+test('the decorative error code never widens a narrow page', function () {
+    $this->assertMatchesRegularExpression('/<span[^>]*aria-hidden="true"[^>]*overflow-x-clip/s', Blade::render('<tk:page.error code="404" />'));
+});

@@ -45,7 +45,7 @@
                 $attributes->prefixed('code:')
                     ->classes(
                         '
-                            pointer-events-none absolute inset-x-0 top-1/3 -z-10 -translate-y-1/2
+                            pointer-events-none absolute inset-x-0 top-1/3 -z-10 -translate-y-1/2 overflow-x-clip
                             select-none text-[9rem] font-black leading-none
                             text-zinc-900/4 sm:text-[12rem]
                             dark:text-white/4

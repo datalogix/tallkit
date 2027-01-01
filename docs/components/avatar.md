@@ -162,7 +162,7 @@ For a company or project rather than a person. With `logo`, the image is shown w
 ### Status
 
 ```blade
-<div class="flex items-center gap-4">
+<div class="flex flex-wrap items-center gap-4">
     <tk:avatar
         name="Ana Lima"
         status="online"
