@@ -48,7 +48,7 @@
     $disabled = $attributes->isEnabled('disabled');
     $readonly = $attributes->isEnabled('readonly');
     $required = $attributes->isEnabled('required') && ! $readonly;
-    $describedBy = TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError);
+    $describedBy = TALLKit::describedBy($attributes->get('aria-describedby'), TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError));
     $innerSize = TALLKit::shiftSize(size: $size);
 
     $initialCommittedString = match (true) {
@@ -138,7 +138,7 @@
                             'start-date:', 'divider:', 'end-date:', 'single-date:',
                             'footer:', 'clearable:', 'cancel:', 'apply:',
                         ])
-                        ->except(['class', 'wire:key'])
+                        ->except(['class', 'wire:key', 'aria-describedby'])
                 }}
             />
 
