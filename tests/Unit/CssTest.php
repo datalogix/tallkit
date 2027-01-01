@@ -153,3 +153,13 @@ test('forced colors keep the lines and dots drawn with a background only', funct
 
     $this->assertMatchesRegularExpression('/\[data-tallkit-carousel-indicators\] button\[data-active\]::before \{\s*background-color: Highlight;/', $css);
 });
+
+test('forced colors keep the focus visible on a current item and on the current carousel dot', function () {
+    $css = preg_replace('/\s+/', ' ', File::get(__DIR__.'/../../resources/css/forced-colors.css'));
+
+    $this->assertStringContainsString("[data-tallkit-nav-item][data-current]:focus-visible, [data-tallkit-button][aria-current='page']:focus-visible { outline-color: CanvasText; }", $css);
+    // The filled dot already marks the current slide: an outline on it would look like the focus.
+    $this->assertStringContainsString('[data-tallkit-carousel-thumbnails] [data-active] { outline: 2px solid Highlight;', $css);
+    $this->assertStringNotContainsString('[data-tallkit-carousel-indicators], [data-tallkit-carousel-thumbnails]) [data-active]', $css);
+    $this->assertStringContainsString('[data-tallkit-carousel-thumbnails] [data-active]:focus-visible { outline-color: CanvasText; outline-offset: 4px; }', $css);
+});

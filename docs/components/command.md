@@ -364,7 +364,7 @@ On `tk:command`, classes and attributes go to the bordered box around the search
 
 ## Accessibility
 
-Follows the WAI-ARIA combobox pattern with a listbox that is always shown. The search box has `role="combobox"`, `aria-autocomplete="list"`, `aria-expanded="true"`, `aria-controls` pointing to the list and the name "Search". The list is a `role="listbox"`, named by `label`, of `role="option"` items; disabled ones carry `aria-disabled`. Focus stays in the search box and the highlighted item is exposed through `aria-activedescendant`. A search that finds nothing shows the no-records message in a live region. `tk:command.modal` is a native modal `dialog` named "Search".
+Follows the WAI-ARIA combobox pattern with a listbox that is always shown. The search box has `role="combobox"`, `aria-autocomplete="list"`, `aria-expanded="true"`, `aria-controls` pointing to the list and the name "Search"; while it has the keyboard focus, an outline is drawn inside the panel's edge. The list is a `role="listbox"`, named by `label`, of `role="option"` items; disabled ones carry `aria-disabled`. Focus stays in the search box and the highlighted item is exposed through `aria-activedescendant`. A search that finds nothing shows the no-records message in a live region. `tk:command.modal` is a native modal `dialog` named "Search".
 
 | Key | Action |
 |-----|--------|

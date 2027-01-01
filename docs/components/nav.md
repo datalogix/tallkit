@@ -367,7 +367,7 @@ Classes and attributes on `tk:nav` go to the `<nav>`. To reach the parts, prefix
 
 ## Accessibility
 
-A native `<nav>` landmark, named by `label`, with real links. The current page's link has `aria-current="page"`. An expandable group's button has `aria-expanded` and `aria-controls`, and the indicator is decorative.
+A native `<nav>` landmark, named by `label`, with real links. The current page's link has `aria-current="page"`. In forced colors mode (Windows high contrast) it is filled with the highlight color, and its focus outline is drawn in the system text color around it, also in an accent or colored sidebar. An expandable group's button has `aria-expanded` and `aria-controls`, and the indicator is decorative.
 
 ## Behavior notes
 

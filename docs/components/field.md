@@ -48,7 +48,7 @@ tk:field
     <tk:field.control
         icon="mdi:magnify"
         kbd="/"
-        class="h-10 items-center rounded-lg border border-zinc-200 bg-white shadow-xs dark:border-white/10 dark:bg-white/5"
+        class="h-10 items-center rounded-lg border border-zinc-200 bg-white shadow-xs focus-within:tallkit-focus-ring dark:border-white/10 dark:bg-white/5"
     >
         <input
             id="order_lookup"
@@ -60,7 +60,7 @@ tk:field
 </tk:field.wrapper>
 ```
 
-A bordered box with a magnifier icon, the input and a `/` key hint at its end. `tk:field.control` places `icon`, `icon-trailing`, `kbd` and `loading` around your own control, in one row whose box you style with `class`.
+A bordered box with a magnifier icon, the input and a `/` key hint at its end; `focus-within:tallkit-focus-ring` rings the box while the input has the focus, since the input itself has no outline. `tk:field.control` places `icon`, `icon-trailing`, `kbd` and `loading` around your own control, in one row whose box you style with `class`.
 
 ### Label extras
 
