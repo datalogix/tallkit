@@ -21,24 +21,28 @@
     $descriptionIsString = TALLKit::stringOr($description) !== null;
 @endphp
 @if ($hasIcon || $hasPrepend || $hasTitle || $hasDescription || $hasAppend || $hasActions || $hasContent)
-    <{{ $tag }} {{
-        $attributes
-            ->whereDoesntStartWith(['container:', 'icon:', 'title:', 'description:', 'list:', 'actions:'])
-            ->classes(
-                'flex-1 flex',
-                collect([$hasPrepend, $hasTitle, $hasDescription, $hasAppend, $hasContent])->filter()->count() > 1 ? 'items-start' : 'items-center',
-                TALLKit::fontSize(size: $size),
-                TALLKit::gap(size: $size),
-            )
-    }}>
+    <{{ $tag }}
+        {{
+            $attributes
+                ->whereDoesntStartWith(['container:', 'icon:', 'title:', 'description:', 'list:', 'actions:'])
+                ->classes(
+                    'flex-1 flex',
+                    collect([$hasPrepend, $hasTitle, $hasDescription, $hasAppend, $hasContent])->filter()->count() > 1 ? 'items-start' : 'items-center',
+                    TALLKit::fontSize(size: $size),
+                    TALLKit::gap(size: $size),
+                )
+        }}
+    >
         @if ($hasIcon && TALLKit::isSlot(slot: $icon))
             @php($iconAttrs = $attributes->prefixed('icon:'))
-            <{{ $tag }} {{
-                $iconAttrs->classes('shrink-0')->when(
-                    ! $iconAttrs->has('aria-label') && ! $iconAttrs->has('aria-labelledby'),
-                    fn ($attrs) => $attrs->merge(['aria-hidden' => 'true'])
-                )
-            }}>
+            <{{ $tag }}
+                {{
+                    $iconAttrs->classes('shrink-0')->when(
+                        ! $iconAttrs->has('aria-label') && ! $iconAttrs->has('aria-labelledby'),
+                        fn ($attrs) => $attrs->merge(['aria-hidden' => 'true'])
+                    )
+                }}
+            >
                 {{ $icon }}
             </{{ $tag }}>
         @elseif ($hasIcon)
@@ -49,13 +53,15 @@
             />
         @endif
 
-        <{{ $tag }} {{
-            $attributes->prefixed('container:')
-                ->classes(
-                    'flex-1',
-                    TALLKit::spaceBlock(size: $size)
-                )
-        }}>
+        <{{ $tag }}
+            {{
+                $attributes->prefixed('container:')
+                    ->classes(
+                        'flex-1',
+                        TALLKit::spaceBlock(size: $size)
+                    )
+            }}
+        >
             {{ $prepend }}
 
             <tk:heading
@@ -98,12 +104,14 @@
         </{{ $tag }}>
 
         @if ($hasActions)
-            <{{ $tag }} {{
-                $attributes->prefixed('actions:')->classes(
-                    'shrink-0 flex items-center',
-                    TALLKit::gap(size: $size)
-                )
-            }}>
+            <{{ $tag }}
+                {{
+                    $attributes->prefixed('actions:')->classes(
+                        'shrink-0 flex items-center',
+                        TALLKit::gap(size: $size)
+                    )
+                }}
+            >
                 {{ $actions }}
             </{{ $tag }}>
         @endif

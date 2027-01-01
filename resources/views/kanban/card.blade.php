@@ -40,12 +40,18 @@
     }}
 >
     @if (TALLKit::hasContent($header))
-        <{{ $part }} {{ $attributes->prefixed('header:')->classes($part === 'span' ? 'block' : null, 'mb-2') }}>{{ $header }}</{{ $part }}>
+        <{{ $part }}
+            {{ $attributes->prefixed('header:')->classes($part === 'span' ? 'block' : null, 'mb-2') }}
+            >{{ $header }}</{{ $part }}
+        >
     @endif
 
     {{ $slot }}
 
     @if (TALLKit::hasContent($footer))
-        <{{ $part }} {{ $attributes->prefixed('footer:')->classes($part === 'span' ? 'block' : null, 'mt-2') }}>{{ $footer }}</{{ $part }}>
+        <{{ $part }}
+            {{ $attributes->prefixed('footer:')->classes($part === 'span' ? 'block' : null, 'mt-2') }}
+            >{{ $footer }}</{{ $part }}
+        >
     @endif
 </{{ $tag }}>
