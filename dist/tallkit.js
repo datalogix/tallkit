@@ -1907,6 +1907,7 @@
 			"aria-describedby",
 			"disabled",
 			"readonly",
+			"aria-readonly",
 			"aria-required",
 			dataKey("required-message")
 		];
@@ -2047,7 +2048,8 @@
 			const empty = !!message && isEmpty();
 			if (checked && checked !== target && checked._tallkitValidity?.required) setValidityMessage(checked, "required", null);
 			checked = target;
-			if (proxy()) proxy().disabled = !message || !!control()?.disabled;
+			const off = !message || !!control()?.hasAttribute("disabled");
+			if (proxy() && proxy().disabled !== off) proxy().disabled = off;
 			if (message || target?._tallkitValidity?.required) setValidityMessage(target, "required", empty ? message : null);
 			if (!empty) unmarkInvalid(control(), "required");
 		};
@@ -2093,7 +2095,7 @@
 			observer.observe(root, {
 				subtree: true,
 				attributes: true,
-				attributeFilter: [dataKey("required-message")]
+				attributeFilter: [dataKey("required-message"), "disabled"]
 			});
 			window.Alpine?.onElRemoved?.(root, () => observer.disconnect());
 		}
@@ -7015,7 +7017,9 @@
 			..._bindableField,
 			value: value ?? (multiple ? [] : null),
 			combobox: null,
+			disabled: false,
 			_stopLabelFocus: null,
+			_disabledObserver: null,
 			selectedLabel() {
 				if (multiple || this.value == null) return null;
 				const item = this.items.find((i) => String(this.getElementValue(i.el)) === String(this.value));
@@ -7048,12 +7052,19 @@
 				_popover.destroy.call(this);
 				_listbox.destroy.call(this);
 				this._stopLabelFocus?.();
+				this._disabledObserver?.disconnect();
 			},
 			init() {
 				_popover.init.call(this);
 				_listbox.init.call(this);
 				this.combobox = isInputTrigger ? this.input : queryData(this.$root, "combobox");
 				_bindableField.init.call(this);
+				this.disabled = this.isDisabled();
+				this._disabledObserver = new MutationObserver(() => this.disabled = this.isDisabled());
+				this._disabledObserver.observe(this.combobox, {
+					attributes: true,
+					attributeFilter: ["disabled"]
+				});
 				if (creatable && this.list) {
 					const button = this.$root.querySelector(dataSelector("combobox-create"));
 					if (button) this.list.setAttribute("aria-owns", button.id);

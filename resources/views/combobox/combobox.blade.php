@@ -73,6 +73,7 @@
                                 'aria-disabled' => $disabled ? 'true' : null,
                             ])
                             ->except('class')
+                            ->merge(['x-bind:disabled' => 'disabled', 'x-bind:aria-disabled' => "disabled ? 'true' : null"])
                             ->classes([
                                 '
                                     tallkit-field-control-base
@@ -87,7 +88,7 @@
                                 TALLKit::paddingBlock(size: $size, mode: 'smallest'),
                                 TALLKit::sizeScaleClass(size: $size, name: 'min-h', values: ['8', '9', '10', '12', '14', '16', '18']),
                                 $attributes->pull('combobox:class'),
-                                'pointer-events-none' => $disabled,
+                                'aria-disabled:pointer-events-none',
                             ])
                             ->when(
                                 ! $hasControl,
@@ -108,6 +109,7 @@
                                     'name' => $multiple ? null : $name,
                                     'value' => TALLKit::unlessWireModel(is_array($value) ? implode(',', $value) : $value, $attributes, $wireModel),
                                     'wire:model' => $wireModel,
+                                    'x-bind:disabled' => 'disabled',
                                 ])
                                 ->withoutFieldPrefixes([
                                     'trigger:', 'search:', 'selected:', 'selected-label:', 'selected-clear:', 'selected-option:', 'toggle:',
@@ -145,6 +147,7 @@
                                 "
                                 closable
                                 :close:disabled="$disabled"
+                                close:x-bind:disabled="disabled"
                                 close:tooltip="Remove"
                                 close:x-bind:aria-label="{{ TALLKit::jsTranslate('Remove :name', ['name' => 'optionLabel(chosen)']) }}"
                                 content:class="block truncate"
@@ -198,6 +201,7 @@
                             tooltip="Clear"
                             :size="TALLKit::shiftSize(size: $size)"
                             :$disabled
+                            x-bind:disabled="disabled"
                             x-show="! opened && selectedLabel()"
                             x-cloak
                             variant="none"
@@ -212,6 +216,7 @@
                     <tk:button
                         :attributes="$attributes->prefixed('toggle:')->classes('shrink-0 order-last')"
                         :$disabled
+                        x-bind:disabled="disabled"
                         variant="none"
                         icon="ph:caret-up-down"
                         tabindex="-1"
@@ -222,6 +227,8 @@
             @else
                 <div
                     tabindex="{{ $disabled ? '-1' : '0' }}"
+                    :tabindex="disabled ? -1 : 0"
+                    :aria-disabled="disabled ? 'true' : null"
                     role="combobox"
                     aria-haspopup="listbox"
                     :aria-expanded="opened ? 'true' : 'false'"
@@ -267,7 +274,7 @@
                                 TALLKit::paddingBlock(size: $size, mode: 'smallest'),
                                 TALLKit::sizeScaleClass(size: $size, name: 'min-h', values: ['8', '9', '10', '12', '14', '16', '18']),
                                 $attributes->pull('combobox:class'),
-                                'pointer-events-none' => $disabled,
+                                'aria-disabled:pointer-events-none',
                             ])
                             ->when(
                                 ! $hasControl,
@@ -288,6 +295,7 @@
                                     'name' => $multiple ? null : $name,
                                     'value' => TALLKit::unlessWireModel(is_array($value) ? implode(',', $value) : $value, $attributes, $wireModel),
                                     'wire:model' => $wireModel,
+                                    'x-bind:disabled' => 'disabled',
                                 ])
                                 ->withoutFieldPrefixes([
                                     'trigger:', 'search:', 'selected:', 'selected-label:', 'selected-clear:', 'selected-option:', 'toggle:',
@@ -345,6 +353,7 @@
                                     "
                                     closable
                                     :close:disabled="$disabled"
+                                close:x-bind:disabled="disabled"
                                     close:tooltip="Remove"
                                     close:tabindex="-1"
                                     close:x-bind:aria-label="{{ TALLKit::jsTranslate('Remove :name', ['name' => 'optionLabel(chosen)']) }}"
@@ -367,6 +376,7 @@
                                 tooltip="Clear"
                                 :size="TALLKit::shiftSize(size: $size)"
                                 :$disabled
+                                x-bind:disabled="disabled"
                                 tabindex="-1"
                                 x-show="! opened && selectedLabel()"
                                 x-cloak

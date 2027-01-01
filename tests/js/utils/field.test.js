@@ -76,6 +76,23 @@ describe('requireValue', () => {
     expect([proxy.disabled, proxy.validity.valid]).toEqual([true, true])
   })
 
+  it('disables the proxy of a disabled control that is not a form element, and follows an update', async () => {
+    const { root, sync } = setup(`<div role="combobox" ${dataKey('control')} ${MESSAGE} disabled></div>`, { proxy: true })
+    const proxy = root.querySelector(`[${dataKey('required-proxy')}]`)
+    const control = root.querySelector('[role=combobox]')
+
+    sync()
+    expect(proxy.disabled).toBe(true)
+
+    control.removeAttribute('disabled')
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(proxy.disabled).toBe(false)
+
+    control.setAttribute('disabled', '')
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(proxy.disabled).toBe(true)
+  })
+
   it('lets the browser report the proxy, laid over the button, and marks the button', () => {
     const { root, state, sync } = setup(`<button type="button" ${dataKey('control')} ${MESSAGE}>Pick</button>`, {
       proxy: true

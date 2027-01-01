@@ -31,6 +31,16 @@ describe('installIgnoredFieldSync', () => {
     expect(el.querySelector('input').disabled).toBe(true)
   })
 
+  it('syncs aria-readonly, which a combobox reads to refuse changes', () => {
+    const el = html('<div wire:ignore><div id="a" role="combobox"></div></div>')
+
+    morph(el, html('<div wire:ignore><div id="a" role="combobox" aria-readonly="true"></div></div>'))
+    expect(el.querySelector('#a').getAttribute('aria-readonly')).toBe('true')
+
+    morph(el, html('<div wire:ignore><div id="a" role="combobox"></div></div>'))
+    expect(el.querySelector('#a').hasAttribute('aria-readonly')).toBe(false)
+  })
+
   it('syncs only itself on a control ignored on itself', () => {
     const control = dataKey('control')
     const el = html(`<div wire:ignore.self ${control} data-invalid><input id="a" readonly></div>`)

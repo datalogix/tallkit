@@ -137,3 +137,11 @@ test('a single combobox sends null when cleared to a property that takes null', 
     $this->assertSame(['true', 'false', 'true', 'false', 'false'], $flags[1]);
     $this->assertStringContainsString('\u0022nullable\u0022:false', Blade::render('<tk:combobox name="c" :options="[\'a\' => \'A\']" />'));
 });
+
+test('the disabled state follows the control in the browser, since the root is ignored by Livewire', function (string $trigger) {
+    $html = Blade::render('<tk:combobox name="fruit" :trigger="$trigger" :options="[\'a\' => \'A\']" />', ['trigger' => $trigger ?: null]);
+
+    $this->assertStringContainsString('aria-disabled:pointer-events-none', $html);
+    $this->assertMatchesRegularExpression('/data-tallkit-combobox-field[^>]*x-bind:disabled="disabled"|x-bind:disabled="disabled"[^>]*data-tallkit-combobox-field/s', $html);
+    $this->assertMatchesRegularExpression('/x-bind:aria-disabled="disabled \? &#039;true&#039; : null"|:aria-disabled="disabled \? \'true\' : null"/', $html);
+})->with(['button' => [''], 'input' => ['input']]);

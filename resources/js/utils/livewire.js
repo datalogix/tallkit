@@ -153,6 +153,7 @@ export function installIgnoredFieldSync() {
     'aria-describedby',
     'disabled',
     'readonly',
+    'aria-readonly',
     'aria-required',
     dataKey('required-message')
   ]

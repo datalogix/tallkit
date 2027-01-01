@@ -172,7 +172,10 @@ export function requireValue(root, isEmpty) {
 
     checked = target
 
-    if (proxy()) proxy().disabled = !message || !!control()?.disabled
+    const off = !message || !!control()?.hasAttribute('disabled')
+
+    // Set only when it changes: this runs on every change of disabled, the proxy's own included.
+    if (proxy() && proxy().disabled !== off) proxy().disabled = off
 
     if (message || target?._tallkitValidity?.required) setValidityMessage(target, 'required', empty ? message : null)
 
@@ -232,7 +235,7 @@ export function requireValue(root, isEmpty) {
   if (typeof MutationObserver !== 'undefined') {
     const observer = new MutationObserver(sync)
 
-    observer.observe(root, { subtree: true, attributes: true, attributeFilter: [dataKey('required-message')] })
+    observer.observe(root, { subtree: true, attributes: true, attributeFilter: [dataKey('required-message'), 'disabled'] })
     window.Alpine?.onElRemoved?.(root, () => observer.disconnect())
   }
 
