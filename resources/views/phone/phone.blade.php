@@ -52,7 +52,7 @@
         :$size
     >
         <x-slot:prepend>
-            <span class="relative inline-flex shrink-0 items-center gap-1 ms-1.5 ps-1.5 pe-1 rounded-md whitespace-nowrap tabular-nums has-[select:focus-visible]:tallkit-focus-outline">
+            <span class="has-[select:focus-visible]:tallkit-focus-outline relative ms-1.5 inline-flex shrink-0 items-center gap-1 rounded-md ps-1.5 pe-1 whitespace-nowrap tabular-nums">
                 <span aria-hidden="true" x-text="label()"
                     >{{ $options[$country]['flag'] }} +{{ $options[$country]['dial'] }}</span>
                 <tk:icon

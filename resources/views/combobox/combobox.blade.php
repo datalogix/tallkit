@@ -354,7 +354,7 @@
                                     "
                                     closable
                                     :close:disabled="$disabled"
-                                close:x-bind:disabled="disabled"
+                                    close:x-bind:disabled="disabled"
                                     close:tooltip="Remove"
                                     close:tabindex="-1"
                                     close:x-bind:aria-label="{{ TALLKit::jsTranslate('Remove :name', ['name' => 'optionLabel(chosen)']) }}"
