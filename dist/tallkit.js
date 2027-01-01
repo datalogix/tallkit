@@ -11124,6 +11124,11 @@
 	}
 	// resources/js/components/sidebar.js
 	var sidebar_exports = /* @__PURE__ */ __exportAll({ sidebar: () => sidebar });
+	var visibleText = (el) => {
+		const copy = el.cloneNode(true);
+		copy.querySelectorAll(".sr-only, template").forEach((node) => node.remove());
+		return copy.textContent.replace(/\s+/g, " ").trim();
+	};
 	function sidebar({ name = null, sticky = false, stashable = false, collapsible = false, scrollToCurrent = true, label = null } = {}) {
 		const _toggleable = toggleable();
 		const _sticky = stickable();
@@ -11242,7 +11247,7 @@
 				for (const item of this.$el.querySelectorAll(dataSelector("nav-item"))) {
 					const own = item.hasAttribute(dataKey("sidebar-tooltip"));
 					if (this.collapsed && !item.hasAttribute(dataKey("tooltip"))) {
-						const label = item.getAttribute("aria-label") ?? item.textContent.trim();
+						const label = item.getAttribute("aria-label") ?? visibleText(item);
 						if (label) {
 							item.setAttribute(dataKey("tooltip"), label);
 							item.setAttribute(dataKey("tooltip-position"), "end");
