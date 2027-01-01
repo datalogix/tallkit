@@ -555,7 +555,8 @@
 @source inline('dark:{[:where(&)]:,hover:[:where(&)]:}text-white/80');
 @source inline('dark:[:where(&)]:text-zinc-400');
 @source inline('{,[:where(&)]:,*:[data-tallkit-icon]:}text-[color:var(--tallkit-subtle,var(--color-zinc-500))]');
-@source inline('dark:{,[:where(&)]:,*:[data-tallkit-icon]:}text-[color:var(--tallkit-subtle-dark,var(--color-zinc-400))]');
+@source inline('dark:{,[:where(&)]:}text-[color:var(--tallkit-subtle-dark,var(--color-zinc-400))]');
+@source inline('dark:*:[data-tallkit-icon]:text-[color:var(--tallkit-subtle-dark,var(--color-zinc-400))]');
 @source inline('{data-active:,data-current:,[&:is(a,button)]:hover:,*:,has-[input:checked]:}text-zinc-800');
 @source inline('dark:{data-active:,data-current:,[&:is(a,button)]:hover:,*:,has-[input:checked]:}text-white');
 @source inline('*:[data-tallkit-icon]:text-zinc-500');
