@@ -1,9 +1,9 @@
-import { listenWhileConnected, onFormReset } from '../utils'
+import { debounce, listenWhileConnected, modelModifiers, onFormReset } from '../utils'
 
 // Countries whose numbers keep the leading 0 after the calling code (Italy, San Marino, Vatican City).
 const KEEPS_ZERO = ['it', 'sm', 'va']
 
-export function phone({ dials = {}, mains = {}, country = 'us', value = null } = {}) {
+export function phone({ dials = {}, mains = {}, country = 'us', value = null, model = null, modifiers = '' } = {}) {
   return {
     dials,
     mains,
@@ -13,6 +13,8 @@ export function phone({ dials = {}, mains = {}, country = 'us', value = null } =
 
     init() {
       const input = this.$root.querySelector('input[type=tel]')
+
+      if (model && this.$wire) this.value = this.$wire.get(model) ?? null
 
       this.read(this.value)
 
@@ -40,6 +42,37 @@ export function phone({ dials = {}, mains = {}, country = 'us', value = null } =
         this.country = initial.country
         this.local = initial.local
       })
+
+      if (model && this.$wire) this.bindWire(model)
+    },
+
+    bindWire(model) {
+      const root = this.$root
+      const { live, lazy, syncOn, commitOn, debounce: wait } = modelModifiers(modifiers)
+
+      this.$wire.$watch(model, (next) => {
+        if ((next ?? null) !== (this.value ?? null)) this.value = next ?? null
+      })
+
+      // The select and the box both count: blur is when the focus leaves the whole field.
+      const on = (type, handler) =>
+        type === 'blur'
+          ? root.addEventListener('focusout', (event) => root.contains(event.relatedTarget) || handler())
+          : root.addEventListener(type, handler)
+
+      // After the watchers, which compose the number from what was typed or picked.
+      const sync = () =>
+        this.$nextTick(() => {
+          if ((this.value ?? null) !== (this.$wire.get(model) ?? null)) this.$wire.set(model, this.value ?? null, false)
+        })
+
+      on(syncOn, sync)
+
+      if (live || lazy) {
+        const commit = () => this.$nextTick(() => this.$wire.$commit())
+
+        on(commitOn ?? syncOn, commitOn ? commit : debounce(commit, wait))
+      }
     },
 
     label() {

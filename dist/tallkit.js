@@ -10802,7 +10802,7 @@
 		"sm",
 		"va"
 	];
-	function phone({ dials = {}, mains = {}, country = "us", value = null } = {}) {
+	function phone({ dials = {}, mains = {}, country = "us", value = null, model = null, modifiers = "" } = {}) {
 		return {
 			dials,
 			mains,
@@ -10811,6 +10811,7 @@
 			value,
 			init() {
 				const input = this.$root.querySelector("input[type=tel]");
+				if (model && this.$wire) this.value = this.$wire.get(model) ?? null;
 				this.read(this.value);
 				const initial = {
 					country: this.country,
@@ -10832,6 +10833,23 @@
 					this.country = initial.country;
 					this.local = initial.local;
 				});
+				if (model && this.$wire) this.bindWire(model);
+			},
+			bindWire(model) {
+				const root = this.$root;
+				const { live, lazy, syncOn, commitOn, debounce: wait } = modelModifiers(modifiers);
+				this.$wire.$watch(model, (next) => {
+					if ((next ?? null) !== (this.value ?? null)) this.value = next ?? null;
+				});
+				const on = (type, handler) => type === "blur" ? root.addEventListener("focusout", (event) => root.contains(event.relatedTarget) || handler()) : root.addEventListener(type, handler);
+				const sync = () => this.$nextTick(() => {
+					if ((this.value ?? null) !== (this.$wire.get(model) ?? null)) this.$wire.set(model, this.value ?? null, false);
+				});
+				on(syncOn, sync);
+				if (live || lazy) {
+					const commit = () => this.$nextTick(() => this.$wire.$commit());
+					on(commitOn ?? syncOn, commitOn ? commit : debounce(commit, wait));
+				}
 			},
 			label() {
 				const code = this.country ?? "";

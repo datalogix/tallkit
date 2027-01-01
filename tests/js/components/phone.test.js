@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { phone } from '../../../resources/js/components/phone'
 import { fakeAlpine, html, mount } from '../alpine'
 
@@ -62,5 +62,54 @@ describe('phone', () => {
 
     expect(data.country).toBe('gb')
     expect(data.local).toBe('7911123456')
+  })
+})
+
+describe('phone wire:model', () => {
+  function wired(modifiers) {
+    const root = html('<form><div><input type="tel" name="phone"><select></select></div></form>').firstElementChild
+    const wire = { get: vi.fn(() => null), set: vi.fn(), $watch: vi.fn(), $commit: vi.fn() }
+    const data = phone({ dials, mains, country: 'br', model: 'phone', modifiers })
+
+    data.$watch = () => {}
+    data.$wire = wire
+    mount(data, root)
+
+    const input = root.querySelector('input')
+    const type = (digits) => {
+      data.local = digits
+      data.value = data.compose()
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+    const leave = () => input.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }))
+
+    return { wire, root, type, leave }
+  }
+
+  it('sets the property only when the field is left with .blur', () => {
+    const { wire, type, leave, root } = wired('.blur')
+
+    type('11987654321')
+    expect(wire.set).not.toHaveBeenCalled()
+
+    root
+      .querySelector('input')
+      .dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: root.querySelector('select') }))
+    expect(wire.set).not.toHaveBeenCalled()
+
+    leave()
+    expect(wire.set).toHaveBeenCalledWith('phone', '+5511987654321', false)
+    expect(wire.$commit).not.toHaveBeenCalled()
+  })
+
+  it('sends the request when the field is left with .live.blur', () => {
+    const { wire, type, leave } = wired('.live.blur')
+
+    type('11987654321')
+    expect(wire.set).toHaveBeenCalledWith('phone', '+5511987654321', false)
+    expect(wire.$commit).not.toHaveBeenCalled()
+
+    leave()
+    expect(wire.$commit).toHaveBeenCalledTimes(1)
   })
 })

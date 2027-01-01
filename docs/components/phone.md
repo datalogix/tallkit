@@ -53,7 +53,7 @@ Outside Livewire the form sends the full number under `phone`, and `value` (or t
 | `value` | string | `null` | The full number, without `wire:model` or `x-model`. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. |
 
-Also accepts the props of [Input](input.md) (`label`, `description`, `help`, `placeholder`, `disabled`, `readonly`...). `wire:model` and `x-model` bind the full number, or `null` when the field is empty.
+Also accepts the props of [Input](input.md) (`label`, `description`, `help`, `placeholder`, `disabled`, `readonly`...). `wire:model` and `x-model` bind the full number, or `null` when the field is empty. `wire:model` takes the modifiers of a text input (`.blur`, `.change`, `.live`, `.live.blur`, `.live.debounce.500ms`); blur is when the focus leaves both the country and the number.
 
 ## Customization
 
