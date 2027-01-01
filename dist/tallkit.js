@@ -14493,6 +14493,45 @@
 		"audio",
 		"pdf"
 	];
+	var UPLOAD_ACTIONS = [
+		"_startUpload",
+		"_finishUpload",
+		"_uploadErrored"
+	];
+	var uploadingForms = /* @__PURE__ */ new WeakMap();
+	var guardingUploads = false;
+	function guardUploads() {
+		if (guardingUploads) return;
+		guardingUploads = true;
+		document.addEventListener("submit", (event) => {
+			if (!uploadingForms.get(event.target)?.size) return;
+			event.preventDefault();
+			event.stopImmediatePropagation();
+		}, true);
+	}
+	function setUploading(form, owner, active) {
+		const owners = uploadingForms.get(form) ?? /* @__PURE__ */ new Set();
+		uploadingForms.set(form, owners);
+		active ? owners.add(owner) : owners.delete(owner);
+		const busy = owners.size > 0;
+		const mark = dataKey("uploading");
+		for (const button of form.elements) {
+			if (!button.matches(`button[type=submit]${dataSelector("button-loading")}`)) continue;
+			if (busy && !button.disabled) {
+				button.disabled = true;
+				button.setAttribute(mark, "");
+				button._tallkitUploading = onElementMorph(button, ({ toEl }) => {
+					toEl.setAttribute("disabled", "");
+					toEl.setAttribute(mark, "");
+				});
+			} else if (!busy && button.hasAttribute(mark)) {
+				button.disabled = false;
+				button.removeAttribute(mark);
+				button._tallkitUploading?.();
+				delete button._tallkitUploading;
+			}
+		}
+	}
 	var draggingFiles = (event) => !!event?.dataTransfer?.types?.includes("Files");
 	function droppedFiles(event) {
 		const items = Array.from(event.dataTransfer?.items ?? []).filter((item) => item.kind === "file");
@@ -14531,7 +14570,11 @@
 			needsValueSync: false,
 			_root: null,
 			_stopCommits: null,
+			_stopActions: null,
+			_failedId: null,
 			_requiredEffect: null,
+			_uploadingEffect: null,
+			_releaseForm: null,
 			wired() {
 				return !!(this.$wire && wireModel);
 			},
@@ -14578,12 +14621,27 @@
 				} });
 				const input = this.$refs.fileInput;
 				if (input?.required) this._requiredEffect = window.Alpine.effect(() => {
-					input.required = !this.hasFiles();
+					input.required = !this.files.some((file) => file.status === "done");
 				});
-				if (this.wired()) this._stopCommits = onLivewireCommit(({ component, succeed }) => {
-					if (!component?.el?.contains(this.$root)) return;
-					succeed(() => this.$nextTick(() => this.syncFromServer()));
-				});
+				if (input?.form) {
+					const form = input.form;
+					guardUploads();
+					this._uploadingEffect = window.Alpine.effect(() => setUploading(form, this._root, this.hasPendingUploads()));
+					this._releaseForm = () => setUploading(form, this._root, false);
+				}
+				if (this.wired()) {
+					this._stopCommits = onLivewireCommit(({ component, succeed }) => {
+						if (!component?.el?.contains(this.$root)) return;
+						succeed(() => this.$nextTick(() => this.syncFromServer()));
+					});
+					this._stopActions = window.Livewire?.interceptAction?.(({ action, onError, onFailure }) => {
+						if (action.component?.id !== this.$wire.$id || !UPLOAD_ACTIONS.includes(action.name)) return;
+						if (action.params?.[0] !== wireModel) return;
+						const fail = () => this.failUpload(this.activeId);
+						onFailure(fail);
+						onError(fail);
+					});
+				}
 				if (!this.wired() && this.$refs.fileInput?.form) {
 					const initial = this.files.map((file) => ({ ...file }));
 					onFormReset(this.$root, this.$refs.fileInput.form, () => {
@@ -14615,7 +14673,10 @@
 			destroy() {
 				this.files.forEach((file) => this.revoke(file));
 				this._stopCommits?.();
+				this._stopActions?.();
 				if (this._requiredEffect) window.Alpine.release(this._requiredEffect);
+				if (this._uploadingEffect) window.Alpine.release(this._uploadingEffect);
+				this._releaseForm?.();
 			},
 			syncInput() {
 				if (this.wired() || !this.$refs.fileInput) return;
@@ -14784,8 +14845,11 @@
 				}, (e) => {
 					entry.progress = e.detail.progress;
 				}, () => {
+					const failed = this._failedId === entry.id;
 					this.keepFocus(entry.id);
-					entry.status = "cancelled";
+					this._failedId = null;
+					entry.status = failed ? "error" : "cancelled";
+					if (failed) entry.error = uploadFailedMessage;
 					this.activeId = null;
 					this.processQueue();
 					this.syncValues();
@@ -14812,6 +14876,11 @@
 				this.processQueue();
 				this.syncInput();
 				this.syncFieldError();
+			},
+			failUpload(id) {
+				if (id === null || this.find(id)?.status !== "uploading") return;
+				this._failedId = id;
+				this.$wire.cancelUpload(wireModel);
 			},
 			cancelUpload(id) {
 				if (id !== this.activeId || !this.wired()) return;

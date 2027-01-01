@@ -361,7 +361,9 @@ The native file input, visually hidden, takes the focus and opens the file dialo
 ## Behavior notes
 
 - Removing a file uploaded through Livewire also removes the temporary upload.
-- With `required`, any file listed without an error (uploaded through Livewire, picked, or stored and kept) satisfies it: the browser blocks the submit only when no file is left.
+- With `required`, any file listed without an error (uploaded through Livewire, picked, or stored and kept) satisfies it once it has finished uploading: the browser blocks the submit only when no such file is left.
+- While a file is uploading, its form isn't submitted (a click on its submit button, Enter in a field, `wire:submit`): the form's submit buttons with a loading state ([`tk:submit`](submit.md), a `tk:button type="submit"`) are disabled and show their spinner until the uploads end, then the form can be sent with the file in it.
+- An upload the network cuts (the connection drops mid-upload, or Livewire can't reach the server to finish it) is listed with "The file could not be uploaded." and a retry button, instead of staying at its last progress.
 - Without `multiple`, a new file that breaks a limit (size, type) is listed with its error next to the current one, which is kept; a valid one replaces it.
 - Files dropped on a listed file are added as on the drop area (without `multiple`, they replace the file). Folders are left out, and dragging anything other than files does not highlight the area.
 - Without `sortable`, dragging a preview image does not reorder the files.
