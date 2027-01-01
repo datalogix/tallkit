@@ -13,6 +13,9 @@ trait InteractsWithLocale
     /** @var array<string, string> */
     protected static array $dateLocales = [];
 
+    /** @var array<string, true>|null */
+    protected static ?array $icuLanguages = null;
+
     /** @var array{regions: array<string, int>, languages: array<string, int>}|null */
     protected static ?array $weekInfo = null;
 
@@ -34,7 +37,8 @@ trait InteractsWithLocale
         if (! array_key_exists($key, static::$intlLocales)) {
             static::$intlLocales[$key] = null;
 
-            // ICU rejects some locales PHP accepts (jp, cn, C): NumberFormatter throws on them.
+            // ICU rejects some locales PHP accepts (jp, cn, C): NumberFormatter throws on them on PHP 8.4+,
+            // before that it falls back to the root locale without an error.
             foreach ($this->localeCandidates($locale) as $candidate) {
                 $candidate = \Locale::canonicalize($candidate) ?? $candidate;
 
@@ -44,7 +48,7 @@ trait InteractsWithLocale
                     continue;
                 }
 
-                if ($formatter->getLocale() !== '') {
+                if ($this->isIcuLocale($candidate, $formatter->getLocale(\Locale::VALID_LOCALE))) {
                     static::$intlLocales[$key] = $candidate;
 
                     break;
@@ -53,6 +57,36 @@ trait InteractsWithLocale
         }
 
         return static::$intlLocales[$key];
+    }
+
+    protected function isIcuLocale(string $locale, string|false $validLocale): bool
+    {
+        if (! is_string($validLocale) || $validLocale === '' || $validLocale === 'root') {
+            return false;
+        }
+
+        static::$icuLanguages ??= array_fill_keys(array_map(
+            fn (string $available) => strtolower(\Locale::getPrimaryLanguage($available) ?? ''),
+            \ResourceBundle::getLocales('') ?: [],
+        ), true);
+
+        return isset(static::$icuLanguages[strtolower(\Locale::getPrimaryLanguage($locale) ?? '')]);
+    }
+
+    // datefmt_create() returns null on failure, and throws only with intl.use_exceptions on.
+    public function longDateFormatter(?string $timezone = null, ?string $locale = null): ?\IntlDateFormatter
+    {
+        if (($locale = $this->intlLocale($locale)) === null) {
+            return null;
+        }
+
+        try {
+            $formatter = datefmt_create($locale, \IntlDateFormatter::LONG, \IntlDateFormatter::NONE, $timezone);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return $formatter instanceof \IntlDateFormatter && ! intl_is_failure(intl_get_error_code()) ? $formatter : null;
     }
 
     public function dateLocale(?string $locale = null): string

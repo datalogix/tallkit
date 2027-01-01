@@ -94,7 +94,7 @@
     $weekdayAttributes = (string) $attributes->prefixed('weekday:')->classes('font-normal text-zinc-500 dark:text-zinc-400', $weeks ? 'pe-1 text-start leading-none' : null);
     // The long date of each cell ("December 4, 2026"), from one ICU formatter for the whole calendar: a Carbon and
     // isoFormat('LL') per cell were most of the render. It reads a UTC timestamp of the day, so in UTC.
-    $dateFormatter = ($intlLocale = TALLKit::intlLocale()) !== null ? new \IntlDateFormatter($intlLocale, \IntlDateFormatter::LONG, \IntlDateFormatter::NONE, 'UTC') : null;
+    $dateFormatter = TALLKit::longDateFormatter('UTC');
     // Most days share a count (0 above all): each one is formatted once.
     $numbers = [];
     $navigable = filled($href) && $navigate !== false && ($navigate === true || $attributes->get('day:target') !== '_blank');

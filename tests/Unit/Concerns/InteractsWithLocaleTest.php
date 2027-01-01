@@ -72,6 +72,37 @@ test('intl locale is the first of the locale, the fallback locale and english th
     $this->assertNull(TALLKit::intlLocale('de'));
 });
 
+test('intl locale rejects what ICU before PHP 8.4 builds from the root locale without an error', function () {
+    $isIcuLocale = fn (string $locale, string|false $valid) => (fn () => $this->isIcuLocale($locale, $valid))->call(app('tallkit'));
+
+    $this->assertFalse($isIcuLocale('jp', 'root'));
+    $this->assertFalse($isIcuLocale('jp', ''));
+    $this->assertFalse($isIcuLocale('jp', false));
+    $this->assertFalse($isIcuLocale('jp', 'jp'));
+    $this->assertFalse($isIcuLocale('C', 'c'));
+    $this->assertFalse($isIcuLocale('cn', 'cn'));
+    $this->assertTrue($isIcuLocale('pt_BR', 'pt_BR'));
+    $this->assertTrue($isIcuLocale('en_US_POSIX', 'en_US_POSIX'));
+    $this->assertTrue($isIcuLocale('sr_Latn', 'sr'));
+});
+
+test('long date formatter is null when intl or the formatter fails', function () {
+    $this->assertSame('December 1, 2026', TALLKit::longDateFormatter('UTC', 'en')?->format(1796083200));
+    $this->assertNull(TALLKit::longDateFormatter('Nope/Zone', 'en'));
+
+    ini_set('intl.use_exceptions', '1');
+
+    try {
+        $this->assertNull(TALLKit::longDateFormatter('Nope/Zone', 'en'));
+    } finally {
+        ini_set('intl.use_exceptions', '0');
+    }
+
+    TALLKit::partialMock()->shouldReceive('hasIntl')->andReturn(false);
+
+    $this->assertNull(TALLKit::longDateFormatter('UTC', 'en'));
+});
+
 test('date locale is the first of the locale, the fallback locale and english that carbon translates', function () {
     config(['app.fallback_locale' => 'pt_BR']);
 
