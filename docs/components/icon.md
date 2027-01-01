@@ -179,6 +179,7 @@ An icon with no tooltip and no `aria-label` is decorative: `aria-hidden="true"` 
 - The collections tried for a name without one are set in `config('tallkit.icon.collections')`. Changing them looks the names that were missing up again.
 - Icons saved by an older version under names without a collection are not used: run `php artisan tallkit:icons` after updating so they are fetched again under their full names.
 - An SVG from Iconify or from the icons folder is sanitized before it is stored or rendered: scripts, `<style>` elements, event attributes and external references are removed. The `svg` prop is rendered as is.
+- The ids inside a looked-up icon (a flag's mask) get a suffix from where its tag is written, so the same icon twice on a page doesn't repeat them and a Livewire update renders them the same, without replacing the icon. The `svg` prop keeps its ids as written.
 - An SVG with ids (a flag's mask, a gradient) gets a suffix on them, and on the `url(#...)` and `href="#..."` that point to them, unique to each render: the same icon twice on a page, or next to one an earlier Livewire update put there, doesn't repeat an id.
 
 ## Related

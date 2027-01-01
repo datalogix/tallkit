@@ -67,26 +67,26 @@ trait InteractsWithIcon
         return $seen[$name] = $result['svg'];
     }
 
-    // An icon's ids (a flag's mask) are fixed when it is fetched: the same icon twice on a page would repeat them, and
-    // a Livewire update renders next to what an earlier request put there. A suffix unique to each render keeps them apart.
-    public function uniqueSvgIds(string $svg): string
+    // A looked-up icon's ids (a flag's mask) are fixed when it is fetched: the same icon twice on a page would repeat them,
+    // and a Livewire update renders next to what an earlier request put there. The suffix comes from where the tag is
+    // written (and the Livewire component), so it is the same on every render and the morph keeps the nodes.
+    public function uniqueSvgIds(?string $svg): ?string
     {
-        if (! str_contains($svg, ' id="')) {
+        if ($svg === null || ! str_contains($svg, ' id="') || ! preg_match_all('/\sid="([^"]+)"/', $svg, $matches)) {
             return $svg;
         }
 
-        $state = $this->state('svg-ids');
-        $state['prefix'] ??= Str::lower(Str::random(4));
-        $suffix = '-'.$state['prefix'].($state['count'] = ($state['count'] ?? 0) + 1);
+        $place = ($this->isRenderingLivewire() ? $this->livewireComponent()?->getId() : '').'|'.implode('/', static::$tagPath);
+        $counts = $this->state('svg-ids');
+        $count = $counts[$place] = ($counts[$place] ?? 0) + 1;
+        $suffix = '-'.$this->shortHash($place).($count > 1 ? '-'.$count : '');
+        $ids = array_flip($matches[1]);
 
-        preg_match_all('/\sid="([^"]+)"/', $svg, $matches);
-
-        foreach (array_unique($matches[1]) as $id) {
-            $quoted = preg_quote($id, '/');
-            $svg = (string) preg_replace(['/(\sid=")'.$quoted.'"/', '/(url\(#)'.$quoted.'\)/', '/((?:xlink:)?href="#)'.$quoted.'"/'], ['$1'.$id.$suffix.'"', '$1'.$id.$suffix.')', '$1'.$id.$suffix.'"'], $svg);
-        }
-
-        return $svg;
+        return (string) preg_replace_callback(
+            '/(\sid="|url\(#|(?:xlink:)?href="#)([^")]+)(?=[")])/',
+            fn (array $match) => isset($ids[$match[2]]) ? $match[1].$match[2].$suffix : $match[0],
+            $svg,
+        );
     }
 
     protected function warnMissingIcon(string $name, string $status): void

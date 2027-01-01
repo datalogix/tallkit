@@ -12,11 +12,9 @@
     // Str::isUrl() runs a long regex: an icon name never holds "://".
     if (\is_string($iconName) && str_contains($iconName, '://') && Str::isUrl($iconName)) {
         $image ??= $iconName;
-    } else {
-        $svg ??= TALLKit::iconSvg(name: $iconName);
+    } elseif ($svg === null) {
+        $svg = TALLKit::uniqueSvgIds(TALLKit::iconSvg(name: $iconName));
     }
-
-    $svg = is_string($svg) ? TALLKit::uniqueSvgIds($svg) : $svg;
 
     $attributes = $attributes->translateAriaLabel();
     $named = $attributes->has('aria-label') || $attributes->has('aria-labelledby');
