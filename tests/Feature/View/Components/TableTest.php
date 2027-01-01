@@ -794,6 +794,24 @@ test('a livewire table with sort properties sorts by setting them, keeping the s
     $component->set('sortDirection', 'desc')->assertSeeHtml('aria-sort="descending"');
 });
 
+test('a livewire table sort goes back to the first page of its own paginator', function () {
+    Livewire::test(new class extends Component
+    {
+        use WithPagination;
+
+        public ?string $sortBy = 'name';
+
+        public string $sortDirection = 'asc';
+
+        public function render()
+        {
+            return <<<'BLADE'
+                <div><tk:table :rows="new \Illuminate\Pagination\LengthAwarePaginator([['name' => 'Ana']], 30, 10, 2, ['pageName' => 'users'])" sortable /></div>
+            BLADE;
+        }
+    })->assertSeeHtml('wire:click="'.e("\$set('sortBy', 'name', false); \$set('sortDirection', 'desc', false); resetPage('users')").'"');
+});
+
 test('a livewire table without sort properties sorts through a link that keeps the scroll', function () {
     $html = Livewire::test(new class extends Component
     {

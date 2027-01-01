@@ -18,6 +18,7 @@
 >
     <x-slot:trigger>
         @if (! TALLKit::hasContent($slot))
+            {{ ($slotMarkers = TALLKit::fragmentMarkers($slot))[0] }}
             <tk:button
                 :attributes="$attributes->prefixed('trigger:')->merge(
                     TALLKit::hasContent($shortcut) && ! $attributes->has('trigger:kbd') ? ['kbd' => $shortcut, 'kbd:shortcut' => $shortcut] : [],
@@ -27,6 +28,7 @@
                 icon="mdi:search"
                 variant="filled"
             />
+            {{ $slotMarkers[1] }}
         @else
             {{ $slot }}
         @endif

@@ -111,6 +111,7 @@
             @if (TALLKit::hasContent($slot))
                 {{ $slot }}
             @else
+                {{ ($slotMarkers = TALLKit::fragmentMarkers($slot))[0] }}
                 @foreach ($options as $optionItemValue => $optionItemLabel)
                     @if (is_array($optionItemLabel))
                         <optgroup
@@ -139,6 +140,7 @@
                         />
                     @endif
                 @endforeach
+                {{ $slotMarkers[1] }}
             @endif
         </select>
     </tk:field.control>

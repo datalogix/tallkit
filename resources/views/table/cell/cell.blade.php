@@ -47,6 +47,6 @@
                 default => 'text-start justify-start',
             })
     }}>
-        {{ TALLKit::hasContent($slot) ? $slot : TALLKit::translate($label) }}
+        {{ ($slotMarkers = TALLKit::fragmentMarkers($slot))[0] }}{{ TALLKit::hasContent($slot) ? $slot : TALLKit::translate($label) }}{{ $slotMarkers[1] }}
     </div>
 </td>

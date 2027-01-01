@@ -13,7 +13,7 @@
     $hasDescription = $shows($description, 'description:');
     $hasHelp = $shows($help, 'help:');
 @endphp
-@if (TALLKit::hasContent($label, $description, $help) || $hasPrefix || $hasSuffix)
+@if (TALLKit::hasContent($label, $description, $help) || TALLKit::rendersSlot($label) || $hasPrefix || $hasSuffix)
     {{-- The row's outer element takes the control's wire:key: Livewire pairs unkeyed loop rows by position. --}}
     <tk:field
         :$inline

@@ -80,7 +80,7 @@ Optional, only for the features that use them:
 
 | Package | Needed for |
 |---------|------------|
-| [Livewire](https://livewire.laravel.com/) 4.4.8 or later | `wire:model` on the fields, uploads, toasts and modals opened from components, notifications and `DateRange` properties. Older versions conflict with the package: 4.3.0 to 4.4.7 have a [security advisory](https://github.com/advisories/GHSA-mhf7-xp6r-6qrc). |
+| [Livewire](https://livewire.laravel.com/) 4.4.14 or later | `wire:model` on the fields, uploads, toasts and modals opened from components, notifications and `DateRange` properties. Older versions conflict with the package: 4.3.0 to 4.4.7 have a [security advisory](https://github.com/advisories/GHSA-mhf7-xp6r-6qrc), and 4.3.2 to 4.4.13 [another one](https://github.com/advisories/GHSA-cj62-77f8-5j8p). |
 | [livewire/blaze](https://github.com/livewire/blaze) | Faster rendering: the components compile with it when it is installed ([Configuration](configuration.md#blaze)). |
 | The `intl` PHP extension | Numbers in the app's locale and the country names of [`tk:phone`](../components/phone.md). Without it, numbers use the separators of `tallkit.number`, else `.` and `,` ([PHP helpers](../guides/php.md)). |
 | [Laravel Echo](https://laravel.com/docs/broadcasting#client-side-installation) | Notifications that arrive in real time ([Notification](../components/notification.md)). |

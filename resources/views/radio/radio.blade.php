@@ -13,7 +13,7 @@
     :$align
     :$name
     :attributes="$attributes->withFieldProps(get_defined_vars())->except('label')"
-    :label="TALLKit::hasContent($slot) ? $slot : $label"
+    :label="TALLKit::slotOr($slot, $label)"
 >
     <div
         {{ $attributes->only('disabled')->withDataKey('control') }}

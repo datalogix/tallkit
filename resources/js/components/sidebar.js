@@ -15,6 +15,15 @@ import {
 import { toggleable } from '../mixins/toggleable'
 import { stickable } from '../mixins/stickable'
 
+// The text the item shows: its screen reader only hints (a new tab) are not part of it.
+const visibleText = (el) => {
+  const copy = el.cloneNode(true)
+
+  copy.querySelectorAll('.sr-only, template').forEach((node) => node.remove())
+
+  return copy.textContent.replace(/\s+/g, ' ').trim()
+}
+
 export function sidebar({
   name = null,
   sticky = false,
@@ -202,7 +211,7 @@ export function sidebar({
         const own = item.hasAttribute(dataKey('sidebar-tooltip'))
 
         if (this.collapsed && !item.hasAttribute(dataKey('tooltip'))) {
-          const label = item.getAttribute('aria-label') ?? item.textContent.trim()
+          const label = item.getAttribute('aria-label') ?? visibleText(item)
 
           if (label) {
             item.setAttribute(dataKey('tooltip'), label)

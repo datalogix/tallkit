@@ -116,6 +116,15 @@ test('an icon dot with a text says it to screen readers', function () {
     $this->assertMatchesRegularExpression('/>3<\/span>/', $count);
 });
 
+test('an icon dot text joins the name an aria-label or a tooltip gives', function () {
+    $tooltip = withoutClasses(Blade::render('<tk:button icon="mdi:inbox" icon-dot="New messages" tooltip="Inbox" />'));
+    $labelled = withoutClasses(Blade::render('<tk:button icon="mdi:inbox" icon-dot="New messages" aria-label="Inbox" label="Mail" />'));
+
+    $this->assertMatchesRegularExpression('/<button[^>]*aria-label="Inbox New messages"/', $tooltip);
+    $this->assertMatchesRegularExpression('/<button[^>]*aria-label="Inbox New messages"/', $labelled);
+    $this->assertMatchesRegularExpression('/<button[^>]*aria-label="Inbox"/', withoutClasses(Blade::render('<tk:button icon="mdi:inbox" icon-dot="3" tooltip="Inbox" />')));
+});
+
 test('only a path to a known file type skips wire:navigate, not one with a dot in its last segment', function () {
     $link = fn (string $href) => Blade::render('<tk:link :$href>X</tk:link>', ['href' => $href]);
 

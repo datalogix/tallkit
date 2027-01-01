@@ -295,7 +295,7 @@ Only the previous button, the page numbers and the next button: `:total="false"`
 | `paginator` | Paginator \| Collection \| array | required | The paginator (`paginate()`, `simplePaginate()`, `cursorPaginate()`), or a collection to show the total of. |
 | `perPage` | array | `null` | Page sizes to choose from in a select. |
 | `perPageName` | string | `perPage` | The Livewire property, or the query string key, the page size is bound to. |
-| `action` | string | `null` | The Livewire action that goes to a page, with `:page` where the number goes (`goToPage(:page)`). Used by every button, the page field and the page size select instead of `WithPagination`'s methods. Cursor paginators keep their own. |
+| `action` | string | `null` | The Livewire action that goes to a page, with `:page` where the number goes (`goToPage(:page)`). Used by every button, the page field and the page size select instead of `WithPagination`'s methods. Cursor paginators keep their own. Outside Livewire the buttons are links to the page URLs and no action is used. |
 | `jump` | bool | `false` | Adds a field to type the page number, when there is more than one page. |
 | `total` | bool \| string | `true` | The results summary: "Showing 1 to 10 of 97 results"; `count` shows only "97 results", after the page field and the page size select; `false` hides it. With a simple paginator it is "Page 2". |
 | `firstPage` | bool | `true` | `false` removes the first page button. |

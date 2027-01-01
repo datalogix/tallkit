@@ -25,7 +25,7 @@
     $listName = $checkable && $name ? Str::finish(Str::before($name, '[]'), '[]') : null;
     $named = TALLKit::hasAriaName($attributes);
 @endphp
-@if (collect($items)->isNotEmpty() || TALLKit::hasContent($slot))
+@if (collect($items)->isNotEmpty() || TALLKit::rendersSlot($slot))
     {{-- field: stays on the hidden input; the tree isn't a labelable element, so its label is a span. --}}
     <tk:field.wrapper
         :$name

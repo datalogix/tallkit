@@ -140,7 +140,7 @@ As [`tk:button`](button.md#customization): classes and attributes go to the `<bu
 
 ## Accessibility
 
-A native `<button type="submit">`. The spinner is hidden from screen readers.
+A native `<button type="submit">`, named by its slot or its label: the default "Send" applies only without a slot, so it never replaces the slot's text as the name. The spinner is hidden from screen readers.
 
 ## Behavior notes
 

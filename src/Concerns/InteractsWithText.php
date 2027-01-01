@@ -72,6 +72,50 @@ trait InteractsWithText
         return false;
     }
 
+    // What sits between the markers of an empty @island or Livewire slot is what Livewire replaces when it fills it and
+    // keeps when a render skips it: a view puts its default there. Split with what the slot prints around the markers
+    // (Livewire's @if markers), so the render that skips it finds them at the same place among the siblings.
+    /** @return array{0: HtmlString, 1: HtmlString} */
+    public function fragmentMarkers(mixed $slot): array
+    {
+        $html = $slot instanceof Htmlable && str_contains($markup = $slot->toHtml(), 'FRAGMENT:') && ! $this->hasContent($slot) ? $markup : '';
+
+        if ($html === '' || ! preg_match('/^([\s\S]*?<!--\[if FRAGMENT:(?:(?!-->).)*-->)[\s\S]*?(<!--\[if ENDFRAGMENT:(?:(?!-->).)*-->[\s\S]*)$/', $html, $match)) {
+            return [new HtmlString(''), new HtmlString('')];
+        }
+
+        return [new HtmlString($match[1]), new HtmlString($match[2])];
+    }
+
+    public function slotOr(mixed $slot, mixed $default): mixed
+    {
+        if ($this->hasContent($slot)) {
+            return $slot;
+        }
+
+        [$open, $close] = $this->fragmentMarkers($slot);
+
+        if ($open->isEmpty()) {
+            return $default;
+        }
+
+        $html = match (true) {
+            $default instanceof Htmlable => $default->toHtml(),
+            is_string($default), is_int($default), is_float($default) => e($this->translate((string) $default)),
+            default => '',
+        };
+
+        // A slot, as the one it stands for: it beats the same prop forwarded in a bag.
+        return new ComponentSlot($open.$html.$close);
+    }
+
+    // A wrapper shown only with content still shows for an empty @island or child slot: Livewire fills it there later,
+    // and the render that skips it puts its markers in the same place.
+    public function rendersSlot(mixed $slot): bool
+    {
+        return $this->hasContent($slot) || $this->fragmentMarkers($slot)[0]->isNotEmpty();
+    }
+
     // A Livewire fragment marker in skip mode stands for content the update didn't render again (a skipped @island or
     // slot): it counts as content. One in morph mode wraps what was rendered, so only what sits between counts.
     protected function withoutComments(string $html): string

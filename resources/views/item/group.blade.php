@@ -12,7 +12,7 @@
     $old = $listName ? TALLKit::fieldOldValue(TALLKit::errorKey(Str::before($name, '[]'))) : null;
     $old = is_array($old) ? array_values(array_filter(array_map('strval', array_filter($old, 'is_scalar')), 'strlen')) : [];
 @endphp
-@if (TALLKit::hasContent($slot))
+@if (TALLKit::rendersSlot($slot))
     <div
         {{
             $attributes->withDataKey('item-group')

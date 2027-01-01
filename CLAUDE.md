@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-TALLKit (`datalogix/tallkit`) is a Laravel package of anonymous Blade components for the TALL stack (PHP 8.2+, Tailwind 4, Alpine, Laravel 12.14+/13, optional Livewire 4.4.8+). There is no app here: components are exercised by the Pest suite (Orchestra Testbench; a component's tests, its sub-parts included, are in `tests/Feature/View/Components/<Name>Test.php`, the cross-cutting view tests next to that folder), the Vitest suite in `tests/js` and the Orchestra Workbench in `workbench/` (served by `composer serve`), where the browser tests write the pages they need (Livewire pages in `workbench/resources/views/pages`, plain ones in `workbench/resources/views/plain`).
+TALLKit (`datalogix/tallkit`) is a Laravel package of anonymous Blade components for the TALL stack (PHP 8.2+, Tailwind 4, Alpine, Laravel 12.14+/13, optional Livewire 4.4.14+). There is no app here: components are exercised by the Pest suite (Orchestra Testbench; a component's tests, its sub-parts included, are in `tests/Feature/View/Components/<Name>Test.php`, the cross-cutting view tests next to that folder), the Vitest suite in `tests/js` and the Orchestra Workbench in `workbench/` (served by `composer serve`), where the browser tests write the pages they need (Livewire pages in `workbench/resources/views/pages`, plain ones in `workbench/resources/views/plain`).
 
 ## Commands
 

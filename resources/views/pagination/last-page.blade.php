@@ -7,7 +7,7 @@
     'tooltip' => 'Last page',
 ])
 @php
-    $pageAction = TALLKit::paginationAction($paginator, $paginator->lastPage(), $action);
+    $pageAction = TALLKit::isRenderingLivewire() ? TALLKit::paginationAction($paginator, $paginator->lastPage(), $action) : false;
     $disabled = $paginator->onLastPage();
 @endphp
 <tk:button

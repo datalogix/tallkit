@@ -60,7 +60,7 @@
         :attributes="$attributes->whereDoesntStartWith(['star:', 'error:', 'wire:model', 'x-model'])
             ->except('required')
             ->withDataKey('rating')
-            ->merge(['x-data' => 'rating('.Js::from(['clearable' => (bool) $clearable]).')'])
+            ->merge(['x-data' => 'rating('.Js::from(['clearable' => TALLKit::clearableEnabled($clearable)]).')'])
         "
     >
         <div class="inline-flex items-center">

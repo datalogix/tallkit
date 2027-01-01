@@ -11,7 +11,7 @@
 ])
 @php
     $children = collect($items);
-    $parent = $children->isNotEmpty() || TALLKit::hasContent($slot);
+    $parent = $children->isNotEmpty() || TALLKit::rendersSlot($slot);
     $value = TALLKit::optionValue($value);
     $value = is_scalar($value) && $value !== '' ? (string) $value : TALLKit::plainText($label);
     $disabled = filter_var($disabled, FILTER_VALIDATE_BOOLEAN);

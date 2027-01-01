@@ -23,6 +23,8 @@
     @if (TALLKit::hasContent($slot) || TALLKit::hasContent($label))
         {{ $slot }}
     @else
+        {{ ($slotMarkers = TALLKit::fragmentMarkers($slot))[0] }}
         <span class="h-1.5 w-px bg-black/25 dark:bg-white/25"></span>
+        {{ $slotMarkers[1] }}
     @endif
 </tk:text>

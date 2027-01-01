@@ -23,7 +23,7 @@
                 ->merge($relative ? ['x-data' => 'timeRelative', TALLKit::dataKey('time-relative') => $seconds] : [])
                 ->when($elapsed, fn ($attributes) => $attributes->classes('tabular-nums'))
         }}
-    >{{ TALLKit::hasContent($slot) ? $slot : ($elapsed ? TALLKit::formatElapsed($seconds) : TALLKit::relativeTime($time)) }}</time>
+    >{{ ($slotMarkers = TALLKit::fragmentMarkers($slot))[0] }}{{ TALLKit::hasContent($slot) ? $slot : ($elapsed ? TALLKit::formatElapsed($seconds) : TALLKit::relativeTime($time)) }}{{ $slotMarkers[1] }}</time>
 @elseif (TALLKit::hasContent($fallback))
     <span {{ $attributes }}>{{ TALLKit::translate($fallback) }}</span>
 @endif

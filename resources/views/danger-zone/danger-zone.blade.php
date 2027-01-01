@@ -17,6 +17,7 @@
 >
     <x-slot:append>
         @if (! TALLKit::hasContent($slot))
+            {{ ($slotMarkers = TALLKit::fragmentMarkers($slot))[0] }}
             <tk:modal.confirm
                 :attributes="$attributes->prefixed('modal:')"
                 variant="delete"
@@ -27,6 +28,7 @@
                     variant="danger"
                 />
             </tk:modal.confirm>
+            {{ $slotMarkers[1] }}
         @else
             {{ $slot }}
         @endif

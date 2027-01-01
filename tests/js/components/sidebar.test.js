@@ -15,6 +15,17 @@ describe('sidebar collapsed tooltips', () => {
     expect(item.getAttribute(dataKey('tooltip'))).toBe('Home')
     expect(item.getAttribute(dataKey('tooltip-position'))).toBe('end')
   })
+
+  it('show the visible text, without the screen reader only hints', () => {
+    const root = html(
+      '<div><a data-tallkit-nav-item href="/a" target="_blank"><span>Docs</span>\n  <span class="sr-only">(opens in a new tab)</span></a></div>'
+    )
+    const data = Object.assign(sidebar({ collapsible: true }), { $el: root, collapsed: true })
+
+    data._collapseTooltips()
+
+    expect(root.querySelector('a').getAttribute(dataKey('tooltip'))).toBe('Docs')
+  })
 })
 
 describe('sidebar drawer', () => {

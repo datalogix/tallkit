@@ -8,7 +8,7 @@
     'href' => null,
 ])
 @php
-    $hasSlot = TALLKit::hasContent($slot);
+    $hasSlot = TALLKit::rendersSlot($slot);
     $logo ??= $hasSlot ? null : TALLKit::findImage('logo', extensions: ['svg', 'webp', 'png', 'jpg', 'jpeg']);
     $logoDark ??= $hasSlot ? null : TALLKit::findImage('logo-dark', extensions: ['svg', 'webp', 'png', 'jpg', 'jpeg']);
     $name = $name === true || ($name === null && ! $logo && ! $logoDark && ! $hasSlot) ? config('app.name') : $name;

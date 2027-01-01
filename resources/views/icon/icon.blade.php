@@ -12,11 +12,9 @@
     // Str::isUrl() runs a long regex: an icon name never holds "://".
     if (\is_string($iconName) && str_contains($iconName, '://') && Str::isUrl($iconName)) {
         $image ??= $iconName;
-    } else {
-        $svg ??= TALLKit::iconSvg(name: $iconName);
+    } elseif ($svg === null) {
+        $svg = TALLKit::uniqueSvgIds(TALLKit::iconSvg(name: $iconName));
     }
-
-    $svg = is_string($svg) ? TALLKit::uniqueSvgIds($svg) : $svg;
 
     $attributes = $attributes->translateAriaLabel();
     $named = $attributes->has('aria-label') || $attributes->has('aria-labelledby');
@@ -29,7 +27,7 @@
         : [];
     $own = fn ($attrs) => TALLKit::withTooltip($attrs, $tip, describe: (bool) $named)->merge($focusable);
 @endphp
-@if ($image || $svg || TALLKit::hasContent($slot))
+@if ($image || $svg || TALLKit::rendersSlot($slot))
     @if ($image)
         <img
             src="{{ $image }}"

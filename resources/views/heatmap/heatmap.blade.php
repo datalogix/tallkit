@@ -94,7 +94,7 @@
     $weekdayAttributes = (string) $attributes->prefixed('weekday:')->classes('font-normal text-zinc-500 dark:text-zinc-400', $weeks ? 'pe-1 text-start leading-none' : null);
     // The long date of each cell ("December 4, 2026"), from one ICU formatter for the whole calendar: a Carbon and
     // isoFormat('LL') per cell were most of the render. It reads a UTC timestamp of the day, so in UTC.
-    $dateFormatter = ($intlLocale = TALLKit::intlLocale()) !== null ? new \IntlDateFormatter($intlLocale, \IntlDateFormatter::LONG, \IntlDateFormatter::NONE, 'UTC') : null;
+    $dateFormatter = TALLKit::longDateFormatter('UTC');
     // Most days share a count (0 above all): each one is formatted once.
     $numbers = [];
     $navigable = filled($href) && $navigate !== false && ($navigate === true || $attributes->get('day:target') !== '_blank');
@@ -141,14 +141,22 @@
                 $last = array_key_last($monthGroups);
                 $last !== null && $monthGroups[$last]['month'] === $month ? $monthGroups[$last]['span']++ : $monthGroups[] = ['month' => $month, 'span' => 1];
             }
+
+            $range = Str::ucfirst($start->copy()->locale($locale)->isoFormat('LL')).' – '.$end->copy()->locale($locale)->isoFormat('LL');
         @endphp
-        <div class="overflow-x-auto">
+        {{-- Relative: the cells' sr-only texts are placed in the scroller, not past it. Focusable to scroll with the keyboard. --}}
+        <div
+            class="relative overflow-x-auto rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+            tabindex="0"
+            role="region"
+            aria-label="{{ $range }}"
+        >
             <table
                 {{ $attributes->prefixed('month:')->classes('border-separate border-spacing-[3px]') }}
                 wire:key="{{ TALLKit::elementId(prefix: 'heatmap-weeks', name: $startDay.'-'.$endDay) }}"
             >
                 <caption {{ $attributes->prefixed('caption:')->classes('sr-only') }}>
-                    {{ Str::ucfirst($start->copy()->locale($locale)->isoFormat('LL')) }} – {{ $end->copy()->locale($locale)->isoFormat('LL') }}
+                    {{ $range }}
                 </caption>
                 <thead>
                     <tr>

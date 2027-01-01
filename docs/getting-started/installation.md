@@ -12,7 +12,7 @@ composer require datalogix/tallkit
 
 The service provider and the `TALLKit` facade are registered automatically by Laravel package discovery. The package needs PHP 8.2 and Laravel 12.14 or 13 (see the [requirements](introduction.md#requirements)).
 
-For `wire:model` on the fields, uploads, toasts and modals sent from a component, and the other Livewire features, install Livewire 4.4.8 or later too:
+For `wire:model` on the fields, uploads, toasts and modals sent from a component, and the other Livewire features, install Livewire 4.4.14 or later too:
 
 ```bash
 composer require livewire/livewire

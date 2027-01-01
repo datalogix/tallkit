@@ -9,7 +9,7 @@
     // Keys read left to right in any page: in a right-to-left one, "⌘⇧K" would otherwise show as "K⌘⇧".
     $ltr = $shortcut !== null || ! preg_match('/[\x{0590}-\x{08FF}\x{FB1D}-\x{FDFF}\x{FE70}-\x{FEFF}]/u', TALLKit::plainText($label, $slot));
 @endphp
-@if (TALLKit::hasContent($slot) || TALLKit::hasContent($label) || $shortcut !== null)
+@if (TALLKit::rendersSlot($slot) || TALLKit::hasContent($label) || $shortcut !== null)
     <tk:element
         kind="kbd"
         as="kbd"

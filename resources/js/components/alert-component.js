@@ -46,7 +46,7 @@ export function alertComponent({ duration: given = 0, pauseOnHover = false } = {
         document.readyState === 'complete' &&
         !navigating &&
         ['polite', 'assertive'].includes(live) &&
-        this.$root.checkVisibility() &&
+        (this.$root.checkVisibility?.() ?? true) &&
         !this.$root.parentElement?.closest(dataSelector('alert'))
       ) {
         announce(text, live)

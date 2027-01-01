@@ -11,8 +11,9 @@
 @php
     $value = TALLKit::hasContent($slot) ? $slot : $value;
     $hasValue = TALLKit::hasContent($value);
+    [$slotOpen, $slotClose] = TALLKit::fragmentMarkers($slot);
 @endphp
-@if ($hasValue || $placeholder !== false)
+@if ($hasValue || $placeholder !== false || $slotOpen->isNotEmpty())
     <div {{
         $attributes
             ->withDataKey('data-list-item')
@@ -41,8 +42,12 @@
             @if ($hasValue)
                 {{ $value }}
             @else
-                <span aria-hidden="true">{{ $placeholder }}</span>
-                <span class="sr-only">{{ __('Not provided') }}</span>
+                {{ $slotOpen }}
+                @if ($placeholder !== false)
+                    <span aria-hidden="true">{{ $placeholder }}</span>
+                    <span class="sr-only">{{ __('Not provided') }}</span>
+                @endif
+                {{ $slotClose }}
             @endif
         </tk:text>
     </div>

@@ -1,3 +1,5 @@
+import { dataKey } from './naming'
+
 export const FOCUSABLE = [
   'a[href]',
   'area[href]',
@@ -25,4 +27,29 @@ export function focusTargetOutside(el, { backward = false } = {}) {
     candidates.findLast((node) => el.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_PRECEDING)
 
   return (backward ? (preceding() ?? following()) : (following() ?? preceding())) ?? null
+}
+
+// A block that scrolls sideways (code) is reached with the keyboard to scroll it: focusable and named only while it
+// overflows. Returns the cleanup of the resize listener that checks it again.
+export function watchScrollRegion(el, label) {
+  if (!el) return () => {}
+
+  const mark = () => {
+    const scrolls = el.scrollWidth > el.clientWidth
+    const own = el.hasAttribute(dataKey('scroll-region'))
+
+    if (scrolls && !own && !el.hasAttribute('tabindex')) {
+      el.setAttribute('tabindex', '0')
+      el.setAttribute('role', 'region')
+      el.setAttribute('aria-label', label)
+      el.setAttribute(dataKey('scroll-region'), '')
+    } else if (!scrolls && own) {
+      ;['tabindex', 'role', 'aria-label', dataKey('scroll-region')].forEach((name) => el.removeAttribute(name))
+    }
+  }
+
+  mark()
+  window.addEventListener('resize', mark)
+
+  return () => window.removeEventListener('resize', mark)
 }

@@ -162,3 +162,9 @@ test('heatmap levels carry their share of the color, from which the day text is 
     $this->assertStringNotContainsString('--tallkit-heatmap-color', $accent);
     $this->assertStringContainsString('[--tallkit-heatmap-fallback:var(--color-accent-foreground)]', $accent);
 });
+
+test('heatmap weeks scroll in a named region the keyboard reaches, holding the hidden cell texts', function () {
+    $html = withoutUnicodeEscapes(Blade::render('<tk:heatmap variant="weeks" start="2026-01-01" end="2026-12-31" :values="[]" />'));
+
+    $this->assertMatchesRegularExpression('/<div\s+class="relative overflow-x-auto[^"]*"\s+tabindex="0"\s+role="region"\s+aria-label="January 1, 2026 – December 31, 2026"/', $html);
+});

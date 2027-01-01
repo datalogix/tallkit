@@ -6,6 +6,7 @@
     @if (TALLKit::hasContent($slot))
         {{ $slot }}
     @else
+        {{ ($slotMarkers = TALLKit::fragmentMarkers($slot))[0] }}
         <tk:checkbox
             :attributes="$attributes->prefixed('checkbox:')"
             aria-label="Select all rows"
@@ -16,5 +17,6 @@
             :label="false"
             size="sm"
         />
+        {{ $slotMarkers[1] }}
     @endif
 </tk:table.column>

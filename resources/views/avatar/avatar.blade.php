@@ -117,7 +117,7 @@
                 ])
         }} />
     @endif
-    @if ((TALLKit::hasContent($initials) || TALLKit::hasContent($slot)) && ! $icon)
+    @if ((TALLKit::hasContent($initials) || TALLKit::rendersSlot($slot)) && ! $icon)
         <span {{ $attributes->prefixed('initials:')->classes('select-none truncate m-px')->merge(['hidden' => (bool) $src]) }}>
             {{ TALLKit::hasContent($initials) ? $initials : $slot }}
         </span>
