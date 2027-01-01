@@ -2073,12 +2073,17 @@ function requireValue(root, isEmpty) {
 		if (event.target !== proxy() || !target) return;
 		event.target.removeAttribute("aria-hidden");
 		event.target.setAttribute("aria-invalid", "true");
+		event.target.setAttribute("aria-required", "true");
 		for (const name of named) if (target.hasAttribute(name)) event.target.setAttribute(name, target.getAttribute(name));
 	});
 	root.addEventListener("focusout", (event) => {
 		if (event.target !== proxy()) return;
 		event.target.setAttribute("aria-hidden", "true");
-		for (const name of ["aria-invalid", ...named]) event.target.removeAttribute(name);
+		for (const name of [
+			"aria-invalid",
+			"aria-required",
+			...named
+		]) event.target.removeAttribute(name);
 	});
 	root.addEventListener("keydown", (event) => {
 		if (event.target !== proxy() || [
@@ -3720,7 +3725,7 @@ function popover({ mode = "hover", position = "bottom", align = "end", matchTrig
 			this.popoverElement?.removeEventListener("beforetoggle", this._onBeforeToggle);
 		},
 		isPopoverReadonly() {
-			return this.ariaTrigger?.getAttribute("aria-readonly") === "true";
+			return this.ariaTrigger?.getAttribute("aria-readonly") === "true" || !!this.ariaTrigger?.hasAttribute(dataKey("readonly"));
 		},
 		open(focus = true) {
 			if (this.isPopoverReadonly()) return;

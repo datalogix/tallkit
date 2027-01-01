@@ -11,7 +11,10 @@ test('trigger is labelled by the label and the date or by its own aria label', f
         $labelled = tags(Blade::render("<tk:{$picker} name=\"d\" id=\"d\" label=\"0\" />"));
         $unlabelled = tags(Blade::render("<tk:{$picker} name=\"d\" :label=\"false\" trigger:aria-label=\"Birthday\" />"));
 
-        $this->assertStringContainsString('aria-labelledby="d-label d-value"', $labelled, $picker);
+        // The placeholder while empty (its visible text), the value once picked.
+        $this->assertStringContainsString('aria-labelledby="d-label d-placeholder"', $labelled, $picker);
+        $this->assertStringContainsString('x-bind:aria-labelledby="formatted() ? &#039;d-label d-value&#039; : &#039;d-label d-placeholder&#039;"', $labelled, $picker);
+        $this->assertMatchesRegularExpression('/<span[^>]*id="d-placeholder"/', $labelled, $picker);
         $this->assertMatchesRegularExpression('/<button(?=[^>]*aria-label="Birthday")(?![^>]*aria-labelledby)/', $unlabelled, $picker);
     }
 });
@@ -72,7 +75,7 @@ test('a required date picker moves the check to the visible control', function (
     $html = withoutClasses(Blade::render('<tk:date-picker name="d" required />'));
 
     $this->assertDoesNotMatchRegularExpression('/type="hidden"[^>]*data-tallkit-required-message/', $html);
-    $this->assertMatchesRegularExpression('/<button(?=[^>]*aria-required="true")(?=[^>]*data-tallkit-required-message="Fill in this field.")/', $html);
+    $this->assertMatchesRegularExpression('/<button(?![^>]*aria-required)(?=[^>]*data-tallkit-required-message="Fill in this field.")/', $html);
     $this->assertMatchesRegularExpression('/<input[^>]*data-tallkit-required-proxy[^>]*>/', $html);
     $this->assertDoesNotMatchRegularExpression('/<input[^>]*data-tallkit-required-proxy[^>]*disabled/', $html);
     $this->assertStringContainsString('data-tallkit-required-proxy', $html);
@@ -115,4 +118,12 @@ test('a range or multiple date picker asks for dates', function () {
 
 test('the typed field is ignored by Livewire, so each update does not add mask listeners', function () {
     $this->assertMatchesRegularExpression('/<input[^>]*wire:ignore[^>]*x-mask:dynamic/s', Blade::render('<tk:date-picker name="d" trigger="input" />'));
+});
+
+test('a read-only picker button has no aria-readonly, which a button does not take, but a mark its script reads', function () {
+    foreach (['date-picker', 'time-picker'] as $picker) {
+        $html = tags(Blade::render("<tk:{$picker} name=\"d\" readonly />"));
+
+        $this->assertMatchesRegularExpression('/<button(?![^>]*aria-readonly)(?=[^>]*data-tallkit-readonly)/', $html, $picker);
+    }
 });

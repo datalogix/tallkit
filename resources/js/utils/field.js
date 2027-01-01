@@ -229,6 +229,7 @@ export function requireValue(root, isEmpty) {
 
     event.target.removeAttribute('aria-hidden')
     event.target.setAttribute('aria-invalid', 'true')
+    event.target.setAttribute('aria-required', 'true')
 
     for (const name of named) {
       if (target.hasAttribute(name)) event.target.setAttribute(name, target.getAttribute(name))
@@ -240,7 +241,7 @@ export function requireValue(root, isEmpty) {
 
     event.target.setAttribute('aria-hidden', 'true')
 
-    for (const name of ['aria-invalid', ...named]) event.target.removeAttribute(name)
+    for (const name of ['aria-invalid', 'aria-required', ...named]) event.target.removeAttribute(name)
   })
 
   // The browser focused the proxy: a key goes to the control, Enter, Space and ArrowDown open it.

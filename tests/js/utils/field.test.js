@@ -108,15 +108,17 @@ describe('requireValue', () => {
       proxy.hasAttribute('aria-hidden'),
       proxy.getAttribute('aria-labelledby'),
       proxy.getAttribute('aria-describedby'),
-      proxy.getAttribute('aria-invalid')
-    ]).toEqual([false, 'l', 'e', 'true'])
+      proxy.getAttribute('aria-invalid'),
+      proxy.getAttribute('aria-required')
+    ]).toEqual([false, 'l', 'e', 'true', 'true'])
 
     proxy.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
     expect([
       proxy.getAttribute('aria-hidden'),
       proxy.hasAttribute('aria-labelledby'),
-      proxy.hasAttribute('aria-invalid')
-    ]).toEqual(['true', false, false])
+      proxy.hasAttribute('aria-invalid'),
+      proxy.hasAttribute('aria-required')
+    ]).toEqual(['true', false, false, false])
   })
 
   it('lets the browser report the proxy, laid over the button, and marks the button', () => {

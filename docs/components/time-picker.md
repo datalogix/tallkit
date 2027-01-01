@@ -147,7 +147,7 @@ Classes and attributes go to the field; the parts take prefixes:
 
 ## Accessibility
 
-Follows the WAI-ARIA combobox pattern with a listbox popup: the trigger has `aria-haspopup="listbox"` and `aria-expanded`, the times are options with `aria-selected`, and the times that cannot be picked are disabled and skipped. Opening the list moves the focus to the selected time. Without a label, give the trigger a name with `trigger:aria-label`.
+Follows the WAI-ARIA combobox pattern with a listbox popup: the trigger has `aria-haspopup="listbox"` and `aria-expanded`, the times are options with `aria-selected`, and the times that cannot be picked are disabled and skipped. Opening the list moves the focus to the selected time. The trigger is labelled by the field label and the shown time, or the placeholder while empty. Without a label, give the trigger a name with `trigger:aria-label`.
 
 | Key | Action |
 |-----|--------|
@@ -161,8 +161,8 @@ Follows the WAI-ARIA combobox pattern with a listbox popup: the trigger has `ari
 
 ## Behavior notes
 
-- The list of times is built the first time the picker opens, so pickers that are never opened cost little on the page; its day or time buttons are not in the DOM before that.
-- `required` blocks the submit while no time is picked: the text box (`trigger="input"` or `:dropdown="false"`) shows the browser's message; for the button, the browser shows its message over the button (even when a later field is invalid too), which is marked invalid and announces "Fill in this field."; a key pressed then goes to the button (Enter, Space or ArrowDown open it). It has `aria-required="true"`. Inside Livewire, `:required` follows each update.
+- The list of times is built the first time the picker opens, so pickers that are never opened cost little on the page; its time buttons are not in the DOM before that.
+- `required` blocks the submit while no time is picked: the text box (`trigger="input"` or `:dropdown="false"`) shows the browser's message; for the button, the browser shows its message over the button (even when a later field is invalid too), which is marked invalid and announces "Fill in this field."; a key pressed then goes to the button (Enter, Space or ArrowDown open it). The box the browser focuses under its message takes the field's name and is marked required and invalid; the button itself takes no `aria-required` or `aria-readonly`, which a button does not support. Inside Livewire, `:required` follows each update.
 - Inside Livewire, `min`, `max`, `unavailable` and `disabled` follow the component: a new `min` sent by the server applies on the next update.
 - With `trigger="input"`, the input opens a number keyboard on phones, except in 12-hour locales, where AM and PM are typed. A typed time that does not exist (25:00) or that cannot be picked (outside `min` / `max`, unavailable) stays in the field when it is left, marked invalid with "Enter a valid time." or "This time is not available." (announced, and shown by the browser on submit, which it blocks); the value keeps the last valid time until it is fixed. A form reset or a value set from outside (`$wire.$set('time', null)`, even when it already was `null`) drops the typed text and its message.
 - With `trigger="input"`, clicking the input opens the list and keeps the focus in the input, so the time can still be typed.

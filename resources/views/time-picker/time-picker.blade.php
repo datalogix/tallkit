@@ -151,7 +151,13 @@
                 <tk:button
                     :attributes="$attributes->prefixed('trigger:')
                         ->withDataKey('control')
-                        ->merge([...TALLKit::fieldInvalidAttributes($invalid), ...TALLKit::fieldRequiredMessage($required)])
+                        ->merge([
+                            ...TALLKit::fieldInvalidAttributes($invalid),
+                            ...TALLKit::fieldRequiredMessage($required),
+                            // A button takes no aria-readonly: the picker reads this mark instead.
+                            TALLKit::dataKey('readonly') => $readonly ?: null,
+                            'x-bind:aria-labelledby' => TALLKit::hasContent($label) ? 'formatted() ? '.Js::from(TALLKit::fieldLabelId($id).' '.$id.'-value').' : '.Js::from(TALLKit::fieldLabelId($id).' '.$id.'-placeholder') : null,
+                        ])
                         ->classes(
                             '
                                 [:where(&)]:w-full
@@ -167,10 +173,8 @@
                     "
                     variant="none"
                     :$id
-                    :aria-labelledby="TALLKit::hasContent($label) ? TALLKit::fieldLabelId($id).' '.$id.'-value' : null"
+                    :aria-labelledby="TALLKit::hasContent($label) ? TALLKit::fieldLabelId($id).' '.$id.'-placeholder' : null"
                     :aria-describedby="$describedBy"
-                    :aria-readonly="$readonly ? 'true' : null"
-                    :aria-required="$required ? 'true' : null"
                     :$disabled
                     :$size
                 >
@@ -178,6 +182,7 @@
                         x-show="! formatted()"
                         {{
                             $attributes->prefixed('placeholder:')
+                                ->merge(['id' => $id.'-placeholder'])
                                 ->classes('min-w-0 flex-1 truncate text-start tallkit-placeholder-text')
                         }}
                     >{{ $placeholderText }}</span>
