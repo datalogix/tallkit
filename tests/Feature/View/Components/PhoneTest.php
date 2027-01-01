@@ -76,3 +76,7 @@ test('a phone field writes each country option on one line', function () {
     $this->assertMatchesRegularExpression('/<option value="br" selected>\S+ Brazil \(\+55\)<\/option><option /u', $html);
     $this->assertLessThan(30000, strlen($html));
 });
+
+test('the country select, drawn invisible over its label, outlines the label when focused', function () {
+    $this->assertStringContainsString('has-[select:focus-visible]:tallkit-focus-outline', Blade::render('<tk:phone name="phone" />'));
+});
