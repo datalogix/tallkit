@@ -214,7 +214,7 @@
                     }}
                 >
                     <template
-                        x-for="slot in slots()"
+                        x-for="slot in rendered ? slots() : []"
                         :key="slot"
                     >
                         <tk:button

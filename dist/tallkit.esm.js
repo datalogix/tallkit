@@ -5913,6 +5913,8 @@ function calendar({ value = null, multiple = false, range = false, months = 1, m
 		focused: null,
 		hoverIso: null,
 		rangeAnchor: null,
+		rendered: true,
+		tabbable: null,
 		destroy() {
 			this.stopFollowingServerOptions();
 		},
@@ -5934,6 +5936,10 @@ function calendar({ value = null, multiple = false, range = false, months = 1, m
 			if (!this.firstSelectedIso()) this.$nextTick(() => {
 				this.anchorMonth = startOfMonth(this.firstAnchorDate());
 			});
+			const tabbable = window.Alpine.effect(() => {
+				this.tabbable = this.rendered ? this.tabbableIso() : null;
+			});
+			window.Alpine.onElRemoved(this.$root, () => window.Alpine.release(tabbable));
 		},
 		parseInitialValue(raw) {
 			if (mode === "range") return this.normalizeRange(raw);
@@ -8240,6 +8246,7 @@ function datePicker({ range = false, dateRange = false, multiple = null, format 
 		..._popover,
 		..._calendar,
 		..._bindableField,
+		rendered: false,
 		committed: null,
 		preset: null,
 		typed: "",
@@ -8279,9 +8286,11 @@ function datePicker({ range = false, dateRange = false, multiple = null, format 
 		},
 		open(focus = true) {
 			if (this.isDisabled()) return;
+			this.rendered = true;
 			_popover.open.call(this, focus);
 		},
 		onOpen() {
+			this.rendered = true;
 			if (confirm) this.value = this.committed;
 			if (forceOpenTo && openTo) this.anchorMonth = startOfMonth(parseIsoDate(openTo));
 			else if (this.firstSelectedIso()) {
@@ -12692,6 +12701,7 @@ function timePicker({ value = null, multiple = null, format = null, locale = nul
 		minTime: min ? parseTypedTime(min) : null,
 		maxTime: max ? parseTypedTime(max) : null,
 		unavailableRanges: parseRanges(unavailable),
+		rendered: false,
 		value: null,
 		typed: "",
 		typing: false,
@@ -12725,6 +12735,7 @@ function timePicker({ value = null, multiple = null, format = null, locale = nul
 		},
 		open(focus = true) {
 			if (this.isDisabled()) return;
+			this.rendered = true;
 			_popover.open.call(this, false);
 			if (focus) this.$nextTick(() => requestAnimationFrame(() => this.focusSlot(focus)));
 		},
@@ -12740,6 +12751,7 @@ function timePicker({ value = null, multiple = null, format = null, locale = nul
 			return selected ?? (time ? this.$root.querySelector(`[data-slot="${this.nearestSlot(time)}"]`) : null);
 		},
 		onOpen() {
+			this.rendered = true;
 			_popover.onOpen.call(this);
 			this.$nextTick(() => this.scrollToSelected());
 		},

@@ -78,6 +78,8 @@ export function timePicker({
     maxTime: max ? parseTypedTime(max) : null,
     unavailableRanges: parseRanges(unavailable),
 
+    // The list is built on the first open: most pickers on a page are never opened.
+    rendered: false,
     value: null,
     typed: '',
     typing: false,
@@ -123,6 +125,7 @@ export function timePicker({
     open(focus = true) {
       if (this.isDisabled()) return
 
+      this.rendered = true
       _popover.open.call(this, false)
 
       if (focus) this.$nextTick(() => requestAnimationFrame(() => this.focusSlot(focus)))
@@ -145,6 +148,7 @@ export function timePicker({
     },
 
     onOpen() {
+      this.rendered = true
       _popover.onOpen.call(this)
       this.$nextTick(() => this.scrollToSelected())
     },

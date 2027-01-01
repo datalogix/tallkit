@@ -315,6 +315,7 @@ The button is labelled by the field label and the shown date (without a label, g
 
 ## Behavior notes
 
+- The calendar grid is built the first time the picker opens, so pickers that are never opened cost little on the page; its day or time buttons are not in the DOM before that.
 - `required` blocks the submit while no date is picked: the text box (`trigger="input"`) shows the browser's message; for the button, the browser shows its message over the button (even when a later field is invalid too), which is marked invalid and announces "Fill in this field."; a key pressed then goes to the button (Enter, Space or ArrowDown open it). It has `aria-required="true"`. Inside Livewire, `:required` follows each update.
 - The text typed in `trigger="input"` always uses Gregorian years and Latin digits, so in locales such as `th` or `fa` the field shows 2026 while the calendar title keeps the local year.
 - A date object, or a value with a time and a `Z` or an offset (Eloquent's `toJson()` sends UTC), is read as the day in `app.timezone`, the same as on the server; a plain `2026-10-20` is taken as it is.
