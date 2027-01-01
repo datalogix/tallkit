@@ -155,7 +155,9 @@
                 {{ $attributes->prefixed('month:')->classes('border-separate border-spacing-[3px]') }}
                 wire:key="{{ TALLKit::elementId(prefix: 'heatmap-weeks', name: $startDay.'-'.$endDay) }}"
             >
-                <caption {{ $attributes->prefixed('caption:')->classes('sr-only') }}>{{ $range }}</caption>
+                <caption {{ $attributes->prefixed('caption:')->classes('sr-only') }}>
+                    {{ $range }}
+                </caption>
                 <thead>
                     <tr>
                         <td></td>
