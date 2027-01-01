@@ -62,3 +62,11 @@ test('an empty aria-label keeps the group named by the label from the name', fun
 
     $this->assertMatchesRegularExpression('/role="group"[^>]*aria-labelledby="tallkit-field-code-label"/', $html);
 });
+
+test('the boxes can shrink below their width, so the code fits a narrow screen', function () {
+    $html = Blade::render('<tk:otp name="code" format="999-999" />');
+
+    $this->assertMatchesRegularExpression('/<input[^>]*class="[^"]*min-w-0/', $html);
+    $this->assertStringContainsString('max-w-full', $html);
+    $this->assertMatchesRegularExpression('/class="[^"]*tallkit-field-group[^"]*min-w-0|class="[^"]*min-w-0[^"]*tallkit-field-group/', $html);
+});

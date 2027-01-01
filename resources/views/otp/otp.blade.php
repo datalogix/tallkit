@@ -60,7 +60,7 @@
             :$size
             :attributes="$attributes->withFieldControlProps(get_defined_vars())
                 ->classes(
-                    'w-fit flex items-center isolate',
+                    'w-fit max-w-full flex items-center isolate',
                     TALLKit::gap(size: $size),
                 )
             "
