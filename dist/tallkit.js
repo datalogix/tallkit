@@ -2072,6 +2072,23 @@
 			markInvalid(target, "required");
 			if (Array.from(event.target.form?.elements ?? []).find((el) => el.willValidate && !el.validity.valid) === event.target) announce(event.target.validationMessage, "assertive");
 		}, true);
+		const named = [
+			"aria-label",
+			"aria-labelledby",
+			"aria-describedby"
+		];
+		root.addEventListener("focusin", (event) => {
+			const target = control();
+			if (event.target !== proxy() || !target) return;
+			event.target.removeAttribute("aria-hidden");
+			event.target.setAttribute("aria-invalid", "true");
+			for (const name of named) if (target.hasAttribute(name)) event.target.setAttribute(name, target.getAttribute(name));
+		});
+		root.addEventListener("focusout", (event) => {
+			if (event.target !== proxy()) return;
+			event.target.setAttribute("aria-hidden", "true");
+			for (const name of ["aria-invalid", ...named]) event.target.removeAttribute(name);
+		});
 		root.addEventListener("keydown", (event) => {
 			if (event.target !== proxy() || [
 				"Tab",

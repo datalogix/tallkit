@@ -77,7 +77,9 @@ describe('requireValue', () => {
   })
 
   it('disables the proxy of a disabled control that is not a form element, and follows an update', async () => {
-    const { root, sync } = setup(`<div role="combobox" ${dataKey('control')} ${MESSAGE} disabled></div>`, { proxy: true })
+    const { root, sync } = setup(`<div role="combobox" ${dataKey('control')} ${MESSAGE} disabled></div>`, {
+      proxy: true
+    })
     const proxy = root.querySelector(`[${dataKey('required-proxy')}]`)
     const control = root.querySelector('[role=combobox]')
 
@@ -91,6 +93,30 @@ describe('requireValue', () => {
     control.setAttribute('disabled', '')
     await new Promise((resolve) => setTimeout(resolve))
     expect(proxy.disabled).toBe(true)
+  })
+
+  it('names the proxy after its control while it has focus', () => {
+    const { root } = setup(
+      `<button type="button" ${dataKey('control')} ${MESSAGE} aria-labelledby="l" aria-describedby="e">Pick</button>`,
+      { proxy: true }
+    )
+    const proxy = root.querySelector(`[${dataKey('required-proxy')}]`)
+
+    proxy.setAttribute('aria-hidden', 'true')
+    proxy.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+    expect([
+      proxy.hasAttribute('aria-hidden'),
+      proxy.getAttribute('aria-labelledby'),
+      proxy.getAttribute('aria-describedby'),
+      proxy.getAttribute('aria-invalid')
+    ]).toEqual([false, 'l', 'e', 'true'])
+
+    proxy.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+    expect([
+      proxy.getAttribute('aria-hidden'),
+      proxy.hasAttribute('aria-labelledby'),
+      proxy.hasAttribute('aria-invalid')
+    ]).toEqual(['true', false, false])
   })
 
   it('lets the browser report the proxy, laid over the button, and marks the button', () => {
