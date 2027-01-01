@@ -2980,7 +2980,7 @@
 				_dismissible.init.call(this);
 				const live = this.$root.getAttribute("aria-live");
 				const text = this.$root.textContent.replace(/\s+/g, " ").trim();
-				if (document.readyState === "complete" && !navigating && ["polite", "assertive"].includes(live) && this.$root.checkVisibility() && !this.$root.parentElement?.closest(dataSelector("alert"))) announce(text, live);
+				if (document.readyState === "complete" && !navigating && ["polite", "assertive"].includes(live) && (this.$root.checkVisibility?.() ?? true) && !this.$root.parentElement?.closest(dataSelector("alert"))) announce(text, live);
 				duration = given === true ? readingDuration("", text) : toMilliseconds(given);
 				this.remaining = duration;
 				this.startTimer();
