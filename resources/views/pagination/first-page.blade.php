@@ -7,7 +7,7 @@
     'tooltip' => 'First page',
 ])
 @php
-    $pageAction = TALLKit::paginationAction($paginator, 1, $action);
+    $pageAction = TALLKit::isRenderingLivewire() ? TALLKit::paginationAction($paginator, 1, $action) : false;
     $disabled = $paginator->onFirstPage();
 @endphp
 <tk:button

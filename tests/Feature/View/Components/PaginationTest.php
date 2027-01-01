@@ -5,6 +5,7 @@ namespace TALLKit\Tests\Feature\View\Components;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Log;
 use Livewire\Component;
 use Livewire\Livewire;
 
@@ -19,6 +20,19 @@ test('pagination marks the current page and disables previous on the first', fun
 
     $this->assertMatchesRegularExpression('/<button[^>]*aria-current="page"/', $tags);
     $this->assertMatchesRegularExpression('/<button(?=[^>]*"Previous page")(?=[^>]*aria-disabled="true")[^>]*\sdisabled="disabled"/', $tags);
+});
+
+test('pagination outside livewire links its pages without a livewire action', function () {
+    config(['app.debug' => true]);
+    Log::spy();
+
+    $html = Blade::render('<tk:pagination :paginator="$paginator" />', [
+        'paginator' => new LengthAwarePaginator(range(1, 10), 97, 10, 5),
+    ]);
+
+    $this->assertStringContainsString('page=6"', $html);
+    $this->assertStringNotContainsString('wire:click', $html);
+    Log::shouldNotHaveReceived('warning');
 });
 
 test('per page in livewire has no visible label and goes back to page one', function () {

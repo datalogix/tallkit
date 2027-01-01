@@ -13,7 +13,7 @@
         ? 'cursor-'.$paginator->getCursorName().'-'.optional($paginator->nextCursor())->encode()
         : false;
 
-    $pageAction = TALLKit::paginationAction($paginator, 'next', $action);
+    $pageAction = TALLKit::isRenderingLivewire() ? TALLKit::paginationAction($paginator, 'next', $action) : false;
 @endphp
 <tk:button
     :attributes="$attributes->withElementProps(get_defined_vars(), ['tooltip' => null])"

@@ -1,7 +1,7 @@
 @aware(['paginator', 'action'])
 @props(['paginator', 'page' => 1, 'action' => null])
 @php
-    $pageAction = TALLKit::paginationAction($paginator, $page, $action);
+    $pageAction = TALLKit::isRenderingLivewire() ? TALLKit::paginationAction($paginator, $page, $action) : false;
     $isCurrent = $paginator->currentPage() === $page;
 @endphp
 <tk:button
