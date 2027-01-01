@@ -112,3 +112,7 @@ test('a range or multiple date picker asks for dates', function () {
     app()->setLocale('pt_BR');
     $this->assertStringContainsString('>Selecione as datas</span>', Blade::render('<tk:date-picker name="d" range />'));
 });
+
+test('the typed field is ignored by Livewire, so each update does not add mask listeners', function () {
+    $this->assertMatchesRegularExpression('/<input[^>]*wire:ignore[^>]*x-mask:dynamic/s', Blade::render('<tk:date-picker name="d" trigger="input" />'));
+});

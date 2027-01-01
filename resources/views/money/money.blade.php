@@ -56,5 +56,6 @@
     :wire-model="false"
     :inputmode="$precision > 0 ? 'decimal' : 'numeric'"
     x-data="money({{ Js::from(compact('delimiter', 'thousands', 'precision', 'as', 'model', 'modifiers')) }})"
+    wire:ignore
     x-mask:dynamic="$money($input, {{ Js::from($delimiter) }}, {{ Js::from($thousands) }}, {{ $precision }})"
 />

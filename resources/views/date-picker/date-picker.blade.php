@@ -191,6 +191,7 @@
                         @unless (TALLKit::hasContent($placeholder))
                             x-bind:placeholder="typedPlaceholder()"
                         @endunless
+                        wire:ignore
                         x-model="typed"
                         x-mask:dynamic="maskPattern()"
                         @focus="typing = true"
