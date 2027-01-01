@@ -84,7 +84,7 @@ Each time `$percent` changes on the server, the bar slides to the new width and 
 </div>
 ```
 
-Here `file.progress` stands for the upload progress of the image, 0 to 100. A square-ended bar along the bottom edge of the positioned parent, over its content, with no percentage text. `top` puts it at the top edge, and `fill` fills the parent from left to right behind its content.
+Here `file.progress` stands for the upload progress of the image, 0 to 100. A square-ended bar along the bottom edge of the positioned parent, over its content, with no percentage text. `top` puts it at the top edge, and `fill` fills the parent from left to right behind its content, as a light tint (the bar at 20% opacity) so the text over it stays readable.
 
 ### Colors by value
 
