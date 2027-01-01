@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { sortableList } from '../../../resources/js/components/sortable-list'
 import { fakeAlpine, html, mount } from '../alpine'
 
@@ -265,5 +265,72 @@ describe('sortable list', () => {
     key('ArrowUp', handle('c'), { altKey: true })
 
     expect(data.value).toEqual(['a', 'n', 'h', 'c', 'b'])
+  })
+  describe('while a Livewire update morphs the rows', () => {
+    const hooks = {}
+
+    beforeEach(() => {
+      window.Livewire = { hook: (name, callback) => ((hooks[name] = callback), () => delete hooks[name]) }
+    })
+
+    afterEach(() => {
+      delete window.Livewire
+    })
+
+    // As the morph does: every row back in the server's order, the focus lost on the way.
+    const morph = (root, handle, order, focused) => {
+      hooks.morph({ el: document.body })
+      handle(focused).dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }))
+      order.forEach((key) => root.append(root.querySelector(`[data-tallkit-sortable-item="${key}"]`)))
+      handle(focused).setAttribute('aria-pressed', 'false')
+      handle(focused).blur()
+      hooks.morphed({ el: document.body })
+      vi.runAllTimers()
+    }
+
+    it('keeps the grab and the move when the server order did not change', () => {
+      const { root, data, handle, key, sorted } = setup()
+
+      handle('a').focus()
+      key(' ', handle('a'))
+      key('ArrowDown', handle('a'))
+      morph(root, handle, ['a', 'b', 'c'], 'a')
+
+      expect(sorted).toEqual([])
+      expect(data.order()).toEqual(['b', 'a', 'c'])
+      expect(handle('a').getAttribute('aria-pressed')).toBe('true')
+      expect(document.activeElement).toBe(handle('a'))
+
+      key('ArrowDown', handle('a'))
+      key(' ', handle('a'))
+      expect(sorted).toEqual([{ item: 'a', position: 2, order: ['b', 'c', 'a'] }])
+    })
+
+    it('cancels the grab without sending anything when the server changed the order', () => {
+      const { root, data, handle, key, sorted } = setup()
+
+      handle('a').focus()
+      key(' ', handle('a'))
+      key('ArrowDown', handle('a'))
+      morph(root, handle, ['c', 'b', 'a'], 'a')
+
+      expect(sorted).toEqual([])
+      expect(data.grabbed).toBeNull()
+      expect(data.order()).toEqual(['c', 'b', 'a'])
+      expect(handle('a').getAttribute('aria-pressed')).toBe('false')
+      expect(announced()).toBe('Row a back, 3 of 3')
+    })
+  })
+
+  it('never sends a key twice', () => {
+    const { root, data } = setup(['a', 'b', 'c', 'd'].map(row).join(''))
+
+    // What the rows read as midway through a morph that moves one.
+    data.value = ['a', 'b', 'c', 'd']
+    root.querySelector('[data-tallkit-sortable-item="d"]').remove()
+    root.insertBefore(root.firstElementChild.cloneNode(true), root.lastElementChild)
+    data.commit(root.firstElementChild)
+
+    expect(data.value).toEqual(['a', 'b', 'c', 'd'])
   })
 })

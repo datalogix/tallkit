@@ -9856,6 +9856,9 @@
 			grabbed: null,
 			_origin: null,
 			_moving: false,
+			_morphing: false,
+			_board: null,
+			_pending: null,
 			_refocus: null,
 			_stopMorph: null,
 			_stopMorphed: null,
@@ -9865,16 +9868,24 @@
 					if (event.key === " " && this._cardOf(event.target)) event.preventDefault();
 				});
 				this.$root.addEventListener("focusout", (event) => {
-					if (this._moving || !this.grabbed || this.grabbed.contains(event.relatedTarget)) return;
+					if (this._moving || this._morphing || !this.grabbed || this.grabbed.contains(event.relatedTarget)) return;
 					this._dropCard();
 				});
 				this._stopMorph = onLivewireHook("morph", ({ el }) => {
 					if (!el?.contains(this.$root)) return;
 					const card = this._cardOf(document.activeElement);
+					this._morphing = true;
+					this._pending = this.grabbed ? {
+						list: keyOf$1(this.grabbed.parentElement),
+						index: this._cards(this.grabbed.parentElement).indexOf(this.grabbed)
+					} : null;
 					this._refocus = card ? keyOf$1(card) : null;
 				});
 				this._stopMorphed = onLivewireMorphed(({ el }) => {
-					if (!el?.contains(this.$root) || this._refocus === null) return;
+					if (!el?.contains(this.$root)) return;
+					this._morphing = false;
+					this._afterMorph();
+					if (this._refocus === null) return;
 					const key = this._refocus;
 					this._refocus = null;
 					if (document.activeElement && document.activeElement !== document.body) return;
@@ -9884,6 +9895,29 @@
 			destroy() {
 				this._stopMorph?.();
 				this._stopMorphed?.();
+			},
+			_afterMorph() {
+				const card = this.grabbed;
+				const pending = this._pending;
+				this._pending = null;
+				if (!card) return;
+				const lists = this._lists();
+				const current = lists.flatMap((list) => this._cards(list)).find((other) => keyOf$1(other) === keyOf$1(card));
+				const list = lists.find((other) => keyOf$1(other) === pending?.list);
+				const origin = lists.find((other) => keyOf$1(other) === keyOf$1(this._origin.list));
+				if (current && list && origin && this._boardState() === this._board) {
+					this.grabbed = current;
+					this._origin.list = origin;
+					this._place(current, list, pending.index);
+					current.setAttribute(dataKey("kanban-grabbed"), "");
+					return;
+				}
+				this.grabbed = current ?? card;
+				this._releaseCard();
+				this._say(texts.cancelled, current ?? card);
+			},
+			_boardState() {
+				return JSON.stringify(this._lists().map((list) => [keyOf$1(list), this._cards(list).map(keyOf$1)]));
 			},
 			moved(card, position, column) {
 				emit(this.$root, "moved", {
@@ -9969,6 +10003,7 @@
 					list: card.parentElement,
 					index: this._cards(card.parentElement).indexOf(card)
 				};
+				this._board = this._boardState();
 				card.setAttribute(dataKey("kanban-grabbed"), "");
 				this._say(texts.grabbed, card);
 			},
@@ -9992,6 +10027,7 @@
 				this.grabbed?.removeAttribute(dataKey("kanban-grabbed"));
 				this.grabbed = null;
 				this._origin = null;
+				this._board = null;
 			},
 			_onCardKeydown(event) {
 				const card = this._cardOf(event.target);
@@ -11458,7 +11494,7 @@
 			if (known.has(key)) return;
 			merged.splice(index ? merged.indexOf(shown[index - 1]) + 1 : 0, 0, key);
 		});
-		return merged;
+		return [...new Set(merged)];
 	}
 	function sortableList({ texts = {}, named = false, old = [] } = {}) {
 		const _bindableField = bindableField({
@@ -11479,7 +11515,10 @@
 			value: [],
 			grabbed: null,
 			_origin: null,
+			_grabOrder: null,
 			_moving: false,
+			_morphing: false,
+			_pending: null,
 			_nodes: null,
 			_stopMorph: null,
 			_stopMorphed: null,
@@ -11493,7 +11532,7 @@
 				});
 				this.$root.addEventListener("keydown", (event) => this.onKeydown(event));
 				this.$root.addEventListener("focusout", (event) => {
-					if (this._moving || !this.grabbed || this.grabbed.contains(event.relatedTarget)) return;
+					if (this._moving || this._morphing || !this.grabbed || this.grabbed.contains(event.relatedTarget)) return;
 					this.drop();
 				});
 				this.$root.addEventListener("pointerdown", () => {
@@ -11502,10 +11541,15 @@
 				this._stopMorph = onLivewireHook("morph", ({ el }) => {
 					if (!el?.contains(this.$root)) return;
 					const row = document.activeElement?.closest(dataSelector("sortable-handle"))?.closest(dataSelector("sortable-item"));
+					this._morphing = true;
+					this._pending = this.grabbed ? this.order() : null;
 					this._refocus = row?.parentElement === this.$root ? keyOf(row) : null;
 				});
 				this._stopMorphed = onLivewireMorphed(({ el }) => {
-					if (!el?.contains(this.$root) || this._refocus === null) return;
+					if (!el?.contains(this.$root)) return;
+					this._morphing = false;
+					this.afterMorph();
+					if (this._refocus === null) return;
 					const key = this._refocus;
 					this._refocus = null;
 					if (document.activeElement && document.activeElement !== document.body) return;
@@ -11516,6 +11560,22 @@
 			destroy() {
 				this._stopMorph?.();
 				this._stopMorphed?.();
+			},
+			afterMorph() {
+				const row = this.grabbed;
+				const pending = this._pending;
+				this._pending = null;
+				if (!row) return;
+				const current = this.rows().find((other) => keyOf(other) === keyOf(row));
+				if (current && JSON.stringify(this.order()) === JSON.stringify(this._grabOrder)) {
+					this.grabbed = current;
+					this.arrange(pending);
+					this.handle(current)?.setAttribute("aria-pressed", "true");
+					return;
+				}
+				this.grabbed = current ?? null;
+				this.release();
+				this.say(texts.cancelled, current ?? row);
 			},
 			rows() {
 				return Array.from(this.$root.querySelectorAll(`:scope > ${dataSelector("sortable-item")}`));
@@ -11546,7 +11606,7 @@
 			},
 			commit(row) {
 				if (!row) return;
-				const shown = this.order();
+				const shown = [...new Set(this.order())];
 				const item = keyOf(row);
 				const order = mergeOrder((this.value ?? []).map(String), shown);
 				this.value = order;
@@ -11598,6 +11658,7 @@
 			grab(row) {
 				this.grabbed = row;
 				this._origin = this.rows().indexOf(row);
+				this._grabOrder = this.order();
 				this.handle(row)?.setAttribute("aria-pressed", "true");
 				this.say(texts.grabbed, row);
 			},
