@@ -37,3 +37,10 @@ test('empty stars keep 3:1 against the page', function () {
         $this->assertStringContainsString('text-zinc-500', $html);
     }
 });
+
+test('rating clearable takes the string booleans', function () {
+    $clearable = fn (string $value) => html_entity_decode(Blade::render('<tk:rating name="score" clearable="'.$value.'" />'));
+
+    $this->assertStringContainsString('"clearable":false', withoutUnicodeEscapes($clearable('false')));
+    $this->assertStringContainsString('"clearable":true', withoutUnicodeEscapes($clearable('true')));
+});
