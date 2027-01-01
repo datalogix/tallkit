@@ -372,7 +372,7 @@ Classes and attributes on each tag go to its element. `tk:tab.tabs` is inside a 
 
 ## Accessibility
 
-Follows the WAI-ARIA tabs pattern with automatic activation: `role="tablist"` with `aria-orientation`, tabs with `role="tab"`, `aria-selected` and `aria-controls`, and panels with `role="tabpanel"` labelled by their tab. Only the selected tab is in the tab order, and the selected panel is focusable.
+Follows the WAI-ARIA tabs pattern with automatic activation: `role="tablist"` with `aria-orientation`, tabs with `role="tab"`, `aria-selected` and `aria-controls` (set only when the tab's panel is on the page, so tabs used without panels point nowhere), and panels with `role="tabpanel"` labelled by their tab. Only the selected tab is in the tab order, and the selected panel is focusable.
 
 | Key | Action |
 |-----|--------|

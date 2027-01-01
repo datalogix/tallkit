@@ -10,7 +10,7 @@ test('tab and panel ids pair up across groups with the same names', function () 
     $html = Blade::render($group.$group);
 
     preg_match_all('/role="tab"[^>]*|<[^>]*role="tab"/', preg_replace('/\sclass="[^"]*"/', '', $html), $tabs);
-    preg_match_all('/aria-controls="([^"]+)"/', $html, $controls);
+    preg_match_all('/:aria-controls="panelOf\(\'([^\']+)\'\)"/', $html, $controls);
     preg_match_all('/aria-labelledby="([^"]+)"/', $html, $labelledBy);
 
     $this->assertCount(2, array_unique($controls[1]));

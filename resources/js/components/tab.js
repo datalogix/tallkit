@@ -62,6 +62,11 @@ export function tab({ selectFirst = null, orientation = null } = {}) {
       })
     },
 
+    // Tabs used as a plain switch have no panels: an aria-controls to a missing id is a broken reference.
+    panelOf(id) {
+      return this.selected !== undefined && document.getElementById(id) ? id : null
+    },
+
     isSelected(name) {
       return this.selected === name
     },

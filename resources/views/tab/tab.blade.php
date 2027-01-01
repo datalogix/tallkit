@@ -84,7 +84,7 @@
     :wire:key="$tabId"
     :data-name="$name"
     :id="$tabId"
-    :aria-controls="$panelId"
+    ::aria-controls="panelOf({{ Js::from($panelId) }})"
     role="tab"
     ::tabindex="(isSelected({{ Js::from($name) }}) || (! tabs().some((tab) => isSelected(tab.dataset.name)) && tabs()[0] === $el)) ? 0 : -1"
     ::aria-selected="isSelected({{ Js::from($name) }})"

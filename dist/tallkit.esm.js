@@ -11768,6 +11768,9 @@ function tab({ selectFirst = null, orientation = null } = {}) {
 				}
 			});
 		},
+		panelOf(id) {
+			return this.selected !== void 0 && document.getElementById(id) ? id : null;
+		},
 		isSelected(name) {
 			return this.selected === name;
 		},
