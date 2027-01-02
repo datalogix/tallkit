@@ -2,6 +2,9 @@ import { bind, clamp, onFormReset, onLivewireCommit, toNumber } from '../utils'
 
 export function textarea({ maxRows = null, counter = null, length = 0 } = {}) {
   return {
+    _resize: null,
+    _modelEffect: null,
+    _stopCommits: null,
     length,
 
     init() {

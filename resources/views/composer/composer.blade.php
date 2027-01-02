@@ -12,7 +12,7 @@
 ])
 @php
     [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
-    $value = TALLKit::fieldOldValue($fieldName, $value ?? ($slot->hasActualContent() ? html_entity_decode(trim($slot), ENT_QUOTES) : null));
+    $value = TALLKit::fieldOldValue($fieldName, $value ?? (TALLKit::hasContent($slot) ? html_entity_decode(trim($slot), ENT_QUOTES) : null));
 @endphp
 <tk:field.wrapper
     :$name
@@ -26,10 +26,10 @@
         role="group"
         {{
             $attributes
-                ->dataKey('control')
-                ->dataKey('group-target')
+                ->withDataKey('control')
+                ->withDataKey('group-target')
                 ->merge([
-                    'aria-labelledby' => TALLKit::hasContent($label) ? $id.'-label' : null,
+                    'aria-labelledby' => TALLKit::fieldLabelId($id, $label),
                     'data-invalid' => $invalid ? true : null,
                     'data-inline' => $inline ? true : null,
                 ])
@@ -66,10 +66,10 @@
             wire:ignore
             {{
                 $attributes->prefixed('hidden:')
-                    ->dataKey('composer')
+                    ->withDataKey('composer')
                     ->merge([
                         'name' => $name,
-                        'value' => TALLKit::unlessLivewire($value, $attributes, $wireModel),
+                        'value' => TALLKit::unlessWireModel($value, $attributes, $wireModel),
                         'wire:model' => $wireModel,
                     ])
             }}

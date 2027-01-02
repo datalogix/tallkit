@@ -3,70 +3,172 @@
 namespace TALLKit\Concerns;
 
 use Carbon\Carbon;
-use Illuminate\Support\HtmlString;
-use Illuminate\Support\Js;
 use Illuminate\Support\Str;
-use TALLKit\View\TranslatedText;
 
 trait InteractsWithLocale
 {
+    /** @var array<string, ?string> */
+    protected static array $intlLocales = [];
+
+    /** @var array<string, string> */
+    protected static array $dateLocales = [];
+
+    /** @var array<string, true>|null */
+    protected static ?array $icuLanguages = null;
+
+    /** @var array{regions: array<string, int>, languages: array<string, int>}|null */
+    protected static ?array $weekInfo = null;
+
     public function locale(): string
     {
         return app()->getLocale();
     }
 
-    public function resolveLocale(?string $locale = null): string
+    public function intlLocale(?string $locale = null): ?string
     {
-        return str_replace('_', '-', $locale ?: $this->locale());
-    }
-
-    /**
-     * A date as Carbon, from a DateTimeInterface or anything Carbon reads (a read_at, '2024-01-05 10:00'); null when
-     * it is blank, a boolean or can't be read.
-     */
-    public function parseDate(mixed $value): ?Carbon
-    {
-        if (blank($value) || is_bool($value)) {
+        if (! $this->hasIntl()) {
             return null;
         }
 
-        if ($value instanceof \DateTimeInterface) {
-            return Carbon::instance($value);
+        $locale = $locale ?: $this->locale();
+        $fallback = config('app.fallback_locale');
+        $key = $locale.'|'.(is_string($fallback) ? $fallback : '');
+
+        if (! array_key_exists($key, static::$intlLocales)) {
+            static::$intlLocales[$key] = null;
+
+            // ICU rejects some locales PHP accepts (jp, cn, C): NumberFormatter throws on them on PHP 8.4+,
+            // before that it falls back to the root locale without an error.
+            foreach ($this->localeCandidates($locale) as $candidate) {
+                $candidate = \Locale::canonicalize($candidate) ?? $candidate;
+
+                try {
+                    $formatter = new \NumberFormatter($candidate, \NumberFormatter::DECIMAL);
+                } catch (\Throwable) {
+                    continue;
+                }
+
+                if ($this->isIcuLocale($candidate, $formatter->getLocale(\Locale::VALID_LOCALE))) {
+                    static::$intlLocales[$key] = $candidate;
+
+                    break;
+                }
+            }
+        }
+
+        return static::$intlLocales[$key];
+    }
+
+    protected function isIcuLocale(string $locale, string|false $validLocale): bool
+    {
+        if (! is_string($validLocale) || $validLocale === '' || $validLocale === 'root') {
+            return false;
+        }
+
+        static::$icuLanguages ??= array_fill_keys(array_map(
+            fn (string $available) => strtolower(\Locale::getPrimaryLanguage($available) ?? ''),
+            \ResourceBundle::getLocales('') ?: [],
+        ), true);
+
+        return isset(static::$icuLanguages[strtolower(\Locale::getPrimaryLanguage($locale) ?? '')]);
+    }
+
+    // datefmt_create() returns null on failure, and throws only with intl.use_exceptions on.
+    public function longDateFormatter(?string $timezone = null, ?string $locale = null): ?\IntlDateFormatter
+    {
+        if (($locale = $this->intlLocale($locale)) === null) {
+            return null;
         }
 
         try {
-            return Carbon::parse($value);
+            $formatter = datefmt_create($locale, \IntlDateFormatter::LONG, \IntlDateFormatter::NONE, $timezone);
         } catch (\Throwable) {
             return null;
         }
+
+        return $formatter instanceof \IntlDateFormatter && ! intl_is_failure(intl_get_error_code()) ? $formatter : null;
     }
 
+    public function dateLocale(?string $locale = null): string
+    {
+        $locale = $locale ?: $this->locale();
+        $fallback = config('app.fallback_locale');
+
+        // Carbon takes any locale but has no texts for some (jp, C): "ago" and an empty isoFormat().
+        return static::$dateLocales[$locale.'|'.(is_string($fallback) ? $fallback : '')] ??= collect($this->localeCandidates($locale))
+            ->first(fn ($candidate) => filled(Carbon::now()->locale($candidate)->getTranslationMessage('year')), 'en');
+    }
+
+    /** @return list<string> */
+    protected function localeCandidates(string $locale): array
+    {
+        $fallback = config('app.fallback_locale');
+
+        return array_values(array_unique(array_filter([$locale, is_string($fallback) ? $fallback : null, 'en'])));
+    }
+
+    // The case Intl.getCanonicalLocales() writes, as the script's resolveLocale(): en-gb is en-GB.
+    public function resolveLocale(?string $locale = null): string
+    {
+        $parts = explode('-', str_replace('_', '-', $locale ?: $this->locale()));
+        $extension = false;
+
+        foreach ($parts as $index => $part) {
+            $extension = $extension || ($index > 0 && strlen($part) === 1);
+            $parts[$index] = match (true) {
+                $index === 0 || $extension => strtolower($part),
+                strlen($part) === 4 && ctype_alpha($part) => ucfirst(strtolower($part)),
+                strlen($part) === 2 && ctype_alpha($part) => strtoupper($part),
+                default => strtolower($part),
+            };
+        }
+
+        return implode('-', $parts);
+    }
+
+    public function localeRegion(?string $locale = null): ?string
+    {
+        $parts = explode('-', $this->resolveLocale($locale));
+
+        // The region is the two letters or three digits after the language (and the script, as in zh-Hant-TW).
+        foreach (array_slice($parts, 1) as $part) {
+            if (strlen($part) === 1) {
+                break;
+            }
+
+            if (preg_match('/^([a-z]{2}|\d{3})$/i', $part)) {
+                return strtolower($part);
+            }
+        }
+
+        return null;
+    }
+
+    // One table for PHP and JS (scripts/week-info.mjs), so the server and the script start the week on the same day.
     public function localeFirstDayOfWeek(?string $locale = null): int
     {
-        $locale = str_replace('-', '_', $locale ?: $this->locale());
-        $firstDay = Carbon::now()->locale($locale)->getTranslationMessage('first_day_of_week');
+        static::$weekInfo ??= json_decode((string) file_get_contents(__DIR__.'/../../resources/js/utils/week-info.json'), true);
+        $region = $this->localeRegion($locale);
 
-        // Carbon has no first day for these languages; their countries start the week on Sunday.
-        return is_numeric($firstDay) ? (int) $firstDay % 7 : (in_array(Str::before($locale, '_'), ['he', 'ja', 'ko', 'lo', 'ml', 'or', 'th'], true) ? 0 : 1);
+        return $region !== null
+            ? static::$weekInfo['regions'][strtoupper($region)] ?? 1
+            : static::$weekInfo['languages'][Str::before($this->resolveLocale($locale), '-')] ?? 1;
     }
 
-    /**
-     * Countries for tk:phone: ISO code => ['dial' => calling code, 'name' => name in the locale (with intl)].
-     *
-     * @return array<string, array{dial: string, name: string}>
-     */
+    /** @return array<string, array{dial: string, name: string, main: bool}> */
     public function countries(?string $locale = null): array
     {
         static $table = null;
         $table ??= require __DIR__.'/../../resources/data/countries.php';
-        $locale = $this->resolveLocale($locale);
+        $locale = $this->intlLocale($this->resolveLocale($locale));
 
         $countries = [];
 
         foreach ($table as $code => [$dial, $name]) {
             $countries[$code] = [
                 'dial' => $dial,
-                'name' => $this->hasIntl() ? (\Locale::getDisplayRegion('-'.strtoupper($code), $locale) ?: $name) : $name,
+                'name' => $locale !== null ? (\Locale::getDisplayRegion('-'.strtoupper($code), $locale) ?: $name) : $name,
+                'main' => $table[$code][2] ?? false,
             ];
         }
 
@@ -74,31 +176,48 @@ trait InteractsWithLocale
     }
 
     /**
-     * Translates a text the app wrote (a label, a placeholder). A text that is also the name of a
-     * translation file (`Pagination`, `Validation`) would give that file's array: the text is kept instead.
+     * @param  array<string, string>  $dials
+     * @param  array<string, string>  $mains
+     * @return array{0: string, 1: string}
      */
-    public function translate(mixed $text, array $replace = []): mixed
+    public function phoneParts(mixed $number, array $dials, string $country, array $mains = []): array
     {
-        if (! is_string($text) || $text === '') {
-            return $text;
+        $text = trim((string) $number);
+        $digits = preg_replace('/\D/', '', $text);
+
+        if (! str_starts_with($text, '+')) {
+            return [$country, $digits];
         }
 
-        $translated = __($text, $replace);
+        $match = $this->phoneCountry($digits, $dials, $country, $mains);
 
-        return is_string($translated) ? $translated : $text;
+        return $match === null ? [$country, $digits] : [$match, substr($digits, strlen($dials[$match]))];
     }
 
     /**
-     * A text already translated with its replacements (__('Download :name', [...]), trans_choice()) for a prop or
-     * attribute that the component receiving it translates (label, tooltip, aria-label): that component shows it
-     * as is instead of looking the result up again.
+     * @param  array<string, string>  $dials
+     * @param  array<string, string>  $mains
      */
-    public function translated(string $text): TranslatedText
+    public function phoneCountry(string $digits, array $dials, string $country, array $mains = []): ?string
     {
-        return new TranslatedText($text);
+        // The current country first, then the longest calling code, then the main country of a shared one (+1, +44).
+        if (isset($dials[$country]) && str_starts_with($digits, $dials[$country])) {
+            return $country;
+        }
+
+        $found = array_keys(array_filter($dials, fn ($dial) => str_starts_with($digits, $dial)));
+
+        if ($found === []) {
+            return null;
+        }
+
+        $longest = max(array_map(fn ($code) => strlen($dials[$code]), $found));
+        $found = array_values(array_filter($found, fn ($code) => strlen($dials[$code]) === $longest));
+
+        return in_array($mains[$dials[$found[0]]] ?? null, $found, true) ? $mains[$dials[$found[0]]] : $found[0];
     }
 
-    // The texts announced as a list filters: autocomplete, combobox and listbox.
+    /** @return array{none: string, one: string, other: string} */
     public function resultCountMessages(): array
     {
         return [
@@ -106,19 +225,5 @@ trait InteractsWithLocale
             'one' => __(':count result available'),
             'other' => __(':count results available'),
         ];
-    }
-
-    /**
-     * A JavaScript expression that translates $text and fills its :placeholders in the browser, in one pass:
-     * jsTranslate('Remove :name', ['name' => 'file.name']). The values are JavaScript expressions, never user input;
-     * what they return is inserted as written ($& and the like stay as they are).
-     */
-    public function jsTranslate(string $text, array $replace): HtmlString
-    {
-        $values = collect($replace)
-            ->map(fn (string $expression, string $key) => Js::from($key).': '.$expression)
-            ->implode(', ');
-
-        return new HtmlString('((values) => '.Js::from($this->translate($text)).'.replace(/:([\w-]+)/g, (match, key) => Object.hasOwn(values, key) && values[key] != null ? String(values[key]) : match))({ '.$values.' })');
     }
 }

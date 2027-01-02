@@ -10,7 +10,7 @@ Accepted by the components that render a label with decorations around it: butto
 |------|------|---------|-------------|
 | `prepend` | slot | `null` | Content before everything else. |
 | `icon` | string \| slot | `null` | An icon name, or any content, before the label. |
-| `iconDot` | bool \| string \| int | `null` | A dot over the icon. A value of one or two characters shows inside it, as a counter. |
+| `iconDot` | bool \| string \| int | `null` | A dot over the icon. A value of one to three characters shows inside it, as a counter ("99+" makes the dot a wider pill); a longer text shows a plain dot and is read by screen readers only, translated. |
 | `prefix` | string \| slot | `null` | Small muted text before the label. |
 | `label` | string \| slot | `null` | The text, translated. The default slot takes its place when it has content. |
 | `suffix` | string \| slot | `null` | Small muted text after the label. |
@@ -28,7 +28,7 @@ Accepted by the form controls (`tk:input`, `tk:select`, `tk:autocomplete` and th
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `label` | string \| bool \| slot | from the name | The label. Without one it is derived from the field name (`first_name` gives "First Name", and a trailing `_id` or `Id` is dropped: `customer_id` gives "Customer") and translated; `false` removes it. |
+| `label` | string \| bool \| slot | from the name | The label. Without one it is derived from the field name (`first_name` gives "First Name", and a trailing `_id` or `Id` is dropped: `customer_id` gives "Customer") and translated, unless the tag has a non-empty `aria-label` or `aria-labelledby` (the visible label would differ from the accessible name; an empty one, `null` or `false` is dropped); `false` removes it. |
 | `labelPrepend` | slot | `null` | Content before the label text. |
 | `labelAppend` | slot | `null` | Content after the label text. |
 | `badge` | string \| slot | `null` | A badge next to the label. |
@@ -39,7 +39,7 @@ Accepted by the form controls (`tk:input`, `tk:select`, `tk:autocomplete` and th
 | `suffix` | string \| slot | `null` | An attached block after the control. |
 | `placeholder` | string \| bool | `null` | The placeholder, translated. `true` uses the label. |
 | `value` | mixed | `null` | The initial value. Old input from a failed submit takes precedence. Inside Livewire use `wire:model` instead. |
-| `id` | string | from the name | The id of the control, which the label points to. |
+| `id` | string | from the name | The id of the control, which the label points to. A field without a name gets a generated one: inside a Livewire component it comes from where the tag is written, so a field shown or hidden by `@if` above it doesn't change it (Livewire's morph pairs elements by id, and a changed one is recreated, losing what is not on the server). The same tag rendered several times (a `@foreach`) is told apart by order: give those fields a `name` or an `id`. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. |
 | `color` | string | `null` | The color of the focus ring (on the slider, also the track). |
 | `invalid` | bool | from the errors | Forces the invalid state. By default the field is invalid when its name has a validation error. |

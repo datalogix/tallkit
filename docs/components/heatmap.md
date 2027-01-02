@@ -127,13 +127,15 @@ Classes and attributes go to the outer `<div>`. The parts take prefixes:
 
 Each month is a `<table>` named by its `<caption>`, with a header per weekday (its short name, with the full name in an `<abbr>`). Each cell holds its date and count as text for screen readers ("December 4, 2026: 2"), so the numbers the colors stand for are read, cell by cell, in the order of the calendar; the visible day number is hidden from them. The legend is hidden from them too, as the counts are already in the cells; each of its colors has the counts it stands for as a tooltip ("2–3"). The cell's text is also its `title`, a tooltip for the mouse. Without `href` or `action` the cells take no focus, so a keyboard user without a screen reader sees the colors and the day numbers, not the counts: where the exact numbers matter to everyone, show them next to the heatmap too, in a [Table](table.md) for instance. With `href` or `action`, each day is a link or a button named by that text, reached with Tab, with the focus outline of the other links; a year is then 365 Tab stops, so keep a long range without them or give the page a way past it.
 
+With `variant="weeks"`, the grid scrolls sideways in a region named by its date range, which takes the focus (`tabindex="0"`) so keyboard users can scroll it with the arrow keys.
+
 ## Behavior notes
 
 - The levels split the range from 1 to the busiest day shown evenly (values outside `start` and `end` don't count): with `4`, a day reaches the strongest color at more than three quarters of the busiest day's count. A day with nothing, or with `0`, is gray.
-- The months, the weekday names and the dates are in the app's locale at render time, and the week starts on its first day: Sunday in `pt_BR` and `en_US`, Monday in `en`.
+- The months, the weekday names and the dates are in the app's locale at render time, and the week starts on its first day: Sunday in `pt_BR`, `en` and `en_US`, Monday in `en_GB` and `de`.
 - With `variant="weeks"`, the grid starts on the first day of the week that holds `start`; the days before `start` and after `end` are empty cells. A month's name heads the weeks whose first day in the range falls in it, so the week a month starts in goes with the month before; a month with a single week has no room for its name and leaves it out.
 - The legend's ranges follow the levels: with whole counts, a level no whole count reaches (a peak of 2 in four levels has two) has no tooltip.
-- Cells from the level of 60% of the color up have their text in the color's contrasting shade (`--tallkit-on-fill`, or `accent-foreground` with the accent).
+- The day numbers of the colored cells are black or white, whichever contrasts more with the cell's color laid over the page (white, or zinc-900 in dark mode), so they keep 4.5:1 at every level of any palette or accent. On another surface, give its color to `--tallkit-heatmap-surface` (`class="[--tallkit-heatmap-surface:var(--color-zinc-50)]"`). A browser without CSS relative colors uses the color's contrasting shade (`--tallkit-on-fill`, or `accent-foreground` with the accent) from the level of 60% up, and the page's text below.
 
 ## Related
 

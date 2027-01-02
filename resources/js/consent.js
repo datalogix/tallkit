@@ -1,4 +1,4 @@
-import { PREFIX, emit, eventName, storageKey, getStoredText, setStoredText } from './utils'
+import { PREFIX, emit, eventName, storageKey, storedText, setStoredText } from './utils'
 
 // Google's consent signals behind each category; tk:google.consent maps them the same way.
 const SIGNALS = {
@@ -11,7 +11,7 @@ const CATEGORIES = Object.keys(SIGNALS)
 const normalize = (value) => (value === 'granted' ? 'granted' : 'denied')
 
 function readCategories() {
-  const text = getStoredText(storageKey('consent'))
+  const text = storedText(storageKey('consent'))
 
   if (text === 'granted' || text === 'denied') {
     return Object.fromEntries(CATEGORIES.map((category) => [category, text]))

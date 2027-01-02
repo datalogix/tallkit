@@ -17,7 +17,8 @@
     aria-label="{{ __('Search') }}"
 >
     <x-slot:trigger>
-        @if (! $slot->hasActualContent())
+        @if (! TALLKit::hasContent($slot))
+            {{ ($slotMarkers = TALLKit::fragmentMarkers($slot))[0] }}
             <tk:button
                 :attributes="$attributes->prefixed('trigger:')->merge(
                     TALLKit::hasContent($shortcut) && ! $attributes->has('trigger:kbd') ? ['kbd' => $shortcut, 'kbd:shortcut' => $shortcut] : [],
@@ -27,6 +28,7 @@
                 icon="mdi:search"
                 variant="filled"
             />
+            {{ $slotMarkers[1] }}
         @else
             {{ $slot }}
         @endif
@@ -34,7 +36,7 @@
 
     <tk:command
         :attributes="$attributes->whereDoesntStartWith(['trigger:', 'modal:'])
-            ->classes('[:where(&)]:w-md')
+            ->classes('[:where(&)]:w-md [:where(&)]:max-w-full')
         "
         :x-on:selected="$closeOnSelect !== false ? 'close' : null"
         :$size

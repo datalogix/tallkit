@@ -19,19 +19,20 @@ dataset('emptyTooltips', fn () => [
 dataset('delays', fn () => [
     [100, 100],
     ['250', 250],
-    ['1.5', 1],
-    ['300ms', '300ms'],
-    [' 1.5s ', '1.5s'],
-    ['.5s', '.5s'],
+    ['1.5', 1.5],
+    ['300ms', 300],
+    [' 1.5s ', 1500],
+    ['.5s', 500],
     ['soon', null],
-    ['10m', null],
+    ['10m', 10],
+    ['-5', 0],
     [true, null],
     [null, null],
 ]);
 
 function tipId(string $text, ?string $kbd = null): string
 {
-    return 'tallkit-tip-'.substr(md5($text."\n".$kbd), 0, 10);
+    return 'tallkit-tip-'.TALLKit::shortHash($text."\n".$kbd);
 }
 
 test('empty tooltip returns nothing', function (mixed $tooltip) {
@@ -149,7 +150,7 @@ test('arrow options', function () {
     $this->assertNull($arrow(['tooltip:no-arrow' => false]));
 });
 
-test('delay', function (mixed $delay, int|string|null $expected) {
+test('delay', function (mixed $delay, int|float|null $expected) {
     $attributes = TALLKit::parseTooltip('Tip', new ComponentAttributeBag(['tooltip:delay' => $delay]))['attributes'];
 
     $this->assertSame($expected, $attributes['data-tallkit-tooltip-delay'] ?? null);
@@ -222,13 +223,12 @@ test('with tooltip merges attributes and described by', function () {
     $this->assertSame('Save', $undescribed->get('data-tallkit-tooltip'));
 });
 
-test('with described by', function () {
-    $attributes = new ComponentAttributeBag(['aria-describedby' => 'a  b', 'id' => 'x']);
+test('a shortcut kbd carries its translated keys for each platform', function () {
+    app()->setLocale('pt_BR');
 
-    $this->assertSame($attributes, TALLKit::withDescribedBy($attributes, null));
-    $this->assertSame($attributes, TALLKit::withDescribedBy($attributes, ''));
-    $this->assertSame('a b c', TALLKit::withDescribedBy($attributes, 'c')->get('aria-describedby'));
-    $this->assertSame('a b', TALLKit::withDescribedBy($attributes, 'b')->get('aria-describedby'));
-    $this->assertSame('c', TALLKit::withDescribedBy(new ComponentAttributeBag, 'c')->get('aria-describedby'));
-    $this->assertSame('x', TALLKit::withDescribedBy($attributes, 'c')->get('id'));
+    $attributes = TALLKit::parseTooltip('Save', new ComponentAttributeBag(['tooltip:kbd' => 'mod.space']))['attributes'];
+
+    $this->assertSame('mod.space', $attributes['data-tallkit-tooltip-kbd']);
+    $this->assertSame(['apple' => '⌘Espaço', 'other' => 'Ctrl Espaço'], json_decode($attributes['data-tallkit-tooltip-kbd-keys'], true));
+    $this->assertArrayNotHasKey('data-tallkit-tooltip-kbd-keys', TALLKit::parseTooltip('Save', new ComponentAttributeBag(['tooltip:kbd' => 'Ctrl+S']))['attributes']);
 });

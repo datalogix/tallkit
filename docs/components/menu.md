@@ -281,7 +281,7 @@ A `tk:menu` outside a dropdown is shown in place, as a plain list of actions. Bi
             />
             <div class="grid text-sm">
                 <span class="font-medium">Maria Silva</span>
-                <span class="text-xs text-zinc-500">maria@example.com</span>
+                <span class="text-xs text-zinc-500 dark:text-zinc-300">maria@example.com</span>
             </div>
         </div>
     </x-slot:prepend>
@@ -291,12 +291,12 @@ A `tk:menu` outside a dropdown is shown in place, as a plain list of actions. Bi
     <tk:menu.item icon="mdi:logout">Sign out</tk:menu.item>
 
     <x-slot:append>
-        <p class="px-2 py-1.5 text-xs text-zinc-500">Version 2.4.0</p>
+        <p class="px-2 py-1.5 text-xs text-zinc-500 dark:text-zinc-300">Version 2.4.0</p>
     </x-slot:append>
 </tk:menu>
 ```
 
-The `prepend` and `append` slots add content before and after the items: here the signed-in user at the top and the app's version at the bottom. They are not items, so the keyboard skips them.
+The `prepend` and `append` slots add content before and after the items: here the signed-in user at the top and the app's version at the bottom. They are not items, so the keyboard skips them, and they sit outside the `role="menu"` element: with either slot, the items are wrapped in their own `div` with that role (and the `aria-label` or `aria-labelledby` written on the tag), so a screen reader does not read the extra content as part of the menu.
 
 ## Props
 
@@ -396,7 +396,7 @@ Classes and attributes on `tk:menu` go to the panel's content box. On the items,
 
 ## Accessibility
 
-Follows the WAI-ARIA menu pattern: `role="menu"`, items with `role="menuitem"`, `menuitemradio` or `menuitemcheckbox` with `aria-checked`, groups with `role="group"` named by their heading. Only one item is in the tab order at a time.
+Follows the WAI-ARIA menu pattern: `role="menu"`, items with `role="menuitem"`, `menuitemradio` or `menuitemcheckbox` with `aria-checked`, groups with `role="group"` named by their heading. Only one item is in the tab order at a time. Inside a dropdown, the menu is named by the button that opens it, and a submenu by its item (`aria-labelledby`), unless you give it an `aria-label` or `aria-labelledby`.
 
 | Key | Action |
 |-----|--------|

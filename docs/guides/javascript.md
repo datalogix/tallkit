@@ -29,6 +29,8 @@ With the [ESM plugin](../getting-started/scripts.md#esm-plugin), the object is a
 | `modals()` | `.close()` closes every open modal. |
 | `announce(text, priority = 'polite')` | Reads `text` through a shared, visually hidden live region; `'assertive'` for something urgent. Texts sent together are read as one message. |
 | `copy(text)` | Copies `text` to the clipboard and resolves to `true` when it was copied. Works on plain HTTP too, where `navigator.clipboard` does not exist. `tk:copyable` uses it. |
+| `format(text, values)` | The text with each `:name` replaced by `values.name` (`:Name` and `:NAME` give it capitalized and uppercased), as Laravel's translator does; a placeholder not in `values` is left as is. For a text already translated in PHP: `x-text="$tallkit.format(@js(__('Show :count more')), { count: hidden })"`. |
+| `choice(text, count, values, locale)` | The form of a Laravel plural text (`trans_choice`) for `count`, with its placeholders replaced: `:count` is `count` unless `values` has one. An exact count or a range (`{0} None\|[1,19] Some\|[20,*] Many`) wins; otherwise the form comes from the CLDR plural rules of `locale` (`Intl.PluralRules`, the page's locale when left out: the script tag's `data-tallkit-locale`, else `<html lang>`), which may differ from Laravel's `MessageSelector` in a few locales and cases: Portuguese takes the singular for 0 there and the plural in Laravel, Turkish, a text with fewer forms than the locale's categories and an unknown locale may also pick another form; write an exact count (`{0}`) or a range to pin the form. For a text translated in PHP: `x-text="$tallkit.choice(@js(__(':count file\|:count files')), files.length)"`. |
 | `formatMoney(amount, { currency, cents })` | An amount of money as text, as `TALLKit::formatMoney()` writes it in PHP and in the layout of [`tk:money`](../components/money.md) (`R$ 1.234,56`, `$ 1,234.50`), not the one of `Intl.NumberFormat`'s currency style. The second argument may be just the currency: `formatMoney(total, 'USD')`. Without `currency`, the currency of the page's `lang`. Empty for a value that is not a number. For totals computed in the browser: `x-text="$tallkit.formatMoney(price * quantity)"`. |
 | `appearance` | Light and dark mode. See [Appearance](../components/appearance.md#a-control-of-your-own). |
 | `consent(state = 'granted')` | Records the user's consent for Google's tags: anything but `'granted'` counts as `'denied'`. An object (`{ analytics: 'granted', ads: 'denied' }`) updates only the categories it names. Also pushes `{ event: 'tallkit_consent', consent_state }` to the `dataLayer`. `consent.state()` returns the stored choice (`'granted'`, `'denied'` or `'partial'`), or `null`; `consent.state('analytics')` the choice of one category; `consent.open()` asks the banner to show again, keeping the stored choice until a new one. See [Google](../components/google.md#recording-the-users-consent). |
@@ -73,9 +75,9 @@ tallkit.toast().promise(fetch('/export'), { loading: 'Exporting...', success: 'E
 />
 ```
 
-For a button, link or menu item, the `confirm` prop does the same without a script ([Button](../components/button.md#livewire-actions-and-forms)). `tallkit.confirm()` opens the confirmation dialog [`tk:html`](html.md) renders and resolves to `true` on Confirm, `false` on Cancel, Escape or a click outside. The options are `title`, `message`, `confirm` and `cancel` (the texts, already translated), and `danger`, which makes Confirm red. A string is the message. Left out, the texts are the defaults: "Are you sure?" and "Do you really want to proceed with this action?". A question asked while another is open answers the first one `false`.
+For a button, link or menu item, the `confirm` prop does the same without a script ([Button](../components/button.md#livewire-actions-and-forms)). `tallkit.confirm()` opens the confirmation dialog [`tk:html`](html.md) renders and resolves to `true` on Confirm, `false` on Cancel, Escape or a click outside. The options are `title`, `message`, `confirm` and `cancel` (the texts, already translated), `danger`, which makes Confirm red, and `phrase`, a text the user must type ("Type ana@example.com to confirm") before Confirm is enabled: `tallkit.confirm({ message: 'Ana will lose access.', phrase: 'ana@example.com', danger: true })`. The typed text is compared exactly, case included, ignoring spaces around it. A string is the message. Left out, the texts are the defaults: "Are you sure?" and "Do you really want to proceed with this action?". A question asked while another is open answers the first one `false`.
 
-Without the dialog on the page (a layout without `tk:html`, or `confirm` set to `false` on it), the browser's own `confirm()` asks instead. To have the dialog in another layout, render `<tk:confirm />` once.
+Without the dialog on the page (a layout without `tk:html`, or `confirm` set to `false` on it), the browser's own `confirm()` asks instead (`prompt()` for a question with a `phrase`, showing the phrase under the message). To have the dialog in another layout, render `<tk:confirm />` once.
 
 ## Tooltips
 
@@ -84,13 +86,15 @@ Elements get a tooltip from the `tooltip` prop of the components (see [Element](
 ```blade
 <button
     type="button"
+    x-data="{ copied: false }"
+    x-on:click="copied = true"
     x-tooltip.bottom.no-arrow="copied ? 'Copied' : 'Copy'"
 >
-    ...
+    Copy
 </button>
 ```
 
-The expression is the text and is reactive: `null`, `false` or `''` removes the tooltip. The modifiers set the position (`.top`, `.bottom`, `.left`, `.right`), the alignment (`.start`, `.center`, `.end`), `.arrow` or `.no-arrow`, `.manual`, which opens the tooltip only through `tallkit.tooltip.show()`, and `.click`, which opens and closes it on a click or tap instead of on hover (it closes on a click elsewhere or Escape), for a hint the user asks for. On a component, `tooltip:open="click"` does the same. While a tooltip is open, the pointer can move onto it and it stays open, so its content can be selected.
+The expression is the text and is reactive: `null`, `false` or `''` removes the tooltip. The modifiers set the position (`.top`, `.bottom`, `.left`, `.right`), the alignment (`.start`, `.center`, `.end`), `.arrow` or `.no-arrow`, `.manual`, which opens the tooltip only through `tallkit.tooltip.show()`, and `.click`, which opens and closes it on a click or tap instead of on hover (it closes on a click elsewhere or Escape), for a hint the user asks for. On a component, `tooltip:open="click"` does the same. While a tooltip is open, the pointer can move onto it and it stays open, so its content can be selected. A tooltip opens on keyboard focus too, but not when a script moves the focus after a click or tap (a drawer focusing its close button). Escape closes the open tooltip; inside an open modal, sidebar drawer, dropdown or popover the same Escape also closes that container.
 
 | Method | What it does |
 |--------|--------------|
@@ -131,3 +135,5 @@ Components that take commands or report what happened through events document th
 - `tallkit:table-reset` for the [Table](../components/table.md).
 - `tallkit:consent` after [`consent()`](../components/google.md#recording-the-users-consent), and `tallkit:consent-open` after [`consent.open()`](../components/google.md#changing-the-choice-later).
 - The events without a prefix (`picked`, `changed`, `loaded`...) in the Events section of each component.
+
+Some components' Alpine data is public API too, read and called from the elements inside them: the [Table](../components/table.md#alpine-api)'s selection and column members (`selectedIds`, `selectionAll`, `columnVisibility`, `isColumnHidden()`, `columnColspan()`, `columnReset()`...).

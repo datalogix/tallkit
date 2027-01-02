@@ -6,9 +6,12 @@
     'persist' => null,
     'scrollToCurrent' => true,
     'variant' => null,
+    'color' => null,
+    'scheme' => null,
     'ariaLabel' => null,
 ])
 @php
+    $variant = TALLKit::isColor($color) ? $color : $variant;
     $persistKey = $persist && TALLKit::isLivewireInstalled()
         ? (is_string($persist) ? $persist : 'sidebar-'.($name ?? 'main'))
         : null;
@@ -40,15 +43,16 @@
             'stashable' => $stashable,
             'collapsible' => (bool) $collapsible,
             'scrollToCurrent' => (bool) $scrollToCurrent,
+            'label' => $stashable ? __('Sidebar') : null,
         ])
     }})"
     data-mobile-cloak
     {{
         $attributes
-            ->dataKey('sidebar')
+            ->withDataKey('sidebar')
             ->whereDoesntStartWith(['backdrop:'])
             ->merge([
-                'id' => TALLKit::generateId(prefix: 'sidebar', name: $name ?? 'main'),
+                'id' => TALLKit::elementId(prefix: 'sidebar', name: $name ?? 'main'),
                 'role' => $ariaLabel ? 'region' : null,
             ])
             ->ariaLabel($ariaLabel)
@@ -59,12 +63,17 @@
                     [:where(&)]:w-64 p-4
                     data-collapsed:w-16! data-collapsed:px-2 data-collapsed:overflow-x-hidden transition-[width]
                 ',
-                $variant === 'ghost'
-                ? 'data-stashed:bg-white dark:data-stashed:bg-zinc-900'
-                : '
-        [:where(&)]:bg-zinc-50 dark:[:where(&)]:bg-zinc-800
-        [:where(&)]:border-e [:where(&)]:border-zinc-300 dark:[:where(&)]:border-zinc-700
-        '
+                match (true) {
+                    // Without a background of its own, the drawer gets the page's.
+                    in_array($variant, ['ghost', 'none'], true) => 'data-stashed:bg-white dark:data-stashed:bg-zinc-900',
+                    in_array($variant, ['subtle', 'strong'], true) => TALLKit::frameClasses($variant, $scheme).' [:where(&)]:border-e [:where(&)]:border-zinc-300 dark:[:where(&)]:border-zinc-700',
+                    TALLKit::isColor($variant) => TALLKit::frameClasses($variant, $scheme),
+                    default => '
+                        [:where(&)]:bg-zinc-50 dark:[:where(&)]:bg-zinc-800
+                        [:where(&)]:border-e [:where(&)]:border-zinc-300 dark:[:where(&)]:border-zinc-700
+                    ',
+                },
+                in_array($variant, ['subtle', 'strong'], true) || TALLKit::isColor($variant) ? null : TALLKit::schemeClass($scheme),
             )
             ->when($sticky, fn ($attrs) => $attrs->classes('overflow-y-auto overscroll-contain'))
             ->when($stashable, fn ($attrs) => $attrs->classes(

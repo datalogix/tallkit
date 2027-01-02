@@ -9,7 +9,7 @@
     $termsOfUse = TALLKit::safeHref($termsOfUse ?? TALLKit::routeDetect(['terms-of-use', 'terms.terms-of-use'], default: null));
     $privacyPolicy = TALLKit::safeHref($privacyPolicy ?? TALLKit::routeDetect(['privacy-policy', 'terms.privacy-policy'], default: null));
 
-    $link = fn (string $url, string $label) => '<a class="underline" href="'.e($url).'" target="_blank" rel="noopener noreferrer">'.TALLKit::translate($label).'</a>';
+    $link = fn (string $url, string $label) => '<a class="underline" href="'.e($url).'" target="_blank" rel="noopener noreferrer">'.TALLKit::translate($label).'<span class="sr-only"> '.e(__('(opens in a new tab)')).'</span></a>';
 
     $text = match (true) {
         $termsOfService && $termsOfUse && $privacyPolicy => __('I agree to the :terms-of-service, :terms-of-use and :privacy-policy', [

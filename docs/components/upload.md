@@ -205,13 +205,13 @@ public function with(): array
     label="Receipt"
     :hint="false"
 >
-    <div class="grid justify-items-center gap-1 text-sm text-zinc-500">
+    <span class="grid justify-items-center gap-1 text-sm text-zinc-500 dark:text-zinc-400">
         <tk:icon
             name="mdi:receipt-text-outline"
             class="size-8"
         />
         <span>Drop the receipt here</span>
-    </div>
+    </span>
 </tk:upload>
 
 <tk:upload
@@ -235,7 +235,7 @@ public array $media = [];
 
 `hint` replaces the text built from the limits (`false` removes it), `droppable` set to `false` only opens the file dialog, and the slot replaces the content of the drop area.
 
-The built hint always tells the size limit. When the accepted types have different limits, it gives the one of each group: without `accept` or `max-size`, the default configuration reads "Images up to 5 MB, videos up to 50 MB, other files up to 20 MB"; with `accept="image/*,.pdf"`, "Images up to 5 MB, PDF up to 20 MB". With a single limit it stays short: "Max 5 MB each · Images".
+The built hint always tells the size limit. When the accepted types have different limits, it gives the one of each group: without `accept` or `max-size`, the default configuration reads "Images up to 5 MB, videos up to 50 MB, other files up to 20 MB"; with `accept="image/*,.pdf"`, "Images up to 5 MB, PDF up to 20 MB". With a single limit it stays short: "Max 5 MB each · Images". Sizes are written in the app locale ("Máx. 1,5 MB" in `pt_BR`) and rounded down, so 2047 KB reads 1.9 MB; the message for a file over the limit writes the size the same way.
 
 ### Limits from the Livewire rules
 
@@ -343,14 +343,14 @@ Classes go to the element around everything (the one `control:` reaches) and oth
 | `error-message:` | `tk:upload` | The error under the `avatar` and `logo` variants. |
 | `dropzone:edit:`, `dropzone:remove:`, `dropzone:cancel:` | `tk:upload` | The change, remove and cancel buttons of the `avatar` and `logo` variants. |
 | `hint:` | `tk:upload` | The text under the area. |
-| `modal:` | `tk:upload` | The preview modal. |
+| `modal:` | `tk:upload` | The preview modal (not rendered by the `avatar` and `logo` variants, which have no View button). |
 
 ```blade
 <tk:upload
     wire:model="docs"
     multiple
     class="max-w-lg"
-    tile:class="bg-zinc-50"
+    tile:class="bg-zinc-50 dark:bg-zinc-800"
 />
 ```
 
@@ -361,12 +361,16 @@ The native file input, visually hidden, takes the focus and opens the file dialo
 ## Behavior notes
 
 - Removing a file uploaded through Livewire also removes the temporary upload.
+- With `required`, any file listed without an error (uploaded through Livewire, picked, or stored and kept) satisfies it once it has finished uploading: the browser blocks the submit only when no such file is left.
+- While a file is uploading, its form isn't submitted (a click on its submit button, Enter in a field, `wire:submit`): the form's submit buttons with a loading state ([`tk:submit`](submit.md), a `tk:button type="submit"`) are disabled and show their spinner until the uploads end, then the form can be sent with the file in it.
+- An upload the network cuts (the connection drops mid-upload, or Livewire can't reach the server to finish it) is listed with "The file could not be uploaded." and a retry button, instead of staying at its last progress.
 - Without `multiple`, a new file that breaks a limit (size, type) is listed with its error next to the current one, which is kept; a valid one replaces it.
 - Files dropped on a listed file are added as on the drop area (without `multiple`, they replace the file). Folders are left out, and dragging anything other than files does not highlight the area.
 - Without `sortable`, dragging a preview image does not reorder the files.
 - Inside a Livewire component, the bound property is the value; `value` shows stored files when there is no binding.
 - Paths sent back by the browser are only looked up when the server rendered them before, so a crafted path cannot reveal another file. The check sees only what the browser sent to this component: a path that reaches the property another way (a `#[Reactive]` or `#[Modelable]` property filled by a parent, or a method that takes it as an argument) is looked up as given, so use `stored` there.
 - A PDF shows its file icon in the tile; the document itself is shown only in the preview modal. `tk:upload.preview` embeds PDFs unless `:embed-pdf="false"`, which the tiles pass.
+- The previews and type icons are rendered only for the types `accept` names (`image/*` renders the image preview alone, `.pdf` the PDF one); without `accept`, or when one of its rules names no known type (`application/*`, `.svg`), every type is rendered. A file of another type, such as one rejected by `accept`, shows the generic file icon.
 
 ## Storing and pruning uploads
 

@@ -69,6 +69,14 @@ test('has error converts brackets and matches nested keys', function () {
     $this->assertFalse(TALLKit::hasError('user[email]', 'login'));
 });
 
+test('error key turns a field name into its dotted key', function () {
+    $this->assertSame('email', TALLKit::errorKey('email'));
+    $this->assertSame('items.0.name', TALLKit::errorKey('items[0][name]'));
+    $this->assertSame('files', TALLKit::errorKey('files[]'));
+    $this->assertSame('items.*.name', TALLKit::errorKey('items[][name]'));
+    $this->assertSame('photos_kept', TALLKit::errorKey('photos_kept'));
+});
+
 test('error message', function () {
     shareErrors(['user.email' => ['Invalid'], 'tags.0' => ['Bad tag']], ['email' => ['Login']]);
     $slot = new ComponentSlot('Custom');
@@ -80,4 +88,18 @@ test('error message', function () {
     $this->assertSame('Invalid', TALLKit::errorMessage('user.email', $slot));
     $this->assertSame($slot, TALLKit::errorMessage(slot: $slot));
     $this->assertNull(TALLKit::errorMessage());
+});
+
+test('error keys stay a bounded cache', function () {
+    $keys = fn () => (fn () => static::$errorKeys)->call(app('tallkit'));
+    (fn () => static::$errorKeys = [])->call(app('tallkit'));
+
+    for ($i = 0; $i < 1001; $i++) {
+        TALLKit::errorKey("rows[{$i}][name]");
+    }
+
+    $this->assertCount(1, $keys());
+    $this->assertSame('rows.1000.name', TALLKit::errorKey('rows[1000][name]'));
+    $this->assertSame('rows.0.name', TALLKit::errorKey('rows[0][name]'));
+    $this->assertCount(2, $keys());
 });

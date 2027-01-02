@@ -4,10 +4,10 @@
     'size' => null,
 ])
 <tk:button
-    :icon="$slot->hasActualContent() ? null : $icon ?? 'mdi:close'"
+    :icon="TALLKit::hasContent($slot) ? null : ($icon ?? 'mdi:close')"
     :attributes="$attributes->withElementProps(get_defined_vars())->except('icon')
-        ->dataKey('dismissible')
-        ->dataKey('badge-close')
+        ->withDataKey('dismissible')
+        ->withDataKey('badge-close')
         ->classes(
         '
             z-1 p-px -me-1

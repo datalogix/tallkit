@@ -47,7 +47,9 @@ runs the working tree. Write the page each test needs: its only pages of its own
 `node .claude/skills/browser-test/browser.mjs <url> <steps.mjs>`
 
 It starts headless Chrome, opens the URL, runs the steps and prints `{ result, errors }` as
-JSON, where `errors` holds every console error, uncaught exception and failed HTTP response.
+JSON, or `{ out, errors }` when a step throws (`out` holds what the steps stored in `page.out`
+before it, and the stack goes to stderr, exit code 1), where `errors` holds every console
+error, uncaught exception and failed HTTP response.
 It needs Node 22+ and Chrome (the macOS default path, or `CHROME_PATH`), and no extension or
 other setup. Write the steps file in the scratchpad:
 
@@ -93,7 +95,8 @@ wrapper on a workbench page and measure the wrapper:
 export default async (page) => ({ init: await page.measureInit('#t-perf') })
 ```
 
-`measureInit` destroys the Alpine tree under the element, puts the same HTML back, runs
+`measureInit` destroys the Alpine tree under the element, puts the same HTML back (without the
+elements `x-for` and `x-if` rendered, which their templates render again), runs
 `Alpine.initTree` and returns the best of several runs. Measure the same wrapper with the
 component left out (a query string that switches it off works well) and subtract: the
 difference divided by the number of instances is the cost per instance. Numbers are comparable

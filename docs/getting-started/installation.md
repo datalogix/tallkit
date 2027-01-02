@@ -12,7 +12,7 @@ composer require datalogix/tallkit
 
 The service provider and the `TALLKit` facade are registered automatically by Laravel package discovery. The package needs PHP 8.2 and Laravel 12.14 or 13 (see the [requirements](introduction.md#requirements)).
 
-For `wire:model` on the fields, uploads, toasts and modals sent from a component, and the other Livewire features, install Livewire 4.4.8 or later too:
+For `wire:model` on the fields, uploads, toasts and modals sent from a component, and the other Livewire features, install Livewire 4.4.14 or later too:
 
 ```bash
 composer require livewire/livewire
@@ -31,7 +31,7 @@ The stylesheet does three things:
 
 - It adds the package to your build's sources. Tailwind 4 finds your own views by itself but skips `vendor/`, so `tallkit.css` declares the package's views and PHP classes with `@source '../views'` and `@source '../../src'`; there is no `@source` line to add for TALLKit.
 - It defines the color palettes, the accent color, the sizes and the animations the components use, as CSS variables and `@theme` values ([Colors & theming](../guides/colors.md)).
-- It makes the `dark` variant follow the `dark` class on `<html>`: `@custom-variant dark (&:where(.dark, .dark *))`. Declare your own `@custom-variant dark` after the import to change it.
+- It makes the `dark` variant follow the `dark` class on `<html>`, and the scheme of the [panels](../guides/colors.md#color-schemes) that force or invert it (an inverse card, an inverse header...). Declare your own `@custom-variant dark` after the import to change it; [Media-based dark mode](../guides/colors.md#media-based-dark-mode) has one that follows the system and keeps the panels working.
 
 The package's own CSS sits in Tailwind's `base` and `components` layers, so a utility you put on a component wins over it. See [Colors & theming](../guides/colors.md#how-the-package-css-layers-with-yours) for the few rules that need `!`.
 

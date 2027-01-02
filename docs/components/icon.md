@@ -143,7 +143,7 @@ The icon name can come from component state: the button toggles `$favorite`, and
 | `name` | string | `null` | The icon: `name`, `collection:name`, or an image URL. |
 | `icon` | string | `null` | Same as `name`, for when `name` is taken by another attribute. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets the width and height. |
-| `tooltip` | string \| slot | `null` | A tooltip, translated. On an icon with no `aria-label`, it is also the accessible name. |
+| `tooltip` | string \| slot | `null` | A tooltip, translated. On an icon with no `aria-label`, it is also the accessible name. An `aria-label` given to the icon is translated too. |
 | `image` | string | from `name` | An image URL, in place of a name. |
 | `svg` | string | from `name` | SVG markup to render as is, in place of a looked-up icon. |
 
@@ -179,6 +179,8 @@ An icon with no tooltip and no `aria-label` is decorative: `aria-hidden="true"` 
 - The collections tried for a name without one are set in `config('tallkit.icon.collections')`. Changing them looks the names that were missing up again.
 - Icons saved by an older version under names without a collection are not used: run `php artisan tallkit:icons` after updating so they are fetched again under their full names.
 - An SVG from Iconify or from the icons folder is sanitized before it is stored or rendered: scripts, `<style>` elements, event attributes and external references are removed. The `svg` prop is rendered as is.
+- The ids inside a looked-up icon (a flag's mask) get a suffix from where its tag is written, so the same icon twice on a page doesn't repeat them and a Livewire update renders them the same, without replacing the icon. The `svg` prop keeps its ids as written.
+- An SVG with ids (a flag's mask, a gradient) gets a suffix on them, and on the `url(#...)` and `href="#..."` that point to them, unique to each render: the same icon twice on a page, or next to one an earlier Livewire update put there, doesn't repeat an id.
 
 ## Related
 

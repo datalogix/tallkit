@@ -100,7 +100,7 @@ public array $lines = [
 ];
 ```
 
-One labeled box per line of the order: "Subtotal" with "$90.00" and "Shipping" with "$10.00".
+One labelled box per line of the order: "Subtotal" with "$90.00" and "Shipping" with "$10.00".
 
 ### Icon and decorations
 
@@ -168,7 +168,7 @@ Classes on the tag go to the box. Other attributes go to the `<output>` element 
 <tk:display
     label="Total"
     value="$100.00"
-    class="bg-zinc-50"
+    class="bg-zinc-50 dark:bg-zinc-800"
     display:class="font-semibold tabular-nums"
 />
 ```

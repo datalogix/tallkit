@@ -14,11 +14,11 @@
     $hasPrependOrAppend = $hasPrepend || $hasAppend;
     $tag = $as ?? ($for ? 'label' : 'span');
 @endphp
-@if ($slot->hasActualContent() || TALLKit::hasContent($label))
+@if (TALLKit::rendersSlot($slot) || TALLKit::hasContent($label) || TALLKit::rendersSlot($label))
     @if ($hasPrependOrAppend)
         <div {{
             $attributes->prefixed('area:')
-                ->dataKey('label')
+                ->withDataKey('label')
                 ->classes(
                     'flex items-center gap-4',
                     TALLKit::neutralText(variant: 'strong', prefix: '[:where(&)]:'),
@@ -37,10 +37,10 @@
         {{
             $attributes->prefixed('container:')
                 ->merge([
-                    'id' => $for ? $for.'-label' : null,
+                    'id' => TALLKit::fieldLabelId($for),
                     'for' => $for && $tag === 'label' ? $for : null,
                 ])
-                ->dataKey($hasPrependOrAppend ? null : 'label')
+                ->withDataKey($hasPrependOrAppend ? null : 'label')
                 ->classes([
                     'cursor-default inline-flex',
                     'flex-1' => $hasPrependOrAppend,
@@ -50,9 +50,9 @@
     >
         <tk:element
             :$label
-            :icon:size="TALLKit::adjustSize(size: $size)"
-            :icon-trailing:size="TALLKit::adjustSize(size: $size)"
-            :badge:size="TALLKit::adjustSize(size: $size)"
+            :icon:size="TALLKit::shiftSize(size: $size)"
+            :icon-trailing:size="TALLKit::shiftSize(size: $size)"
+            :badge:size="TALLKit::shiftSize(size: $size)"
             :attributes="TALLKit::attributesMerge(
                     $attributes->withElementProps(get_defined_vars())->whereDoesntStartWith(['area:', 'label-prepend:', 'label-append:', 'container:', 'info:']),
                     $attributes->prefixed('info:', keepPrefix: 'icon-trailing:'),

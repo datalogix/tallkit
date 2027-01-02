@@ -6,7 +6,7 @@
 ])
 <div {{
     $attributes->whereDoesntStartWith('file:')
-        ->dataKey('file-group')
+        ->withDataKey('file-group')
         ->merge(['role' => 'group'])
         ->ariaLabel($label)
         ->classes(

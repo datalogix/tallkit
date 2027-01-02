@@ -1,8 +1,9 @@
+import { queryData } from '../utils'
+
 const MOMENT = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/
 
 export function datetimePicker({ value = null, defaultTime = null, range = false } = {}) {
   return {
-    // With range, date holds the date picker's "start/end".
     date: null,
     time: null,
     endTime: null,
@@ -10,6 +11,15 @@ export function datetimePicker({ value = null, defaultTime = null, range = false
 
     init() {
       this.read(this.value)
+
+      // The legend names the group: a click on it focuses the date, as a label would.
+      this.$root.addEventListener('click', (event) => {
+        if (event.target.closest('legend')?.parentElement !== this.$root.querySelector('fieldset')) return
+
+        const control = queryData(this.$root, 'control')
+
+        if (control && !control.disabled) control.focus()
+      })
 
       this.$watch('value', (next) => {
         if (next !== this.compose()) this.read(next)

@@ -1,4 +1,26 @@
-@custom-variant dark (&:where(.dark, .dark *));
+/*
+  dark follows the dark class, and inside a scheme panel its scheme: tallkit-scheme-dark and tallkit-scheme-light
+  force one, tallkit-scheme-inverse gives its content the opposite of the scheme around it. The nearest panel wins.
+  Lines: a forced dark panel (exact up to three nested panels), an inverse one whose surroundings are light (two),
+  the page in dark mode outside forced panels. Short on purpose: it is repeated for every dark: utility.
+*/
+@custom-variant dark (&:where(
+  .tallkit-scheme-dark,
+  :not(.tallkit-scheme-light):is(
+    .tallkit-scheme-dark *:not(
+      .tallkit-scheme-dark :is(.tallkit-scheme-light,.tallkit-scheme-inverse) *:not(
+        .tallkit-scheme-dark [class*=tallkit-scheme-] .tallkit-scheme-dark *
+      )
+    ),
+    .tallkit-scheme-inverse *:not(
+      .tallkit-scheme-inverse [class*=tallkit-scheme-] *,
+      :is(.dark,.tallkit-scheme-dark,.tallkit-scheme-inverse) .tallkit-scheme-inverse *:not(
+        .tallkit-scheme-light .tallkit-scheme-inverse *
+      )
+    ),
+    :where(.dark,.dark *):is(:not([class*=tallkit-scheme-] *),.tallkit-scheme-inverse .tallkit-scheme-inverse *)
+  )
+));
 
 @theme {
   --color-accent: var(--color-zinc-800);
@@ -11,6 +33,8 @@
 
 @layer theme {
   :root {
+    --tallkit-focus-light: var(--color-focus);
+
     @variant dark {
       --color-accent: var(--color-white);
       --color-accent-content: var(--color-white);
@@ -19,8 +43,50 @@
     }
   }
 
+  .tallkit-scheme-dark,
+  .tallkit-scheme-light,
+  .tallkit-scheme-inverse > * {
+    --color-focus: var(--tallkit-focus-light);
+
+    color-scheme: light;
+
+    @variant dark {
+      color-scheme: dark;
+    }
+  }
+
+  /*
+    An app's own accent is only known on :root: a scheme panel's content takes the package's, unless the app repeats
+    it here. On the content only, so a panel's own background (an accent frame) keeps the page's.
+  */
+  .tallkit-scheme-dark > *,
+  .tallkit-scheme-light > *,
+  .tallkit-scheme-inverse > * {
+    --color-accent: var(--color-zinc-800);
+    --color-accent-content: var(--color-zinc-800);
+    --color-accent-foreground: var(--color-white);
+    --opacity-disabled: 50%;
+
+    @variant dark {
+      --color-accent: var(--color-white);
+      --color-accent-content: var(--color-white);
+      --color-accent-foreground: var(--color-zinc-800);
+      --opacity-disabled: 40%;
+    }
+  }
+
+  /* A forced panel doesn't inherit the page's text color (tk:html's body). */
+  .tallkit-scheme-dark,
+  .tallkit-scheme-light {
+    color: var(--color-zinc-700);
+
+    @variant dark {
+      color: color-mix(in oklab, var(--color-white) 70%, transparent);
+    }
+  }
+
   /* On every dark element, not only the root, so a dark sidebar in a light page keeps a visible outline. */
-  * {
+  :root * {
     @variant dark {
       --color-focus: var(--color-focus-dark);
     }

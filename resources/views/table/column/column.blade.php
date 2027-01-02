@@ -20,16 +20,31 @@
         $isCurrentColumn = $currentSortBy !== null && $currentSortBy === $sortByColumn;
 
         $sortable = $isCurrentColumn ? $currentDirection : true;
-        $sortableHref = TALLKit::tableSortHref($sortByColumn, $isCurrentColumn && $currentDirection === 'asc' ? 'desc' : 'asc');
+        $nextDirection = $isCurrentColumn && $currentDirection === 'asc' ? 'desc' : 'asc';
+        $sortableAction = TALLKit::tableSortAction($sortByColumn, $nextDirection);
+        $sortableHref = $sortableAction === null ? TALLKit::tableSortHref($sortByColumn, $nextDirection) : null;
     }
 
     $key = $attributes->get(TALLKit::dataKey('column-key'), $name);
+
+    // Inside Livewire a sort link keeps the scroll; the focus comes back to the header once the table is redrawn.
+    $sortLink = $sortable && $sortableAction === null && TALLKit::hasContent($sortableHref);
+    $sortKey = (string) ($key ?? $sortByColumn ?? '');
+    $sortLinkAttributes = $sortable && $sortKey !== '' && TALLKit::hasContent($sortableHref ?? $sortableAction) ? [
+        TALLKit::dataKey('refocus') => 'sort',
+        TALLKit::dataKey('refocus-sort') => e($sortKey),
+    ] : [];
+
+    if ($sortLink && TALLKit::isRenderingLivewire()) {
+        $sortLinkAttributes += ['wire:navigate.preserve-scroll' => true, 'wire:current.ignore' => true];
+    }
     $isColumn = $key !== null && $key !== '';
     $isPinned = $sticky === 'left';
     $canPin = $isColumn && (bool) $pinnable;
     $canDrag = $isColumn && (bool) $draggable && (! $isPinned || $canPin);
     $canResize = $isColumn && (bool) $resizable;
     $canHide = $isColumn && (bool) $toggleable;
+    $columnName = $canHide || $canResize ? TALLKit::plainText($label, $slot, Str::headline((string) $key)) : '';
 
     $columnAttributes = TALLKit::tableColumnAttributes(
         name: $isColumn ? (string) $key : null,
@@ -41,13 +56,15 @@
         TALLKit::dataKey('column-draggable') => $canDrag ? true : null,
         TALLKit::dataKey('column-resizable') => $canResize ? true : null,
         TALLKit::dataKey('column-pinnable') => $canPin ? true : null,
+        TALLKit::dataKey('column-toggleable') => $canHide ? true : null,
+        TALLKit::dataKey('column-label') => $canHide ? e($columnName) : null,
         'x-sort:item' => $canDrag ? Js::from($key) : null,
         'class' => $canResize ? 'relative' : null,
     ], escape: false);
 
     $gripAttributes = TALLKit::attributesMerge(['x-show' => $canPin ? '! isColumnPinned('.Js::from($key).')' : null]);
 
-    $hasHandle = isset($handle) && $handle->hasActualContent();
+    $hasHandle = isset($handle) && TALLKit::hasContent($handle);
     $hasControls = $canPin || $canDrag || $canResize || $canHide || $hasHandle;
 @endphp
 <th
@@ -80,6 +97,7 @@
     <tk:element
         as="div"
         :attributes="$attributes->prefixed('container:')->except('as')
+            ->merge($sortLinkAttributes, escape: false)
             ->classes([
                 'flex w-full',
                 'group/sortable' => $sortable,
@@ -90,9 +108,10 @@
                 }
             ])
         "
-        :label="$label ?? (filled($name) ? Str::headline($name) : null)"
+        :label="$label ?? TALLKit::labelFromName($name)"
         :href="$sortable ? $sortableHref : null"
         :action="$sortable ? $sortableAction : null"
+        :navigate="$sortLink && TALLKit::isRenderingLivewire() ? false : null"
         :iconTrailing="match ($sortable) {
             true => 'mdi:chevron-up-down',
             'desc' => 'mdi:chevron-down',
@@ -111,8 +130,8 @@
                 type="button"
                 x-on:click="columnTogglePin({{ Js::from($key) }})"
                 x-bind:aria-pressed="isColumnPinned({{ Js::from($key) }})"
-                x-bind:aria-label="isColumnPinned({{ Js::from($key) }}) ? {{ Js::from(__('Unpin column')) }} : {{ Js::from(__('Pin column')) }}"
-                class="cursor-pointer opacity-60 hover:opacity-100 aria-pressed:opacity-100"
+                x-bind:aria-label="isColumnPinned({{ Js::from($key) }}) ? {{ Js::from(__('Unpin :name column', ['name' => $columnName])) }} : {{ Js::from(__('Pin :name column', ['name' => $columnName])) }}"
+                class="focus-visible:tallkit-focus-outline cursor-pointer rounded-sm opacity-60 hover:opacity-100 focus-visible:opacity-100 aria-pressed:opacity-100"
             >
                 <span
                     x-cloak
@@ -159,8 +178,8 @@
                 role="separator"
                 aria-orientation="vertical"
                 aria-valuemin="0"
-                aria-label="{{ __('Resize column') }}"
-                class="focus-visible:bg-focus absolute inset-y-0 end-0 w-1.5 cursor-col-resize touch-none outline-none select-none hover:bg-zinc-500/30 active:bg-zinc-500/50 dark:hover:bg-white/30 dark:active:bg-white/50"
+                aria-label="{{ __('Resize :name column', ['name' => $columnName]) }}"
+                class="focus-visible:bg-focus focus-visible:tallkit-focus-outline absolute inset-y-0 end-0 w-1.5 cursor-col-resize touch-none outline-none select-none hover:bg-zinc-500/30 active:bg-zinc-500/50 dark:hover:bg-white/30 dark:active:bg-white/50"
             ></span>
         @endif
 
@@ -168,9 +187,9 @@
             <button
                 type="button"
                 x-on:click="columnHide({{ Js::from($key) }})"
-                aria-label="{{ __('Hide column') }}"
+                aria-label="{{ __('Hide :name column', ['name' => $columnName]) }}"
                 {{ TALLKit::dataKey('column-hide') }}
-                class="cursor-pointer opacity-60 hover:opacity-100"
+                class="focus-visible:tallkit-focus-outline cursor-pointer rounded-sm opacity-60 hover:opacity-100 focus-visible:opacity-100"
             >
                 <tk:icon
                     icon="mdi:eye-off"

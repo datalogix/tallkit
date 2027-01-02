@@ -1,4 +1,4 @@
-import { bind, dataSelector, generateId, keepAttributesOnMorph } from '../utils'
+import { bind, dataSelector, randomId, keepAttributesOnMorph, onElementMorph } from '../utils'
 import { toggleable } from '../mixins/toggleable'
 
 export const TRIGGER_SELECTOR = ':scope > button, :scope > [role="heading"] > button'
@@ -9,6 +9,7 @@ export function disclosure() {
   return {
     ..._toggleable,
 
+    _stopMorphHook: null,
     observer: null,
 
     init() {
@@ -17,13 +18,13 @@ export function disclosure() {
       const panel = this.$root.querySelector(':scope > button + *, :scope > [role="heading"] + *')
 
       if (panel && !panel.id) {
-        panel.id = generateId('disclosure')
+        panel.id = randomId('disclosure')
       }
 
       const buttons = Array.from(this.$root.querySelectorAll(TRIGGER_SELECTOR))
 
       buttons.forEach((button) => {
-        if (!button.id) button.id = generateId('disclosure', null, 'trigger')
+        if (!button.id) button.id = randomId('disclosure', 'trigger')
       })
 
       if (panel?.getAttribute('role') === 'region' && buttons[0] && !panel.hasAttribute('aria-labelledby')) {
@@ -43,10 +44,10 @@ export function disclosure() {
       this.observer.observe(this.$root, { attributeFilter: ['data-open'] })
 
       const stops = [
-        keepAttributesOnMorph((el) => buttons.includes(el), ['id', 'aria-controls', 'aria-expanded']),
-        keepAttributesOnMorph((el) => el === panel, ['id', 'aria-labelledby']),
-        window.Livewire?.hook('morph.updating', ({ el, toEl }) => {
-          if (el !== this.$root || !toEl?.querySelectorAll) return
+        keepAttributesOnMorph(buttons, ['id', 'aria-controls', 'aria-expanded']),
+        keepAttributesOnMorph(panel, ['id', 'aria-labelledby']),
+        onElementMorph(this.$root, ({ toEl }) => {
+          if (!toEl.querySelectorAll) return
 
           const incoming = [
             ...toEl.querySelectorAll(TRIGGER_SELECTOR),

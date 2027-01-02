@@ -19,13 +19,16 @@
     $scrollIntoViewJsSnippet = '$el.closest(\'nav\')?.focus({ preventScroll: true })'.(($scrollTo !== false) ? '; ($el.closest('.Js::from($scrollTo).') || document.querySelector('.Js::from($scrollTo).'))?.scrollIntoView()' : '');
     $isPaginator = $paginator instanceof \Illuminate\Contracts\Pagination\Paginator || $paginator instanceof \Illuminate\Contracts\Pagination\CursorPaginator;
     $isArrayable = Arr::arrayable($paginator);
-    $textColors = TALLKit::classes(TALLKit::neutralText());
+    $textColors = TALLKit::neutralText();
     $isLengthAware = $paginator instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator;
     // The page size select stays while there are rows, even on one page: a smaller size brings the pages back.
     $showsNav = $isLengthAware && ($paginator->hasPages() || ($perPage && $paginator->total() > 0));
     $jump = $jump && $isLengthAware && $paginator->hasPages();
+    // A simple paginator knows no total: "Page 2" and the page size go beside its buttons, the size while there are rows.
+    $isSimple = $isPaginator && ! $isLengthAware && $paginator instanceof \Illuminate\Contracts\Pagination\Paginator;
+    $showsSimpleNav = $isSimple ? $paginator->hasPages() || ($perPage && $paginator->isNotEmpty()) : $isPaginator && $paginator->hasPages();
 @endphp
-@if ($showsNav || ($isPaginator && $paginator->hasPages()) || (($isPaginator || $isArrayable) && $total !== false))
+@if ($showsNav || $showsSimpleNav || (($isPaginator || $isArrayable) && $total !== false))
     <div {{
         $attributes
             ->whereDoesntStartWith([
@@ -39,7 +42,7 @@
         @endif
 
         <div {{
-            $attributes->prefixed('container:')->classes([
+            $attributes->prefixed('container:')->withDataKey('pagination-container')->classes([
                 '@container py-4 px-6' => ! $dense,
                 '@container p-2.5' => $dense,
             ])
@@ -95,7 +98,6 @@
                             @endif
 
                             @if ($total === 'count')
-                                {{-- Only the count, after the page field and the page size: "Page 2 of 3 · 15 · 40 results". --}}
                                 <tk:text
                                     :attributes="$attributes->prefixed('total:')->classes('[overflow-wrap:normal]', $textColors)"
                                     :$size
@@ -110,7 +112,7 @@
                     <div
                         {{
                             $attributes->prefixed('pages:')->classes('
-                            flex-1 flex flex-wrap rtl:flex-row-reverse
+                            flex-1 flex flex-wrap
                             items-center justify-end gap-1
                             ', ['@max-4xl:flex-nowrap' => ! isset($links)])
                         }}
@@ -185,21 +187,46 @@
                         @endif
                     </div>
                 </nav>
-            @elseif ($isPaginator && $paginator->hasPages())
-                <nav {{ $attributes->prefixed('nav:')->classes('flex gap-1 items-center justify-end')->merge(['aria-label' => __('Pagination navigation'), 'tabindex' => '-1']) }}>
-                    <tk:pagination.prev-page
-                        :$action
-                        :attributes="$attributes->prefixed('prev-page:')"
-                        :x-on:click="$scrollIntoViewJsSnippet"
-                        :$size
-                    />
+            @elseif ($showsSimpleNav)
+                <nav {{ $attributes->prefixed('nav:')->classes('flex gap-1 items-center', $isSimple && ($total !== false || $perPage) ? 'justify-between' : 'justify-end')->merge(['aria-label' => __('Pagination navigation'), 'tabindex' => '-1']) }}>
+                    @if ($isSimple && ($total !== false || $perPage))
+                        <div {{ $attributes->prefixed('summary:')->classes('flex items-center gap-3') }}>
+                            @if ($total !== false)
+                                <tk:text
+                                    :attributes="$attributes->prefixed('total:')->classes('[overflow-wrap:normal]', $textColors)"
+                                    :$size
+                                >
+                                    {{ __('Page :page', ['page' => TALLKit::formatNumber($paginator->currentPage())]) }}
+                                </tk:text>
+                            @endif
 
-                    <tk:pagination.next-page
-                        :$action
-                        :attributes="$attributes->prefixed('next-page:')"
-                        :x-on:click="$scrollIntoViewJsSnippet"
-                        :$size
-                    />
+                            @if ($perPage)
+                                <tk:pagination.per-page
+                                    :$action
+                                    :attributes="$attributes->prefixed('per-page:')"
+                                    :options="$perPage"
+                                    :name="$perPageName"
+                                    :$size
+                                />
+                            @endif
+                        </div>
+                    @endif
+
+                    <div {{ $attributes->prefixed('pages:')->classes('flex items-center justify-end gap-1') }}>
+                        <tk:pagination.prev-page
+                            :$action
+                            :attributes="$attributes->prefixed('prev-page:')"
+                            :x-on:click="$scrollIntoViewJsSnippet"
+                            :$size
+                        />
+
+                        <tk:pagination.next-page
+                            :$action
+                            :attributes="$attributes->prefixed('next-page:')"
+                            :x-on:click="$scrollIntoViewJsSnippet"
+                            :$size
+                        />
+                    </div>
                 </nav>
             @elseif ($isPaginator && $total !== false)
                 <tk:text

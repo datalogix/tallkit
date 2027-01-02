@@ -34,11 +34,12 @@ Clicking the button sets `$search` to `''`. Clearing fires the input's `input` a
 ```blade
 <tk:input
     name="search"
-    clearable="Clear search"
+    clearable
+    clearable:label="Clear search"
 />
 ```
 
-A string in `clearable` becomes the button text, shown next to the icon, in place of the "Clear input" tooltip.
+`clearable:label` becomes the button text, shown next to the icon, in place of the "Clear input" tooltip.
 
 ### Placed by hand, with an action
 
@@ -82,7 +83,7 @@ Also accepts the [element props](../guides/shared-props.md#element-props) (`icon
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `clearable` | bool \| string | `false` | Adds the button at the end of the control. A string is its `label`. |
+| `clearable` | bool | `false` | Adds the button at the end of the control; `clearable:label` is its text. A string in `clearable` is still read as the text (deprecated: use `clearable:label`), unless it is `"true"` or `"false"`. |
 
 ## Slots
 
@@ -153,6 +154,7 @@ A native `<button type="button">`. Its accessible name is the label, or the tool
 - The button is hidden while the input is empty, disabled or `readonly`, and before Alpine starts (`x-cloak`). It shows again when the input gets a value by typing, through `x-model`, from a Livewire update or after a form reset. A number input holding text the browser cannot parse counts as not empty.
 - Clicking it while the input is disabled or `readonly` does nothing, and `action` does not run.
 - It keeps its visibility across Livewire updates of the page (`wire:ignore.self`).
+- `clearable` means the same in every component: show the clear button. On [Input](input.md), [Money](money.md) and the text input of the [color picker](color-picker.md) it adds this button and is off by default; on the [date picker](date-picker.md) and the color picker's panel it shows their Clear button and is on by default (`:clearable="false"` hides it). `clearable:label` sets the button's text in each. On [tk:table.toolbar](table.md#tktabletoolbar) it adds the Clear filters button, whose Livewire method is `clear-action`; on [Rating](rating.md) clicking the checked star clears the rating. [Combobox](combobox.md) has its own clear button. A string in `clearable` is still read as the text (or, on the toolbar, as the method) but is deprecated.
 
 ## Related
 

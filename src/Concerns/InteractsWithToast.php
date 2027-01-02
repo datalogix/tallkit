@@ -44,12 +44,14 @@ trait InteractsWithToast
         return null;
     }
 
+    // A string is a translation key, translated here (escaped when the toast is HTML); an Htmlable is shown as is.
     protected function toastContent(null|string|Htmlable $value, bool $html): ?string
     {
         return match (true) {
             $value instanceof Htmlable => $value->toHtml(),
-            $html && $value !== null => e($value),
-            default => $value,
+            $value === null => null,
+            $html => e($this->translate($value)),
+            default => $this->translate($value),
         };
     }
 

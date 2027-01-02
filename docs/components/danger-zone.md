@@ -228,7 +228,7 @@ Classes and attributes go to the box, the root element of the alert. To reach an
 | Prefix | Goes to |
 |--------|---------|
 | `trigger:` | The Delete button, as props and attributes of `tk:button` (`trigger:label`, `trigger:icon`, `trigger:size`...). |
-| `modal:` | The dialog, as props and attributes of `tk:modal.confirm`: `modal:title`, `modal:subtitle`, `modal:confirm` (the Livewire action), `modal:cancel`, `modal:name`, and its own prefixes `modal:confirm:`, `modal:cancel:` and `modal:actions:`. |
+| `modal:` | The dialog, as props and attributes of `tk:modal.confirm`: `modal:title`, `modal:subtitle`, `modal:confirm` (the Livewire action), `modal:cancel`, `modal:name`, `modal:phrase` (a text to type before Confirm is enabled, [typed confirmation](modal.md#typing-to-confirm)), and its own prefixes `modal:confirm:`, `modal:cancel:` and `modal:actions:`. |
 | `title:`, `message:`, `icon:`, `container:`, `actions:`, `close:` | The parts of the box, as in [`tk:alert`](alert.md#customization). |
 
 ```blade

@@ -1,7 +1,3 @@
-// Copies a text to the clipboard. navigator.clipboard exists only in secure contexts (HTTPS,
-// localhost): elsewhere a hidden textarea and execCommand('copy') do it. `anchor` is where the
-// textarea goes (inside an open dialog the copy only works from within it); focus is given back after.
-// Resolves to whether the text was copied.
 export async function copyText(value, anchor) {
   const text = String(value)
 

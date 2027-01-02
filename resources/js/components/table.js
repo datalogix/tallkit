@@ -4,17 +4,16 @@ import {
   dataSelector,
   eventName,
   setFieldChecked,
-  allChecked,
   storageKey,
   getStoredPart,
   setStoredPart,
   removeStoredPart,
   isRtl,
-  generateId,
+  randomId,
   emit,
   clamp,
   prefersReducedMotion,
-  keepAttributesOnMorph
+  keepAttributesInside
 } from '../utils'
 
 function columnVar(side, name) {
@@ -28,22 +27,34 @@ export function table({
   pinnable = false,
   persist = null,
   minColumnWidth = 80,
-  maxMinColumnWidth = 400
+  maxMinColumnWidth = 400,
+  maxSelection = null,
+  allSelectable = true
 } = {}) {
   const tableKey = storageKey('table', persist)
+  const capped = dataKey('selection-capped')
+  // The table's own root: a method called from a nested x-data (the columns menu in a dropdown) would read
+  // that scope's $root through this.
+  let root = null
 
   return {
+    _stopMorphHook: null,
     boundElements: new WeakSet(),
     rows: [],
     selected: [],
     selectedIds: [],
     selectAllChecked: false,
+    selectionAll: false,
+    selectionEmitted: null,
+    selectionEmittedAll: false,
     observer: null,
 
     columnNames: [],
     columnOrder: [],
     columnVisibility: {},
     columnVisibilityDefault: {},
+    columnToggleable: [],
+    columnLabels: {},
     columnShown: {},
     columnLocked: [],
     columnResizableNames: [],
@@ -69,20 +80,25 @@ export function table({
     columnStickyOffsets: {},
     columnStickyObserver: null,
 
+    get selectionFull() {
+      return maxSelection !== null && this.selectedIds.length >= maxSelection
+    },
+
     get columnAnchored() {
       return this.columnNames.filter((name) => this.columnLocked.includes(name) || this.columnPinned[name])
     },
 
     init() {
+      root = this.$root
       this.resetSelection()
 
-      bind(this.$root, {
+      bind(root, {
         [`@${eventName('table-reset')}.window`](event) {
-          if (!event.detail?.id || event.detail.id === this.$root.querySelector('table')?.id) this.resetSelection()
+          if (!event.detail?.id || event.detail.id === this.tableElement()?.id) this.resetSelection()
         }
       })
 
-      const tbody = this.$root.querySelector('table > tbody')
+      const tbody = root.querySelector('table > tbody')
 
       if (tbody) {
         const controls = '[data-role=row-selection], [data-role=row-expanded], [data-role=row-tree]'
@@ -97,21 +113,25 @@ export function table({
         })
         this.observer.observe(tbody, { childList: true, subtree: true })
 
-        const inBody = (el, selector) => el.matches(selector) && el.closest('tbody') === tbody
-        const stops = [
-          keepAttributesOnMorph(
-            (el) => inBody(el, 'tr[role=row]'),
-            ['data-state', 'data-expanded', dataKey('tree-open')]
-          ),
-          keepAttributesOnMorph((el) => inBody(el, `tr${dataSelector('tree-parent')}`), ['id']),
-          keepAttributesOnMorph(
-            (el) => inBody(el, 'button[data-role=row-expanded]'),
-            ['aria-expanded', 'aria-controls']
-          ),
-          keepAttributesOnMorph((el) => inBody(el, 'tr[data-role=row-expanded]'), ['id'])
-        ]
+        this._stopMorphHook = keepAttributesInside(
+          tbody,
+          (el) => el.closest('tbody') === tbody,
+          (el, toEl) => {
+            if (el.matches('tr[role=row]'))
+              return [
+                'data-state',
+                'data-expanded',
+                dataKey('tree-open'),
+                ...(el.hasAttribute(dataKey('tree-parent')) ? ['id'] : [])
+              ]
+            if (el.matches('tr[data-role=row-expanded]')) return ['id']
+            if (el.matches('button[data-role=row-expanded]')) return ['aria-expanded', 'aria-controls']
+            // A box the server now disables is no longer ours to re-enable.
+            if (el.hasAttribute(capped)) return toEl.hasAttribute('disabled') ? [] : ['disabled', capped]
 
-        this._stopMorphHook = () => stops.forEach((stop) => stop())
+            return []
+          }
+        )
       }
 
       this.columnsInit()
@@ -127,11 +147,11 @@ export function table({
     },
 
     tableElement() {
-      return this.$root.querySelector('table')
+      return root?.querySelector('table') ?? null
     },
 
     update() {
-      const tbody = this.$root.querySelector('table > tbody')
+      const tbody = root?.querySelector('table > tbody')
       const trs = tbody ? Array.from(tbody.querySelectorAll(':scope > tr[role="row"]')) : []
 
       this.rows = trs.map((tr) => {
@@ -187,60 +207,134 @@ export function table({
 
       this.rows.forEach((row) => {
         if (row.selection && row.id !== undefined) {
-          setFieldChecked(row.selection, this.selectedIds.includes(row.id))
+          // Every result is selected: the rows of another page come in checked too.
+          const all = this.selectionAll && !row.selection.disabled
+
+          setFieldChecked(row.selection, all || this.selectedIds.includes(row.id))
         }
 
         this._updateRowState(row)
       })
 
       this._applyTree()
-      this._syncSelect()
+      this._syncSelect(true)
     },
 
     _applyTree() {
+      const byId = new Map()
+      const children = new Map()
       const shown = new Map()
+
+      this.rows.forEach((row) => {
+        const parent = row.el.getAttribute(dataKey('tree-parent'))
+
+        byId.set(row.id, row)
+        if (parent === null) return
+        if (!children.has(parent)) children.set(parent, [])
+        children.get(parent).push(row)
+      })
 
       // Parents come before their children, so each child reads its parent's final state.
       this.rows.forEach((row) => {
         const parent = row.el.getAttribute(dataKey('tree-parent'))
 
         if (parent !== null) {
-          const parentRow = this.rows.find((other) => other.id === parent)
-          row.el.hidden = !(shown.get(parent) && parentRow?.el.hasAttribute(dataKey('tree-open')))
+          row.el.hidden = !(shown.get(parent) && byId.get(parent)?.el.hasAttribute(dataKey('tree-open')))
         }
 
         shown.set(row.id, !row.el.hidden)
 
         if (row.tree) {
+          const kids = children.get(row.id) ?? []
+
           row.tree.setAttribute('aria-expanded', String(row.el.hasAttribute(dataKey('tree-open'))))
 
-          const children = this.rows.filter((other) => other.el.getAttribute(dataKey('tree-parent')) === row.id)
-
-          children.forEach((child) => {
-            if (!child.el.id) child.el.id = generateId('table-row')
+          kids.forEach((child) => {
+            if (!child.el.id) child.el.id = randomId('table-row')
           })
-          row.tree.setAttribute('aria-controls', children.map((child) => child.el.id).join(' '))
+          row.tree.setAttribute('aria-controls', kids.map((child) => child.el.id).join(' '))
         }
       })
     },
 
     _pickableRows() {
-      return this.rows.filter((row) => row.selection && !row.selection.disabled)
+      return this.rows.filter((row) => row.selection && (!row.selection.disabled || row.selection.hasAttribute(capped)))
     },
 
     toggleAll() {
+      let room = maxSelection === null ? Infinity : maxSelection - this.selectedIds.length
+      // With no room left, checking would do nothing and leave the header stuck: the click unchecks the page.
+      const check = this.selectAllChecked && room > 0
+
       this._pickableRows().forEach((row) => {
-        setFieldChecked(row.selection, this.selectAllChecked)
+        if (check && !row.selection.checked && room-- <= 0) return
+
+        setFieldChecked(row.selection, check)
         this._updateRowState(row)
       })
       this._syncSelect()
     },
 
     resetSelection() {
+      const active = document.activeElement
+      const bar = active?.closest?.(`${dataSelector('table-bulk-actions')}, ${dataSelector('table-selection-limit')}`)
+
       this.selected = []
       this.selectedIds = []
       this.selectAllChecked = false
+      this.selectionAll = false
       this.update()
+
+      if (!bar || !root.contains(bar)) return
+
+      // The bar hides with the selection: its focus would fall to the body.
+      const refocus = () => {
+        const current = document.activeElement
+
+        if (current && current !== document.body && !bar.contains(current)) return
+
+        const target =
+          root.querySelector('thead input[type=checkbox]:not(:disabled)') ??
+          root.querySelector('tbody [data-role=row-selection]:not(:disabled)')
+
+        target?.focus()
+      }
+      const dialog = active.closest('dialog[open]')
+
+      // A dialog still open in the bar keeps the focus until it closes and gives it back to its hidden trigger.
+      if (dialog && bar.contains(dialog)) {
+        // The modal's own `closed` is the one to trust: a dialog with closedby="none" may not fire `close`.
+        const done = () => {
+          dialog.removeEventListener('close', done)
+          dialog.removeEventListener('closed', done)
+          this.$nextTick(refocus)
+        }
+        dialog.addEventListener('close', done)
+        dialog.addEventListener('closed', done)
+      } else {
+        this.$nextTick(refocus)
+      }
+    },
+
+    selectAllResults(all = true) {
+      this.selectionAll = all && allSelectable && this.selectAllChecked
+      this._emitSelection()
+    },
+
+    _emitSelection(rowsChanged = false) {
+      const detail = { ids: [...this.selectedIds], all: this.selectionAll }
+      const key = JSON.stringify(detail)
+
+      if (key === this.selectionEmitted) return
+
+      // The first state is the one the page starts with, not a change; with every result selected, the rows another
+      // page brings in were already part of it.
+      const quiet = this.selectionEmitted === null || (rowsChanged && detail.all && this.selectionEmittedAll)
+
+      if (!quiet) emit(this.tableElement(), 'selection-changed', detail)
+
+      this.selectionEmitted = key
+      this.selectionEmittedAll = detail.all
     },
 
     _updateRowState(row) {
@@ -251,7 +345,7 @@ export function table({
       const first = row.el.querySelector(`td${dataSelector('column-key')}`)
 
       if (first && (row.selection || row.expanded.length || row.tree)) {
-        if (!first.id) first.id = generateId('table-row-name')
+        if (!first.id) first.id = randomId('table-row-name')
 
         ;[row.selection, ...row.expanded, row.tree].forEach((el) => el?.setAttribute('aria-describedby', first.id))
       }
@@ -265,7 +359,7 @@ export function table({
           ? row.el.nextElementSibling
           : null
 
-        if (details && !details.id) details.id = generateId('table-row-details')
+        if (details && !details.id) details.id = randomId('table-row-details')
 
         row.expanded.forEach((el) => {
           el.setAttribute('aria-expanded', String(row.el.dataset.expanded === 'open'))
@@ -274,7 +368,7 @@ export function table({
       }
     },
 
-    _syncSelect() {
+    _syncSelect(rowsChanged = false) {
       const shownIds = this.rows.filter((row) => row.selection && row.id !== undefined).map((row) => row.id)
 
       this.selected = this.rows.filter((row) => row.selection?.checked)
@@ -282,11 +376,35 @@ export function table({
         ...this.selectedIds.filter((id) => !shownIds.includes(id)),
         ...this.selected.map((row) => row.id).filter((id) => id !== undefined)
       ]
-      this.selectAllChecked = allChecked(this._pickableRows(), (row) => row.selection.checked)
+      const rows = this._pickableRows()
+      this.selectAllChecked = rows.length > 0 && rows.every((row) => row.selection.checked)
+
+      // A page with no row to pick (all disabled, or the empty state) says nothing about the user's choice.
+      if (rows.some((row) => !row.selection.checked)) this.selectionAll = false
+
+      this._capSelection()
+
+      this._emitSelection(rowsChanged)
+    },
+
+    _capSelection() {
+      const full = this.selectionFull
+
+      this.rows.forEach(({ selection }) => {
+        if (!selection) return
+
+        if (full && !selection.checked && !selection.disabled) {
+          selection.disabled = true
+          selection.setAttribute(capped, '')
+        } else if (selection.hasAttribute(capped) && (!full || selection.checked)) {
+          selection.disabled = false
+          selection.removeAttribute(capped)
+        }
+      })
     },
 
     columnHeaderRow() {
-      return this.$root.querySelector(`table thead th${dataSelector('column-key')}`)?.parentElement ?? null
+      return root?.querySelector(`table thead th${dataSelector('column-key')}`)?.parentElement ?? null
     },
 
     columnsInit() {
@@ -316,6 +434,14 @@ export function table({
         cells.map((th) => [th.getAttribute(dataKey('column-key')), !th.hasAttribute(dataKey('column-hidden'))])
       )
       this.columnVisibility = { ...this.columnVisibilityDefault }
+      this.columnToggleable = names(dataKey('column-toggleable'))
+      this.columnLabels = Object.fromEntries(
+        cells.map((th) => {
+          const name = th.getAttribute(dataKey('column-key'))
+
+          return [name, th.getAttribute(dataKey('column-label')) || th.textContent.trim() || name]
+        })
+      )
       this.columnLocked = this.columnNames.filter((name) => !draggableNames.includes(name))
       this.columnResizableNames = names(dataKey('column-resizable'))
       this.columnPinnable = names(dataKey('column-pinnable'))
@@ -333,6 +459,12 @@ export function table({
 
     isColumnHidden(name) {
       return this.columnVisibility[name] === false
+    },
+
+    columnsMenu() {
+      return this.columnOrder
+        .filter((name) => this.columnToggleable.includes(name))
+        .map((name) => ({ name, label: this.columnLabels[name] ?? name }))
     },
 
     columnHide(name) {
@@ -412,6 +544,7 @@ export function table({
 
     columnSortConfig() {
       return {
+        animation: prefersReducedMotion() ? 0 : 150,
         onMove: (event) =>
           event.related.hasAttribute(dataKey('column-key')) &&
           !this.columnAnchored.includes(event.related.getAttribute(dataKey('column-key'))),

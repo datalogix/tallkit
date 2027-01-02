@@ -133,11 +133,12 @@ With Alpine:
 ```blade
 <div x-data="{ ready: false }">
     <tk:loadable
-        x-init="load(fetchItems)"
+        x-init="load(async () => { await new Promise((r) => setTimeout(r, 1000)) })"
         x-on:completed="ready = true"
     >
-        ...
+        <p>Loaded!</p>
     </tk:loadable>
+    <p x-show="ready">Ready.</p>
 </div>
 ```
 
@@ -145,10 +146,10 @@ Calling a Livewire action:
 
 ```blade
 <tk:loadable
-    x-init="load(fetchItems)"
+    x-init="load(async () => { throw new Error('The orders service is unavailable.') })"
     x-on:failed="$wire.reportError()"
 >
-    ...
+    <p>Orders loaded.</p>
 </tk:loadable>
 ```
 
@@ -164,12 +165,12 @@ Classes and attributes go to the wrapper `<div>`. To reach the default states, p
 
 ```blade
 <tk:loadable
-    x-init="load(fetchItems)"
+    x-init="load(async () => { await new Promise((r) => setTimeout(r, 1000)) })"
     class="min-h-32"
     loading:variant="dots"
     loading:class="mx-auto"
 >
-    ...
+    <p>Loaded!</p>
 </tk:loadable>
 ```
 

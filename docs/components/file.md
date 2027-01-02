@@ -13,7 +13,7 @@ tk:file
 ```blade
 <tk:file
     name="Q3 report.pdf"
-    url="https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
+    url="https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf"
     :bytes="1258291"
 />
 ```
@@ -25,13 +25,13 @@ A bordered pill with the PDF icon, the name and "1.2 MB" in muted text, as a lin
 ```blade
 <tk:file
     name="Invoice 2024-118.pdf"
-    url="https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
+    url="https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf"
     :bytes="48213"
     download
 />
 <tk:file
     name="Contract.pdf"
-    url="https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
+    url="https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf"
     external
 />
 ```
@@ -63,7 +63,7 @@ The icon follows the type, read from the `type` prop (a kind such as `pdf`, `ima
 <tk:file.group
     label="Attachments"
     :items="[
-        ['name' => 'Q3 report.pdf', 'url' => 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf', 'bytes' => 1258291],
+        ['name' => 'Q3 report.pdf', 'url' => 'https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf', 'bytes' => 1258291],
         ['name' => 'Photo.jpg', 'url' => 'https://picsum.photos/id/1015/800/600', 'bytes' => 245760],
         ['name' => 'Data.csv', 'bytes' => 3120],
     ]"
@@ -89,11 +89,15 @@ Files from `items` (each an array of `tk:file` props, or a URL) or written insid
 ```blade
 <tk:file.preview
     name="Q3 report.pdf"
-    url="https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
+    url="https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf"
 />
 <tk:file.preview
     name="Mountains.jpg"
     url="https://picsum.photos/id/1018/1200/800"
+/>
+<tk:file.preview
+    name="Flower.mp4"
+    url="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"
 />
 <tk:file.preview
     name="Backup.zip"
@@ -102,7 +106,7 @@ Files from `items` (each an array of `tk:file` props, or a URL) or written insid
 />
 ```
 
-A PDF is shown in a frame and an image fits the width, both up to 70% of the screen height and loaded when they come near the view. Any other type shows an empty state with the file's icon, its name, "No preview available" and its size, and a Download button.
+A PDF is shown in a frame and an image fits the width, both up to 70% of the screen height and loaded when they come near the view. A video or an audio file plays in the browser's own player, with its controls and never on its own. A text, CSV or code file is fetched when it comes near the view and shown as plain text, up to `max-bytes` (100 KB), with "Showing the first 100 KB." under a longer file. Any other type, or a video, audio or text file the browser cannot load, shows an empty state with the file's icon, its name, "No preview available" and its size, and a Download button.
 
 ## Props
 
@@ -135,8 +139,9 @@ A PDF is shown in a frame and an image fits the width, both up to 70% of the scr
 | `name` | `string` | the URL's file name | The image's `alt`, the frame's `title` or the empty state's title. |
 | `url` | `string` | `null` | Where the file is. Without it, the empty state shows without the Download button. |
 | `bytes` | `int` | `null` | The size, shown in the empty state. |
-| `type` | `string` | from the name or URL | As on `tk:file`: `image` and `pdf` are shown in the page. |
+| `type` | `string` | from the name or URL | As on `tk:file`: `image`, `pdf`, `video`, `audio`, `text`, `csv` and `code` are shown in the page. |
 | `download` | `bool\|string` | `true` | The Download button of the empty state; a string is the name to save the file as, `false` hides the button. |
+| `max-bytes` | `int` | `102400` | How much of a text, CSV or code file is fetched and shown. |
 | `size` | `string` | `md` | The size of the empty state and its button. |
 
 ## Slots
@@ -160,13 +165,17 @@ Classes and attributes go to the root: the link (or `<div>`) of `tk:file`, the g
 | `file:` | `tk:file.group` | Each file from `items` |
 | `image:` | `tk:file.preview` | The `<img>` |
 | `pdf:` | `tk:file.preview` | The `<iframe>` |
+| `video:` | `tk:file.preview` | The `<video>` |
+| `audio:` | `tk:file.preview` | The `<audio>` |
+| `text:` | `tk:file.preview` | The `<pre>` of a text file |
+| `truncated:` | `tk:file.preview` | The "Showing the first…" line under a long text file |
 | `empty:` | `tk:file.preview` | The [empty state](empty.md) |
 | `download:` | `tk:file.preview` | The Download button |
 
 ```blade
 <tk:file.preview
     name="Q3 report.pdf"
-    url="https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
+    url="https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf"
     pdf:class="h-[32rem]"
 />
 ```
@@ -176,7 +185,8 @@ Classes and attributes go to the root: the link (or `<div>`) of `tk:file`, the g
 - The link's name is the file name and its size; the icons are hidden from screen readers. A file opened in a new tab adds "(opens in a new tab)".
 - The link is at least 44px high and shows the focus outline when reached with the keyboard.
 - The group is a `role="group"` named by `label`.
-- The image preview uses the name as its `alt`, the PDF frame as its `title`, and the Download button of the empty state is named "Download <name>".
+- The image preview uses the name as its `alt`, the PDF frame as its `title`, the video and audio players and the text as their `aria-label`, and the Download button of the empty state is named "Download <name>".
+- The text of a text file is a `role="region"` that takes the focus (Tab), so it scrolls with the arrow keys; it is `aria-busy` until it loads.
 
 ## Behavior notes
 
@@ -184,6 +194,8 @@ Classes and attributes go to the root: the link (or `<div>`) of `tk:file`, the g
 - The type is read from `type` first, then the extension of the name, then the extension of the URL: a file named "Invoice" with `url="/files/118.pdf"` is a PDF.
 - A link to a file never uses `wire:navigate`.
 - An SVG is shown as an image (an `<img>` runs no script in it).
+- A text file is shown as text, never as HTML: an `.html` file shows its source. It is fetched by the browser, so a file on another origin needs CORS; without it, the empty state shows. The size is counted in bytes of UTF-8.
+- The video, audio and text previews are left alone by Livewire updates (`wire:ignore`); a change of `url`, `name`, `type`, `max-bytes` or `download` renders them again.
 
 ## Related
 

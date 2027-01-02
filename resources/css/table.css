@@ -69,7 +69,6 @@
     position: static !important;
   }
 
-  /* The select-all checkbox lines up with the checkboxes of the cards. */
   & > thead > tr > th:has(input[type='checkbox']) {
     padding-inline: calc(var(--spacing) * 2) !important;
   }

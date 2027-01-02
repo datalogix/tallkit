@@ -16,7 +16,6 @@
 @php
     // A variant from the group (or from an unrelated parent through @aware) counts only when it is one of these.
     $variant = in_array($variant, ['bubble', 'card', 'ghost'], true) ? $variant : null;
-    // The current user's comment in a conversation: on the other side, in the accent color (or the solid one of color).
     $own = $variant === 'bubble' && filter_var($own, FILTER_VALIDATE_BOOLEAN);
     $colored = in_array($variant, ['bubble', 'card'], true) && TALLKit::isColor($color);
     $author = TALLKit::hasContent($author) ? $author : data_get($user, 'name');
@@ -28,7 +27,7 @@
 @endphp
 <article {{
     $attributes
-        ->dataKey('comment')
+        ->withDataKey('comment')
         ->whereDoesntStartWith(['avatar:', 'author:', 'meta:', 'time:', 'body:', 'actions:', 'replies:'])
         ->merge($headerId ? ['aria-labelledby' => $headerId] : [])
         ->classes(
@@ -40,25 +39,23 @@
             ? [
                 TALLKit::roundedSize(size: $size, mode: 'large'),
                 TALLKit::padding(size: $size, mode: 'large'),
-                $colored
-                ? 'tallkit-color-'.$color.' border border-(--tallkit-border) bg-(--tallkit-soft)'
-                : 'border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-800',
+                TALLKit::cardClasses($color),
             ]
             : null,
         )
 }}>
-    {{-- The photo or the initials: an image URL, the user, or the author's name. Beside the name, it is decorative. --}}
     @if ($avatar !== false && $variant !== 'ghost')
         <tk:avatar
             :attributes="$attributes->prefixed('avatar:')
                 ->merge(match (true) {
-                    is_string($avatar) && filled($avatar) => ['src' => e($avatar)],
+                    TALLKit::stringOr($avatar) !== null => ['src' => e($avatar)],
                     filled($user) => ['user' => $user],
                     default => [],
                 }, escape: false)
-                ->merge(is_string($author) && filled($author) && ! $attributes->has('avatar:name') ? ['name' => e($author)] : [], escape: false)
+                ->merge(TALLKit::stringOr($author) !== null && ! $attributes->has('avatar:name') ? ['name' => e($author)] : [], escape: false)
                 ->merge($hasAuthor && ! $attributes->has('avatar:alt') ? ['alt' => ''] : [])"
-            :size="TALLKit::adjustSize(size: $size, move: -1)"
+            :size="TALLKit::shiftSize(size: $size, move: -1)"
+            :square="false"
             class="shrink-0"
         />
     @endif
@@ -82,15 +79,14 @@
                 @endif
                 @if ($hasTime)
                     <tk:time
-                        :attributes="$attributes->prefixed('time:')->classes('text-zinc-500 dark:text-zinc-400', TALLKit::fontSize(size: TALLKit::adjustSize(size: $size, move: -1)))"
+                        :attributes="$attributes->prefixed('time:')->classes('text-zinc-500 dark:text-zinc-400', TALLKit::fontSize(size: TALLKit::shiftSize(size: $size, move: -1)))"
                         :value="$time"
                     />
                 @endif
             </div>
         @endif
 
-        {{-- The body prop is plain text and keeps its line breaks; the slot is HTML and renders as written. --}}
-        @if (TALLKit::hasContent($body) || $slot->hasActualContent())
+        @if (TALLKit::hasContent($body) || TALLKit::rendersSlot($slot))
             <div {{
                 $attributes->prefixed('body:')
                     ->classes(

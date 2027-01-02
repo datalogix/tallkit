@@ -15,7 +15,7 @@
 <div
     {{
         $attributes
-            ->dataKey('preview')
+            ->withDataKey('preview')
             ->whereDoesntStartWith(['canvas:', 'code:', 'rtl:'])
             ->classes('
         [:where(&)]:overflow-hidden rounded-xl
@@ -31,7 +31,7 @@
         wire:ignore.self
         {{
             $attributes->prefixed('canvas:')
-                ->dataKey('preview-canvas')
+                ->withDataKey('preview-canvas')
                 ->merge(['data-toc-skip' => true])
                 ->classes(
                     '

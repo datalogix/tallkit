@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mergeOptions } from '../../../resources/js/utils/object'
+import { isPlainObject, mergeOptions } from '../../../resources/js/utils/object'
 
 describe('mergeOptions', () => {
   it('merges nested plain objects', () => {
@@ -25,5 +25,15 @@ describe('mergeOptions', () => {
     mergeOptions(base, { nested: { b: 2 } })
 
     expect(base).toEqual({ nested: { a: 1 } })
+  })
+})
+
+describe('isPlainObject', () => {
+  it('accepts object literals only', () => {
+    expect(isPlainObject({})).toBe(true)
+    expect(isPlainObject(Object.create(null))).toBe(true)
+    expect(isPlainObject([])).toBe(false)
+    expect(isPlainObject(null)).toBe(false)
+    expect(isPlainObject(new Date())).toBe(false)
   })
 })

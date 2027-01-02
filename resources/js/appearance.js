@@ -1,36 +1,43 @@
-import { storageKey, getStoredText, setStoredText, prefersReducedMotion, isDarkMode } from './utils'
+import { onLivewireNavigated, storageKey, storedText, setStoredText, prefersReducedMotion, isDarkMode } from './utils'
 
 const STORAGE_KEY = storageKey('appearance')
 const MODES = ['system', 'light', 'dark']
 
 const toMode = (value) => (MODES.includes(value) ? value : null)
-const storedMode = () => toMode(getStoredText(STORAGE_KEY))
+const storedMode = () => toMode(storedText(STORAGE_KEY))
 const systemDark = () => window.matchMedia('(prefers-color-scheme: dark)')
 
+let listening = false
+
+function listen() {
+  if (listening) return
+
+  listening = true
+
+  onLivewireNavigated(() => window.tallkit.appearance.show(window.tallkit.appearance.mode))
+
+  window.addEventListener('storage', (event) => {
+    if (event.key === STORAGE_KEY || event.key === null) {
+      window.tallkit.appearance.show(toMode(event.newValue) ?? window.tallkit.appearance.initial)
+    }
+  })
+
+  systemDark().addEventListener('change', () => {
+    if (window.tallkit.appearance.mode === 'system') {
+      window.tallkit.appearance.show('system')
+    }
+  })
+}
+
 export const appearance = {
-  // The appearance used while nothing is stored (config tallkit.appearance); never stored itself.
   initial: 'system',
   mode: storedMode() ?? 'system',
+  dark: false,
 
   init(initial) {
     this.initial = toMode(initial) ?? 'system'
     this.show(storedMode() ?? this.initial)
-
-    document.addEventListener('livewire:navigated', () =>
-      window.tallkit.appearance.show(window.tallkit.appearance.mode)
-    )
-
-    window.addEventListener('storage', (event) => {
-      if (event.key === STORAGE_KEY || event.key === null) {
-        window.tallkit.appearance.show(toMode(event.newValue) ?? window.tallkit.appearance.initial)
-      }
-    })
-
-    systemDark().addEventListener('change', () => {
-      if (window.tallkit.appearance.mode === 'system') {
-        window.tallkit.appearance.show('system')
-      }
-    })
+    listen()
   },
 
   isDark() {
@@ -41,40 +48,29 @@ export const appearance = {
     return !this.isDark()
   },
 
-  // Puts a mode on screen without storing it.
   show(mode) {
-    document.documentElement.classList.toggle('dark', mode === 'dark' || (mode === 'system' && systemDark().matches))
+    this.dark = mode === 'dark' || (mode === 'system' && systemDark().matches)
+    document.documentElement.classList.toggle('dark', this.dark)
     this.mode = mode
   },
 
-  applyDark(persist = true) {
-    this.show('dark')
-    if (persist) setStoredText(STORAGE_KEY, 'dark')
-  },
-
-  applyLight(persist = true) {
-    this.show('light')
-    if (persist) setStoredText(STORAGE_KEY, 'light')
-  },
-
-  // The user's choice: shown and stored, System included, so it outlasts the initial appearance.
-  apply(mode) {
+  apply(mode, { persist = true } = {}) {
     if (!toMode(mode)) return
 
     this.show(mode)
-    setStoredText(STORAGE_KEY, mode)
+    if (persist) setStoredText(STORAGE_KEY, mode)
   },
 
   toggle(event, options = {}) {
     const canAnimate = typeof document.startViewTransition === 'function' && !prefersReducedMotion()
 
     if (!canAnimate || !event) {
-      return this.isDark() ? this.applyLight() : this.applyDark()
+      return this.apply(this.isDark() ? 'light' : 'dark')
     }
 
     document.documentElement.classList.add('tallkit-appearance-transition')
 
-    const transition = document.startViewTransition(() => (this.isDark() ? this.applyLight() : this.applyDark()))
+    const transition = document.startViewTransition(() => this.apply(this.isDark() ? 'light' : 'dark'))
 
     transition.finished.finally(() => document.documentElement.classList.remove('tallkit-appearance-transition'))
     const rect = event.currentTarget?.getBoundingClientRect?.()

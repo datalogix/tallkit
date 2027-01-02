@@ -1,3 +1,30 @@
+import { canonicalLocale, resolveLocale } from './locale'
+import weekInfo from './week-info.json'
+import { scriptOptions } from './script-options'
+
+// Intl.DateTimeFormat by locale and options, made once each (making one costs many times what formatting does).
+const dateTimeFormatters = new Map()
+
+export function dateTimeFormatter(locale, options = {}, fallbackOptions = options) {
+  const key = `${locale ?? ''}|${JSON.stringify(options)}`
+
+  if (!dateTimeFormatters.has(key)) {
+    let formatter
+
+    try {
+      formatter = new Intl.DateTimeFormat(locale ?? undefined, options)
+    } catch (error) {
+      if (fallbackOptions === null) throw error
+
+      formatter = new Intl.DateTimeFormat(undefined, fallbackOptions)
+    }
+
+    dateTimeFormatters.set(key, formatter)
+  }
+
+  return dateTimeFormatters.get(key)
+}
+
 export function padDatePart(n) {
   return String(n).padStart(2, '0')
 }
@@ -11,7 +38,7 @@ function inAppTimeZone(value) {
 
   if (!/^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}.*(z|[+-]\d{2}:?\d{2})$/i.test(text)) return text
 
-  const timeZone = document.querySelector('script[data-timezone]')?.dataset.timezone
+  const timeZone = scriptOptions().timezone
 
   if (!timeZone) return text
 
@@ -23,15 +50,19 @@ function inAppTimeZone(value) {
 
   try {
     parts = Object.fromEntries(
-      new Intl.DateTimeFormat('en-CA', {
-        timeZone,
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        hourCycle: 'h23'
-      })
+      dateTimeFormatter(
+        'en-CA',
+        {
+          timeZone,
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          hourCycle: 'h23'
+        },
+        null
+      )
         .formatToParts(date)
         .map((part) => [part.type, part.value])
     )
@@ -108,17 +139,14 @@ export function isoWeekNumber(date) {
   return Math.ceil(((d - yearStart) / 86400000 + 1) / 7)
 }
 
-export function localeFirstDayOfWeek(locale) {
-  try {
-    const intlLocale = new Intl.Locale(locale)
-    const info = intlLocale.weekInfo ?? intlLocale.getWeekInfo?.()
+// One table for PHP and JS (scripts/week-info.mjs): browsers disagree on week data, and Firefox has none.
+export function localeFirstDayOfWeek(locale = null) {
+  const [language, ...subtags] = ((locale && canonicalLocale(locale)) || resolveLocale()).split('-')
+  const region = subtags.find(
+    (subtag, index) => /^([a-z]{2}|\d{3})$/i.test(subtag) && !subtags.slice(0, index).some((part) => part.length === 1)
+  )
 
-    if (info?.firstDay) {
-      return info.firstDay % 7
-    }
-  } catch {}
-
-  return 0
+  return region ? (weekInfo.regions[region.toUpperCase()] ?? 1) : (weekInfo.languages[language.toLowerCase()] ?? 1)
 }
 
 const EDITABLE_DATE = {
@@ -129,23 +157,42 @@ const EDITABLE_DATE = {
   numberingSystem: 'latn'
 }
 
+const dateOrders = new Map()
+
 function localeDateOrder(locale) {
+  if (dateOrders.has(locale)) return dateOrders.get(locale)
+
+  let order = ['month', 'day', 'year']
+
   try {
-    const parts = new Intl.DateTimeFormat(locale, EDITABLE_DATE).formatToParts(new Date(2000, 0, 2))
+    const types = dateTimeFormatter(locale, EDITABLE_DATE, null)
+      .formatToParts(new Date(2000, 0, 2))
+      .filter((part) => ['day', 'month', 'year'].includes(part.type))
+      .map((part) => part.type)
 
-    const order = parts.filter((part) => ['day', 'month', 'year'].includes(part.type)).map((part) => part.type)
-
-    if (order.length === 3) return order
+    if (types.length === 3) order = types
   } catch {}
 
-  return ['month', 'day', 'year']
+  dateOrders.set(locale, order)
+
+  return order
 }
 
 export function formatTypedDate(iso, locale) {
   const date = parseIsoDate(iso)
   if (!date) return ''
 
-  return new Intl.DateTimeFormat(locale, EDITABLE_DATE).format(date)
+  return dateTimeFormatter(locale, EDITABLE_DATE).format(date)
+}
+
+// The typing mask as letters, in the locale's order and separators: "mm/dd/yyyy", "dd/mm/aaaa" in pt.
+export function typedDatePattern(locale, { day = 'dd', month = 'mm', year = 'yyyy' } = {}) {
+  const letters = { day, month, year }
+
+  return dateTimeFormatter(locale, EDITABLE_DATE)
+    .formatToParts(new Date(2000, 0, 2))
+    .map((part) => letters[part.type] ?? part.value)
+    .join('')
 }
 
 export function parseTypedDate(text, locale) {
@@ -215,4 +262,37 @@ export function parseTypedTime(token) {
   if (h > 23 || m > 59) return null
 
   return `${padDatePart(h)}:${padDatePart(m)}`
+}
+
+const RELATIVE_UNITS = [
+  ['year', 31557600],
+  ['month', 2629800],
+  ['week', 604800],
+  ['day', 86400],
+  ['hour', 3600],
+  ['minute', 60],
+  ['second', 1]
+]
+
+// The largest whole unit, as Carbon's diffForHumans() picks it; seconds > 0 is in the past.
+export function relativeTimeParts(seconds) {
+  const whole = Math.trunc(seconds)
+  const size = Math.abs(whole)
+  const [unit, length] = RELATIVE_UNITS.find(([, length]) => size >= length) ?? ['second', 1]
+  const value = Math.floor(size / length)
+
+  return { unit, value: whole < 0 ? value : -value || 0 }
+}
+
+const relativeFormatters = new Map()
+
+export function formatRelativeTime(seconds, locale = null) {
+  const { unit, value } = relativeTimeParts(seconds)
+  const tag = resolveLocale(locale)
+  const numeric = value === 0 ? 'auto' : 'always'
+  const key = `${tag}|${numeric}`
+
+  if (!relativeFormatters.has(key)) relativeFormatters.set(key, new Intl.RelativeTimeFormat(tag, { numeric }))
+
+  return relativeFormatters.get(key).format(value, unit)
 }

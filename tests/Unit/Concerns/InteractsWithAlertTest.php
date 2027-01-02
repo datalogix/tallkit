@@ -125,3 +125,12 @@ test('type proxy close is not special for alerts', function () {
 
     $this->assertSame(alertValues(['message' => 'Closed', 'type' => 'close']), Session::get('status'));
 });
+
+test('alert keeps an htmlable as its html and translates the other text then', function () {
+    $this->startSession();
+    app('translator')->addLines(['*.A' => 'B', '*.B' => 'TWICE'], 'en');
+
+    TALLKit::alert(TALLKit::translated("Tom's & co"), title: 'A');
+
+    $this->assertSame(alertValues(['message' => 'Tom&#039;s &amp; co', 'title' => 'B', 'html' => true]), Session::get('status'));
+});

@@ -48,3 +48,8 @@ test('is conditionable', function () {
 
     $this->assertSame('a yes', (string) $builder);
 });
+
+test('join keeps the classes as given and normalize splits and deduplicates them', function () {
+    $this->assertSame('a  b on a', ClassBuilder::join(['a  b', 'on' => true, 'off' => false, ['a']]));
+    $this->assertSame('a b', ClassBuilder::normalize(' a  b a '));
+});

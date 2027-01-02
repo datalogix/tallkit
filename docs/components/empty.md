@@ -60,6 +60,28 @@ public function with(): array
 
 The cards when there are patients; the empty box when the collection is empty, also after a Livewire update empties it.
 
+### No search results
+
+```blade
+<div class="space-y-4">
+    <tk:input
+        wire:model.live.debounce.300ms="term"
+        type="search"
+        icon="mdi:search"
+        aria-label="Search"
+        :label="false"
+    />
+
+    <tk:empty search="term" />
+</div>
+```
+
+```php live
+public string $term = 'zebra';
+```
+
+With `search`, the empty state reads the search the user typed and says that it found nothing: a search icon, "No results for “zebra”" and a "Clear search" button that empties `$term` (`$set('term', '')`), after which it goes back to "No records found". `search` names the Livewire property, or outside Livewire the query parameter, as `searchable` does on [`tk:table.toolbar`](table.md#toolbar-search-filters-and-a-columns-menu) (`search` alone is `search`); outside Livewire the button links to the page without that parameter and `page`. A `title`, an `icon` or `actions` given on the tag replace the defaults, and the button stays after the actions. `term` gives the text yourself, with no button unless `search` names where it comes from. A [`tk:table`](table.md) whose toolbar has a search box does this on its own; for a [`tk:data-list`](data-list.md), write `empty:search="term"`.
+
 ### Plain, inside another box
 
 ```blade
@@ -102,10 +124,12 @@ Only the title, smaller, centered in the card, with no icon.
 |------|------|---------|-------------|
 | `title` | string \| slot | `No records found` | The title in bold, one size below `size` (body text at `md`), translated. An empty title shows the default. |
 | `description` | string \| slot \| array | `null` | Muted text under the title, translated. An array renders as a list (`list:` prefix). |
-| `icon` | string \| slot \| false | `mdi:inbox-outline` | An icon above the title, three sizes larger than `size`, in muted gray. `false` removes it. |
+| `icon` | string \| slot \| false | `mdi:inbox-outline` | An icon above the title (`mdi:search` while a `search` has found nothing), three sizes larger than `size`, in muted gray. `false` removes it. |
 | `border` | bool \| string | `false` | `dashed`, `dotted`, `solid` or `true` (solid) draws a rounded border around it. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets the icon, text, padding, corners and spacing. |
 | `actions` | slot | `null` | Buttons or links under the texts. |
+| `search` | bool \| string | `null` | The Livewire property or query parameter of a search (`true` is `search`): while it has text, the title says "No results for “:term”", the icon is a search, and a "Clear search" button empties it. |
+| `term` | string | `null` | The text searched, when `search` does not read it; shows the same title without the button. |
 
 ## Slots
 
@@ -126,6 +150,7 @@ Classes and attributes on `tk:empty` go to the block holding the icon and texts;
 | `description:` | `tk:empty` | The description (`description:variant="strong"`). |
 | `list:` | `tk:empty` | The list a `description` array renders. |
 | `actions:` | `tk:empty` | The element wrapping the actions. |
+| `clear-search:` | `tk:empty` | The "Clear search" [`tk:button`](button.md) (`clear-search:variant="primary"`). |
 
 ```blade
 <tk:empty
@@ -137,7 +162,7 @@ Classes and attributes on `tk:empty` go to the block holding the icon and texts;
 
 ## Accessibility
 
-The icon is hidden from screen readers, and the title and description are read as plain text. The title is not a heading: give it `title:level` when it should be one in the page outline. The box has no live region, so a screen reader does not announce it when a Livewire update shows it; add `role="status"` on the tag when it should.
+The icon is hidden from screen readers, and the title and description are read as plain text. The title is not a heading: give it `title:level` when it should be one in the page outline. The box has no live region, so a screen reader does not announce it when a Livewire update shows it; add `role="status"` on the tag when it should. With `search`, "Clear search" moves the focus to the search box of that name (the one of a `tk:table.toolbar`, else an `input[type=search]` with that `name`) once the page updated, or reloaded for the link outside Livewire, so it does not fall back to the page body.
 
 ## Related
 

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { escapeHtml, format, parseCommaList, safeUrl, slug } from '../../../resources/js/utils/string'
+import { escapeHtml, format, parseCommaList, safeUrl } from '../../../resources/js/utils/string'
 
 describe('parseCommaList', () => {
   it('splits, trims and drops empty items', () => {
@@ -19,20 +19,9 @@ describe('escapeHtml', () => {
     expect(escapeHtml(`<a href="x">'&'</a>`)).toBe('&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;')
   })
 
-  it('passes null and undefined through', () => {
-    expect(escapeHtml(null)).toBeNull()
-    expect(escapeHtml(undefined)).toBeUndefined()
-  })
-})
-
-describe('slug', () => {
-  it('removes accents and symbols and joins words with dashes', () => {
-    expect(slug('  Ação Rápida! 2 ')).toBe('acao-rapida-2')
-  })
-
-  it('returns empty values as they are', () => {
-    expect(slug('')).toBe('')
-    expect(slug(null)).toBeNull()
+  it('returns an empty string for null and undefined', () => {
+    expect(escapeHtml(null)).toBe('')
+    expect(escapeHtml(undefined)).toBe('')
   })
 })
 
@@ -65,10 +54,25 @@ describe('format', () => {
     expect(format('Remove :name', { name: 'a$&b.pdf' })).toBe('Remove a$&b.pdf')
   })
 
-  it('keeps unknown or empty placeholders and empty texts', () => {
+  it('keeps unknown placeholders and empty texts', () => {
     expect(format('Go to :page', {})).toBe('Go to :page')
-    expect(format('Go to :page', { page: null })).toBe('Go to :page')
     expect(format('Go to :page')).toBe('Go to :page')
-    expect(format(null, { page: 1 })).toBe(null)
+    expect(format(null, { page: 1 })).toBe('')
+  })
+
+  // Expected strings computed with Laravel's Translator::get().
+  it.each([
+    ['Slide :n of :total', { n: 2, total: 5 }, 'Slide 2 of 5'],
+    [':name and :name', { name: ':total', total: 9 }, ':total and :total'],
+    [':from-:to', { from: 1, to: 2 }, '1-2'],
+    ['Accept :terms-of-service', { 'terms-of-service': 'the terms', terms: 'X' }, 'Accept the terms'],
+    ['Hello :names', { name: 'john' }, 'Hello johns'],
+    ['Hello :name, :NAME, :Name', { name: 'joão' }, 'Hello joão, JOÃO, João'],
+    [':a :A', { a: 'foo bar' }, 'foo bar FOO BAR'],
+    [':Name :name :NAME', { Name: 'élan' }, 'élan :name ÉLAN'],
+    ['Go to :page', { page: null }, 'Go to '],
+    [':count items, :counter', { count: 3, counter: 'c' }, '3 items, c']
+  ])('replaces %s like Laravel', (text, values, expected) => {
+    expect(format(text, values)).toBe(expected)
   })
 })

@@ -30,14 +30,14 @@
     $dropdownAttributes = $attributes->prefixed('dropdown:');
     $icon = $filled ? (TALLKit::hasContent($icon) ? $icon : null) : ($readonly ? null : 'mdi:plus');
     $attributes = $attributes->whereDoesntStartWith(['wire:model', 'readonly', 'dropdown:'])
-        ->dataKey('property')
-        ->dataKey('property-empty', ! $filled)
+        ->withDataKey('property')
+        ->withDataKey('property-empty', ! $filled)
         ->when(! $filled, fn ($attrs) => $attrs->classes('[:where(&)]:text-zinc-500 dark:[:where(&)]:text-zinc-400'));
 @endphp
 @if ($readonly)
     <tk:element
         :$icon
-        :icon:size="TALLKit::adjustSize(size: $size)"
+        :icon:size="TALLKit::shiftSize(size: $size)"
         :attributes="$attributes->classes(
             '[:where(&)]:align-middle [:where(&)]:font-medium [:where(&)]:whitespace-nowrap',
             TALLKit::fontSize(size: $size),
@@ -48,7 +48,7 @@
             $filled && ! $isColored ? TALLKit::neutralText(variant: 'strong', prefix: '[:where(&)]:') : null,
         )"
     >{{ $content }}</tk:element>
-@elseif ($slot->hasActualContent())
+@elseif (TALLKit::rendersSlot($slot))
     <tk:dropdown
         :$position
         :$align

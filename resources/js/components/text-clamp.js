@@ -1,5 +1,8 @@
 export function textClamp() {
   return {
+    _measure: null,
+    _resize: null,
+    _mutation: null,
     expanded: false,
     long: false,
 

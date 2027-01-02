@@ -37,7 +37,7 @@ A `<button type="button">` with a white background and a thin border (the `outli
 </tk:button>
 ```
 
-`primary` is the solid button for the main action of the page, in the accent color. `danger` is solid red, here with an icon before the text. `ghost` has no background until hovered. `color` tints the lighter variants: Approve has a soft green background with green text.
+`primary` is the solid button for the main action of the page, in the accent color. `danger` is solid red, here with an icon before the text. `ghost` has no background until hovered. `color` tints the lighter variants: Approve has a soft green background with green text. `soft` is another name for `filled`, as the [variant vocabulary](../guides/colors.md#variants) of the other components calls that look.
 
 ### Livewire actions and forms
 
@@ -98,7 +98,7 @@ public function deleteProject(int $id): void
 }
 ```
 
-Clicking Delete opens the confirmation dialog with that message and a red Confirm; only Confirm calls `deleteProject`, with the spinner as usual. `confirm` works the same on a link, which is followed only once confirmed, and on a `type="submit"` button, which then submits its form. `confirm` alone asks "Are you sure?"; an array sets the texts: `:confirm="['title' => 'Delete project?', 'confirm' => 'Delete']"`. A `danger` button asks with a red Confirm unless the array sets `danger`.
+Clicking Delete opens the confirmation dialog with that message and a red Confirm; only Confirm calls `deleteProject`, with the spinner as usual. `confirm` works the same on a link, which is followed only once confirmed, and on a `type="submit"` button, which then submits its form. `confirm` alone asks "Are you sure?"; an array sets the texts: `:confirm="['title' => 'Delete project?', 'confirm' => 'Delete']"`. A `danger` button asks with a red Confirm unless the array sets `danger`. `'phrase' => $project->name` asks to type the name before Confirm is enabled ([typed confirmation](modal.md#typing-to-confirm)).
 
 ### Links and icon-only buttons
 
@@ -344,8 +344,8 @@ public function publish(): void
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `label` | string \| slot | `null` | The text, translated. The default slot does the same without translating. |
-| `variant` | string | `outline` | `outline`, `filled`, `ghost`, `subtle`, `primary`, `accent`, `inverse`, `info`, `success`, `danger`, `warning` or `none`. `none` drops the height, padding, corners and background, for a button styled by your own classes. |
-| `color` | string | `null` | A palette color (`red`, `orange`, `amber`, `yellow`, `lime`, `green`, `emerald`, `teal`, `cyan`, `sky`, `blue`, `indigo`, `violet`, `purple`, `fuchsia`, `pink`, `rose`, plus the ones in `tallkit.colors`). Tints the `filled`, `outline`, `ghost` and `subtle` variants and replaces the accent color of `primary`. |
+| `variant` | string | `outline` | `outline`, `filled` (or its alias `soft`), `ghost`, `subtle`, `primary`, `accent`, `inverse`, `info`, `success`, `danger`, `warning` or `none`. `none` drops the height, padding, corners and background, for a button styled by your own classes. `accent` and `inverse` are aliases of `color="accent"` and `color="inverse"` without a variant. Named as in the [variant vocabulary](../guides/colors.md#variants). |
+| `color` | string | `null` | A palette color (`red`, `orange`, `amber`, `yellow`, `lime`, `green`, `emerald`, `teal`, `cyan`, `sky`, `blue`, `indigo`, `violet`, `purple`, `fuchsia`, `pink`, `rose`, plus the ones in `tallkit.colors`), `accent` or `inverse`. Tints the `filled`, `outline`, `ghost` and `subtle` variants and replaces the accent color of `primary`. `accent` or `inverse` without a `variant` is the solid accent or inverse button (as `variant="accent"` and `variant="inverse"`). |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets height, padding, font size and the size of the icons. |
 | `type` | string | `button` | The `type` of the `<button>`: `button`, `submit` or `reset`. |
 | `href` | string | `null` | Makes the button a link. |
@@ -415,7 +415,7 @@ The other prefixes of the element props work too (`prefix:`, `suffix:`, `kbd:`..
 
 A real `<button>`, or an `<a>` with `href`, so it needs no role. A button with only an icon has no name of its own: give it a `tooltip` or an `aria-label`. Both are translated, so pass the key, `aria-label="Close"`, not `:aria-label="__('Close')"`. A disabled link has no `href` and carries `role="link"` and `aria-disabled="true"`. The spinner is hidden from assistive technology, so the loading state is not announced.
 
-`tk:button.menu` follows the WAI-ARIA menu button pattern: the button has `aria-haspopup`, `aria-expanded` and `aria-controls`, and opens a `role="menu"` with `role="menuitem"` items. `tk:button.group` is a plain `<div>`; give it `role="group"` and an `aria-label` (translated) when the buttons belong together for a screen reader too.
+`tk:button.menu` follows the WAI-ARIA menu button pattern: the button has `aria-haspopup`, `aria-expanded` and `aria-controls`, and opens a `role="menu"` with `role="menuitem"` items. `tk:button.group` is a `<div>` with `role="group"`; give it an `aria-label` (translated) to name the group, or another `role` (`toolbar`, `radiogroup`...) when it fits better.
 
 | Key | Action |
 |-----|--------|
@@ -446,6 +446,7 @@ Disabled items are skipped by the arrow keys.
 - With `href` the button is a link: `action` is ignored and there is no spinner.
 - `aria-disabled="true"` blocks the click and gives the disabled look, keeping the button reachable with the keyboard; `disabled` takes it out of the tab order.
 - A `badge` makes a button with no text stop being square.
+- In a row that runs out of room (a header at phone width), a square button and the icons of any button keep their size (`shrink-0`); a button with text can still narrow. Add `shrink-0` to it, or `min-w-0` with a `truncate` label, to choose what gives.
 - `color` does nothing on `accent`, `inverse`, `info`, `success`, `danger`, `warning` and `none`, and the neutral colors (`slate`, `gray`, `zinc`, `stone`) do nothing on the tinted variants, which are neutral already.
 - A group only passes `size` down: `variant` is set on each button. `ghost` and `subtle` buttons are not joined, they keep their own corners.
 - A field (`tk:input`, `tk:select`...) inside a group is joined to the buttons, and its label is hidden visually but still read by screen readers.

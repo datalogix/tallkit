@@ -24,7 +24,7 @@
     $street = implode(', ', array_filter([$address, $number, $complement, $neighborhood], 'filled'));
     $place = implode(', ', array_filter([implode(' - ', array_filter([$city, $state], 'filled')), $zipcode], 'filled'));
 @endphp
-@if ($street !== '' || $place !== '' || $slot->hasActualContent())
+@if ($street !== '' || $place !== '' || TALLKit::rendersSlot($slot))
     <tk:text
         as="address"
         :attributes="$attributes->withElementProps(get_defined_vars())"

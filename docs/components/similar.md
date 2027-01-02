@@ -277,7 +277,7 @@ The component only renders: `confirm` and `cancel` take the names of any Livewir
 | `item-label` | string | `name` | The field of each item shown in the list. |
 | `href` | Closure | `null` | Returns the URL of each item, e.g. `fn ($item) => route('categories.show', $item['id'])`. Turns each item into a link that ends in "Open ›" and wins over `select`. |
 | `select` | string | `null` | A Livewire action called with the item key, e.g. `useExisting` → `useExisting(1)`. Turns each item into a button that ends in "Use this ›"; without it the items are plain text. |
-| `confirm` | string | `confirmSimilar` | The Livewire action of the Create anyway button, labeled Save anyway when editing a `record`. |
+| `confirm` | string | `confirmSimilar` | The Livewire action of the Create anyway button, labelled Save anyway when editing a `record`. |
 | `cancel` | string | `cancelSimilar` | The Livewire action of the Cancel button. |
 | `message` | string | `Do you want to create ":value" anyway?` | The question under the list, translated. When editing a `record` the default is `Do you want to save ":value" anyway?`, without a `value` it is `Do you want to continue anyway?`, and when an item has the same name it is `Use the existing record or change the name.`. |
 | `title` | string | `Similar records found` | The heading of the box, translated. When an item has the same name the default is `This record already exists`. |
@@ -321,7 +321,7 @@ Classes and attributes on the tag go to the box. To reach an inner element, pref
     select:label="Open"
     confirm:label="Create category"
     confirm:variant="primary"
-    items:class="bg-white"
+    items:class="bg-white dark:bg-zinc-900"
 />
 ```
 

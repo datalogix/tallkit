@@ -23,7 +23,7 @@
     hidden
     {{
         $attributes
-            ->dataKey('toc')
+            ->withDataKey('toc')
             ->whereDoesntStartWith(['heading:', 'list:', 'item:'])
             ->merge($label === false ? ['aria-label' => TALLKit::translate($text)] : ['aria-labelledby' => $labelId])
             ->classes('flex flex-col', TALLKit::gap(size: $size), TALLKit::fontSize(size: $size), TALLKit::neutralText(variant: 'subtle'))

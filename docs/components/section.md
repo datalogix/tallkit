@@ -216,7 +216,8 @@ Classes and attributes on the tag go to the `<section>`. To reach the parts, pre
     class="rounded-lg border p-6"
     content:class="grid grid-cols-2 gap-4"
 >
-    ...
+    <p>Plan: Pro</p>
+    <p>Next invoice: March 1</p>
 </tk:section>
 ```
 

@@ -153,7 +153,7 @@ Toggles bound to the same array property each add or remove their own `value`: B
 | `icon` | string | `null` | An icon for both states. |
 | `iconOn`, `iconOff` | string | `icon` | The icon while on, and while off. |
 | `labelOn`, `labelOff` | string | `null` | The text while on, and while off. |
-| `variant` | string | outline | `filled`, `ghost`, `subtle`, or the default outlined button. |
+| `variant` | string | outline | `filled`, `ghost`, `subtle`, or the default outlined button. Named as in the [variant vocabulary](../guides/colors.md#variants). |
 | `color` | string | `null` | A color name for the pressed state (`blue`...). |
 | `tooltip` | string | `null` | A tooltip; with no text in the button, it is the accessible name. |
 | `loading` | bool | auto | Shows a spinner and blocks the toggle while its request runs. On with `wire:model.live` or `wire:change`. |
@@ -192,7 +192,7 @@ Classes go to the button; other attributes to the hidden checkbox. The parts tak
 
 ## Accessibility
 
-A native checkbox inside the button, so screen readers announce it as checked or not checked, named by its text or tooltip ("Toggle" when it has neither). With `label-on`/`label-off` the state text is hidden from screen readers and the name stays its `label`, so it does not change with the state. Space flips it; it is reached with Tab. While blocked by a request it has `aria-busy` and `aria-disabled`.
+A native checkbox inside the button, so screen readers announce it as checked or not checked, named by its text or tooltip ("Toggle" when it has neither); an `aria-label` given to it is translated. With `label-on`/`label-off` the state text is hidden from screen readers and the name stays its `label`, so it does not change with the state. Space flips it; it is reached with Tab. While blocked by a request it has `aria-busy` and `aria-disabled`.
 
 ## Behavior notes
 

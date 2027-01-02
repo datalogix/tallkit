@@ -211,7 +211,7 @@ A Today button to jump to the current month, month and year selects instead of t
 | `presets` | bool \| string | `false` | With `range`, adds a column of preset ranges. `true` shows Today, Yesterday, This week, Last 7 days, Last 14 days, Last 30 days, This month, Last month, This year and Last year. A string lists the presets to show, separated by spaces (`"today last7Days thisMonth"`); unknown names are ignored. |
 | `inputs` | bool | `false` | Adds native date inputs under the calendar: one, or start and end with `range`. Not shown with `multiple`. |
 | `confirm` | bool | `false` | Adds Cancel and Apply buttons: the selection is written only on Apply. |
-| `clearable` | bool \| string | `null` | The Clear button at the bottom of the popover is shown unless this is `false`. A string is its text. |
+| `clearable` | bool | `true` | Shows the Clear button at the bottom of the popover; `false` hides it. `clearable:label` changes its text (a string in `clearable` is still read as the text, deprecated). |
 | `months` | int | `1` | How many consecutive months the popover shows side by side. |
 | `min` | string \| date | `null` | The earliest day that can be picked. |
 | `max` | string \| date | `null` | The latest day that can be picked. |
@@ -221,13 +221,13 @@ A Today button to jump to the current month, month and year selects instead of t
 | `today` | bool | `false` | Adds a button that moves to the current month, or selects and focuses today when it is already shown (a second click keeps it selected). |
 | `selectableHeader` | bool | `false` | Replaces the month title with a month and a year select. Only with one month. |
 | `fixedWeeks` | bool | `false` | Always shows six weeks, so the popover does not change height between months. |
-| `startDay` | int | from the locale | The first day of the week, `0` (Sunday) to `6` (Saturday). By default the locale's; Sunday for `he`, `ja`, `ko`, `lo`, `ml`, `or` and `th`. |
+| `startDay` | int | from the locale | The first day of the week, `0` (Sunday) to `6` (Saturday). By default the locale's, from the CLDR week data: Sunday for `en`, `en-US`, `pt-BR`, `ja`..., Monday for `en-GB`, `de`, `fr`...; a language without a region takes the day of its most likely region (`en` is `en-US`, `pt` is `pt-BR`). The server and the script read the same table. |
 | `openTo` | string \| date | the current month | The month shown when nothing is selected. |
 | `forceOpenTo` | bool | `false` | Opens on the `openTo` month every time, even when a date is selected. |
-| `weekNumbers` | bool | `false` | Adds a column with the ISO week number of each week. |
+| `weekNumbers` | bool | `false` | Adds a column with the ISO week number of each week, as on the [calendar](calendar.md#props) (the week of the row's Thursday). |
 | `locale` | string | the app locale | The language of the field text, the month and weekday names and the typing mask. Also sets the first day of the week. |
 
-Also accepts the [field props](../guides/shared-props.md#field-props) and the [field control props](../guides/shared-props.md#field-control-props). The default `placeholder` is "Select date", the default `icon` is a calendar, and `color` also colors the selected days and the Apply button. `disabled` disables the field; with `readonly` it shows the value but does not open.
+Also accepts the [field props](../guides/shared-props.md#field-props) and the [field control props](../guides/shared-props.md#field-control-props). The default `placeholder` is "Select date" ("Select dates" with `range` or `multiple`; with `trigger="input"`, the typing pattern of the locale: `mm/dd/yyyy`, `dd/mm/aaaa` in Portuguese), the default `icon` is a calendar, and `color` also colors the selected days and the Apply button. `disabled` disables the field; with `readonly` it shows the value but does not open.
 
 `wire:model` and `x-model` bind the selection as a string: `2026-10-14`, `2026-10-01,2026-10-03` with `multiple`, or `2026-10-12/2026-10-15` with `range`; an empty selection is `''`. Inside a Livewire component the picker is bound by itself to the public property named by `name`. A property typed as `TALLKit\Livewire\DateRange` receives the range as a date range object, and a chosen preset is kept in it too (`$period->preset()`). Its methods are listed in [DateRange properties](#daterange-properties).
 
@@ -301,7 +301,7 @@ Calling a Livewire action:
 
 ## Accessibility
 
-The button is labelled by the field label and the shown date (without a label, give it `trigger:aria-label`), and has `aria-haspopup="dialog"`, `aria-expanded` and `aria-controls` pointing to the popover, a `role="dialog"` named by the label (or "Calendar"). The active preset has `aria-pressed`. With `trigger="input"` the input has `role="combobox"`. Inside the popover the calendar is a `role="grid"` per month, with each day named by its full date; see [Calendar](calendar.md#accessibility). Opening the popover moves focus to the selected day, else today.
+The button is labelled by the field label and the shown date, or the placeholder while empty (without a label, give it `trigger:aria-label`), and has `aria-haspopup="dialog"`, `aria-expanded` and `aria-controls` pointing to the popover, a `role="dialog"` named by the label (or "Calendar"). The active preset has `aria-pressed`. With `trigger="input"` the input has `role="combobox"`. Inside the popover the calendar is a `role="grid"` per month, with each day named by its full date; see [Calendar](calendar.md#accessibility). Opening the popover moves focus to the selected day, else today.
 
 | Key | Action |
 |-----|--------|
@@ -311,10 +311,12 @@ The button is labelled by the field label and the shown date (without a label, g
 | Enter, Space | Selects the focused day. |
 | Enter | In the text input, selects the typed date and closes the popover. |
 | Escape | Closes the popover and returns focus to the field. |
-| Tab | Moves through the popover's buttons; leaving the popover closes it. |
+| Tab | Moves through the popover's buttons; leaving the popover closes it. In the text input, closes the popover and moves to the next field (with `confirm`, into the popover). |
 
 ## Behavior notes
 
+- The calendar grid is built the first time the picker opens, so pickers that are never opened cost little on the page; its day buttons are not in the DOM before that.
+- `required` blocks the submit while no date is picked: the text box (`trigger="input"`) shows the browser's message; for the button, the browser shows its message over the button (even when a later field is invalid too), which is marked invalid and announces "Fill in this field."; a key pressed then goes to the button (Enter, Space or ArrowDown open it). The box the browser focuses under its message takes the field's name and is marked required and invalid; the button itself takes no `aria-required` or `aria-readonly`, which a button does not support. Inside Livewire, `:required` follows each update.
 - The text typed in `trigger="input"` always uses Gregorian years and Latin digits, so in locales such as `th` or `fa` the field shows 2026 while the calendar title keeps the local year.
 - A date object, or a value with a time and a `Z` or an offset (Eloquent's `toJson()` sends UTC), is read as the day in `app.timezone`, the same as on the server; a plain `2026-10-20` is taken as it is.
 - Inside Livewire, the trigger follows each update: its icon, its placeholder, its classes and the `trigger:` attributes change with the component's state (a date that turns red when it is late needs no `wire:key`), while an open calendar stays open and a date being typed is kept. `min`, `max`, `unavailable` and `disabled` follow too: a new `min` sent by the server applies on the next update. The popover's content (presets, `months`, the footer's labels) and the `picker:` attributes keep the values of the first render; change the component's `wire:key` to render them again.
@@ -323,6 +325,7 @@ The button is labelled by the field label and the shown date (without a label, g
 - With `range`, a second click that would break `minRange`, `maxRange` or cross an unavailable day starts a new range from that day.
 - Presets that fall outside `min` / `max` or break `minRange`, `maxRange` or `unavailable` are disabled.
 - The popover opens on the month of the selection, then on `openTo`, then on the current month; `forceOpenTo` always uses `openTo`.
+- With `trigger="input"`, the input opens a number keyboard on phones (`inputmode="numeric"`). A typed date that does not exist (02/31) or that cannot be picked (outside `min` / `max`, unavailable) stays in the field when it is left, marked invalid with "Enter a valid date." or "This date is not available." (announced, and shown by the browser on submit, which it blocks); the value keeps the last valid date until it is fixed. A form reset, Clear, or a value set from outside (`$wire.$set('date', null)`, even when it already was `null`) drops the typed text and its message.
 - With `trigger="input"`, clicking the input opens the popover and keeps the focus in the input, so the date can still be typed; Arrow Down moves it to the calendar. Focusing the input with Tab does not open it.
 - A value longer than the button, such as several dates with `multiple`, is cut with an ellipsis; the field does not grow with it.
 - The selection survives Livewire updates of the page, and a value changed on the server through `wire:model` is shown.

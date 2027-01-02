@@ -1,12 +1,14 @@
 import {
+  dataKey,
   dataSelector,
   queryData,
   eventName,
-  generateId,
+  randomId,
   isRtl,
   onLivewireCommit,
   keepAttributesOnMorph,
-  getTransitionTimeout,
+  keepIdsOnMorph,
+  afterTransition,
   toMilliseconds,
   isRendered,
   isTypingIn,
@@ -38,16 +40,24 @@ export function popover({
   return {
     ..._toggleable,
 
+    _onPanelFocusIn: null,
+    _lastFocused: null,
+    _onScroll: null,
+    _onResize: null,
+    _onDialogClose: null,
     popoverElement: null,
     trigger: null,
     ariaTrigger: null,
 
     resizeObserver: null,
     mutationObserver: null,
-    livewireCommitCleanup: null,
+    _stopPopoverCommits: null,
+    _stopKeepIds: null,
     _syncObserver: null,
     _onBeforeToggle: null,
     _popoverId: null,
+    _triggerId: null,
+    _menuLabelledBy: null,
     _unbindTrigger: null,
     _stopOutsideClick: null,
     _rAF: null,
@@ -79,7 +89,7 @@ export function popover({
 
       this.refreshPopover()
 
-      this.livewireCommitCleanup = onLivewireCommit(({ succeed }) => {
+      this._stopPopoverCommits = onLivewireCommit(({ succeed }) => {
         succeed(() => {
           if (!this.popoverElement?.matches(':popover-open')) return
           if (!this.$root?.isConnected) return
@@ -87,6 +97,11 @@ export function popover({
           this.boundSetPosition()
         })
       })
+
+      this._stopKeepIds = keepIdsOnMorph(this.$root, () => [
+        [this.ariaTrigger, this.trigger === this.$root.firstElementChild ? 'first' : null],
+        [this.popoverElement, 'last']
+      ])
 
       this._syncObserver = new MutationObserver((records) => {
         const relevant = records.some((record) =>
@@ -102,7 +117,16 @@ export function popover({
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ['id', 'tabindex', 'aria-haspopup', 'aria-expanded', 'aria-controls', 'aria-describedby']
+        attributeFilter: [
+          'id',
+          'tabindex',
+          'aria-haspopup',
+          'aria-expanded',
+          'aria-controls',
+          'aria-describedby',
+          'aria-label',
+          'aria-labelledby'
+        ]
       })
     },
 
@@ -181,7 +205,7 @@ export function popover({
       if (!el || !popoverElement) return
 
       if (!popoverElement.id) {
-        popoverElement.id = this._popoverId ??= generateId('popover')
+        popoverElement.id = this._popoverId ??= randomId('popover')
       }
 
       const set = (name, value) => {
@@ -195,6 +219,23 @@ export function popover({
         }
 
         set('aria-expanded', this.isOpened() ? 'true' : 'false')
+      }
+
+      // A menu is named by the control that opens it, unless it was given a name of its own.
+      const menu =
+        role === 'menu'
+          ? popoverElement.matches('[role=menu]')
+            ? popoverElement
+            : popoverElement.querySelector('[role=menu]')
+          : null
+      const labelledBy = menu?.getAttribute('aria-labelledby')
+
+      if (menu && !menu.hasAttribute('aria-label') && (!labelledBy || labelledBy === this._menuLabelledBy)) {
+        if (!el.id) el.id = this._triggerId ??= randomId('popover-trigger')
+
+        this._menuLabelledBy = el.id
+
+        if (labelledBy !== el.id) menu.setAttribute('aria-labelledby', el.id)
       }
 
       const current = el.getAttribute('aria-controls')
@@ -311,10 +352,7 @@ export function popover({
           else this.open()
         }
 
-        cleanups.push(
-          cancelPress,
-          keepAttributesOnMorph((el) => el === trigger, ['tabindex'])
-        )
+        cleanups.push(cancelPress, keepAttributesOnMorph(trigger, ['tabindex']))
 
         on(trigger, 'contextmenu', (event) => {
           if (claimedEvents.has(event)) return
@@ -474,13 +512,17 @@ export function popover({
       this.onClose()
       this.stopOutsideClick()
       this.unbindPopoverTrigger()
-      this.livewireCommitCleanup?.()
+      this._stopPopoverCommits?.()
+      this._stopKeepIds?.()
       this._syncObserver?.disconnect()
       this.popoverElement?.removeEventListener('beforetoggle', this._onBeforeToggle)
     },
 
     isPopoverReadonly() {
-      return this.ariaTrigger?.getAttribute('aria-readonly') === 'true'
+      return (
+        this.ariaTrigger?.getAttribute('aria-readonly') === 'true' ||
+        !!this.ariaTrigger?.hasAttribute(dataKey('readonly'))
+      )
     },
 
     open(focus = true) {
@@ -545,13 +587,7 @@ export function popover({
 
         const target = this.popoverElement.firstElementChild ?? this.popoverElement
 
-        let fallback
-
-        const hide = (event) => {
-          if (event && event.target !== target) return
-
-          target.removeEventListener('transitionend', hide)
-          clearTimeout(fallback)
+        const cancel = afterTransition(target, () => {
           this._cancelPendingClose = null
 
           if (this.popoverElement?.isConnected && this.popoverElement.matches(':popover-open')) {
@@ -568,25 +604,12 @@ export function popover({
 
             if (hadFocus) this.ariaTrigger?.focus?.()
           }
-        }
+        })
 
         this._cancelPendingClose = () => {
-          target.removeEventListener('transitionend', hide)
-          clearTimeout(fallback)
+          cancel()
           this._cancelPendingClose = null
         }
-
-        requestAnimationFrame(() => {
-          const timeout = getTransitionTimeout(target)
-
-          if (timeout === 0) {
-            hide()
-            return
-          }
-
-          target.addEventListener('transitionend', hide)
-          fallback = setTimeout(hide, timeout + 50)
-        })
       })
     },
 

@@ -1,6 +1,27 @@
 @props([
     'flashed' => true,
 ])
+@php
+    // One toast template for the six corners: each corner's classes and the side its toasts slide from.
+    $positions = collect([
+        'top-left' => ['top-2 left-2 items-start flex-col-reverse', 'left'],
+        'top-center' => ['top-2 left-1/2 -translate-x-1/2 items-center flex-col-reverse', 'top'],
+        'top-right' => ['top-2 right-2 items-end flex-col-reverse', 'right'],
+        'bottom-left' => ['bottom-2 left-2 items-start', 'left'],
+        'bottom-center' => ['bottom-2 left-1/2 -translate-x-1/2 items-center', 'bottom'],
+        'bottom-right' => ['bottom-2 right-2 items-end', 'right'],
+    ])->map(fn ($position, $name) => [
+        'name' => $name,
+        'class' => $attributes->prefixed('position:')->classes('group/toast-position absolute flex flex-col', $position[0])->get('class'),
+        'slide' => $position[1],
+    ])->values();
+    $slideOut = implode(' ', [
+        'group-data-[slide=left]/toast-position:-translate-x-full',
+        'group-data-[slide=right]/toast-position:translate-x-full',
+        'group-data-[slide=top]/toast-position:-translate-y-full',
+        'group-data-[slide=bottom]/toast-position:translate-y-full',
+    ]);
+@endphp
 <div
     wire:ignore
     x-data="toast({{
@@ -24,33 +45,27 @@
             ->classes('fixed inset-0 overflow-hidden pointer-events-none z-9999999')
     }}
 >
-    @foreach (['top-left', 'top-center', 'top-right', 'bottom-left', 'bottom-center', 'bottom-right'] as $position)
-        <div {{
-            $attributes->prefixed('position:')->classes(
-                'absolute flex flex-col',
-                str_contains($position, 'top') ? 'flex-col-reverse' : null,
-                match ($position) {
-                    'top-left' => 'top-2 left-2 items-start',
-                    'top-center' => 'top-2 left-1/2 -translate-x-1/2 items-center',
-                    'top-right' => 'top-2 right-2 items-end',
-                    'bottom-left' => 'bottom-2 left-2 items-start',
-                    'bottom-center' => 'bottom-2 left-1/2 -translate-x-1/2 items-center',
-                    'bottom-right' => 'bottom-2 right-2 items-end',
-                },
-            )
-        }}>
+    <template
+        x-for="position in {{ Js::from($positions) }}"
+        :key="position.name"
+    >
+        <div
+            {{ $attributes->prefixed('position:')->except('class') }}
+            :class="position.class"
+            :data-slide="position.slide"
+        >
             <template
-                x-for="toast in getToastsByPosition('{{ $position }}')"
+                x-for="toast in getToastsByPosition(position.name)"
                 :key="toast.id"
             >
                 <tk:transition
-                    :animation="match ($position) {
-                        'top-left', 'bottom-left' => 'slide-right-full',
-                        'top-right', 'bottom-right' => 'slide-left-full',
-                        'top-center' => 'slide-down-full',
-                        'bottom-center' => 'slide-up-full',
-                        default => 'none',
-                    }"
+                    animation="none"
+                    x-transition:enter="transition-all duration-350 ease-out"
+                    x-transition:enter-start="opacity-0 {{ $slideOut }}"
+                    x-transition:enter-end="opacity-100 translate-x-0 translate-y-0"
+                    x-transition:leave="transition-all duration-200 ease-in"
+                    x-transition:leave-start="opacity-100 translate-x-0 translate-y-0"
+                    x-transition:leave-end="opacity-0 {{ $slideOut }}"
                     :attributes="
                         $attributes->prefixed('container:')->classes(
                             '
@@ -140,8 +155,8 @@
                         <div
                             {{ $attributes->prefixed('message:')->classes('font-normal') }}
                             :class="toast.invert
-                                ? 'text-zinc-400 dark:text-zinc-500'
-                                : 'text-zinc-500 dark:text-zinc-400'"
+                                ? 'text-zinc-300 dark:text-zinc-500'
+                                : 'text-zinc-500 dark:text-zinc-300'"
                             x-show="toast.title && toast.message"
                             x-effect="showContent($el, toast.message, toast.html)"
                         ></div>
@@ -207,11 +222,11 @@
                     />
                     <div
                         x-show="toast.progress && toast.duration"
-                        {{ $attributes->prefixed('progress:')->classes('h-full absolute inset-0 pointer-events-none origin-left')->dataKey('toast-progress') }}
+                        {{ $attributes->prefixed('progress:')->classes('h-full absolute inset-0 pointer-events-none origin-left rtl:origin-right')->withDataKey('toast-progress') }}
                         :class="toast.invert ? 'bg-black/15 dark:bg-black/5' : 'bg-black/2 dark:bg-black/5'"
                     ></div>
                 </tk:transition>
             </template>
         </div>
-    @endforeach
+    </template>
 </div>

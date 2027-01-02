@@ -45,7 +45,7 @@
                 $attributes->prefixed('code:')
                     ->classes(
                         '
-                            pointer-events-none absolute inset-x-0 top-1/3 -z-10 -translate-y-1/2
+                            pointer-events-none absolute inset-x-0 top-1/3 -z-10 -translate-y-1/2 overflow-x-clip
                             select-none text-[9rem] font-black leading-none
                             text-zinc-900/4 sm:text-[12rem]
                             dark:text-white/4
@@ -59,7 +59,7 @@
 
     <tk:content
         :attributes="$attributes->prefixed('content:')"
-        :size="TALLKit::adjustSize(size: $size, move: 1)"
+        :size="TALLKit::shiftSize(size: $size, move: 1)"
         title:class="w-auto text-center"
         title:level="1"
         :$title

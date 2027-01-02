@@ -269,13 +269,14 @@ Classes and attributes on the tag go to the outer element. Each piece takes attr
 | `header:` | `tk:layout.sidebar`, `tk:layout.header` | The header. |
 | `sidebar:` | `tk:layout.sidebar`, `tk:layout.header` | The sidebar. |
 | `sidebar-brand:`, `sidebar-menu:` | `tk:layout.sidebar`, `tk:layout.header` | The brand and the menu inside the sidebar. |
-| `sidebar-open:`, `sidebar-close:` | `tk:layout.sidebar`, `tk:layout.header` | The buttons that open and close the drawer. |
+| `sidebar-open:`, `sidebar-close:` | `tk:layout.sidebar`, `tk:layout.header` | The buttons that open and close the drawer, named by their tooltips "Open menu" and "Close menu" (translated); `sidebar-open:tooltip="..."` replaces a name. |
 | `brand:` | `tk:layout.header`, `tk:layout.auth`, `tk:layout.error` | The brand in the header, or above the content on the auth and error pages. |
 | `menu:` | `tk:layout.header` | The menu in the header. |
 | `area:` | `tk:layout.header`, `tk:layout.auth` | The row inside the header; the form half of the auth page. |
 | `spacer:` | `tk:layout.sidebar`, `tk:layout.header` | The flexible space in the header. |
 | `appearance:` | all but `tk:layout.error` | The account menu, or the theme toggle on the auth page. |
 | `main:` | `tk:layout.sidebar`, `tk:layout.header` | The main content area. |
+| `skip-link:` | `tk:layout.sidebar`, `tk:layout.header` | The "Skip to content" link. |
 | `aside:` | `tk:layout.sidebar` | The aside column. |
 | `container:` | `tk:layout.auth`, `tk:layout.error` | The centered column. |
 | `card:`, `hero:` | `tk:layout.auth` | The card around the content (without an image), the image half. |
@@ -293,7 +294,7 @@ Classes and attributes on the tag go to the outer element. Each piece takes attr
 
 ## Accessibility
 
-The pieces are native landmarks: `<header>`, the menu's `<nav>`, labelled "Main menu" (in the sidebar, and in the header row of `tk:layout.header`), and `<main>`. The drawer buttons and the account menu have accessible names, and the drawer follows the sidebar's own keyboard handling.
+The pieces are native landmarks: `<header>`, the menu's `<nav>`, labelled "Main menu" (in the sidebar, and in the header row of `tk:layout.header`), and `<main>`. `tk:layout.sidebar` and `tk:layout.header` start with a "Skip to content" link, hidden until it takes the focus (the first Tab on the page), that moves the focus to `<main>` (its `id`, `main-content` unless `main:id` gives another), past the sidebar and the header. The drawer buttons and the account menu have accessible names, and the drawer follows the sidebar's own keyboard handling.
 
 ## Behavior notes
 

@@ -15,8 +15,9 @@
     $max = max(1, (int) ($max ?? 5));
     // Stars take the palette's 400, the bright shade, rather than the darker text one.
     $filled = TALLKit::isColor($color ?? 'yellow') ? 'tallkit-color-'.($color ?? 'yellow').' text-(--tallkit-400)' : TALLKit::text(color: $color);
-    $empty = 'text-zinc-300 dark:text-zinc-600';
-    $starSize = TALLKit::adjustSize(size: $size, move: 1);
+    // An empty star is all that shows the scale: 3:1 against the page, as any graphic.
+    $empty = 'text-zinc-500';
+    $starSize = TALLKit::shiftSize(size: $size, move: 1);
 @endphp
 @if ($readonly)
     @php
@@ -24,7 +25,8 @@
     @endphp
     <span {{
         $attributes
-            ->dataKey('rating')
+            ->withDataKey('rating')
+            ->translateAriaLabel()
             ->merge(['role' => 'img', 'aria-label' => __(':value of :max', ['value' => $rating, 'max' => $max])])
             ->classes('inline-flex items-center')
     }}>
@@ -49,6 +51,7 @@
         // The binding goes on each radio, whole: on the fieldset it checks nothing and loses its modifiers.
         $modelAttributes = $attributes->whereStartsWith(['wire:model', 'x-model'])->getAttributes() ?: array_filter(['wire:model' => $wireModel]);
         $required = $attributes->isEnabled('required') ?: null;
+        $value = TALLKit::fieldOldValue($fieldName, $value);
     @endphp
     <tk:fieldset
         :$label
@@ -56,15 +59,15 @@
         :$size
         :attributes="$attributes->whereDoesntStartWith(['star:', 'error:', 'wire:model', 'x-model'])
             ->except('required')
-            ->dataKey('rating')
-            ->merge(['x-data' => 'rating('.Js::from(['clearable' => (bool) $clearable]).')'])
+            ->withDataKey('rating')
+            ->merge(['x-data' => 'rating('.Js::from(['clearable' => TALLKit::clearableEnabled($clearable)]).')'])
         "
     >
         <div class="inline-flex items-center">
             @for ($star = 1; $star <= $max; $star++)
                 <label {{
                     $attributes->prefixed('star:')
-                        ->dataKey('rating-star')
+                        ->withDataKey('rating-star')
                         ->classes('relative cursor-pointer rounded-sm [&:has(input:focus-visible)]:tallkit-focus-outline in-disabled:cursor-default')
                 }}>
                     <input

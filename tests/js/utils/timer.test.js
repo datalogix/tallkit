@@ -7,6 +7,8 @@ describe('toMilliseconds', () => {
     expect(toMilliseconds('200ms')).toBe(200)
     expect(toMilliseconds('1.5s')).toBe(1500)
     expect(toMilliseconds('1 s')).toBe(1000)
+    expect(toMilliseconds('2S')).toBe(2000)
+    expect(toMilliseconds('10m')).toBe(10)
   })
 
   it('falls back on text that is not a number and never goes below zero', () => {

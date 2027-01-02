@@ -46,27 +46,25 @@ trait InteractsWithUrl
 
     public function safeUrl(?string $url): ?string
     {
-        [$url, $scheme] = $this->urlScheme($url);
-
-        return $url === '' || ($scheme !== null && ! in_array($scheme, ['http', 'https'], true)) ? null : $url;
+        return $this->allowedUrl($url, ['http', 'https']);
     }
 
-    /**
-     * $href when a link can point to it: a relative URL, or one with a scheme in tallkit.url.allowed_schemes (http,
-     * https, mailto, tel, sms and whatsapp by default). Any other scheme is dropped: others (file:, ms-msdt:...) open
-     * the system's handlers, and javascript:, vbscript: and data:, which run a script, are dropped even when listed.
-     * Anything but a string (null, an array...) is no link either.
-     */
     public function safeHref(mixed $href): ?string
     {
-        if (! is_string($href) && ! $href instanceof \Stringable) {
+        $allowed = array_diff(array_map(strtolower(...), (array) config('tallkit.url.allowed_schemes', ['http', 'https', 'mailto', 'tel', 'sms', 'whatsapp'])), ['javascript', 'vbscript', 'data']);
+
+        return $this->allowedUrl($href, $allowed) === null ? null : (string) $href;
+    }
+
+    private function allowedUrl(mixed $url, array $schemes): ?string
+    {
+        if (! is_string($url) && ! $url instanceof \Stringable) {
             return null;
         }
 
-        [$url, $scheme] = $this->urlScheme((string) $href);
-        $allowed = array_diff(array_map(strtolower(...), (array) config('tallkit.url.allowed_schemes', ['http', 'https', 'mailto', 'tel', 'sms', 'whatsapp'])), ['javascript', 'vbscript', 'data']);
+        [$url, $scheme] = $this->urlScheme((string) $url);
 
-        return $url === '' || ($scheme !== null && ! in_array($scheme, $allowed, true)) ? null : (string) $href;
+        return $url === '' || ($scheme !== null && ! in_array($scheme, $schemes, true)) ? null : $url;
     }
 
     protected function urlScheme(?string $url): array
@@ -123,7 +121,8 @@ trait InteractsWithUrl
         return $query;
     }
 
-    public function isCurrentHref(?string $href = null, ?bool $exact = null, ?bool $query = null): bool
+    // A null $exact or $query (views of v1.3 and earlier pass their unset props) is the default.
+    public function isCurrentHref(?string $href = null, ?bool $exact = false, ?bool $query = true): bool
     {
         $path = $this->hrefPath($href);
 
@@ -153,6 +152,17 @@ trait InteractsWithUrl
         }
 
         return request()->is($pattern);
+    }
+
+    public function currentHrefMatch(?string $href = null, ?bool $exact = false, ?bool $query = true): ?string
+    {
+        $path = $this->hrefPath($href);
+
+        if ($path === null) {
+            return null;
+        }
+
+        return ($exact || $path === '/' ? 'exact' : 'prefix').($query === false ? ' path' : '');
     }
 
     protected function hrefPath(?string $href): ?string

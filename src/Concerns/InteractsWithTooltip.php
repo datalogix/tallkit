@@ -7,6 +7,7 @@ use Illuminate\View\ComponentAttributeBag;
 
 trait InteractsWithTooltip
 {
+    /** @return array{attributes: array<string, mixed>, describedBy: ?string, html: ?string} */
     public function parseTooltip(mixed $tooltip, ComponentAttributeBag $attributes, ?string $name = null, bool $isName = false): array
     {
         [$text, $html] = $this->tooltipContent($tooltip);
@@ -20,7 +21,7 @@ trait InteractsWithTooltip
         $kbd = is_string($kbd = $options->get('kbd')) && $kbd !== '' ? $kbd : null;
         $delay = $options->get('delay');
         $describes = ! $isName && $mode !== 'manual' && $this->normalizeTooltipText($text) !== $this->normalizeTooltipText((string) $name);
-        $id = $this->generateId('tip', $this->shortHash($text."\n".$kbd, 10));
+        $id = $this->elementId('tip', $this->shortHash($text."\n".$kbd));
         $arrow = $options->get('arrow');
         $noArrow = $options->get('no-arrow');
 
@@ -34,27 +35,22 @@ trait InteractsWithTooltip
                 $this->dataKey('tooltip-id') => $describes ? $id : null,
                 $this->dataKey('tooltip-position') => $options->get('position'),
                 $this->dataKey('tooltip-align') => $options->get('align'),
-                $this->dataKey('tooltip-delay') => $this->tooltipDelay($delay),
+                $this->dataKey('tooltip-delay') => $this->toMilliseconds($delay, null),
                 $this->dataKey('tooltip-variant') => $options->get('variant'),
                 $this->dataKey('tooltip-color') => $options->get('color'),
                 $this->dataKey('tooltip-size') => $options->get('size'),
                 $this->dataKey('tooltip-arrow') => $arrow === null ? null : ($this->isAttributeEnabled($arrow) ? 'true' : 'false'),
                 $this->dataKey('tooltip-kbd') => $kbd,
+                // The script picks the platform's; it can't translate the key names.
+                $this->dataKey('tooltip-kbd-keys') => $this->isShortcut($kbd)
+                    ? json_encode(['apple' => $this->shortcutKeys($kbd, true), 'other' => $this->shortcutKeys($kbd, false)], JSON_UNESCAPED_UNICODE)
+                    : null,
                 $this->dataKey('tooltip-open') => $mode,
                 $this->dataKey('tooltip-class') => $options->get('class'),
             ], fn ($value) => $value !== null && $value !== false),
             'describedBy' => $describes ? $id : null,
             'html' => $html,
         ];
-    }
-
-    protected function tooltipDelay(mixed $delay): int|string|null
-    {
-        if (is_numeric($delay)) {
-            return (int) $delay;
-        }
-
-        return is_string($delay) && preg_match('/^\d*\.?\d+m?s$/', $delay = trim($delay)) ? $delay : null;
     }
 
     protected function tooltipContent(mixed $tooltip): array
@@ -66,8 +62,8 @@ trait InteractsWithTooltip
         if ($tooltip instanceof Htmlable) {
             $html = trim($tooltip->toHtml());
         } elseif (is_string($tooltip) || is_numeric($tooltip)) {
-            $translated = __((string) $tooltip);
-            $html = is_string($translated) && $translated !== (string) $tooltip ? $translated : null;
+            $translated = (string) $this->translate((string) $tooltip);
+            $html = $translated !== (string) $tooltip ? $translated : null;
 
             if ($html === null) {
                 return [(string) $tooltip, null];
@@ -99,16 +95,5 @@ trait InteractsWithTooltip
         $attributes = $attributes->whereDoesntStartWith(['tooltip:'])->merge($tooltip['attributes']);
 
         return $describe ? $this->withDescribedBy($attributes, $tooltip['describedBy']) : $attributes;
-    }
-
-    public function withDescribedBy(ComponentAttributeBag $attributes, ?string $id): ComponentAttributeBag
-    {
-        if (! $id) {
-            return $attributes;
-        }
-
-        $ids = collect(explode(' ', (string) $attributes->get('aria-describedby')))->filter()->push($id)->unique()->implode(' ');
-
-        return $attributes->except('aria-describedby')->merge(['aria-describedby' => $ids]);
     }
 }

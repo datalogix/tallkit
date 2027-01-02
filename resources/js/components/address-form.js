@@ -26,6 +26,7 @@ export function addressForm({ timeout = 5000, url = null, messages = {}, ...opti
   const _cache = createCache(url ? `zipcode.${url}` : 'zipcode', { storage: 'session', ...options })
 
   return {
+    _stopMorphHook: null,
     abortController: null,
     debouncedSearch: null,
     $els: {},

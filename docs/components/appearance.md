@@ -123,17 +123,17 @@ An avatar that opens a menu. The first row is "Theme", with the selector at its 
 </div>
 ```
 
-`$tallkit.appearance` (or `$tk.appearance`) is what the controls use. `apply()` takes `system`, `light` or `dark` and stores it; `mode` is reactive and holds the mode in use (the [initial appearance](#initial-appearance) while nothing is stored); `isDark()` and `isLight()` tell what is on screen, which in `system` mode depends on the operating system.
+`$tallkit.appearance` (or `$tk.appearance`) is what the controls use. `apply()` takes `system`, `light` or `dark` and stores it (`apply('dark', { persist: false })` shows it without storing it); `mode` is reactive and holds the mode in use (the [initial appearance](#initial-appearance) while nothing is stored); `isDark()` and `isLight()` tell what is on screen, which in `system` mode depends on the operating system; `dark` is a reactive `true` while the page is dark (set by the controls and by a change of the system theme in `system` mode), for a binding (`x-bind:aria-pressed="$tallkit.appearance.dark"`).
 
 ### Without `tk:html`
 
 ```blade
 <head>
-    <tk:appearance nonce="abc123" />
+    <tk:appearance />
 </head>
 ```
 
-In a layout that does not use `tk:html`, put the tag in the `<head>`, before the stylesheets. It prints a small inline script that adds the `dark` class to `<html>` before the first paint, so a dark page never flashes light.
+In a layout that does not use `tk:html`, put the tag in the `<head>`, before the stylesheets. It prints a small inline script that adds the `dark` class to `<html>` before the first paint, so a dark page never flashes light. Its `<style>` and `<script>` take the nonce of `Vite::useCspNonce()`; without one, pass it with `nonce`.
 
 ## Initial appearance
 
@@ -159,7 +159,7 @@ A browser where the user has not chosen an appearance follows the operating syst
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `nonce` | string | none | The CSP nonce set on the inline `<style>` and `<script>`. |
+| `nonce` | string | the Vite nonce | The CSP nonce set on the inline `<style>` and `<script>`. Without one, `Vite::cspNonce()`. |
 | `initial` | string | `config('tallkit.appearance')` | The appearance used while the user has not chosen one: `system`, `light` or `dark`. Any other value is `system`. |
 
 In `tk:html` the tag is controlled by the `appearance` prop: `true` (default) includes it with the page nonce, a string is used as the nonce, and `false` leaves it out. Attributes prefixed with `appearance:` on `tk:html` go to it (`appearance:initial="light"`).
@@ -235,7 +235,7 @@ Classes and attributes on a tag go to its root element, except on `tk:appearance
 
 ## Accessibility
 
-The selector follows the WAI-ARIA radio group pattern: the group has `role="radiogroup"` with the label "Theme", each button `role="radio"` with `aria-checked`, and only the checked one is in the tab order. The buttons have no text, so each takes its accessible name from its tooltip. The toggle is a plain button named by its tooltip, "Toggle light and dark mode", unless it has a `label`.
+The selector follows the WAI-ARIA radio group pattern: the group has `role="radiogroup"` with the label "Theme", each button `role="radio"` with `aria-checked`, and only the checked one is in the tab order. The buttons have no text, so each takes its accessible name from its tooltip. The toggle is a toggle button named by its tooltip, "Toggle light and dark mode", unless it has a `label`, with `aria-pressed="true"` while the page is dark and `"false"` while it is light, so screen readers say which mode is on.
 
 | Key | Action |
 |-----|--------|

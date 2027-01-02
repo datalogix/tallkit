@@ -79,7 +79,7 @@
                     'scripts' => $scripts ?? [],
                     'styles' => $styles ?? [],
                     'upload' => $upload,
-                    'labelledBy' => TALLKit::hasContent($label) ? $id.'-label' : null,
+                    'labelledBy' => TALLKit::fieldLabelId($id, $label),
                     'messages' => [
                         'linkUrl' => __('Link URL'),
                         ...TALLKit::editorUploadMessages(),
@@ -107,7 +107,7 @@
             <textarea
                 {{
                     $attributes
-                        ->dataKey('control')
+                        ->withDataKey('control')
                         ->merge([
                             'name' => $name,
                             'id' => $id,
@@ -119,7 +119,7 @@
                         ->except(['class', 'wire:key'])
                         ->class('hidden')
                 }}
-            >{{ TALLKit::unlessLivewire($value ?? $slot, $attributes, $wireModel) }}</textarea>
+            >{{ TALLKit::unlessWireModel($value ?? $slot, $attributes, $wireModel) }}</textarea>
             <input
                 type="file"
                 accept="image/*"
@@ -138,7 +138,7 @@
             <div
                 {{
                     $attributes->prefixed('toolbar:')
-                        ->dataKey('editor-toolbar')
+                        ->withDataKey('editor-toolbar')
                         ->merge(['role' => 'toolbar', 'aria-label' => __('Formatting')])
                         ->classes(
                             '

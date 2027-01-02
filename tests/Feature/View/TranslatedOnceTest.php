@@ -66,3 +66,30 @@ test('texts translated with replacements are looked up once', function (array $l
         'aria-label="N 2"',
     ],
 ]);
+
+// A text the caller writes is a translation key: looked up once (A gives B; looking B up again would give TWICE).
+test('texts from the caller are translated once', function (string $blade, string $expected) {
+    app('translator')->addLines(['*.A' => 'B', '*.B' => 'TWICE', '*.Remove :name' => 'Remover :name'], 'en');
+
+    $html = Blade::render($blade);
+
+    $this->assertStringContainsString($expected, $html);
+    $this->assertStringNotContainsString('TWICE', $html);
+})->with([
+    'element label and tooltip' => ['<tk:button label="A" tooltip="A" />', 'data-tallkit-tooltip="B"'],
+    'element translated label' => ['<tk:button :label="TALLKit::translated(\'B\')" tooltip="A" />', '>B<'],
+    'icon aria-label' => ['<tk:icon name="check" aria-label="A" />', 'aria-label="B"'],
+    'icon tooltip' => ['<tk:icon name="check" tooltip="A" />', 'data-tallkit-tooltip="B"'],
+    'flag alt' => ['<tk:flag src="https://example.com/br.png" alt="A" />', 'alt="B"'],
+    'rating aria-label' => ['<tk:rating :value="3" readonly aria-label="A" />', 'aria-label="B"'],
+    'toggle aria-label' => ['<tk:toggle name="t" aria-label="A" />', 'aria-label="B"'],
+    'text more label' => ['<tk:text clamp="2" more:label="A">Long text</tk:text>', '>B<'],
+    'table aria-label' => ['<tk:table aria-label="A" :rows="[[\'id\' => 1]]" />', "'B'"],
+    'similar select label' => ['<tk:similar :items="[[\'id\' => 1, \'name\' => \'Foods\']]" value="Food" select:label="A" />', 'B'],
+    'listbox slot label' => ['<tk:listbox :items="[\'a\' => \'Apple\']"><x-slot:label>Fruits <b>x</b></x-slot:label></tk:listbox>', 'aria-label="Fruits x"'],
+    'combobox chip remove' => ['<tk:combobox name="c" multiple :options="[\'a\' => \'Apple\']" />', 'Remover :name'],
+    'date picker placeholder' => ['<tk:date-picker name="d" :placeholder="TALLKit::translated(\'B\')" />', '>B<'],
+    'time picker placeholder' => ['<tk:time-picker name="t" :placeholder="TALLKit::translated(\'B\')" />', '>B<'],
+    'combobox placeholder' => ['<tk:combobox name="c" :options="[\'a\' => \'Apple\']" :placeholder="TALLKit::translated(\'B\')" />', "'B'"],
+    'color picker placeholder' => ['<tk:color-picker name="c" :placeholder="TALLKit::translated(\'B\')" />', 'placeholder="B"'],
+]);

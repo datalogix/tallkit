@@ -1,7 +1,5 @@
 import { dataKey } from '../utils'
 
-// A timeline with `max` shows its first items and a button for the rest. The list may change on a Livewire
-// update, so the hidden items are worked out again whenever its children change.
 export function timeline({ max }) {
   return {
     expanded: false,

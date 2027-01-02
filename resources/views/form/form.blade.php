@@ -20,7 +20,7 @@
 
     $wireSubmit = $attributes->whereStartsWith('wire:submit')->first();
     $action ??= $wireSubmit ? trim(Str::before($wireSubmit, '(')) : null;
-    $action = TALLKit::inLivewire() ? ($action ?: 'submit') : TALLKit::routeDetect(routes: [$route, $action], default: $action ?: request()->url());
+    $action = TALLKit::isRenderingLivewire() ? ($action ?: 'submit') : TALLKit::routeDetect(routes: [$route, $action], default: $action ?: request()->url());
     $layout = $inline
         ? 'flex flex-wrap items-end gap-4 *:flex-1 *:min-w-48 [&>[type=submit]]:flex-none [&>[type=submit]]:min-w-0 [&>[data-tallkit-alert]]:basis-full [&>[data-tallkit-error-group]]:basis-full'
         : 'space-y-6';
@@ -28,7 +28,7 @@
 <form
     x-data="form({{
         Js::from([
-            'action' => TALLKit::inLivewire() ? $action : null,
+            'action' => TALLKit::isRenderingLivewire() ? $action : null,
             'focusError' => $focusError !== false,
             'clearErrorsOnSubmit' => $clearErrorsOnSubmit !== false,
             'toast' => $toast ?? ($successMessage ? true : 'error'),
@@ -38,7 +38,7 @@
     }})"
     {{
         $attributes
-            ->dataKey('form')
+            ->withDataKey('form')
             ->whereDoesntStartWith(['alert:', 'error-group:', 'submit:'])
             ->classes(
                 $readonly ? null : $layout,
@@ -48,7 +48,7 @@
                 }
             )
             ->when(
-                TALLKit::inLivewire(),
+                TALLKit::isRenderingLivewire(),
                 // Its own wire:submit stays the only one: a second would submit twice.
                 // POST here too: a submit before Livewire loads would put the fields (a password) in the URL.
                 fn ($attrs) => ($wireSubmit ? $attrs : $attrs->merge(['wire:submit' => $action]))
@@ -62,7 +62,7 @@
             )
     }}
 >
-    @unless (TALLKit::inLivewire())
+    @unless (TALLKit::isRenderingLivewire())
         @unless (in_array($method, ['HEAD', 'GET', 'OPTIONS']))
             @csrf
         @endunless
@@ -87,7 +87,7 @@
     @endif
 
     @if ($errorGroup)
-        <tk:error.group :attributes="$attributes->prefixed('error-group:')->dataKey('error-group')" />
+        <tk:error.group :attributes="$attributes->prefixed('error-group:')->withDataKey('error-group')" />
     @endif
 
     {{ $slot }}

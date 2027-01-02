@@ -20,6 +20,19 @@ afterEach(() => {
 })
 
 describe('appearance', () => {
+  it('keeps whether the page is dark in a field a toggle can bind to', () => {
+    mockSystem(true)
+
+    appearance.init('light')
+    expect(appearance.dark).toBe(false)
+
+    appearance.apply('system')
+    expect(appearance.dark).toBe(true)
+
+    appearance.apply('light')
+    expect(appearance.dark).toBe(false)
+  })
+
   it('opens in the initial appearance without storing it', () => {
     mockSystem(true)
 
@@ -81,5 +94,41 @@ describe('appearance', () => {
     window.dispatchEvent(new StorageEvent('storage', { key: KEY, newValue: null }))
     expect(appearance.mode).toBe('dark')
     expect(appearance.isDark()).toBe(true)
+  })
+
+  it('shows a mode without storing it when persist is off', () => {
+    mockSystem(false)
+    appearance.init('light')
+
+    appearance.apply('dark', { persist: false })
+
+    expect(appearance.mode).toBe('dark')
+    expect(localStorage.getItem(KEY)).toBeNull()
+  })
+
+  it('toggles between light and dark', () => {
+    mockSystem(false)
+    appearance.init('light')
+
+    appearance.toggle()
+    expect(appearance.isDark()).toBe(true)
+    expect(localStorage.getItem(KEY)).toBe('dark')
+
+    appearance.toggle()
+    expect(appearance.isDark()).toBe(false)
+    expect(localStorage.getItem(KEY)).toBe('light')
+  })
+
+  it('adds its listeners once however many times it is initialized', async () => {
+    mockSystem(false)
+    vi.resetModules()
+    const fresh = (await import('../../resources/js/appearance')).appearance
+    const add = vi.spyOn(window, 'addEventListener')
+    window.tallkit = { appearance: fresh }
+
+    fresh.init('light')
+    fresh.init('light')
+
+    expect(add.mock.calls.filter(([type]) => type === 'storage')).toHaveLength(1)
   })
 })

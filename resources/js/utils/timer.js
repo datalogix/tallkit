@@ -5,7 +5,7 @@ export function toMilliseconds(value, fallback = 0) {
 
   if (parsed === null) return fallback
 
-  return Math.max(/\d\s*s$/.test(String(value).trim()) ? parsed * 1000 : parsed, 0)
+  return Math.max(/\d\s*s$/i.test(String(value).trim()) ? parsed * 1000 : parsed, 0)
 }
 
 export function startTimeout(callback, milliseconds, defaultMilliseconds = 500) {
@@ -46,4 +46,22 @@ export function readingDuration(title = '', message = '') {
   time += lines * 300
 
   return clamp(time, min, max)
+}
+
+const secondListeners = new Set()
+let secondTimer = null
+
+// One interval for every live time on the page, stopped when the last one goes away.
+export function everySecond(callback) {
+  secondListeners.add(callback)
+  secondTimer ??= setInterval(() => secondListeners.forEach((listener) => listener()), 1000)
+
+  return () => {
+    secondListeners.delete(callback)
+
+    if (!secondListeners.size) {
+      clearInterval(secondTimer)
+      secondTimer = null
+    }
+  }
 }

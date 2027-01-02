@@ -17,8 +17,8 @@
     }})"
     {{
         $attributes
-            ->dataKey('dropdown')
-            ->dataKey($open === 'context' ? 'context' : null)
+            ->withDataKey('dropdown')
+            ->withDataKey($open === 'context' ? 'context' : null)
             ->classes([
                 'inline-flex',
                 'pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]' => $open === 'context',

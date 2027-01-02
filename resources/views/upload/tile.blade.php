@@ -3,6 +3,7 @@
     'multiple' => null,
     'variant' => null,
     'color' => null,
+    'types' => null,
 ])
 <div
     x-bind:{{ TALLKit::dataKey('upload-item') }}="file.id"
@@ -90,7 +91,7 @@
             :attributes="$attributes->prefixed('view:')"
             tooltip="View"
             ::aria-label="{{ TALLKit::jsTranslate('View :name', ['name' => 'file.name']) }}"
-            :size="TALLKit::adjustSize(size: $size)"
+            :size="TALLKit::shiftSize(size: $size)"
             x-show="file.url"
             variant="none"
             icon="mdi:eye"
@@ -101,7 +102,7 @@
             :attributes="$attributes->prefixed('edit:')"
             tooltip="Replace"
             ::aria-label="{{ TALLKit::jsTranslate('Replace :name', ['name' => 'file.name']) }}"
-            :size="TALLKit::adjustSize(size: $size)"
+            :size="TALLKit::shiftSize(size: $size)"
             x-show="! multiple() && file.status === 'done'"
             variant="none"
             icon="mdi:pencil"
@@ -112,7 +113,7 @@
             :attributes="$attributes->prefixed('cancel:')"
             tooltip="Cancel"
             ::aria-label="{{ TALLKit::jsTranslate('Cancel upload of :name', ['name' => 'file.name']) }}"
-            :size="TALLKit::adjustSize(size: $size)"
+            :size="TALLKit::shiftSize(size: $size)"
             x-show="file.status === 'uploading'"
             variant="none"
             icon="mdi:close"
@@ -123,7 +124,7 @@
             :attributes="$attributes->prefixed('retry:')"
             tooltip="Retry"
             ::aria-label="{{ TALLKit::jsTranslate('Retry upload of :name', ['name' => 'file.name']) }}"
-            :size="TALLKit::adjustSize(size: $size)"
+            :size="TALLKit::shiftSize(size: $size)"
             x-show="canRetry(file)"
             variant="none"
             icon="mdi:refresh"
@@ -134,7 +135,7 @@
             :attributes="$attributes->prefixed('remove:')"
             tooltip="Remove"
             ::aria-label="{{ TALLKit::jsTranslate('Remove :name', ['name' => 'file.name']) }}"
-            :size="TALLKit::adjustSize(size: $size)"
+            :size="TALLKit::shiftSize(size: $size)"
             x-show="file.status !== 'uploading'"
             variant="none"
             icon="mdi:trash"
@@ -146,6 +147,7 @@
     <tk:upload.preview
         :attributes="$attributes->prefixed('preview:')"
         :$size
+        :$types
         :embed-pdf="false"
     />
 
@@ -185,7 +187,7 @@
                     $attributes->prefixed('file-name:')
                         ->classes(
                             'flex-1 truncate text-white',
-                            TALLKit::fontSize(size: TALLKit::adjustSize(size: $size))
+                            TALLKit::fontSize(size: TALLKit::shiftSize(size: $size))
                         )
                 }}
                 x-text="file.name"
@@ -196,7 +198,7 @@
                     $attributes->prefixed('file-size:')
                         ->classes(
                             'shrink-0 text-white/70',
-                            TALLKit::fontSize(size: TALLKit::adjustSize(size: $size))
+                            TALLKit::fontSize(size: TALLKit::shiftSize(size: $size))
                         )
                 }}
                 x-text="formatSize(file.size)"

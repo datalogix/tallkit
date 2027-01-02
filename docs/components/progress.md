@@ -84,7 +84,7 @@ Each time `$percent` changes on the server, the bar slides to the new width and 
 </div>
 ```
 
-Here `file.progress` stands for the upload progress of the image, 0 to 100. A square-ended bar along the bottom edge of the positioned parent, over its content, with no percentage text. `top` puts it at the top edge, and `fill` fills the parent from left to right behind its content.
+Here `file.progress` stands for the upload progress of the image, 0 to 100. A square-ended bar along the bottom edge of the positioned parent, over its content, with no percentage text. `top` puts it at the top edge, and `fill` fills the parent from left to right behind its content, as a light tint (the bar at 20% opacity) so the text over it stays readable.
 
 ### Colors by value
 
@@ -201,6 +201,17 @@ A neutral bar below 80, amber from 80 and red from 100. The value is compared be
 
 Three boxes, each with a positioned parent: a square bar along the top edge, one along the bottom edge, and one filling the box behind its text, which needs its own `relative` to stay above the bar.
 
+### Indeterminate
+
+```blade
+<tk:progress
+    indeterminate
+    title="Preparing the export"
+/>
+```
+
+A titled bar whose segment sweeps across the track over and over, with no percentage: for a task whose length isn't known yet. A `value-text` ("Waiting for the server") still shows and is announced.
+
 ## Props
 
 ### `tk:progress`
@@ -213,12 +224,13 @@ Three boxes, each with a positioned parent: a square bar along the top edge, one
 | `title` | string \| slot | `null` | A visible title above the bar, translated, at the start of a row that also holds the value. Not shown in overlays. |
 | `value-text` | string | `null` | A text shown in place of the percentage (`8.5 h of 10 h`) and announced as the value (`aria-valuetext`). It does not follow `variable`. |
 | `position` | string | `bottom` | Where the percentage goes: `bottom`, `top`, `left`, `right`, or `none` to hide it. With `title` and no `position`, it goes at the end of the title row. |
-| `color` | string | neutral | A color name for the bar (`blue`, `green`...). |
-| `variant` | string | `null` | `accent` paints the bar in the accent color. |
+| `color` | string | neutral | A palette for the bar: a color name (`blue`, `green`...), `accent` or `inverse`. |
+| `variant` | string | `null` | `accent` paints the bar in the accent color, as `color="accent"`; kept as its alias. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets the bar height and the text size. |
 | `square` | bool | `false` | Square ends instead of rounded ones. |
 | `thresholds` | array | `null` | `limit => color`: the bar takes the color of the highest limit the value reaches (`[80 => 'amber', 100 => 'red']`). Below the first limit it keeps `color` or `variant`. |
 | `overlay` | string | `null` | `top`, `bottom` or `fill`: lays the bar over its positioned parent, square, without text, and decorative unless a `label` is given. |
+| `indeterminate` | bool | `false` | The amount isn't known: a segment sweeps across the track, no percentage shows and `aria-valuenow` is left out. `value` and `variable` are ignored. |
 
 ## Customization
 
@@ -236,7 +248,7 @@ Classes and attributes on the tag go to the track. To reach the other parts, pre
 <tk:progress
     :value="72"
     size="lg"
-    class="bg-zinc-100"
+    class="bg-zinc-100 dark:bg-zinc-700"
     bar:class="bg-linear-to-r from-blue-500 to-green-500"
     percent:class="font-semibold"
 />
@@ -244,11 +256,12 @@ Classes and attributes on the tag go to the track. To reach the other parts, pre
 
 ## Accessibility
 
-A `role="progressbar"` with `aria-valuemin="0"`, `aria-valuemax="100"`, `aria-valuenow` kept up to date and an `aria-label`, or an `aria-labelledby` pointing at the visible `title`. `value-text` becomes `aria-valuetext`, read in place of the percentage. With `label` set to `false` (and in overlays without a label) it is hidden from screen readers, so describe the progress in text nearby when it matters.
+A `role="progressbar"` with `aria-valuemin="0"`, `aria-valuemax="100"`, `aria-valuenow` kept up to date and an `aria-label`, or an `aria-labelledby` pointing at the visible `title`. `value-text` becomes `aria-valuetext`, read in place of the percentage. An `indeterminate` bar has no `aria-valuenow`, which tells screen readers the amount isn't known. With `label` set to `false` (and in overlays without a label) it is hidden from screen readers, so describe the progress in text nearby when it matters.
 
 ## Behavior notes
 
 - The bar animates when it grows. With `variable` it jumps when it goes back, so a restarted task does not slide backwards; a `value` updated by Livewire slides both ways. It does not animate at all when the user prefers reduced motion.
+- The indeterminate segment runs from the start side, right to left in right-to-left pages. With reduced motion it fills the track and pulses in place instead; in forced colors mode it is painted in the system highlight color, as the regular bar.
 - With `value` the bar is plain HTML rendered by the server, with no Alpine component.
 - Values below 0 or above 100 are clamped, and the percentage is rounded: `:value="33.333"` shows "33%".
 - `value-text` is static: with `variable` the bar and `aria-valuenow` follow the expression, but the text stays as rendered. Without `value-text`, the percentage follows it.

@@ -13,6 +13,7 @@
     'description' => null,
     'trend' => null,
     'trendInverse' => null,
+    'sparkline' => null,
 ])
 @php
     $trendSign = match (true) {
@@ -21,7 +22,11 @@
         is_string($trend) && Str::startsWith(trim($trend), '+') => 1,
         default => 0,
     };
+
+    // A leading signed number is isolated as left-to-right, or RTL pages show "-3%" as "3%-".
+    $trendNumber = (is_string($trend) || is_numeric($trend)) && preg_match('/^\s*([+\-−]?[\d.,]*\d%?)(.*)$/su', (string) $trend, $trendParts) ? $trendParts : null;
 @endphp
+{{-- A neutral solid tile sets its own focus ring: the frame's default reads --tallkit-on-solid, which a colored or inverse ancestor sets. --}}
 <tk:element
     kind="status"
     as="div"
@@ -39,12 +44,7 @@
             TALLKit::roundedSize(size: $size, mode: 'large'),
             TALLKit::padding(size: $size, mode: 'largest'),
             match ($variant) {
-                'card' => '
-                    border border-zinc-200 dark:border-zinc-700
-                    bg-white dark:bg-zinc-800
-                    shadow-sm
-                    [&:is(a)]:hover:border-zinc-300 dark:[&:is(a)]:hover:border-zinc-600
-                ',
+                'card' => TALLKit::cardClasses().' [&:is(a)]:hover:border-zinc-300 dark:[&:is(a)]:hover:border-white/20',
                 'outline' => TALLKit::isColor($color)
                     ? 'tallkit-color-'.$color.' border border-(--tallkit-border) [&:is(a)]:hover:bg-(--tallkit-soft)'
                     : 'border border-zinc-200 dark:border-white/10 [&:is(a)]:hover:bg-zinc-800/5 dark:[&:is(a)]:hover:bg-white/5',
@@ -55,16 +55,17 @@
                     ? 'tallkit-frame tallkit-color-'.$color.' bg-(--tallkit-solid) text-(--tallkit-on-solid) [&:is(a)]:hover:bg-(--tallkit-solid-hover)'
                     : '
                         tallkit-frame
-                        bg-zinc-800 text-white [&:is(a)]:hover:bg-zinc-700
-                        dark:bg-zinc-100 dark:text-zinc-900 dark:[&:is(a)]:hover:bg-zinc-200
+                        bg-zinc-800 text-white [&:is(a)]:hover:bg-zinc-700 [--tallkit-frame-ring:var(--color-white)]
+                        dark:bg-zinc-100 dark:text-zinc-900 dark:[&:is(a)]:hover:bg-zinc-200 dark:[--tallkit-frame-ring:var(--color-zinc-900)]
                     ',
-                default => TALLKit::mutedBackground(color: $color) ?? 'bg-zinc-400/20 dark:bg-zinc-400/40 [&:is(a)]:hover:bg-zinc-400/30 dark:[&:is(a)]:hover:bg-zinc-400/50',
+                // The tinted tile takes zinc-500 (and dark zinc-400) text under 4.5:1.
+                default => $color === 'inverse' ? TALLKit::inverseSurface() : (TALLKit::mutedBackground(color: $color) ?? 'bg-zinc-400/20 dark:bg-zinc-400/40 [&:is(a)]:hover:bg-zinc-400/30 dark:[&:is(a)]:hover:bg-zinc-400/50').' [--tallkit-subtle:var(--color-zinc-600)] [--tallkit-subtle-dark:var(--color-zinc-300)]',
             },
         )
     "
 >
     <tk:content
-        :attributes="$attributes->withProps(get_defined_vars(), ['icon' => null, 'title' => null, 'description' => null])->whereDoesntStartWith(['container:', 'value:', 'trend:'])->classes('flex-col justify-center items-center [&_[data-tallkit-heading]]:mx-auto [&_[data-tallkit-heading]]:justify-center [&_[data-tallkit-heading]]:text-center')"
+        :attributes="$attributes->withProps(get_defined_vars(), ['icon' => null, 'title' => null, 'description' => null])->whereDoesntStartWith(['container:', 'value:', 'trend:', 'sparkline:'])->classes('flex-col justify-center items-center [&_[data-tallkit-heading]]:mx-auto [&_[data-tallkit-heading]]:justify-center [&_[data-tallkit-heading]]:text-center')"
         :$size
         :$append
         :$actions
@@ -92,18 +93,33 @@
             />
 
             @if (TALLKit::hasContent($trend))
+                {{-- A shade deeper than the palette's text: its 700 and 400 fall under 4.5:1 on the tinted tiles. --}}
                 <tk:text
-                    :attributes="$attributes->prefixed('trend:')->dataKey('status-trend')->classes('justify-center')"
+                    :attributes="$attributes->prefixed('trend:')
+                        ->withDataKey('status-trend')
+                        ->classes('justify-center', $trendSign === 0 ? null : '[--tallkit-text:var(--tallkit-800)] dark:[--tallkit-text:var(--tallkit-200)]')"
                     :icon="match ($trendSign) { 1 => 'mdi:trending-up', -1 => 'mdi:trending-down', default => null }"
                     :color="$trendSign === 0 ? null : (($trendSign > 0) !== (bool) $trendInverse ? 'green' : 'red')"
-                    :label="is_string($trend) || is_numeric($trend) ? (string) $trend : null"
+                    :label="$trendNumber === null && is_string($trend) ? $trend : null"
                     :$size
                     weight
                 >
-                    @unless (is_string($trend) || is_numeric($trend))
+                    @if ($trendNumber !== null)
+                        <bdi dir="ltr">{{ $trendNumber[1] }}</bdi>
+                        {{ $trendNumber[2] }}
+                    @elseif (! is_string($trend))
                         {{ $trend }}
-                    @endunless
+                    @endif
                 </tk:text>
+            @endif
+
+            @if ($sparkline)
+                <tk:sparkline
+                    :attributes="$attributes->prefixed('sparkline:')->classes('mx-auto mt-1 w-32 max-w-full')"
+                    :values="$sparkline"
+                    :color="$variant === 'solid' ? null : $color"
+                    :$size
+                />
             @endif
         </x-slot:prepend>
 

@@ -2,9 +2,11 @@ import {
   queryData,
   queryAllData,
   bind,
+  clamp,
   dataKey,
-  getWireModelInfo,
+  wireModel,
   keepAttributesOnMorph,
+  keepAttributesInside,
   onLivewireMorphed,
   setFieldValue,
   onFormReset,
@@ -13,6 +15,7 @@ import {
 
 export function slider() {
   return {
+    _stopMorphHooks: null,
     input: null,
     value: null,
 
@@ -21,7 +24,7 @@ export function slider() {
       this.$nextTick(() => this.updateRange())
 
       if (this.$wire) {
-        const prop = getWireModelInfo(this.input)
+        const prop = wireModel(this.input)
 
         if (prop) {
           this.$wire.$watch(prop.name, () => this.updateRange())
@@ -29,11 +32,10 @@ export function slider() {
       }
 
       this._stopMorphHooks = [
-        keepAttributesOnMorph((el) => el === this.input, ['style', 'data-low', 'aria-valuetext']),
-        keepAttributesOnMorph(
-          (el) =>
-            this.$root.contains(el) &&
-            (el.hasAttribute(dataKey('slider-ticks')) || el.hasAttribute(dataKey('slider-tick'))),
+        keepAttributesOnMorph(this.input, ['style', 'data-low', 'aria-valuetext']),
+        keepAttributesInside(
+          this.$root,
+          (el) => el.hasAttribute(dataKey('slider-ticks')) || el.hasAttribute(dataKey('slider-tick')),
           ['style', 'data-positioned']
         ),
         onLivewireMorphed(({ el }) => {
@@ -90,7 +92,7 @@ export function slider() {
     },
 
     isReadonly() {
-      return this.input.hasAttribute('readonly')
+      return this.input.getAttribute('aria-readonly') === 'true' || this.input.hasAttribute('readonly')
     },
 
     setValue(value) {
@@ -134,7 +136,7 @@ export function slider() {
             ? (index * 100) / (ticks.length - 1)
             : 0
 
-        tick.style.setProperty('--tallkit-tick-percent', `${Math.min(100, Math.max(0, percent))}%`)
+        tick.style.setProperty('--tallkit-tick-percent', `${clamp(percent, 0, 100)}%`)
       })
 
       queryData(this.$root, 'slider-ticks')?.toggleAttribute('data-positioned', ticks.length > 0)

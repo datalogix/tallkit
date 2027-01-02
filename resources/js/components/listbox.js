@@ -7,7 +7,7 @@ import {
   debounce,
   setFieldValue,
   onLivewireCommit,
-  generateId,
+  randomId,
   emit,
   followLink,
   linkTarget,
@@ -34,7 +34,7 @@ export function listbox({
     fuse: null,
     lastInteraction: null,
     debouncedSearch: null,
-    listboxCommitCleanup: null,
+    _stopListboxCommits: null,
     _itemsByElement: null,
     _typed: false,
 
@@ -45,7 +45,7 @@ export function listbox({
 
       this.refreshItems()
 
-      this.listboxCommitCleanup = onLivewireCommit(({ component, succeed }) => {
+      this._stopListboxCommits = onLivewireCommit(({ component, succeed }) => {
         succeed(() => {
           if (!this.$root?.isConnected) return
 
@@ -209,7 +209,7 @@ export function listbox({
     },
 
     destroy() {
-      this.listboxCommitCleanup?.()
+      this._stopListboxCommits?.()
     },
 
     refreshItems() {
@@ -419,7 +419,7 @@ export function listbox({
 
       item.el.dataset.active = 'true'
 
-      if (!item.li.id) item.li.id = generateId('listbox-option')
+      if (!item.li.id) item.li.id = randomId('listbox-option')
 
       this.list.setAttribute('aria-activedescendant', item.li.id)
       ;(this.input ?? this.combobox)?.setAttribute('aria-activedescendant', item.li.id)

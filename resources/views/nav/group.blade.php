@@ -25,7 +25,7 @@
             variant="subtle"
             icon="mdi:chevron-right"
             icon:class="
-                me-1.5 group-data-[open]/disclosure:rotate-90
+                me-1.5 rtl:-scale-x-100 group-data-[open]/disclosure:rotate-90 rtl:group-data-[open]/disclosure:-rotate-90
                 {{ $collapse === true || is_string($collapse) ? 'transition': '' }}
             "
         />
@@ -33,7 +33,7 @@
         <div {{
             $attributes->prefixed('container:')
                 ->classes('min-w-0 relative hidden group-data-[open]/disclosure:flex flex-col space-y-[2px]')
-                ->when($line !== false, fn ($attrs) => $attrs->classes(TALLKit::generateClassBySize(size: $size, name: 'ps', values: ['8', '9', '10', '11', '12', '13', '14'])))
+                ->when($line !== false, fn ($attrs) => $attrs->classes(TALLKit::sizeScaleClass(size: $size, name: 'ps', values: ['8', '9', '10', '11', '12', '13', '14'])))
                 ->when($collapse === true, fn ($attrs) => $attrs->merge(['x-show' => 'opened', 'x-collapse' => '']))
                 ->when(is_string($collapse), fn ($attrs) => $attrs->merge(['x-show' => 'opened', 'x-collapse.'.$collapse => '']))
         }}>
@@ -43,7 +43,7 @@
                         $attributes->prefixed('line:')->classes(
                             'absolute inset-y-[3px] w-px start-0',
                             TALLKit::neutralBackground(variant: 'strong'),
-                            TALLKit::generateClassBySize(size: $size, name: 'ms', values: ['4', '4.5', '5', '5.5', '6', '6.5', '7']),
+                            TALLKit::sizeScaleClass(size: $size, name: 'ms', values: ['4', '4.5', '5', '5.5', '6', '6.5', '7']),
                         )
                     }}
                 ></div>
@@ -56,7 +56,7 @@
     <div {{ $attributes->whereDoesntStartWith($parts)->classes('block space-y-[2px]') }}>
         <tk:heading
             :attributes="$attributes->prefixed('heading:')->classes('p-2.5 leading-none truncate', TALLKit::neutralText(variant: 'subtle'))"
-            :size="TALLKit::adjustSize(size: $size)"
+            :size="TALLKit::shiftSize(size: $size)"
             :$label
         />
 

@@ -426,23 +426,114 @@
       --tallkit-on-fill: var(--color-white);
     }
   }
+
+  .tallkit-color-accent {
+    --tallkit-100: color-mix(in oklab, var(--color-accent) 10%, var(--color-white));
+    --tallkit-200: color-mix(in oklab, var(--color-accent) 20%, var(--color-white));
+    --tallkit-300: var(--color-accent);
+    --tallkit-400: var(--color-accent);
+    --tallkit-500: var(--color-accent);
+    --tallkit-700: var(--color-accent-content);
+    --tallkit-800: var(--color-accent-content);
+    --tallkit-solid: var(--color-accent);
+    --tallkit-solid-hover: color-mix(in oklab, var(--color-accent), transparent 30%);
+    --tallkit-on-solid: var(--color-accent-foreground);
+    --tallkit-fill: var(--color-accent);
+    --tallkit-frame: var(--color-accent);
+    --tallkit-on-frame: var(--color-accent-foreground);
+
+    @variant dark {
+      --tallkit-100: var(--color-accent-content);
+      --tallkit-200: var(--color-accent-content);
+      --tallkit-300: var(--color-accent-content);
+      --tallkit-400: var(--color-accent-content);
+      --tallkit-800: var(--color-accent);
+      --tallkit-fill: var(--color-accent);
+      --tallkit-on-fill: var(--color-accent-foreground);
+    }
+  }
+
+  .tallkit-color-inverse {
+    --tallkit-100: var(--color-zinc-100);
+    --tallkit-200: var(--color-zinc-200);
+    --tallkit-300: var(--color-zinc-300);
+    --tallkit-400: var(--color-zinc-400);
+    --tallkit-500: var(--color-zinc-500);
+    --tallkit-700: var(--color-zinc-800);
+    --tallkit-800: var(--color-zinc-900);
+    --tallkit-solid: var(--color-zinc-700);
+    --tallkit-solid-hover: var(--color-zinc-800);
+    --tallkit-on-solid: var(--color-white);
+    --tallkit-fill: var(--color-zinc-800);
+    --tallkit-frame: var(--color-zinc-800);
+    --tallkit-on-frame: var(--color-white);
+
+    @variant dark {
+      --tallkit-100: var(--color-white);
+      --tallkit-300: var(--color-zinc-200);
+      --tallkit-400: var(--color-zinc-100);
+      --tallkit-solid: var(--color-zinc-200);
+      --tallkit-solid-hover: var(--color-zinc-300);
+      --tallkit-on-solid: var(--color-zinc-800);
+      --tallkit-frame: var(--color-zinc-100);
+      --tallkit-on-frame: var(--color-zinc-900);
+      --tallkit-fill: var(--color-zinc-100);
+      --tallkit-on-fill: var(--color-zinc-900);
+    }
+  }
 }
 
-.tallkit-frame
+/* The accent fill would match an accent frame: inside it, accent and its foreground swap, as variables,
+   so a class on a button still wins. */
+@layer base {
+  /* The frame's own text color, resolved on the frame: currentcolor would be the focused control's. */
+  .tallkit-frame {
+    --tallkit-frame-ring: var(--tallkit-on-solid, currentcolor);
+  }
+
+  .tallkit-frame-accent {
+    --tallkit-frame-accent: var(--color-accent);
+    --tallkit-frame-accent-foreground: var(--color-accent-foreground);
+    --tallkit-frame-ring: var(--color-accent-foreground);
+  }
+
+  .tallkit-frame-accent > * {
+    --color-accent: var(--tallkit-frame-accent-foreground);
+    --color-accent-content: var(--tallkit-frame-accent-foreground);
+    --color-accent-foreground: var(--tallkit-frame-accent);
+  }
+}
+
+/*
+  Outside the layers, to win over the components' own text colors; :where() keeps them at the specificity of the
+  element they reach, and a popover, dialog or card opened inside a frame keeps its own colors.
+*/
+:where(.tallkit-frame)
   :is(
     [data-tallkit-nav],
     [data-tallkit-nav-item],
     [data-tallkit-brand],
     [data-tallkit-heading],
     [data-tallkit-text],
+    [data-tallkit-link],
     [data-tallkit-avatar],
     [data-tallkit-button].tallkit-plain
-  ) {
+  ):not(:where(.tallkit-frame :is([popover], dialog, [data-tallkit-card]) *)) {
   color: inherit;
 }
 
-.tallkit-frame :focus-visible {
-  outline-color: currentColor;
+/* A neutral badge's gray would sink into the frame: it takes a tint of the frame's text instead. */
+:where(.tallkit-frame)
+  [data-tallkit-badge].tallkit-color-zinc:not(:where(.tallkit-frame :is([popover], dialog, [data-tallkit-card]) *)) {
+  --tallkit-soft: color-mix(in oklab, currentcolor 15%, transparent);
+  --tallkit-soft-hover: color-mix(in oklab, currentcolor 25%, transparent);
+  --tallkit-on-soft: currentcolor;
+  --tallkit-text: currentcolor;
+  --tallkit-border: color-mix(in oklab, currentcolor 30%, transparent);
+}
+
+:where(.tallkit-frame) :focus-visible:not(:where(.tallkit-frame :is([popover], dialog, [data-tallkit-card]) *)) {
+  outline-color: var(--tallkit-frame-ring);
 }
 
 @source inline('focus-visible:outline-(--tallkit-ring)!');
@@ -463,6 +554,9 @@
 @source inline('hover:[:where(&)]:text-zinc-700');
 @source inline('dark:{[:where(&)]:,hover:[:where(&)]:}text-white/80');
 @source inline('dark:[:where(&)]:text-zinc-400');
+@source inline('{,[:where(&)]:,*:[data-tallkit-icon]:}text-[color:var(--tallkit-subtle,var(--color-zinc-500))]');
+@source inline('dark:{,[:where(&)]:}text-[color:var(--tallkit-subtle-dark,var(--color-zinc-400))]');
+@source inline('dark:*:[data-tallkit-icon]:text-[color:var(--tallkit-subtle-dark,var(--color-zinc-400))]');
 @source inline('{data-active:,data-current:,[&:is(a,button)]:hover:,*:,has-[input:checked]:}text-zinc-800');
 @source inline('dark:{data-active:,data-current:,[&:is(a,button)]:hover:,*:,has-[input:checked]:}text-white');
 @source inline('*:[data-tallkit-icon]:text-zinc-500');

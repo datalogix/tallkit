@@ -22,7 +22,7 @@
     $slides = collect($slides)->map(fn ($slide) => is_array($slide) ? $slide : ['src' => $slide]);
     $gap = is_numeric($gap) ? 'calc(var(--spacing) * '.$gap.')' : $gap;
     $indicators ??= $thumbnails ? false : null;
-    $hasSlotSlides = $slot->hasActualContent();
+    $hasSlotSlides = TALLKit::rendersSlot($slot);
     $progressOverlay = $autoplay && $progress === 'overlay';
     $progressAttributes = $attributes->prefixed('progress:')
         ->when($progressOverlay, fn ($attrs) => $attrs->classes('bg-black/10 dark:bg-black/10'))
@@ -35,7 +35,7 @@
             Js::from([
                 'name' => $name ?? TALLKit::stableId('carousel'),
                 'autoplay' => (bool) $autoplay,
-                'interval' => (int) ($interval ?: 5000),
+                'interval' => TALLKit::toMilliseconds($interval, 5000) ?: 5000,
                 'advance' => $advance === 'page' ? 'page' : 'slide',
                 'wrap' => $wrap !== false,
                 'fade' => (bool) $fade,
@@ -46,12 +46,38 @@
         role="{{ TALLKit::hasContent($label) ? 'region' : 'group' }}"
         {{
             TALLKit::attributesMerge($attributes->whereStartsWith(['wire:model', 'x-model']), $attributes->prefixed('container:'))
-                ->dataKey('carousel')
+                ->withDataKey('carousel')
                 ->classes('flex flex-col gap-2 min-w-0')
                 ->ariaLabel($label)
                 ->merge(['aria-roledescription' => __('carousel')])
         }}
     >
+        @if ($autoplay)
+            <div
+                x-show="autoplays()"
+                {{ $attributes->prefixed('pause-area:')->classes('order-last flex justify-center') }}
+            >
+                <tk:button
+                    :attributes="$attributes->prefixed('pause:')"
+                    size="sm"
+                    variant="subtle"
+                    :aria-label="$pauseLabel"
+                    ::aria-label="isPaused() ? {{ Js::from(TALLKit::translate($playLabel)) }} : {{ Js::from(TALLKit::translate($pauseLabel)) }}"
+                    x-on:click="togglePause()"
+                >
+                    <tk:icon
+                        icon="mdi:pause"
+                        x-show="! isPaused()"
+                    />
+                    <tk:icon
+                        icon="mdi:play"
+                        x-show="isPaused()"
+                        x-cloak
+                    />
+                </tk:button>
+            </div>
+        @endif
+
         <div {{
             $attributes->prefixed('area:')
                 ->classes(['relative' => $arrowsPosition !== 'outside' || $progressOverlay])
@@ -59,14 +85,14 @@
             <div {{
                 $attributes
                     ->whereDoesntStartWith(['wire:model', 'x-model', 'container:', 'area:', 'track:', 'slide:', 'arrows:', 'prev:', 'next:', 'indicators:', 'thumbnails:', 'progress:', 'pause:', 'pause-area:'])
-                    ->dataKey('carousel-viewport')
+                    ->withDataKey('carousel-viewport')
                     ->classes('overflow-hidden touch-pan-y')
             }}>
                 <div
                     wire:ignore.self
                     {{
                         $attributes->prefixed('track:')
-                            ->dataKey('carousel-track')
+                            ->withDataKey('carousel-track')
                             ->classes([
                                 'grid' => $fade,
                                 'flex transition-transform duration-300 ease-in-out will-change-transform' => ! $fade,
@@ -148,32 +174,6 @@
                 :$color
                 :variant="$indicators === 'counter' ? 'counter' : null"
             />
-        @endif
-
-        @if ($autoplay)
-            <div
-                x-show="autoplays()"
-                {{ $attributes->prefixed('pause-area:')->classes('flex justify-center') }}
-            >
-                <tk:button
-                    :attributes="$attributes->prefixed('pause:')"
-                    size="sm"
-                    variant="subtle"
-                    :aria-label="$pauseLabel"
-                    ::aria-label="isPaused() ? {{ Js::from(TALLKit::translate($playLabel)) }} : {{ Js::from(TALLKit::translate($pauseLabel)) }}"
-                    x-on:click="togglePause()"
-                >
-                    <tk:icon
-                        icon="mdi:pause"
-                        x-show="! isPaused()"
-                    />
-                    <tk:icon
-                        icon="mdi:play"
-                        x-show="isPaused()"
-                        x-cloak
-                    />
-                </tk:button>
-            </div>
         @endif
     </div>
 @endif

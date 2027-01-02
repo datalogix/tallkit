@@ -199,7 +199,7 @@ Classes on the tag go to the row of boxes; other attributes go to each box, exce
 
 ## Accessibility
 
-The boxes are a `role="group"` named by the label (or "One-time passcode"), and each box is named "Digit 1 of 6"... The first box has `autocomplete="one-time-code"`, so browsers and phones offer the code received by SMS. Boxes written by hand get the same names and the autofill on the first box when they don't bring their own. The direction is always left to right.
+The boxes are a `role="group"` named by the label (or "One-time passcode"); the label is a `<span>`, since a `<label for>` can only point at a form control, and a click on it focuses the first box, and each box is named "Digit 1 of 6"... The first box has `autocomplete="one-time-code"`, so browsers and phones offer the code received by SMS. Boxes written by hand get the same names and the autofill on the first box when they don't bring their own. The direction is always left to right.
 
 | Key | Action |
 |-----|--------|
@@ -212,6 +212,7 @@ The boxes are a `role="group"` named by the label (or "One-time passcode"), and 
 - Focusing an empty box from outside the code moves the focus to the first empty one, so the code is typed in order; moving between boxes leaves it where it lands.
 - The automatic submit or event happens once per complete code: changing a character and completing it again fires it again.
 - A value set on the server fills the boxes.
+- After a failed submit the boxes start empty: the old input is not reused, on purpose, since a one-time code is usually expired or wrong by then.
 - The row has `wire:ignore`: a Livewire update does not reset what is being typed.
 - Resetting the form puts the boxes back to the code the field started with (bound to Livewire, the property's current value).
 

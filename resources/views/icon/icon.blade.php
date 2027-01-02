@@ -9,12 +9,14 @@
 @php
     $iconName = $name ?? $icon;
 
-    if (Str::isUrl($iconName)) {
+    // Str::isUrl() runs a long regex: an icon name never holds "://".
+    if (\is_string($iconName) && str_contains($iconName, '://') && Str::isUrl($iconName)) {
         $image ??= $iconName;
-    } else {
-        $svg ??= TALLKit::iconSvg(name: $iconName);
+    } elseif ($svg === null) {
+        $svg = TALLKit::uniqueSvgIds(TALLKit::iconSvg(name: $iconName));
     }
 
+    $attributes = $attributes->translateAriaLabel();
     $named = $attributes->has('aria-label') || $attributes->has('aria-labelledby');
     $tip = TALLKit::parseTooltip($tooltip, $attributes, name: $named ? $attributes->get('aria-label') : null, isName: ! $named);
     $tipText = $tip['attributes'][TALLKit::dataKey('tooltip')] ?? null;
@@ -25,13 +27,13 @@
         : [];
     $own = fn ($attrs) => TALLKit::withTooltip($attrs, $tip, describe: (bool) $named)->merge($focusable);
 @endphp
-@if ($image || $svg || $slot->hasActualContent())
+@if ($image || $svg || TALLKit::rendersSlot($slot))
     @if ($image)
         <img
             src="{{ $image }}"
             {{
                 $own($attributes
-                    ->dataKey('icon')
+                    ->withDataKey('icon')
                     ->classes('object-cover rounded', TALLKit::widthHeight(size: $size))
                     ->when($isDecorative, fn ($attrs) => $attrs->merge(['aria-hidden' => 'true', 'alt' => '']))
                     ->when($ariaLabel, fn ($attrs, $value) => $attrs->merge(['aria-label' => $value])))
@@ -41,11 +43,11 @@
         {!!
             Str::of($svg)->replaceFirst('<svg', '<svg '
             .($isDecorative ? 'aria-hidden="true" focusable="false" ' : 'role="img" ')
-            .$own($attributes->dataKey('icon')->classes('text-current', TALLKit::widthHeight(size: $size))
+            .$own($attributes->withDataKey('icon')->classes('text-current', TALLKit::widthHeight(size: $size))
                 ->when($ariaLabel, fn ($attrs, $value) => $attrs->merge(['aria-label' => $value]))))
         !!}
     @elseif ($tipText)
-        <span {{ $own($attributes->dataKey('icon')->merge(['role' => 'img', 'aria-label' => $ariaLabel])->classes('inline-flex')) }}>{{ $slot }}</span>
+        <span {{ $own($attributes->withDataKey('icon')->merge(['role' => 'img', 'aria-label' => $ariaLabel])->classes('inline-flex')) }}>{{ $slot }}</span>
     @else
         {{ $slot }}
     @endif

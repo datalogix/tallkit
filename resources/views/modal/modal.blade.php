@@ -23,8 +23,8 @@
     $name ??= TALLKit::stableId('modal');
     $closable ??= $variant === 'bare' ? false : true;
 
-    $titleId = TALLKit::generateId(prefix: 'modal', name: $name, suffix: 'title');
-    $subtitleId = TALLKit::generateId(prefix: 'modal', name: $name, suffix: 'subtitle');
+    $titleId = TALLKit::elementId(prefix: 'modal', name: $name, suffix: 'title');
+    $subtitleId = TALLKit::elementId(prefix: 'modal', name: $name, suffix: 'subtitle');
 @endphp
 @isset($trigger)
     <tk:modal.trigger
@@ -77,7 +77,7 @@
                 default => 'backdrop:bg-black/50',
             },
             match ($variant) {
-                default => 'fixed m-auto overflow-auto [:where(&)]:max-w-xl [:where(&)]:min-w-xs',
+                default => 'fixed m-auto overflow-auto [:where(&)]:max-w-xl [:where(&)]:min-w-[min(20rem,100%)]',
                 'flyout' => match ($position) {
                     'top' => 'fixed m-0 min-w-[100vw] border-b',
                     'bottom' => 'fixed m-0 min-w-[100vw] border-t',
@@ -174,7 +174,7 @@
                 <tk:modal.close
                     :attributes="$attributes->prefixed('close:')
                         ->classes('absolute top-0 end-0 mt-4 me-4')"
-                    :size="TALLKit::adjustSize(size: $size)"
+                    :size="TALLKit::shiftSize(size: $size)"
                     tooltip="Close"
                     variant="ghost"
                     icon="mdi:close"

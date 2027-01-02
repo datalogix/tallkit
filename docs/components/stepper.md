@@ -212,7 +212,7 @@ A step takes the link props of [Element](element.md#props), such as `href`, so t
 | `vertical` | bool | `false` | Lays the steps out in a column. |
 | `iconCompleted` | string | `null` | An icon for the completed steps, in place of their number or icon. |
 | `iconActive` | string | `null` | An icon for the current step. |
-| `color` | string | neutral | A color name (or `accent`) for the completed and current steps and the lines between them. |
+| `color` | string | neutral | A color name (or `accent` or `inverse`) for the completed and current steps and the lines between them. |
 | `compact` | bool \| string | `false` | Shows one line, "Step 2 of 5 · Shipping", in place of the steps. `true` (or `compact` with no value) always; `sm`, `md`, `lg` or `xl` only below that breakpoint, for a stepper too wide for a phone. Any other value, `false` included, shows the steps alone. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. |
 
@@ -268,6 +268,7 @@ A `role="list"` with one `role="listitem"` per step, holding the step, its lines
 - The steps and the line are two siblings: classes and other attributes on `tk:stepper` reach the list of steps, so `class="hidden"` would hide the steps alone; give the line its classes with `compact:class`.
 - Steps written by hand get their state from their order inside the stepper, after those from `items`, and count in the "Step 2 of 3" total of the steps from `items`. They don't announce a position of their own.
 - A stepper can sit in a step's slot. The inner one keeps its own `current` (`0` when omitted) and `items`, and counts its steps separately. Its steps written by hand still inherit `size` and `vertical` from the outer stepper when the inner one doesn't set them, while its steps from `items` don't: set both on the inner stepper when they differ.
+- A nested Livewire component is a boundary: fields, steps or items it renders don't defer to, count in or inherit from a group, stepper or accordion of the parent's view.
 
 ## Related
 

@@ -200,7 +200,7 @@ Without `label`, the item renders its slot as is: the heading takes any markup, 
 </tk:accordion>
 ```
 
-An accordion inside an item; it inherits the props set on the item that holds it, here the border.
+An accordion inside an item; it inherits the props set on the item that holds it, here the border. Its headers sit one heading level below the outer ones (`aria-level="3"` here, up to 6) unless it is given its own `level`.
 
 ## Props
 
@@ -256,9 +256,13 @@ Events are dispatched on the component's own element and do not bubble: listen o
 With Alpine:
 
 ```blade
-<tk:accordion @changed="count = $event.detail.items.filter((item) => item.hasAttribute('data-open')).length">
-    <tk:accordion.item label="Billing">...</tk:accordion.item>
-</tk:accordion>
+<div x-data="{ count: 0 }">
+    <p>Open: <span x-text="count"></span></p>
+    <tk:accordion @changed="count = $event.detail.items.filter((item) => item.hasAttribute('data-open')).length">
+        <tk:accordion.item label="Billing">Invoices are sent on the first day of each month.</tk:accordion.item>
+        <tk:accordion.item label="Shipping">Orders ship within two business days.</tk:accordion.item>
+    </tk:accordion>
+</div>
 ```
 
 Calling a Livewire action:
@@ -269,7 +273,7 @@ Calling a Livewire action:
         label="Billing"
         @opened="$wire.loadInvoices()"
     >
-        ...
+        Invoices are sent on the first day of each month.
     </tk:accordion.item>
 </tk:accordion>
 ```
@@ -288,7 +292,7 @@ Classes and attributes on a tag go to its root element. To reach an inner elemen
     <tk:accordion.item
         label="Billing"
         trigger:class="font-semibold"
-        content:class="text-zinc-500"
+        content:class="text-zinc-500 dark:text-zinc-400"
     >
         Your invoices are issued on the first day of each month.
     </tk:accordion.item>
@@ -314,7 +318,8 @@ Disabled headers are skipped by the arrow keys, Home and End.
 - When the accordion is bound with `wire:model` / `x-model`, the bound value decides which items are open and `expanded` is ignored.
 - A value coming from `wire:model` / `x-model` on page load is applied without animation and without firing `opened` / `changed`.
 - With `exclusive`, if several items are marked `expanded`, only the first stays open.
-- A nested accordion inherits the props set on the item that holds it (`disabled`, `reversed`, `border`, `level`, `collapse`, `region`, `size`). To reset one, pass it on the nested accordion (e.g. `:disabled="false"`).
+- A nested accordion inherits the props set on the item that holds it (`disabled`, `reversed`, `border`, `collapse`, `region`, `size`), and takes the next heading `level` (the outer one + 1, at most 6; none when the outer one is `false`). To reset one, pass it on the nested accordion (e.g. `:disabled="false"`, `level="2"`).
+- A nested Livewire component is a boundary: fields, steps or items it renders don't defer to, count in or inherit from a group, stepper or accordion of the parent's view.
 
 ## Related
 

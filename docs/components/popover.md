@@ -163,7 +163,10 @@ Classes and attributes on the tag go to the visible panel. The outer element, in
     class="max-h-none w-96 p-0"
     container:id="filters-panel"
 >
-    ...
+    <tk:checkbox
+        name="in_stock"
+        label="In stock"
+    />
 </tk:popover>
 ```
 

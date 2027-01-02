@@ -148,11 +148,11 @@ Classes and attributes on the tag go to the `<body>`. To reach the other parts, 
 
 ```blade
 <tk:html
-    class="bg-zinc-50"
+    class="bg-zinc-50 dark:bg-zinc-900"
     html:class="scroll-smooth"
     toast:class="z-50"
 >
-    ...
+    {{ $slot }}
 </tk:html>
 ```
 

@@ -10,11 +10,12 @@
 ])
 @php
     [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
+    $placeholderText = TALLKit::plainText($placeholder);
     $value = TALLKit::fieldOldValue($fieldName, $value);
     $hasControl = TALLKit::hasContent($prepend, $icon, $append) || $loading || $iconTrailing || $kbd || $copyable || $attributes->has('class');
     $maxlength = (int) $maxlength;
     $hasCounter = (bool) ($counter ?? $maxlength);
-    $initialLength = mb_strlen((string) TALLKit::unlessLivewire($value ?? $slot, $attributes, $wireModel));
+    $initialLength = mb_strlen((string) TALLKit::unlessWireModel($value ?? $slot, $attributes, $wireModel));
     $counterExpression = $maxlength ? sprintf("length + ' / %d'", $maxlength) : 'length';
 @endphp
 @if ($hasCounter || $maxRows)
@@ -49,21 +50,22 @@
         <textarea
             {{
                 $attributes
-                    ->dataKey('textarea')
-                    ->dataKey('control')
-                    ->dataKey('group-target')
+                    ->withDataKey('textarea')
+                    ->translateAriaLabel()
+                    ->withDataKey('control')
+                    ->withDataKey('group-target')
                     ->merge([
                         'name' => $name,
                         'id' => $id,
-                        'placeholder' => TALLKit::hasContent($placeholder) ? TALLKit::translate((string) $placeholder) : null,
+                        'placeholder' => $placeholderText !== '' ? $placeholderText : null,
                         'rows' => is_numeric($rows) || $rows === null ? ($rows ?? 3) : null,
                         // Taken as a prop for the counter: put back, or nothing stops typing past it.
                         'maxlength' => $maxlength ?: null,
                         'wire:model' => $wireModel,
-                        'aria-describedby' => collect([
+                        'aria-describedby' => TALLKit::describedBy(
                             TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
                             $hasCounter && $id ? $id.'-counter' : null,
-                        ])->filter()->implode(' ') ?: null,
+                        ),
                         ...TALLKit::fieldInvalidAttributes($invalid),
                     ])
                     ->withoutFieldPrefixes(['area:', 'counter:', 'textarea:', 'copyable:'])
@@ -95,7 +97,7 @@
                         ),
                     )
             }}
-        >{{ TALLKit::unlessLivewire($value ?? $slot, $attributes, $wireModel) }}</textarea>
+        >{{ TALLKit::unlessWireModel($value ?? $slot, $attributes, $wireModel) }}</textarea>
         @if ($copyable)
             <x-slot:append>
                 {{ $append ?? '' }}
@@ -103,7 +105,7 @@
                 <tk:copyable
                     :attributes="$attributes->prefixed('copyable:')"
                     :$size
-                    :label="TALLKit::stringValue($copyable)"
+                    :label="TALLKit::stringOr($copyable)"
                 />
             </x-slot:append>
         @endif
@@ -113,7 +115,7 @@
     <tk:text
         :attributes="$attributes->prefixed('counter:')->classes('text-end mt-1.5')"
         :id="$id ? $id.'-counter' : null"
-        :size="TALLKit::adjustSize(size: $size)"
+        :size="TALLKit::shiftSize(size: $size)"
         variant="subtle"
         x-text="{{ $counterExpression }}"
     >

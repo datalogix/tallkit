@@ -218,7 +218,7 @@ The first heading gets `id="billing-details"`, the second `id="faq"`. Hovering a
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. |
 | `scale` | string | `largest` | How far above body text of the same `size` it is: `smallest`, `small`, `default`, `large` or `largest`. |
 | `variant` | string | dark neutral | The neutral color: by default a dark gray, `strong` a darker one, `subtle` muted, `accent` the accent color, or `none` for no color class. |
-| `color` | string | `null` | A color name (`blue`, `red`...). Takes precedence over `variant`. |
+| `color` | string | `null` | A palette: a color name (`blue`, `red`...), `accent` (as `variant="accent"`) or `inverse`. Takes precedence over `variant`. |
 | `anchor` | bool \| string | `false` | Gives the heading an `id` and a `#` link to it. `true` makes the id from the text (`Str::slug` of the translated label or of the slot's text); a string is the id. An `id` written on the tag wins over both. |
 
 Also accepts the [element props](../guides/shared-props.md#element-props) (`icon`, `badge`, `suffix`, `kbd`...) and `info` (a help icon at the end with this text as its tooltip). `as` on the tag sets any other element (`as="legend"`).
@@ -259,7 +259,7 @@ With `anchor`, the link takes the `anchor:` prefix, and a `scroll-mt-*` class on
 
 Only `level` makes it a heading for assistive technology: without it, the text is read as a paragraph, however large it looks. Choose the level by the document outline, and the look with `size` and `scale`.
 
-The `anchor` link is a real link, reached with Tab and shown while it has keyboard focus. Its accessible name is "Link to this section: " followed by the heading's text (translated), so it is not announced as a bare "#".
+The `anchor` link is a real link, reached with Tab and shown while it has keyboard focus. Its accessible name is "Link to this section: " followed by the heading's text (translated), so it is not announced as a bare "#". The heading itself is named by its text alone (`aria-labelledby` on the text, `{id}-text`), so the link's name isn't read as part of the title in a list of headings; an `aria-label` or `aria-labelledby` of your own on the tag replaces it.
 
 ## Behavior notes
 

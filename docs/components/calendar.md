@@ -159,9 +159,9 @@ Two months side by side, stacked on small screens. Days before today and the boo
 | `today` | bool | `false` | Adds a button that moves to the current month, or selects and focuses today when it is already shown (a second click keeps it selected). |
 | `selectableHeader` | bool | `false` | Replaces the month title with a month and a year select. Only with one month and navigation on. |
 | `fixedWeeks` | bool | `false` | Always shows six weeks, so the height does not change between months. |
-| `startDay` | int | from the locale | The first day of the week, `0` (Sunday) to `6` (Saturday). By default the locale's; Sunday for `he`, `ja`, `ko`, `lo`, `ml`, `or` and `th`. |
+| `startDay` | int | from the locale | The first day of the week, `0` (Sunday) to `6` (Saturday). By default the locale's, from the CLDR week data: Sunday for `en`, `en-US`, `pt-BR`, `ja`..., Monday for `en-GB`, `de`, `fr`...; a language without a region takes the day of its most likely region (`en` is `en-US`, `pt` is `pt-BR`). The server and the script read the same table. |
 | `openTo` | string \| date | the current month | The month shown when nothing is selected. |
-| `weekNumbers` | bool | `false` | Adds a column with the ISO week number of each week. |
+| `weekNumbers` | bool | `false` | Adds a column with the ISO week number of each week: the week of the row's Thursday. With a week that starts on Sunday (`startDay` `0`), the row's Sunday belongs to the previous ISO week, which starts on a Monday. |
 | `locale` | string | the app locale | The language of the month and weekday names and of the day labels read by screen readers. Also sets the first day of the week. |
 | `id` | string | from the name | The id of the root element. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. |
@@ -250,7 +250,7 @@ Disabled days are skipped: focus goes on to the next day that can be picked in t
 - The selection is read and written as `Y-m-d` text. With `multiple` it is sent as one comma-separated string even when the bound Livewire property starts as an array, so the property must accept a string (an `array` property fails with a type error on the next request).
 - With `range`, the first click already writes the start alone to the bound value (`2026-10-15`); the full `start/end` follows the second click.
 - A second click that would break `minRange`, `maxRange` or cross an unavailable day starts a new range from the clicked day instead.
-- The days of the neighbouring months that fill the first and last week can be clicked and are selected, but the calendar stays on the current month.
+- The days of the neighboring months that fill the first and last week can be clicked and are selected, but the calendar stays on the current month.
 - The calendar opens on the month of the selection, then on `openTo`, then on the current month. A value set later through `wire:model` or `x-model` updates the selection but does not move to its month.
 - The year select lists from the `min` year, or 100 years back, to the `max` year, or 100 years ahead.
 - A form reset brings back the value the calendar started with.

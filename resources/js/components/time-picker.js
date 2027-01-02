@@ -1,11 +1,15 @@
 import {
+  dateTimeFormatter,
   queryData,
   parseCommaList,
   padDatePart,
   timeToMinutes,
   parseTypedTime,
   resolveLocale,
-  toNumber
+  toNumber,
+  typedError,
+  findFieldInput,
+  focusTargetOutside
 } from '../utils'
 import { popover } from './popover'
 import { bindableField } from '../mixins/bindable-field'
@@ -24,7 +28,9 @@ export function timePicker({
   max = null,
   unavailable = null,
   openTo = null,
-  trigger = null
+  trigger = null,
+  patternLetters = {},
+  typedMessages = {}
 } = {}) {
   if (format && !FORMATS.includes(format)) {
     console.warn(
@@ -36,9 +42,6 @@ export function timePicker({
   interval = Math.max(1, toNumber(interval) || 30)
   openTo = openTo ? parseTypedTime(openTo) : null
   multiple = Boolean(multiple)
-
-  let formatter = null
-  let formatterLocale = null
 
   const parseRanges = (list) =>
     parseCommaList(list)
@@ -75,9 +78,12 @@ export function timePicker({
     maxTime: max ? parseTypedTime(max) : null,
     unavailableRanges: parseRanges(unavailable),
 
+    // The list is built on the first open: most pickers on a page are never opened.
+    rendered: false,
     value: null,
     typed: '',
     typing: false,
+    typedInvalid: false,
 
     locale: resolveLocale(locale),
 
@@ -119,6 +125,7 @@ export function timePicker({
     open(focus = true) {
       if (this.isDisabled()) return
 
+      this.rendered = true
       _popover.open.call(this, false)
 
       if (focus) this.$nextTick(() => requestAnimationFrame(() => this.focusSlot(focus)))
@@ -141,6 +148,7 @@ export function timePicker({
     },
 
     onOpen() {
+      this.rendered = true
       _popover.onOpen.call(this)
       this.$nextTick(() => this.scrollToSelected())
     },
@@ -213,27 +221,16 @@ export function timePicker({
       if (format === '24-hour') return false
 
       try {
-        return !!new Intl.DateTimeFormat(this.locale, { hour: 'numeric' }).resolvedOptions().hour12
+        return !!dateTimeFormatter(this.locale, { hour: 'numeric' }).resolvedOptions().hour12
       } catch {
         return false
       }
     },
 
     formatter() {
-      if (formatter && formatterLocale === this.locale) return formatter
-
       const hour12 = format === '12-hour' ? true : format === '24-hour' ? false : undefined
-      const options = { hour: 'numeric', minute: '2-digit', hour12 }
 
-      try {
-        formatter = new Intl.DateTimeFormat(this.locale, options)
-      } catch {
-        formatter = new Intl.DateTimeFormat(undefined, options)
-      }
-
-      formatterLocale = this.locale
-
-      return formatter
+      return dateTimeFormatter(this.locale, { hour: 'numeric', minute: '2-digit', hour12 })
     },
 
     formatSlot(hhmm) {
@@ -258,6 +255,22 @@ export function timePicker({
       return this.usesHour12() ? '99:99 aa' : '99:99'
     },
 
+    typedPlaceholder() {
+      const pattern = `${patternLetters.hour ?? 'hh'}:${patternLetters.minute ?? 'mm'}`
+
+      return this.usesHour12() ? `${pattern} AM` : pattern
+    },
+
+    // Called from a clear button, whose own x-data is $root.
+    typedInput() {
+      return findFieldInput(this.field) ?? queryData(this.$root, 'input')
+    },
+
+    setTypedError(message = null) {
+      this.typedInvalid = !!message
+      typedError(this.typedInput(), message)
+    },
+
     editable(hhmm) {
       if (!hhmm || !this.usesHour12()) return hhmm ?? ''
 
@@ -270,6 +283,27 @@ export function timePicker({
       if (!this.typable()) return
 
       this.typed = this.editable(this.value)
+      if (this.typedInvalid) this.setTypedError()
+    },
+
+    // Typed text the value never took (a wrong date) goes away on a reset, a clear or a value set from outside.
+    discardTyped() {
+      if (!this.typable()) return
+
+      this.typing = false
+      this.syncTyped()
+
+      const input = this.typedInput()
+
+      if (input && input.value !== this.typed) input.value = this.typed
+    },
+
+    onFieldReset() {
+      this.discardTyped()
+    },
+
+    onExternalValue() {
+      if (!this.typing) this.discardTyped()
     },
 
     commitTyped(final = false) {
@@ -277,6 +311,8 @@ export function timePicker({
       if (!this.typable()) return
 
       if (final && !this.typed.trim()) {
+        this.setTypedError()
+
         if (this.value) {
           this.clear()
           this.dispatchPicked(this.value)
@@ -285,21 +321,46 @@ export function timePicker({
         return
       }
 
-      if ((this.typed.match(/\d/g) ?? []).length < 4) return
+      // While typing, an unfinished time waits; once the field is left, it is wrong.
+      const invalid = () => final && this.setTypedError(typedMessages.invalid ?? 'Enter a valid time.')
+
+      if ((this.typed.match(/\d/g) ?? []).length < 4) return invalid()
       if (!final && this.usesHour12() && !/[ap]m?\s*$/i.test(this.typed)) return
 
       const parsed = parseTypedTime(this.typed)
 
-      if (parsed && !this.isTimeDisabled(parsed) && parsed !== this.value) {
+      if (!parsed) return invalid()
+      if (this.isTimeDisabled(parsed)) {
+        if (final) this.setTypedError(typedMessages.unavailable ?? 'This time is not available.')
+        return
+      }
+
+      this.setTypedError()
+
+      if (parsed !== this.value) {
         this.value = parsed
         this.dispatchPicked(parsed)
       }
     },
 
+    // Tab leaves the field for the next one instead of going through the open list, which closes after a frame.
+    onFieldTab(event) {
+      if (!this.isOpened()) return
+
+      const next = focusTargetOutside(this.$root, { backward: event.shiftKey })
+
+      if (!next) return
+
+      event.preventDefault()
+      this.close()
+      next.focus()
+    },
+
     confirmTyped() {
       this.commitTyped(true)
       this.typing = false
-      this.syncTyped()
+      // A wrong time stays in the field with its message, rather than going back to the last one.
+      if (!this.typedInvalid) this.syncTyped()
       this.close()
     },
 
@@ -311,12 +372,12 @@ export function timePicker({
 
       this.commitTyped(true)
       this.typing = false
-      this.syncTyped()
+      if (!this.typedInvalid) this.syncTyped()
     },
 
     clear() {
       this.value = multiple ? [] : null
-      this.typed = ''
+      this.discardTyped()
     },
 
     nearestSlot(hhmm) {

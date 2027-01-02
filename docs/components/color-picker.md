@@ -177,7 +177,7 @@ With `preview="underline"` the button keeps its look, here with an icon, and sho
 | `format` | string | `hex` | The notation of the value: `hex`, `hexa`, `rgb`, `rgba`, `hsl` or `hsla`. Every picked or typed color is converted to it. |
 | `preview` | string | fill | With `trigger="button"`, `underline` shows the color as a bar along the bottom of the button instead of filling it. |
 | `swatches` | array | 15 colors | The colors offered in the panel, in any CSS notation. |
-| `clearable` | bool \| string | `null` | `true` adds a clear button at the end of the text input. The Clear button inside the panel is shown unless this is `false`. A string is the text of both buttons. |
+| `clearable` | bool | `null` | `true` adds a clear button at the end of the text input. The Clear button inside the panel is shown unless this is `false`. `clearable:label` is the text of both buttons (a string in `clearable` is still read as that text, deprecated). |
 | `copyable` | bool \| string | `false` | Adds a button at the end of the text input that copies the value. A string is its label. Text input only. |
 | `dropper` | bool | `false` | Adds an eye dropper button to the panel, to pick a color from anywhere on the screen. Shown only in browsers with the EyeDropper API. |
 | `live` | string | `null` | An Alpine expression the picker follows: whenever its value changes, the picker shows it. One way only. |
@@ -195,7 +195,7 @@ Also accepts the [field props](../guides/shared-props.md#field-props) and, with 
 | `format` | string | `hex` | As in `tk:color-picker`. |
 | `preview` | string | fill | `underline` shows the color as a bar along the bottom of the button. |
 | `swatches` | array | 15 colors | The colors offered in the panel. |
-| `clearable` | bool \| string | `null` | The Clear button in the panel is shown unless this is `false`. A string is its text. |
+| `clearable` | bool | `true` | Shows the Clear button in the panel; `false` hides it. `clearable:label` changes its text (a string in `clearable` is still read as the text, deprecated). |
 | `dropper` | bool | `false` | Adds the eye dropper button to the panel. |
 | `size` | string | `md` | The size of the button and the swatches. |
 | `keepOpen` | bool | `false` | Keeps the panel open after a swatch is picked. |
@@ -295,8 +295,9 @@ Focusing the text input selects its content.
 - Clicking the native color input keeps the panel open; clicking a swatch closes it unless `keepOpen` is set.
 - The Clear button in the panel is hidden while the value is empty. With the text input, clearing also empties the input and puts the focus in it.
 - `disabled` and `readonly` disable the color button, so the panel cannot be opened; `readonly` keeps the text input focusable but not editable.
-- A form reset brings back the value the picker started with.
+- A form reset brings back the value the picker started with, in the custom color input too.
 - Inside a Livewire component, bind the picker with `wire:model`. Unbound (`:wire-model="false"`), the text input starts empty even with a `value`, and with `trigger="button"` the next Livewire update empties the hidden input while the button still shows the color.
+- The color text is always left to right, so `#ff0000` reads the same in a right-to-left page.
 
 ## Related
 

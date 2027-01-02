@@ -6,11 +6,11 @@
 @php
     $tag = $marker === 'decimal' ? 'ol' : 'ul';
 @endphp
-@if (collect($items)->isNotEmpty() || $slot->hasActualContent())
+@if (collect($items)->isNotEmpty() || TALLKit::rendersSlot($slot))
     <{{ $tag }}
         {{
             $attributes
-                ->dataKey('list')
+                ->withDataKey('list')
                 ->whereDoesntStartWith(['li:', 'item:'])
             // Safari does not announce a list whose markers CSS removes: the role brings it back.
                 ->when($marker === 'none', fn ($attrs) => $attrs->merge(['role' => 'list']))
@@ -29,7 +29,7 @@
         @foreach (collect($items) as $index => $item)
             <li {{
                 $attributes->prefixed('li:')
-                    ->wireKey(TALLKit::generateId(prefix: 'list-item', name: (string) $index))
+                    ->wireKey(TALLKit::elementId(prefix: 'list-item', name: (string) $index))
             }}>
                 <tk:text
                     :attributes="$attributes->prefixed('item:')->classes($attributes->has('item:icon') ? null : '[:where(&)]:inline')"

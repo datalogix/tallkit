@@ -6,6 +6,10 @@ use Composer\InstalledVersions;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\AliasLoader;
+use Illuminate\Queue\Events\JobExceptionOccurred;
+use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Queue\Events\JobProcessed;
+use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
@@ -19,6 +23,7 @@ use TALLKit\Http\Controllers\UploadController;
 use TALLKit\Livewire\ComponentMixins;
 use TALLKit\Livewire\DateRangeSynth;
 use TALLKit\Livewire\NotificationActions;
+use TALLKit\Livewire\TagPaths;
 use TALLKit\Livewire\ToastRedirects;
 use TALLKit\View\BladeDirectives;
 use TALLKit\View\Compilers\ComponentTagCompiler;
@@ -54,6 +59,7 @@ class TALLKitServiceProvider extends ServiceProvider
 
             NotificationActions::register();
             ToastRedirects::register();
+            TagPaths::register();
 
             $this->bootLivewireUploads();
         }
@@ -97,12 +103,12 @@ class TALLKitServiceProvider extends ServiceProvider
             return;
         }
 
-        // A stepper and a field group are found by their children in Blade's component stack, which Blaze doesn't fill:
-        // the two stay on Blade, their children (steps, prefixes, fields) use Blaze and still see them there.
-        $this->app->make('blaze')->optimize()
-            ->in(__DIR__.'/../resources/views')
-            ->in(__DIR__.'/../resources/views/stepper/stepper.blade.php', compile: false)
-            ->in(__DIR__.'/../resources/views/field/group/group.blade.php', compile: false);
+        $blaze = $this->app->make('blaze')->optimize()->in(__DIR__.'/../resources/views');
+
+        // The app's overrides too: a view on Blade and its children on Blaze would not see each other's @aware data.
+        if (file_exists(resource_path('views/tallkit'))) {
+            $blaze->in(resource_path('views/tallkit'));
+        }
     }
 
     protected function registerTagCompiler(BladeCompiler $bladeCompiler)
@@ -110,7 +116,7 @@ class TALLKitServiceProvider extends ServiceProvider
         // Before Blade stores the @php blocks and compiles the tags, and before Blaze's own hook (added once booted):
         // the source shown by <tk:preview>, then the tags, then @props.
         $bladeCompiler->prepareStringsForCompilationUsing(fn ($value) => PreviewSourceCompiler::compile($value));
-        $bladeCompiler->prepareStringsForCompilationUsing(fn ($value) => ComponentTagCompiler::compile($value));
+        $bladeCompiler->prepareStringsForCompilationUsing(fn ($value) => ComponentTagCompiler::compile($value, $bladeCompiler->getPath()));
 
         // Once the component tags are compiled, by Blaze or Blade.
         $bladeCompiler->precompiler(fn ($value) => ScopeCompiler::compile($value));
@@ -170,6 +176,8 @@ class TALLKitServiceProvider extends ServiceProvider
         $this->app->terminating(fn () => View\ClassCache::persist());
         // A stopping Octane worker writes what the ten-second limit kept back.
         $this->app['events']->listen('Laravel\Octane\Events\WorkerStopping', fn () => View\ClassCache::persist(force: true));
+        $this->app['events']->listen(JobProcessing::class, fn ($event) => TALLKit::saveRenderState($event->job));
+        $this->app['events']->listen([JobProcessed::class, JobFailed::class, JobExceptionOccurred::class], fn ($event) => TALLKit::restoreRenderState($event->job));
     }
 
     protected function bootLivewireUploads()

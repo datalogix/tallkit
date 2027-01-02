@@ -361,13 +361,13 @@ Classes and attributes on `tk:dropdown` go to its wrapper, an inline-flex `<div>
 
 ## Accessibility
 
-Follows the WAI-ARIA menu button pattern when the panel is a `tk:menu`. The trigger gets `aria-controls` pointing to the panel and `aria-expanded`, which follows the panel's state, plus `aria-haspopup` when the panel is a menu, listbox or dialog. A panel with a plain form gets no `aria-haspopup`, so it is not announced as a menu.
+Follows the WAI-ARIA menu button pattern when the panel is a `tk:menu`. The trigger gets `aria-controls` pointing to the panel and `aria-expanded`, which follows the panel's state, plus `aria-haspopup` when the panel is a menu, listbox or dialog. A menu is named by its trigger (`aria-labelledby`, with an id given to the trigger when it has none), unless the `tk:menu` has an `aria-label` or `aria-labelledby` of its own; a submenu is named by its item. A panel with a plain form gets no `aria-haspopup`, so it is not announced as a menu.
 
 | Key | Action |
 |-----|--------|
 | Enter, Space | Opens the menu and focuses its first item. |
 | Arrow Down / Arrow Up | On the trigger, opens the menu and focuses the first / last item. With the menu already open (after a mouse click), moves focus into it. |
-| Escape | Closes the panel and returns focus to the trigger. |
+| Escape | Closes the panel and returns focus to the trigger, also when a tooltip inside it is open (the tooltip closes with it). |
 | Tab | Leaving the trigger and the panel closes it. |
 
 The keys inside the menu are those of [`tk:menu`](menu.md#accessibility).

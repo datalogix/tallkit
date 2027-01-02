@@ -7,7 +7,6 @@ use Illuminate\Routing\Controller;
 
 class AssetController extends Controller
 {
-    // A controller, not a closure: `route:cache` breaks closures that hold objects.
     public function script()
     {
         return $this->pretendResponseIsFile(

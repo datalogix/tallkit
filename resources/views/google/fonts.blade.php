@@ -9,6 +9,8 @@
     'nonce' => null,
 ])
 @php
+    $nonce ??= Vite::cspNonce();
+
     if (filter_var($families, FILTER_VALIDATE_URL) !== false) {
         $url = $families;
     } else {

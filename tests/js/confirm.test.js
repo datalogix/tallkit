@@ -77,6 +77,39 @@ describe('confirmDialog', () => {
     await expect(second).resolves.toBe(true)
   })
 
+  it('confirms a question with a phrase only once it is typed, and forgets what was typed', async () => {
+    const dialog = confirmDialog({ ...defaults, phraseHint: 'Type :text to confirm' })
+    const first = dialog.ask({ message: 'Delete Ana?', phrase: ' ana@example.com ' })
+
+    expect(dialog.phrase).toBe('ana@example.com')
+    expect(dialog.matched).toBe(false)
+
+    dialog.typed = 'ana@example'
+    dialog.answer(true)
+
+    await expect(first).resolves.toBe(false)
+    expect(dialog.typed).toBe('')
+
+    const second = dialog.ask({ phrase: 'ana@example.com' })
+    dialog.typed = 'ana@example.com '
+
+    expect(dialog.matched).toBe(true)
+
+    dialog.answer(true)
+
+    await expect(second).resolves.toBe(true)
+
+    dialog.ask({ phrase: '' })
+
+    expect(dialog.phrase).toBeNull()
+    expect(dialog.matched).toBe(true)
+
+    dialog.ask({ phrase: 'x' })
+    dialog.ask()
+
+    expect(dialog.phrase).toBeNull()
+  })
+
   it('ignores an answer with no question open', () => {
     expect(() => confirmDialog(defaults).answer(true)).not.toThrow()
   })
@@ -110,6 +143,19 @@ describe('confirm', () => {
     await expect(confirm({ title: 'Delete project?' })).resolves.toBe(true)
     expect(window.confirm).toHaveBeenCalledWith('Delete project?')
     expect(window.Alpine.$data).not.toHaveBeenCalled()
+  })
+
+  it("asks the browser's prompt for the phrase without the dialog", async () => {
+    window.prompt = vi.fn(() => ' ana@example.com ')
+
+    await expect(confirm({ message: 'Delete Ana?', phrase: 'ana@example.com' })).resolves.toBe(true)
+    expect(window.prompt).toHaveBeenCalledWith('Delete Ana?\n\nana@example.com', '')
+
+    window.prompt = vi.fn(() => null)
+
+    await expect(confirm({ message: 'Delete Ana?', phrase: 'ana@example.com' })).resolves.toBe(false)
+
+    delete window.prompt
   })
 
   it("falls back to the browser's confirm before Alpine starts", async () => {

@@ -21,6 +21,7 @@
 
                     outline-none
                     focus-visible:outline-2
+                    focus-visible:outline-solid
                     focus-visible:outline-offset-0
                     focus-visible:ring-2
                 ',
@@ -38,7 +39,7 @@
     @foreach (collect($items) as $index => $item)
         <tk:listbox.item
             :attributes="TALLKit::attributesMerge($attributes->prefixed('item:'), TALLKit::attributesFromItem($item))
-                ->wireKey(TALLKit::generateId(prefix: 'listbox-item', name: $id.'-'.data_get($item, 'value', $index)))
+                ->wireKey(TALLKit::elementId(prefix: 'listbox-item', name: $id.'-'.data_get($item, 'value', $index)))
             "
             :$size
         />

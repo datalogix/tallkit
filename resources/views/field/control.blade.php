@@ -3,7 +3,7 @@
     ...TALLKit::fieldControlProps(),
 ])
 @php
-    $innerSize = TALLKit::adjustSize(size: $size);
+    $innerSize = TALLKit::shiftSize(size: $size);
     $wireTarget = null;
 
     if (is_string($loading) || $loading === true) {
@@ -26,7 +26,7 @@
         {{
             $attributes->prefixed('control:')
                 ->merge($attributes->has('wire:key') ? ['wire:key' => $attributes->get('wire:key')] : [])
-                ->dataKey('field-control')
+                ->withDataKey('field-control')
                 ->classes(
                     '
                         [:where(&)]:w-full flex
@@ -45,7 +45,7 @@
         @if ($hasPrepend)
             <div {{
                 $attributes->prefixed('prepend:')
-                    ->dataKey('field-control-prepend')
+                    ->withDataKey('field-control-prepend')
                     ->classes(
                         'flex items-center justify-center gap-x-1.5 ps-3',
                         TALLKit::neutralText(variant: 'subtle'),
@@ -73,7 +73,7 @@
         @if ($hasAppend || $loading || $iconTrailing || $kbd)
             <div {{
                 $attributes->prefixed('append:')
-                    ->dataKey('field-control-append')
+                    ->withDataKey('field-control-append')
                     ->classes([
                         'flex items-center justify-center gap-x-1.5 pe-3',
                         TALLKit::neutralText(variant: 'subtle'),

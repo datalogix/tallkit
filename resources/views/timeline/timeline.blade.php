@@ -2,17 +2,16 @@
     'items' => null,
     'size' => null,
     'max' => null,
-    // Read by the items through @aware: card puts each one's content in a bordered box.
     'variant' => null,
 ])
-@if (collect($items)->isNotEmpty() || $slot->hasActualContent())
+@if (collect($items)->isNotEmpty() || TALLKit::rendersSlot($slot))
     @php
         $max = $max !== null ? max(1, (int) $max) : null;
         // Hand-written items are already rendered: count them in the slot to know what the button reveals.
         $written = substr_count((string) $slot, TALLKit::dataKey('timeline-item').'=');
         $total = collect($items)->count() + $written;
         $remaining = $max !== null ? max(0, $total - $max) : 0;
-        $list = $attributes->dataKey('timeline')->whereDoesntStartWith(['item:', 'more:']);
+        $list = $attributes->withDataKey('timeline')->whereDoesntStartWith(['item:', 'more:']);
         // Until Alpine starts, CSS hides the items past max, those written by hand included; written out for Tailwind.
         // Past 10, Alpine hides them when it starts.
         $hideUntilReady = match ($max) {
@@ -47,7 +46,7 @@
                 :attributes="TALLKit::attributesMerge(
                     $attributes->prefixed('item:'),
                     TALLKit::attributesFromItem($item, 'title'),
-                )->wireKey(TALLKit::generateId(prefix: 'timeline-item', name: (string) $index))
+                )->wireKey(TALLKit::elementId(prefix: 'timeline-item', name: (string) $index))
                     ->merge($remaining > 0 && $written + $loop->index >= $max ? ['hidden' => true] : [])"
             />
         @endforeach

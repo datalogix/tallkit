@@ -9,7 +9,7 @@ export function parseCommaList(value) {
 }
 
 export function escapeHtml(str) {
-  if (str == null) return str
+  if (str == null) return ''
 
   return String(str).replace(
     /[&<>"']/g,
@@ -21,19 +21,6 @@ export function escapeHtml(str) {
         '"': '&quot;',
         "'": '&#39;'
       })[char]
-  )
-}
-
-export function slug(str) {
-  return (
-    str &&
-    str
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-z0-9\s-]/gi, '')
-      .trim()
-      .replace(/\s+/g, '-')
-      .toLowerCase()
   )
 }
 
@@ -49,11 +36,31 @@ export function safeUrl(url) {
   }
 }
 
-// Fills the :placeholders of a translated text in one pass; a value is inserted as written ($& and the like stay as they are).
-export function format(text, values = {}) {
-  if (text == null) return text
+const ucfirst = (value) => {
+  const [first = '', ...rest] = value
 
-  return String(text).replace(/:([\w-]+)/g, (match, key) =>
-    Object.hasOwn(values, key) && values[key] != null ? String(values[key]) : match
-  )
+  return first.toUpperCase() + rest.join('')
+}
+
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+// Same as Laravel's Translator::makeReplacements(): strtr() tries the longest key at each position, in one pass.
+export function format(text, values = {}) {
+  if (text == null) return ''
+
+  const replace = {}
+
+  for (const [key, raw] of Object.entries(values ?? {})) {
+    const value = raw == null ? '' : String(raw)
+
+    replace[`:${ucfirst(key)}`] = ucfirst(value)
+    replace[`:${key.toUpperCase()}`] = value.toUpperCase()
+    replace[`:${key}`] = value
+  }
+
+  const keys = Object.keys(replace).sort((a, b) => b.length - a.length)
+
+  return keys.length
+    ? String(text).replace(new RegExp(keys.map(escapeRegExp).join('|'), 'g'), (match) => replace[match])
+    : String(text)
 }

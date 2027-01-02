@@ -3,13 +3,13 @@
     'menu' => null,
 ])
 <tk:section :attributes="$attributes->whereDoesntStartWith(['container:', 'menu:', 'nav:', 'select:', 'area:'])">
-    @isset($header)
+    @if (TALLKit::hasContent($header ?? null))
         <x-slot:append :attributes="$header->attributes">{{ $header }}</x-slot:append>
-    @endisset
+    @endif
 
-    @isset($actions)
+    @if (TALLKit::hasContent($actions ?? null))
         <x-slot:actions :attributes="$actions->attributes">{{ $actions }}</x-slot:actions>
-    @endisset
+    @endif
 
     <div {{
         $attributes->prefixed('container:')->classes(
@@ -72,7 +72,7 @@
                     :placeholder="false"
                     aria-label="Sections"
                     x-data
-                    x-on:change="{{ TALLKit::inLivewire() ? 'Livewire.navigate($el.value)' : 'window.location.href = $el.value' }}"
+                    x-on:change="{{ TALLKit::isRenderingLivewire() ? 'Livewire.navigate($el.value)' : 'window.location.href = $el.value' }}"
                 />
             </div>
         @endif

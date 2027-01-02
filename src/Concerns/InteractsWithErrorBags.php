@@ -9,6 +9,9 @@ use Illuminate\View\ComponentSlot;
 
 trait InteractsWithErrorBags
 {
+    // Error keys by field name: pure, and asked several times per field.
+    protected static array $errorKeys = [];
+
     public function errorBag(?string $bag = null): MessageBag
     {
         $errors = app('view')->shared('errors') ?? session('errors') ?? new ViewErrorBag;
@@ -23,11 +26,21 @@ trait InteractsWithErrorBags
             ?: app('view')->getConsumableComponentData('errorBag') ?: null);
     }
 
-    protected function errorKey(string $name): string
+    public function errorKey(string $name): string
     {
-        $name = Str::replace('[]', '[*]', Str::beforeLast(Str::finish($name, '[]'), '[]'));
+        if (isset(static::$errorKeys[$name])) {
+            return static::$errorKeys[$name];
+        }
 
-        return Str::replace(['[', ']'], ['.', ''], $name);
+        if (count(static::$errorKeys) >= 1000) {
+            static::$errorKeys = [];
+        }
+
+        return static::$errorKeys[$name] = Str::replace(
+            ['[', ']'],
+            ['.', ''],
+            Str::replace('[]', '[*]', Str::beforeLast(Str::finish($name, '[]'), '[]')),
+        );
     }
 
     public function hasError(string $name, ?string $bag = null): bool

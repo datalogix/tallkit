@@ -10,10 +10,10 @@
 @php
     $items = collect($items);
 @endphp
-@if ($items->isNotEmpty() || $slot->hasActualContent())
+@if ($items->isNotEmpty() || TALLKit::rendersSlot($slot))
     <dl {{
         $attributes
-            ->dataKey('data-list')
+            ->withDataKey('data-list')
             ->whereDoesntStartWith(['item:', 'label:', 'value:', 'empty:'])
             ->classes(
                 $inline ? 'flex flex-col' : 'grid grid-cols-1',
@@ -24,6 +24,8 @@
                     default => null,
                 },
                 $divided ? 'divide-y divide-zinc-200 dark:divide-white/10' : TALLKit::gap(size: $size, mode: 'large'),
+                // In a flush card the items line up with its title: divided, each row runs edge to edge between the lines.
+                $divided ? '[[data-tallkit-card-flush]>&]:*:px-(--tallkit-card-padding)' : '[[data-tallkit-card-flush]>&]:px-(--tallkit-card-padding) [[data-tallkit-card-flush]>&]:pb-(--tallkit-card-padding)',
             )
     }}>
         {{ $slot }}
@@ -38,12 +40,12 @@
                             ? [...(is_string($label) ? ['label' => $label] : []), ...$value]
                             : ['label' => is_string($label) ? $label : null, 'value' => is_array($value) ? implode(', ', $value) : $value],
                     ),
-                )->wireKey(TALLKit::generateId(prefix: 'data-list-item', name: (string) $loop->index))"
+                )->wireKey(TALLKit::elementId(prefix: 'data-list-item', name: (string) $loop->index))"
             />
         @endforeach
     </dl>
 @elseif ($empty !== false)
-    @if ($empty instanceof \Illuminate\View\ComponentSlot && $empty->hasActualContent())
+    @if ($empty instanceof \Illuminate\View\ComponentSlot && TALLKit::hasContent($empty))
         {{ $empty }}
     @else
         <tk:empty

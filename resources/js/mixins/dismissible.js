@@ -1,19 +1,64 @@
 import {
+  globalKey,
   dataSelector,
   bind,
   fadeOut,
   collapse,
-  getTransitionTimeout,
-  keepDismissed,
+  transitionDuration,
+  PREFIX,
+  dataKey,
+  onLivewireMorphUpdating,
   hasLivewire,
   focusTargetOutside,
+  refocus,
   emit,
   eventName
 } from '../utils'
 
+// What keepDismissed() keeps on a dismissed element, under keys no other script uses.
+const DISMISSED_TEXT = Symbol(`${PREFIX}DismissedText`)
+const DISMISSED_HTML = Symbol(`${PREFIX}DismissedHtml`)
+
+let skippingDismissed = false
+
+function keepDismissed(el) {
+  el.hidden = true
+  el.setAttribute(dataKey('dismissed'), '')
+  el[DISMISSED_TEXT] = el.textContent
+
+  if (skippingDismissed || !window.Livewire) return
+
+  skippingDismissed = true
+
+  onLivewireMorphUpdating(({ el: target, toEl, skip }) => {
+    if (!target?.hasAttribute?.(dataKey('dismissed'))) return
+
+    const html = toEl?.outerHTML ?? null
+
+    if (target[DISMISSED_HTML] === undefined && toEl?.textContent === target[DISMISSED_TEXT]) {
+      target[DISMISSED_HTML] = html
+    }
+
+    if (html !== null && html !== target[DISMISSED_HTML]) {
+      target.removeAttribute(dataKey('dismissed'))
+      target.hidden = false
+      delete target[DISMISSED_HTML]
+      delete target[DISMISSED_TEXT]
+
+      emit(target, 'restored')
+
+      return
+    }
+
+    skip()
+  })
+}
+
+const DISMISSIBLE_KEY = globalKey('Dismissible')
+
 function closestDismissible(el) {
   for (let node = el; node; node = node.parentElement) {
-    if (node.__tallkitDismissible) return node
+    if (node[DISMISSIBLE_KEY]) return node
   }
 
   return null
@@ -26,7 +71,7 @@ export function dismissible(animation) {
     _dismissTimeout: null,
 
     init() {
-      this.$root.__tallkitDismissible = true
+      this.$root[DISMISSIBLE_KEY] = true
 
       bind(this.$root, {
         ['@click']: (event) => {
@@ -61,7 +106,10 @@ export function dismissible(animation) {
       this.isDismissing = true
       this.beforeDismiss()
 
-      const focusTarget = this.$root.contains(document.activeElement) ? focusTargetOutside(this.$root) : null
+      // A marked close button hands the focus to refocus(), which knows its siblings.
+      const refocusing = this.$root.querySelector(dataSelector('refocus')) !== null
+      const focusTarget =
+        !refocusing && this.$root.contains(document.activeElement) ? focusTargetOutside(this.$root) : null
 
       this.cancelDismiss?.()
       this.cancelDismiss = null
@@ -80,6 +128,8 @@ export function dismissible(animation) {
         } else {
           this.$root.remove()
         }
+
+        if (refocusing) refocus()
       }
 
       if (animation === 'fade') {
@@ -99,7 +149,7 @@ export function dismissible(animation) {
           this.isDismissing = false
           this._dismissTimeout = null
         },
-        Math.max(getTransitionTimeout(this.$root) * 1.5, 500)
+        Math.max(transitionDuration(this.$root) * 1.5, 500)
       )
     },
 

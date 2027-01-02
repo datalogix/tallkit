@@ -30,6 +30,11 @@ test('merge resolves tailwind conflicts', function () {
     $this->assertSame('text-red-500 p-4', ClassCache::merge('p-2 text-red-500', 'p-4'));
 });
 
+test('merge normalizes the added classes only on a miss', function () {
+    $this->assertSame('text-red-500 p-4', ClassCache::merge(" p-2  text-red-500\n p-2 ", 'p-4'));
+    $this->assertSame('text-red-500 p-4', ClassCache::merge(" p-2  text-red-500\n p-2 ", 'p-4'));
+});
+
 test('merge returns memoized value', function () {
     $first = ClassCache::merge('p-2', 'p-4');
 
@@ -238,4 +243,15 @@ test('persist removes temporary file when rename fails', function () {
 
     $this->assertDirectoryExists(cacheFile());
     $this->assertSame([], glob($this->directory.'/*.tmp'));
+});
+
+test('a truncated cache file is deleted and ignored', function () {
+    file_put_contents(cacheFile(), "<?php return ['fingerprint' => 'x', 'classes' => ['a' =>");
+
+    $this->assertSame('p-4', ClassCache::merge('p-2', 'p-4'));
+    $this->assertFileDoesNotExist(cacheFile());
+
+    ClassCache::persist();
+
+    $this->assertIsArray(include cacheFile());
 });

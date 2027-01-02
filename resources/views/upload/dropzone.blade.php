@@ -35,7 +35,7 @@
     };
     $ariaLabel ??= match (true) {
         // The initials are not a name for the button: its tooltip is.
-        $pictured => TALLKit::hasContent($label) ? TALLKit::stringValue($tooltip) : null,
+        $pictured => TALLKit::hasContent($label) ? TALLKit::stringOr($tooltip) : null,
         in_array($variant, ['button', 'list'], true) || TALLKit::hasContent($label) => null,
         default => $multiple ? 'Add files' : 'Add file',
     };
@@ -46,12 +46,13 @@
 <div
     {{
         $attributes->prefixed('container:')
-            ->dataKey('upload-dropzone')
+            ->withDataKey('upload-dropzone')
             ->classes([
                 'relative rounded-lg transition-all',
                 'peer-focus-visible/upload-input:tallkit-focus-outline',
                 'inline-flex '.TALLKit::widthHeight(size: $size, mode: 'large') => $pictured,
-                'flex flex-col gap-2 w-full' => in_array($variant, ['button', 'list']) && $multiple,
+                'flex flex-col items-start gap-2 w-full' => $variant === 'button' && $multiple,
+                'flex flex-col gap-2 w-full' => $variant === 'list' && $multiple,
                 'inline-flex max-w-full items-start flex-col gap-2' => in_array($variant, ['button', 'list']) && ! $multiple,
                 'flex w-full' => in_array($variant, ['inline', 'document']),
                 'flex flex-wrap gap-4' => ! in_array($variant, ['avatar', 'logo', 'button', 'list', 'inline', 'document']),
@@ -83,7 +84,7 @@
             :attributes="$attributes->prefixed('edit:')->classes('absolute inset-0 size-full! p-0! shadow', $rounded)"
             icon="mdi:pencil"
             :tooltip="$variant === 'logo' ? 'Change logo' : 'Change photo'"
-            :size="TALLKit::adjustSize(size: $size)"
+            :size="TALLKit::shiftSize(size: $size)"
             variant="filled"
             tabindex="-1"
             @click="selectFile"
@@ -95,7 +96,7 @@
                     ->classes(
                         'pointer-events-none absolute inset-0 flex items-center justify-center bg-black/50 text-white tabular-nums',
                         $rounded,
-                        TALLKit::fontSize(size: TALLKit::adjustSize(size: $size))
+                        TALLKit::fontSize(size: TALLKit::shiftSize(size: $size))
                     )
                     ->merge(['aria-label' => __('Upload progress')])
             }}
@@ -154,7 +155,7 @@
         >
             <tk:button
                 :attributes="$button"
-                :size="TALLKit::adjustSize(size: $size)"
+                :size="TALLKit::shiftSize(size: $size)"
                 variant="subtle"
                 tabindex="-1"
                 @click="selectFile"
@@ -169,7 +170,7 @@
 
             <template x-if="files.length === 1 && files[0].status === 'error'">
                 <span
-                    class="max-w-1/2 truncate {{ TALLKit::text(color: 'red') }} {{ TALLKit::fontSize(size: TALLKit::adjustSize(size: $size)) }}"
+                    class="max-w-1/2 truncate {{ TALLKit::text(color: 'red') }} {{ TALLKit::fontSize(size: TALLKit::shiftSize(size: $size)) }}"
                     role="alert"
                     x-text="files[0].error"
                 ></span>
@@ -178,7 +179,7 @@
             <tk:button
                 :attributes="$attributes->prefixed('view:')"
                 tooltip="View"
-                :size="TALLKit::adjustSize(size: $size)"
+                :size="TALLKit::shiftSize(size: $size)"
                 x-show="files.length === 1 && files[0].url"
                 variant="none"
                 circle
@@ -189,7 +190,7 @@
             <tk:button
                 :attributes="$attributes->prefixed('cancel:')"
                 tooltip="Cancel"
-                :size="TALLKit::adjustSize(size: $size)"
+                :size="TALLKit::shiftSize(size: $size)"
                 x-show="files.some((file) => file.status === 'uploading')"
                 variant="none"
                 circle
@@ -200,7 +201,7 @@
             <tk:button
                 :attributes="$attributes->prefixed('remove:')"
                 :tooltip="$multiple ? 'Remove all' : 'Remove'"
-                :size="TALLKit::adjustSize(size: $size)"
+                :size="TALLKit::shiftSize(size: $size)"
                 x-show="files.length > 0 && ! files.some((file) => file.status === 'uploading')"
                 variant="none"
                 circle
@@ -232,13 +233,13 @@
             <tk:icon
                 x-show="files.length === 0"
                 icon="mdi:file-document-outline"
-                :size="TALLKit::adjustSize(size: $size, move: 3)"
+                :size="TALLKit::shiftSize(size: $size, move: 3)"
                 :class="TALLKit::neutralText(variant: 'subtle')"
             />
             <tk:icon
                 x-show="files.length > 0"
                 icon="mdi:file-check-outline"
-                :size="TALLKit::adjustSize(size: $size, move: 3)"
+                :size="TALLKit::shiftSize(size: $size, move: 3)"
                 :class="TALLKit::text(color: 'green')"
             />
 
@@ -252,19 +253,19 @@
 
             <tk:text
                 x-show="files.length === 0"
-                :size="TALLKit::adjustSize(size: $size)"
+                :size="TALLKit::shiftSize(size: $size)"
                 variant="subtle"
                 label="Pending"
             />
             <span
                 x-show="files.length > 0"
-                class="max-w-full truncate {{ TALLKit::fontSize(size: TALLKit::adjustSize(size: $size)) }} {{ TALLKit::neutralText(variant: 'subtle') }}"
+                class="max-w-full truncate {{ TALLKit::fontSize(size: TALLKit::shiftSize(size: $size)) }} {{ TALLKit::neutralText(variant: 'subtle') }}"
                 x-text="files.map((file) => file.name).join(', ')"
             ></span>
 
             <template x-if="files.some((file) => file.status === 'error')">
                 <span
-                    class="{{ TALLKit::text(color: 'red') }} {{ TALLKit::fontSize(size: TALLKit::adjustSize(size: $size)) }}"
+                    class="{{ TALLKit::text(color: 'red') }} {{ TALLKit::fontSize(size: TALLKit::shiftSize(size: $size)) }}"
                     role="alert"
                     x-text="files.find((file) => file.status === 'error').error"
                 ></span>
@@ -273,7 +274,7 @@
             <div class="flex flex-wrap items-center justify-center {{ TALLKit::gap(size: $size, mode: 'small') }}">
                 <tk:button
                     :attributes="$button->except(['label', 'icon'])"
-                    :size="TALLKit::adjustSize(size: $size)"
+                    :size="TALLKit::shiftSize(size: $size)"
                     x-show="files.length === 0"
                     icon="mdi:cloud-upload-outline"
                     :label="$multiple ? 'Select files' : 'Select file'"
@@ -284,7 +285,7 @@
                 <tk:button
                     :attributes="$attributes->prefixed('view:')"
                     tooltip="View"
-                    :size="TALLKit::adjustSize(size: $size)"
+                    :size="TALLKit::shiftSize(size: $size)"
                     x-show="files.length === 1 && files[0].url"
                     variant="subtle"
                     icon="mdi:eye"
@@ -293,7 +294,7 @@
 
                 <tk:button
                     :attributes="$attributes->prefixed('replace:')"
-                    :size="TALLKit::adjustSize(size: $size)"
+                    :size="TALLKit::shiftSize(size: $size)"
                     x-show="files.length > 0 && ! files.some((file) => file.status === 'uploading')"
                     variant="subtle"
                     :icon="$multiple ? 'mdi:plus' : 'mdi:refresh'"
@@ -305,7 +306,7 @@
                 <tk:button
                     :attributes="$attributes->prefixed('cancel:')"
                     tooltip="Cancel"
-                    :size="TALLKit::adjustSize(size: $size)"
+                    :size="TALLKit::shiftSize(size: $size)"
                     x-show="files.some((file) => file.status === 'uploading')"
                     variant="subtle"
                     icon="mdi:close"
@@ -317,7 +318,7 @@
                 <tk:button
                     :attributes="$attributes->prefixed('remove:')"
                     tooltip="Remove"
-                    :size="TALLKit::adjustSize(size: $size)"
+                    :size="TALLKit::shiftSize(size: $size)"
                     x-show="files.length > 0 && ! files.some((file) => file.status === 'uploading')"
                     variant="subtle"
                     icon="mdi:trash"
@@ -387,7 +388,7 @@
                 '{{ TALLKit::ringBorder(color: $color ?: 'blue') }}': dragOver && dragOverIndex === null,
                 '{{ TALLKit::text(color: $color ?: 'blue') }}': dragOver && dragOverIndex === null,
             }"
-            :icon:size="TALLKit::adjustSize(size: $size, move: 1)"
+            :icon:size="TALLKit::shiftSize(size: $size, move: 1)"
             @click="selectFile"
         />
 

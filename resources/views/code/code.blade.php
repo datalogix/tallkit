@@ -12,12 +12,12 @@
     $lines = substr_count($text, "\n") + 1;
     $collapsed = is_numeric($maxLines) && $lines > (int) $maxLines;
     $bodyId = TALLKit::stableId('code');
-    $hasHeader = TALLKit::hasContent($title) || $copyable || isset($actions);
+    $hasHeader = TALLKit::hasContent($title) || $copyable || TALLKit::hasContent($actions ?? null);
 @endphp
 <figure
     {{
         $attributes
-            ->dataKey('code')
+            ->withDataKey('code')
             ->whereDoesntStartWith(['header:', 'title:', 'copy:', 'body:', 'highlight:', 'expand:'])
             ->classes(
                 '
@@ -31,7 +31,7 @@
     @if ($hasHeader)
         <figcaption {{
             $attributes->prefixed('header:')
-                ->dataKey('code-header')
+                ->withDataKey('code-header')
                 ->classes('flex min-h-10 items-center gap-2 border-b border-zinc-950/5 py-1 ps-4 pe-1.5 dark:border-white/5')
         }}>
             @if (TALLKit::hasContent($title))
@@ -84,9 +84,13 @@
                     :attributes="$attributes->prefixed('highlight:')"
                     :code="$text"
                     :$language
+                    :label="$title"
                 />
             @else
-                <pre dir="ltr"><code {{ $attributes->prefixed('highlight:') }}>{{ $text }}</code></pre>
+                <pre
+                    dir="ltr"
+                    x-data="scrollable({{ Js::from(['label' => TALLKit::plainText($title) ?: __('Code')]) }})"
+                ><code {{ $attributes->prefixed('highlight:') }}>{{ $text }}</code></pre>
             @endif
         </div>
 

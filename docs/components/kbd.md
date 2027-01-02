@@ -118,15 +118,16 @@ Classes and attributes go to the `<kbd>` element.
 
 ## Accessibility
 
-A native `<kbd>`, which marks the text as keyboard input. It has `pointer-events-none`, so it never takes clicks from the button or item around it.
+A native `<kbd>`, which marks the text as keyboard input. It has `pointer-events-none`, so it never takes clicks from the button or item around it. In forced colors mode (Windows high contrast) the key cap gets a border in the system text color, which replaces the background that mode removes; `variant="text"` stays plain.
 
 With `shortcut`, the keys of the other platform are hidden with `display: none`, so assistive technology reads only the ones shown: "⌘K" is read by VoiceOver as "command K".
 
 ## Behavior notes
 
 - With no label, no slot content and no `shortcut`, nothing is rendered.
+- The `<kbd>` gets `dir="ltr"`, so keys keep their order in right-to-left pages ("⌘⇧K", not "K⌘⇧"), also inside buttons and menu items. A label or slot written in a right-to-left script (Arabic, Hebrew) is left to the page's direction, and a `dir` on the tag wins.
 - The server cannot know the user's platform, so a `shortcut` renders the keys of both and shows the ones its guess picks: Apple when the request's `Sec-CH-UA-Platform` header or user agent names macOS or iOS, the others otherwise. The script then marks the real platform on `<html>` (`data-tallkit-platform="apple"` or `"other"`), and CSS shows the matching keys. When the guess is right, which is the usual case, nothing moves; it only changes on a page cached for another platform or a browser that hides its own.
-- Keys are named as each platform writes them: Apple joins ⌃ ⌥ ⇧ ⌘ and the key with no space ("⌥⇧N", "⌘↩"), the others write Ctrl, Alt, Shift, Meta and the key with spaces ("Alt Shift N", "Ctrl Enter"). `slash`, `comma`, `period`, `minus`, `equal`, the arrows, `escape` (Esc) and `space` have their own names; a single letter is upper-cased.
+- Keys are named as each platform writes them: Apple joins ⌃ ⌥ ⇧ ⌘ and the key with no space ("⌥⇧N", "⌘↩"), the others write Ctrl, Alt, Shift, Meta and the key with spaces ("Alt Shift N", "Ctrl Enter"). `slash`, `comma`, `period`, `minus`, `equal`, the arrows, `escape` (Esc) and `space` have their own names; a single letter is upper-cased. The word names (Ctrl, Alt, Shift, Meta, Space, Esc, Enter, Tab, Backspace, Del, and a key like `page-down` as "Page Down") are translation keys, so `pt_BR` shows "Ctrl Espaço"; a tooltip's `tooltip:kbd` shortcut uses the same names.
 
 ## Related
 

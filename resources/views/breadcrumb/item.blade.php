@@ -30,7 +30,7 @@
             :$current
             exact
             content:class="block truncate"
-            :icon:size="TALLKit::adjustSize(size: $size)"
+            :icon:size="TALLKit::shiftSize(size: $size)"
         >
             {{ $slot }}
         </tk:element>

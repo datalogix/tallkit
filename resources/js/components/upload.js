@@ -1,14 +1,17 @@
 import {
   announce,
   format,
+  dataKey,
   dataSelector,
+  onElementMorph,
   queryData,
   queryAllData,
   eventName,
   bind,
-  formatBytes,
-  detectFileType,
-  generateId,
+  formatFileSize,
+  formatUploadSize,
+  fileType,
+  randomId,
   findInField,
   isRendered,
   onLivewireCommit,
@@ -17,6 +20,58 @@ import {
 } from '../utils'
 
 const PREVIEWABLE_TYPES = ['image', 'video', 'audio', 'pdf']
+const UPLOAD_ACTIONS = ['_startUpload', '_finishUpload', '_uploadErrored']
+
+// A form is not sent while a file in it is still uploading: its value isn't there yet.
+const uploadingForms = new WeakMap()
+let guardingUploads = false
+
+function guardUploads() {
+  if (guardingUploads) return
+
+  guardingUploads = true
+
+  // Before the form's own listeners (wire:submit): the submit is stopped, not only its default.
+  document.addEventListener(
+    'submit',
+    (event) => {
+      if (!uploadingForms.get(event.target)?.size) return
+
+      event.preventDefault()
+      event.stopImmediatePropagation()
+    },
+    true
+  )
+}
+
+// The form's submit buttons show their loading state until the uploads end, through Livewire updates too.
+function setUploading(form, owner, active) {
+  const owners = uploadingForms.get(form) ?? new Set()
+
+  uploadingForms.set(form, owners)
+  active ? owners.add(owner) : owners.delete(owner)
+
+  const busy = owners.size > 0
+  const mark = dataKey('uploading')
+
+  for (const button of form.elements) {
+    if (!button.matches(`button[type=submit]${dataSelector('button-loading')}`)) continue
+
+    if (busy && !button.disabled) {
+      button.disabled = true
+      button.setAttribute(mark, '')
+      button._tallkitUploading = onElementMorph(button, ({ toEl }) => {
+        toEl.setAttribute('disabled', '')
+        toEl.setAttribute(mark, '')
+      })
+    } else if (!busy && button.hasAttribute(mark)) {
+      button.disabled = false
+      button.removeAttribute(mark)
+      button._tallkitUploading?.()
+      delete button._tallkitUploading
+    }
+  }
+}
 
 const draggingFiles = (event) => !!event?.dataTransfer?.types?.includes('Files')
 
@@ -54,7 +109,7 @@ export function upload({
   fileTypes = {}
 } = {}) {
   const fromServer = (file) => ({
-    id: file.id ?? generateId('upload-file'),
+    id: file.id ?? randomId('upload-file'),
     raw: null,
     name: file.name ?? '',
     size: file.size ?? 0,
@@ -88,6 +143,11 @@ export function upload({
     needsValueSync: false,
     _root: null,
     _stopCommits: null,
+    _stopActions: null,
+    _failedId: null,
+    _requiredEffect: null,
+    _uploadingEffect: null,
+    _releaseForm: null,
 
     wired() {
       return !!(this.$wire && wireModel)
@@ -125,6 +185,10 @@ export function upload({
       return Math.round(total / this.batchIds.length)
     },
 
+    hasFiles() {
+      return this.files.some((file) => file.status !== 'error' && file.status !== 'cancelled')
+    },
+
     hasError() {
       return this.files.some((file) => file.status === 'error')
     },
@@ -151,11 +215,40 @@ export function upload({
         }
       })
 
+      const input = this.$refs.fileInput
+
+      // Livewire clears the input after each upload and kept files are never in it: the files shown satisfy required,
+      // once uploaded.
+      if (input?.required) {
+        this._requiredEffect = window.Alpine.effect(() => {
+          input.required = !this.files.some((file) => file.status === 'done')
+        })
+      }
+
+      if (input?.form) {
+        const form = input.form
+
+        guardUploads()
+        this._uploadingEffect = window.Alpine.effect(() => setUploading(form, this._root, this.hasPendingUploads()))
+        this._releaseForm = () => setUploading(form, this._root, false)
+      }
+
       if (this.wired()) {
         this._stopCommits = onLivewireCommit(({ component, succeed }) => {
           if (!component?.el?.contains(this.$root)) return
 
           succeed(() => this.$nextTick(() => this.syncFromServer()))
+        })
+
+        // Offline, Livewire can't tell the server an upload failed, and never ends it: the file would look uploaded.
+        this._stopActions = window.Livewire?.interceptAction?.(({ action, onError, onFailure }) => {
+          if (action.component?.id !== this.$wire.$id || !UPLOAD_ACTIONS.includes(action.name)) return
+          if (action.params?.[0] !== wireModel) return
+
+          const fail = () => this.failUpload(this.activeId)
+
+          onFailure(fail)
+          onError(fail)
         })
       }
 
@@ -198,6 +291,10 @@ export function upload({
     destroy() {
       this.files.forEach((file) => this.revoke(file))
       this._stopCommits?.()
+      this._stopActions?.()
+      if (this._requiredEffect) window.Alpine.release(this._requiredEffect)
+      if (this._uploadingEffect) window.Alpine.release(this._uploadingEffect)
+      this._releaseForm?.()
     },
 
     syncInput() {
@@ -338,12 +435,12 @@ export function upload({
     },
 
     createFileEntry(raw, error = this.validate(raw)) {
-      const type = detectFileType(raw.type, raw.name, fileTypes)
+      const type = fileType(raw.name, raw.type, fileTypes)
       const previewable = PREVIEWABLE_TYPES.includes(type)
       const url = previewable && !error ? URL.createObjectURL(raw) : null
 
       return {
-        id: generateId('upload-file'),
+        id: randomId('upload-file'),
         raw,
         name: raw.name,
         size: raw.size,
@@ -361,11 +458,11 @@ export function upload({
     },
 
     validate(file) {
-      const kind = detectFileType(file.type, file.name, fileTypes)
+      const kind = fileType(file.name, file.type, fileTypes)
       const limit = maxSizes[kind] ?? maxSizes.default ?? maxSize
 
       if (limit && file.size > limit * 1024) {
-        return format(tooLargeMessage, { size: formatBytes(limit * 1024) })
+        return format(tooLargeMessage, { size: formatUploadSize(limit) })
       }
 
       if (this.accept() && !this.matchesAccept(file, this.accept())) {
@@ -447,8 +544,12 @@ export function upload({
           entry.progress = e.detail.progress
         },
         () => {
+          const failed = this._failedId === entry.id
+
           this.keepFocus(entry.id)
-          entry.status = 'cancelled'
+          this._failedId = null
+          entry.status = failed ? 'error' : 'cancelled'
+          if (failed) entry.error = uploadFailedMessage
           this.activeId = null
           this.processQueue()
           this.syncValues()
@@ -485,6 +586,13 @@ export function upload({
       this.processQueue()
       this.syncInput()
       this.syncFieldError()
+    },
+
+    failUpload(id) {
+      if (id === null || this.find(id)?.status !== 'uploading') return
+
+      this._failedId = id
+      this.$wire.cancelUpload(wireModel)
     },
 
     cancelUpload(id) {
@@ -693,7 +801,7 @@ export function upload({
     },
 
     formatSize(bytes) {
-      return formatBytes(bytes)
+      return formatFileSize(bytes)
     }
   }
 }

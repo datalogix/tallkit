@@ -37,7 +37,7 @@ public function with(): array
 }
 ```
 
-With no date, "Never" (translated) in a `<span>`; without `fallback`, nothing is rendered.
+With no date, or a value that isn't a date, "Never" (translated) in a `<span>`; without `fallback`, nothing is rendered.
 
 ### Your own text
 
@@ -69,6 +69,17 @@ The slot replaces the relative text, here the date alone, while the element keep
 ```
 
 Past dates read as "3 days ago", future dates as "2 days from now" and the current moment as "just now".
+
+### Live relative time
+
+```blade
+<tk:time
+    :value="now()->subSeconds(50)"
+    live
+/>
+```
+
+With `live`, the relative text keeps up while the page stays open: "50 seconds ago" becomes "1 minute ago" ten seconds later, then "2 minutes ago", and so on. The server's text stays until the number or the unit changes, so the page does not move when it loads.
 
 ### A running timer
 
@@ -118,9 +129,10 @@ With `elapsed`, the text is the time since `value` as hours, minutes and seconds
 |------|------|---------|-------------|
 | `value` | string \| DateTimeInterface \| int | `null` | The date: anything `Carbon::parse()` reads. |
 | `format` | string | `LLL` | The [ISO format](https://carbon.nesbot.com/docs/#iso-format-available-replacements) of the tooltip. |
-| `fallback` | string | `null` | Text shown when `value` is empty, translated. |
+| `fallback` | string | `null` | Text shown when `value` is empty or isn't a date, translated. |
 | `elapsed` | bool | `false` | Shows the time since `value` as `01:23:45`, counting every second, in place of the relative time. |
 | `end` | string \| DateTimeInterface \| int | `null` | With `elapsed`, the end of the time shown, which then stops counting. |
+| `live` | bool | `false` | Updates the relative text in the browser as time goes by. Ignored with `elapsed` or a slot. |
 
 ## Slots
 
@@ -141,15 +153,17 @@ Classes and attributes go to the `<time>` (or to the fallback `<span>`).
 
 ## Accessibility
 
-A native `<time>` with an ISO 8601 `datetime`. With `elapsed` it has `role="timer"`, whose changes screen readers don't announce on their own, so the count does not interrupt them every second. The full date is in the `title`, which not every screen reader announces: when the exact date matters, show it in the text with the slot.
+A native `<time>` with an ISO 8601 `datetime`. A `live` time is not a live region, so its updates are not announced. With `elapsed` it has `role="timer"`, whose changes screen readers don't announce on their own, so the count does not interrupt them every second. The full date is in the `title`, which not every screen reader announces: when the exact date matters, show it in the text with the slot.
 
 ## Behavior notes
 
-- The relative text is computed when the page renders and does not update while it stays open; a Livewire update renders it again.
+- Without `live`, the relative text is computed when the page renders and does not update while it stays open; a Livewire update renders it again.
+- `live` is off by default: each live time is a small Alpine component, and the text the browser writes comes from `Intl.RelativeTimeFormat` in the page's locale (the script tag's `data-tallkit-locale`), whose wording can differ a little from the server's ("in 2 days" rather than "2 days from now", "now" rather than "just now"). To turn it on for every `tk:time`, set `'time' => ['live' => true]` in `tallkit.defaults` (see [Configuration](../getting-started/configuration.md)); `:live="false"` turns it off for one.
+- A `live` time counts from the seconds computed on the server, as `elapsed` does, so a computer clock set wrong does not change it. A Livewire update brings the server's text again and counts on from it. The `datetime` and the `title` never change. Every live time and running timer on the page shares one timer, stopped when the last one leaves the page (`wire:navigate` included).
 - An `elapsed` time counts in the browser from the seconds computed on the server, so a computer clock set wrong does not change it. A Livewire update that changes `value` (a timer started again) starts the count over, one that sets `end` stops it, and any other update leaves the count running as it was.
 - `elapsed` with a slot shows the slot and does not count. A `value` after `end` shows `00:00:00`, and so does one in the future, until that moment comes and the count starts.
 - The `elapsed` text uses `tabular-nums`, so its width stays the same as the digits change.
-- The language is the app's locale at render time.
+- The language is the app's locale at render time (the page's locale for the text a `live` time writes).
 
 ## Related
 

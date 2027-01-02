@@ -1,6 +1,7 @@
 @props([
     'size' => null,
     'color' => null,
+    'types' => null,
 ])
 <div
     x-bind:{{ TALLKit::dataKey('upload-item') }}="file.id"
@@ -37,8 +38,9 @@
     @keydown.alt.right.prevent="moveByKey(index, 'right')"
 >
     <tk:upload.type-icon
-        :attributes="$attributes->prefixed('icon:')->classes('shrink-0', TALLKit::neutralText(variant: 'muted'))"
+        :attributes="$attributes->prefixed('icon:')->classes('shrink-0', TALLKit::neutralText(variant: 'subtle'))"
         :$size
+        :$types
     />
 
     <span
@@ -46,7 +48,7 @@
             $attributes->prefixed('file-name:')
                 ->classes(
                     'truncate',
-                    TALLKit::fontSize(size: TALLKit::adjustSize(size: $size))
+                    TALLKit::fontSize(size: TALLKit::shiftSize(size: $size))
                 )
         }}
         x-text="file.name"
@@ -61,7 +63,7 @@
                     ->classes(
                         'truncate',
                         TALLKit::text(color: 'red'),
-                        TALLKit::fontSize(size: TALLKit::adjustSize(size: $size, move: -1))
+                        TALLKit::fontSize(size: TALLKit::shiftSize(size: $size, move: -1))
                     )
             }}
             role="alert"
@@ -78,7 +80,7 @@
         <div class="w-10 shrink-0">
             <tk:progress
                 :attributes="$attributes->prefixed('progress:')"
-                :size="TALLKit::adjustSize(size: $size, move: -2)"
+                :size="TALLKit::shiftSize(size: $size, move: -2)"
                 position="none"
                 :color="$color ?: 'blue'"
                 variable="file.progress"
@@ -90,7 +92,7 @@
         :attributes="$attributes->prefixed('view:')"
         tooltip="View"
         ::aria-label="{{ TALLKit::jsTranslate('View :name', ['name' => 'file.name']) }}"
-        :size="TALLKit::adjustSize(size: $size, move: -1)"
+        :size="TALLKit::shiftSize(size: $size, move: -1)"
         x-show="file.url"
         variant="none"
         circle
@@ -102,7 +104,7 @@
         :attributes="$attributes->prefixed('retry:')"
         tooltip="Retry"
         ::aria-label="{{ TALLKit::jsTranslate('Retry upload of :name', ['name' => 'file.name']) }}"
-        :size="TALLKit::adjustSize(size: $size, move: -1)"
+        :size="TALLKit::shiftSize(size: $size, move: -1)"
         x-show="canRetry(file)"
         variant="none"
         circle
@@ -114,7 +116,7 @@
         :attributes="$attributes->prefixed('cancel:')"
         tooltip="Cancel"
         ::aria-label="{{ TALLKit::jsTranslate('Cancel upload of :name', ['name' => 'file.name']) }}"
-        :size="TALLKit::adjustSize(size: $size, move: -1)"
+        :size="TALLKit::shiftSize(size: $size, move: -1)"
         x-show="file.status === 'uploading'"
         variant="none"
         circle
@@ -126,7 +128,7 @@
         :attributes="$attributes->prefixed('remove:')"
         tooltip="Remove"
         ::aria-label="{{ TALLKit::jsTranslate('Remove :name', ['name' => 'file.name']) }}"
-        :size="TALLKit::adjustSize(size: $size, move: -1)"
+        :size="TALLKit::shiftSize(size: $size, move: -1)"
         x-show="file.status !== 'uploading'"
         variant="none"
         circle

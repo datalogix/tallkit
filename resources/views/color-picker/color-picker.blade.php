@@ -15,7 +15,8 @@
     [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
     $value = TALLKit::fieldOldValue($fieldName, $value);
     $locked = $attributes->isEnabled('disabled') || $attributes->isEnabled('readonly');
-    $placeholderText = is_string($placeholder) ? TALLKit::translate($placeholder) : match ($format) {
+    $placeholderText = TALLKit::plainText($placeholder);
+    $placeholderText = $placeholderText !== '' ? $placeholderText : match ($format) {
         'hexa' => '#00000000',
         'rgba' => 'rgba(0, 0, 0, 0)',
         'hsla' => 'hsla(0, 0%, 0%, 0)',
@@ -46,10 +47,10 @@
                 type="hidden"
                 {{
                     $attributes
-                        ->dataKey('color-picker')
+                        ->withDataKey('color-picker')
                         ->merge([
                             'name' => $name,
-                            'value' => TALLKit::unlessLivewire($value, $attributes, $wireModel),
+                            'value' => TALLKit::unlessWireModel($value, $attributes, $wireModel),
                             'wire:model' => $wireModel,
                             'data-invalid' => $invalid ? true : null,
                         ])
@@ -57,18 +58,19 @@
                             'picker:', 'trigger:',
                             'dropdown:', 'popover:', 'swatch:', 'option:', 'footer:', 'custom:', 'dropper:', 'clearable:',
                         ])
-                        ->except('wire:key')
+                        ->except(['wire:key', 'aria-label', 'aria-labelledby'])
                 }}
             />
 
             <tk:color-picker.button
                 :attributes="$attributes->prefixed('trigger:',
-                        with: ['dropdown:', 'popover:', 'swatch:', 'option:', 'footer:', 'custom:', 'dropper:', 'clearable:']
+                        with: ['dropdown:', 'popover:', 'swatch:', 'option:', 'footer:', 'custom:', 'dropper:', 'clearable:', 'aria-label']
                     )
-                    ->dataKey('control')
+                    ->withDataKey('control')
                     ->merge([
                         ...TALLKit::fieldInvalidAttributes($invalid),
                         TALLKit::dataKey('group-target') => true,
+                        ...(TALLKit::hasContent($label) || TALLKit::hasAriaName($attributes) || $attributes->has('trigger:tooltip') ? [] : ['aria-label' => 'Pick color']),
                     ])
                     ->classes(
                         TALLKit::roundedSize(size: $size, mode: 'large'),
@@ -86,7 +88,6 @@
                 variant="subtle"
                 :$id
                 :aria-describedby="TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError)"
-                :aria-label="! TALLKit::hasContent($label) && ! $attributes->has('trigger:tooltip') ? 'Pick color' : null"
                 :$preview
                 :$icon
                 :$swatches
@@ -138,6 +139,7 @@
 
                 <input
                     type="text"
+                    dir="ltr"
                     autocomplete="off"
                     placeholder="{{ $placeholderText }}"
                     @focus="$el.select()"
@@ -148,14 +150,14 @@
                     "
                     {{
                         $attributes
-                            ->dataKey('color-picker')
-                            ->dataKey('input')
-                            ->dataKey('control')
-                            ->dataKey('group-target')
+                            ->withDataKey('color-picker')
+                            ->withDataKey('input')
+                            ->withDataKey('control')
+                            ->withDataKey('group-target')
                             ->merge([
                                 'name' => $name,
                                 'id' => $id,
-                                'value' => TALLKit::unlessLivewire($value, $attributes, $wireModel),
+                                'value' => TALLKit::unlessWireModel($value, $attributes, $wireModel),
                                 'wire:model' => $wireModel,
                                 'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
                                 ...TALLKit::fieldInvalidAttributes($invalid),
@@ -179,15 +181,15 @@
                     }}
                 />
 
-                @if ($clearable || $copyable)
+                @if (TALLKit::clearableEnabled($clearable) || $copyable)
                     <x-slot:append>
                         {{ $append ?? '' }}
 
-                        @if ($clearable)
+                        @if (TALLKit::clearableEnabled($clearable))
                             <tk:clearable
                                 :attributes="$attributes->prefixed('clearable:')"
                                 :$size
-                                :label="TALLKit::stringValue($clearable)"
+                                :label="TALLKit::clearableLabel($clearable, $attributes->get('clearable:label'))"
                                 action="clear()"
                             />
                         @endif
@@ -196,7 +198,7 @@
                             <tk:copyable
                                 :attributes="$attributes->prefixed('copyable:')"
                                 :$size
-                                :label="TALLKit::stringValue($copyable)"
+                                :label="TALLKit::stringOr($copyable)"
                             />
                         @endif
                     </x-slot:append>

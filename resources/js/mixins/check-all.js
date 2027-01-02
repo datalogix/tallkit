@@ -1,7 +1,8 @@
-import { dataSelector, queryData, allChecked, onFormReset, onLivewireCommit } from '../utils'
+import { dataSelector, queryData, onFormReset, onLivewireCommit, setFieldChecked } from '../utils'
 
 export function checkAll(type, group) {
   return {
+    _modelEffect: null,
     all: null,
     _toggling: false,
     _onChange: null,
@@ -60,12 +61,7 @@ export function checkAll(type, group) {
       this._toggling = true
 
       try {
-        this.items().forEach((item) => {
-          if (item.checked === checked) return
-
-          item.checked = checked
-          item.dispatchEvent(new Event('change', { bubbles: true }))
-        })
+        this.items().forEach((item) => setFieldChecked(item, checked))
       } finally {
         this._toggling = false
       }
@@ -78,7 +74,7 @@ export function checkAll(type, group) {
 
       const items = this.items()
 
-      this.all.checked = allChecked(items, (item) => item.checked)
+      this.all.checked = items.length > 0 && items.every((item) => item.checked)
 
       if (type === 'checkbox') {
         const checkedCount = items.filter((item) => item.checked).length

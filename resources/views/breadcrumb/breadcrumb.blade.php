@@ -4,7 +4,7 @@
     'scale' => null,
     'separator' => null,
 ])
-@if ($slot->hasActualContent() || collect($items)->isNotEmpty())
+@if (TALLKit::rendersSlot($slot) || collect($items)->isNotEmpty())
     @if (Str::of($slot)->trim()->startsWith('<'.'nav'))
         {{ $slot }}
     @else
@@ -18,7 +18,7 @@
                     <tk:breadcrumb.item
                         :attributes="TALLKit::attributesMerge($attributes->prefixed('item:'), TALLKit::attributesFromItem($item))
                             ->merge($loop->last ? ['aria-current' => 'page'] : [], false)
-                            ->wireKey(TALLKit::generateId(prefix: 'breadcrumb-item', name: (string) data_get($item, 'label', $index)))
+                            ->wireKey(TALLKit::elementId(prefix: 'breadcrumb-item', name: (string) data_get($item, 'label', $index)))
                         "
                         :$size
                     />

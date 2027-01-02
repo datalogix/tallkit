@@ -1,15 +1,26 @@
 import { emit, eventName } from '../utils'
 
-// The dialog of tk:confirm, which tallkit.confirm() asks through: the texts are the question's, else the defaults the
-// view translated.
-export function confirmDialog({ name, title, message, confirmLabel, cancelLabel }) {
-  const defaults = { title, message, confirmLabel, cancelLabel, danger: false }
+export function confirmDialog({
+  name,
+  title,
+  message,
+  confirmLabel,
+  cancelLabel,
+  phraseHint = 'Type :text to confirm'
+}) {
+  const defaults = { title, message, confirmLabel, cancelLabel, danger: false, phrase: null }
 
   return {
     ...defaults,
+    phraseHint,
+    typed: '',
     pending: null,
 
-    ask({ title, message, confirm, cancel, danger } = {}) {
+    get matched() {
+      return !this.phrase || this.typed.trim() === this.phrase
+    },
+
+    ask({ title, message, confirm, cancel, danger, phrase } = {}) {
       // A question still open when another comes is answered no: only one dialog, only one answer.
       this.answer(false)
 
@@ -17,6 +28,10 @@ export function confirmDialog({ name, title, message, confirmLabel, cancelLabel 
       Object.entries({ title, message, confirmLabel: confirm, cancelLabel: cancel, danger }).forEach(([key, value]) => {
         if (value !== null && value !== undefined) this[key] = value
       })
+
+      const text = phrase === null || phrase === undefined ? '' : String(phrase).trim()
+
+      this.phrase = text === '' ? null : text
 
       return new Promise((resolve) => {
         this.pending = resolve
@@ -26,9 +41,12 @@ export function confirmDialog({ name, title, message, confirmLabel, cancelLabel 
 
     answer(confirmed) {
       const resolve = this.pending
+      // A Confirm reached without the phrase (a stale enabled button) still answers no.
+      const answer = confirmed && this.matched
 
       this.pending = null
-      resolve?.(confirmed)
+      this.typed = ''
+      resolve?.(answer)
     }
   }
 }

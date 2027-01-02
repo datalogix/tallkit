@@ -6,11 +6,6 @@ use Illuminate\Support\Str;
 
 trait InteractsWithPagination
 {
-    /**
-     * The Livewire call that takes $paginator to $page: the app's $action with :page replaced ("goToPage(:page)"),
-     * else WithPagination's own. $page is a number, "previous", "next", or a JavaScript expression ("page") for a page
-     * known only in the browser. A cursor paginator goes to its previous or next cursor.
-     */
     public function paginationAction(object $paginator, int|string $page, ?string $action = null): string
     {
         if ($page === 'previous' || $page === 'next') {

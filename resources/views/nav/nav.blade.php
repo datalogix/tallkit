@@ -1,6 +1,7 @@
 @props([
     'list' => null,
     'variant' => null,
+    'color' => null,
     'size' => null,
     'scrollable' => null,
     'items' => null,
@@ -12,14 +13,14 @@
     $list = (bool) $list;
     $persistKey = 'nav-indicator-'.($attributes->get('id') ?? TALLKit::stableId('nav'));
 @endphp
-@if ($slot->hasActualContent() || collect($items)->isNotEmpty())
+@if (TALLKit::rendersSlot($slot) || collect($items)->isNotEmpty())
     @if (Str::of($slot)->trim()->startsWith('<'.'nav'))
         {{ $slot }}
     @else
         <nav
             {{
                 $attributes
-                    ->dataKey('nav')
+                    ->withDataKey('nav')
                     ->whereDoesntStartWith(['item:', 'indicator:'])
                     ->ariaLabel($label)
                     ->classes(
@@ -55,7 +56,11 @@
             @foreach (collect($items) as $item)
                 <tk:nav.item
                     :attributes="TALLKit::attributesMerge($attributes->prefixed('item:'), TALLKit::attributesFromItem($item))"
+                    :$list
                     :$size
+                    :$variant
+                    :$color
+                    :$indicator
                 />
             @endforeach
 
@@ -75,12 +80,16 @@
                 <tk:nav.indicator
                     :attributes="$attributes->prefixed('indicator:')->except('mode')"
                     :mode="$indicatorMode"
+                    :$variant
+                    :$color
                 />
             @endpersist
         @elseif ($indicator !== false)
             <tk:nav.indicator
                 :attributes="$attributes->prefixed('indicator:')->except('mode')"
                 :mode="$indicatorMode"
+                :$variant
+                :$color
             />
         @endif
     @endif

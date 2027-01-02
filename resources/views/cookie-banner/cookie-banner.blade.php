@@ -16,22 +16,22 @@
     @endphp
     {{-- Hidden until Alpine reads the stored choice, so a returning visitor never sees it flash. --}}
     <section
-        x-data="{ open: $tk.consent.state() === null, opener: null }"
+        x-data="cookieBanner"
         x-show="open"
         x-cloak
         x-transition.opacity
         aria-label="{{ TALLKit::translate($label) }}"
         {{
             $attributes
-                ->dataKey('cookie-banner')
+                ->withDataKey('cookie-banner')
                 ->whereDoesntStartWith(['message:', 'policy:', 'actions:', 'accept:', 'reject:', 'preferences:', 'modal:'])
                 ->merge([
-                    'x-on:'.TALLKit::eventName('consent').'.document' => 'open = false; opener?.focus(); opener = null',
+                    'x-on:'.TALLKit::eventName('consent').'.document' => 'close()',
                     // With the preferences dialog, reopening the choice opens it; without, the banner shows again.
                     'x-on:'.TALLKit::eventName('consent-open').'.document' => $modal
                     ? "\$tk.modal('{$modal}').show()"
-                    : "opener = document.activeElement; open = true; \$nextTick(() => \$el.querySelector('button')?.focus())",
-                    'x-on:keydown.escape' => 'open = $tk.consent.state() === null; open || opener?.focus()',
+                    : 'show()',
+                    'x-on:keydown.escape' => '$tk.consent.state() === null || close()',
                 ])
                 ->classes(
                     'fixed z-50 flex flex-wrap items-center gap-3 p-4 bg-white dark:bg-zinc-800',

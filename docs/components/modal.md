@@ -98,7 +98,7 @@ public function save(): void
 />
 ```
 
-Inside Livewire, `$this->modal($name)->show()` and `->close()` open and close the modal of that name in this component; `$this->modals()->close()` closes every open modal. Outside Livewire, `TALLKit::modal($name)->show()` opens it on the next page rendered: the view this request returns, or the page after a redirect; `->close()` undoes a `show()` of the same request, and `TALLKit::modals()->close()` drops every modal flashed in it. In JavaScript, `tallkit.modal(name).show()` and `.close()`. Inside the modal, Alpine expressions can call `show()` and `close()` for the modal they are in (`x-on:click="close()"`).
+Inside Livewire, `$this->modal($name)->show()` (or its alias `->open()`) and `->close()` open and close the modal of that name in this component; `$this->modals()->close()` closes every open modal. Outside Livewire, `TALLKit::modal($name)->show()` opens it on the next page rendered: the view this request returns, or the page after a redirect; `->close()` undoes a `show()` of the same request, and `TALLKit::modals()->close()` drops every modal flashed in it. In JavaScript, `tallkit.modal(name).show()` and `.close()`. Inside the modal, Alpine expressions can call `show()` and `close()` for the modal they are in (`x-on:click="close()"`).
 
 ### Side panel
 
@@ -180,7 +180,7 @@ Four buttons open the same filters panel from each edge: `left` and `right` slid
 
 ```blade
 <tk:modal.confirm
-    variant="delete"
+    variant="danger"
     confirm="deleteProject"
 >
     <tk:button
@@ -212,7 +212,7 @@ The button opens a small dialog asking "Do you really want to delete this record
         <span>{{ $project }}</span>
 
         <tk:modal.confirm
-            variant="delete"
+            variant="danger"
             confirm="removeProject({{ $index }})"
             :title="'Delete '.$project.'?'"
         >
@@ -237,6 +237,33 @@ public function removeProject(int $index): void
 ```
 
 `confirm` takes the method with its arguments, so each row's dialog removes its own project. `title` changes the question: the second row asks "Delete Mobile app?".
+
+### Typing to confirm
+
+```blade
+<tk:modal.confirm
+    variant="danger"
+    phrase="acme-production"
+    confirm="deleteWorkspace"
+    title="Delete the acme-production workspace?"
+>
+    <tk:button
+        variant="danger"
+        label="Delete workspace"
+    />
+</tk:modal.confirm>
+```
+
+```php live
+public bool $workspaceDeleted = false;
+
+public function deleteWorkspace(): void
+{
+    $this->workspaceDeleted = true;
+}
+```
+
+`phrase` adds a field under the subtitle, labelled "Type acme-production to confirm", that takes the focus when the dialog opens; Confirm stays disabled until the field holds exactly that text (case included, spaces around it ignored), and Enter in the field then confirms. The field is emptied each time the dialog closes. The phrase is shown as written, never translated: an email, a name or a slug the user can see on the page. The shared dialog asks the same way with `:confirm="['phrase' => 'acme-production']"` on a button, link or menu item, or `tallkit.confirm({ phrase: 'acme-production' })`; a [danger zone](danger-zone.md) takes it as `modal:phrase`.
 
 ### Asking from a button or from JavaScript
 
@@ -438,10 +465,11 @@ With `:dismissible="false"`, Escape and clicks on the backdrop do nothing: the f
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `variant` | string | `null` | `delete` changes the default texts and makes Confirm red. |
+| `variant` | string | `null` | `danger` changes the default texts to a deletion's and makes Confirm red. `delete` is an older name for it. |
 | `confirm` | string | `null` | The Livewire method called by Confirm. |
 | `cancel` | string | `null` | The Livewire method called by Cancel. |
 | `autoClose` | bool | `true` | Closes the dialog when Confirm is clicked. `false` leaves it open, for the action to close it. |
+| `phrase` | string | `null` | A text the user types before Confirm is enabled. See [Typing to confirm](#typing-to-confirm). With an `actions` slot of your own, bind your confirm button's `:disabled="! matched"`. |
 | `title` | string | `Are you sure?` | The question. |
 | `subtitle` | string | `Do you really want to proceed with this action?` | The explanation under it. |
 | `actions` | slot | `null` | Replaces the Cancel and Confirm buttons. |
@@ -456,7 +484,7 @@ Every other attribute goes to the `tk:modal` (`name`, `shortcut`...). The defaul
 | `name` | string | generated | The name of its modal. |
 | `size` | string | `md` | As on `tk:modal`. |
 
-Every other attribute goes to its `tk:modal.confirm`. Each question brings its own texts; the defaults are "Are you sure?", "Do you really want to proceed with this action?", Cancel and Confirm, translated. Only the first `tk:confirm` on the page is used.
+Every other attribute goes to its `tk:modal.confirm`. Each question brings its own texts (and its `phrase`, when it has one); the defaults are "Are you sure?", "Do you really want to proceed with this action?", Cancel and Confirm, translated. Only the first `tk:confirm` on the page is used.
 
 ### `tk:modal.trigger` and `tk:modal.close`
 
@@ -490,7 +518,11 @@ With Alpine:
     x-on:opened="$refs.email.focus()"
     x-on:closed="$wire.resetForm()"
 >
-    ...
+    <tk:input
+        name="email"
+        label="Email"
+        x-ref="email"
+    />
 </tk:modal>
 ```
 
@@ -505,6 +537,7 @@ Classes and attributes on the tag go to the `<dialog>`. To reach the parts, pref
 | `section:` | `tk:modal` | The section inside the box, with its own prefixes (`title:`, `subtitle:`, `content:`...). |
 | `title:`, `subtitle:`, `content:`, `actions:`, `separator:`, `list:`, `container:`, `icon*`, `badge*` | `tk:modal` | The same parts of the section, written without `section:`. |
 | `actions:`, `cancel:`, `confirm:` | `tk:modal.confirm` | The row of buttons, Cancel and Confirm (`confirm:label="Delete"`). |
+| `phrase:` | `tk:modal.confirm` | The `phrase` field, a [`tk:input`](input.md) (`phrase:placeholder`, `phrase:class` for its box). |
 
 ```blade
 <tk:modal
@@ -514,18 +547,18 @@ Classes and attributes on the tag go to the `<dialog>`. To reach the parts, pref
     section:class="p-8"
     close:tooltip="Dismiss"
 >
-    ...
+    <p>Send an invitation to join your team.</p>
 </tk:modal>
 ```
 
 ## Accessibility
 
-Follows the WAI-ARIA dialog pattern with the native modal `<dialog>`: the rest of the page is inert while it is open, the dialog is named by its title (`aria-labelledby`) and described by its subtitle (`aria-describedby`), and `tk:modal.confirm` has `role="alertdialog"`. On opening, the focus goes to the element with `autofocus`, or else to the title; on closing, it returns to the element that opened it, or to the dropdown's trigger when the modal was opened from a menu item that is no longer shown.
+Follows the WAI-ARIA dialog pattern with the native modal `<dialog>`: the rest of the page is inert while it is open, the dialog is named by its title (`aria-labelledby`) and described by its subtitle (`aria-describedby`), and `tk:modal.confirm` has `role="alertdialog"`. With a `phrase`, its field is labelled by the hint ("Type acme-production to confirm"), so screen readers read the text to type when the focus lands on it, and Confirm is a disabled button, out of the tab order, until the text matches. On opening, the focus goes to the element with `autofocus`, or else to the title; on closing, it returns to the element that opened it, or to the dropdown's trigger when the modal was opened from a menu item that is no longer shown.
 
 | Key | Action |
 |-----|--------|
 | Tab / Shift+Tab | Moves through the controls inside the modal only. |
-| Escape | Closes the modal (the innermost one, when modals are nested), unless `dismissible` is `false` or `persist` is set (with `persist`, the focus stays where it was). |
+| Escape | Closes the modal (the innermost one, when modals are nested), unless `dismissible` is `false` or `persist` is set (with `persist`, the focus stays where it was). A tooltip open inside it closes on the same Escape (with `persist`, without shaking it); an open dropdown, combobox or listbox inside it takes the Escape and the modal stays open, closing with a tooltip shown at the same time, wherever its trigger is. |
 
 ## Behavior notes
 

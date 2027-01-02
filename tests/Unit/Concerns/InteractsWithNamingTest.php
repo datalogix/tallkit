@@ -14,6 +14,7 @@ class InteractsWithNamingCapture
 test('data key and event name use the prefix', function () {
     $this->assertSame('data-tallkit-field', TALLKit::dataKey('field'));
     $this->assertSame('tallkit:open', TALLKit::eventName('open'));
+    $this->assertSame('__tallkitToastQueue', TALLKit::globalKey('ToastQueue'));
 });
 
 test('data selector with and without value', function () {
@@ -26,26 +27,52 @@ test('data selector with and without value', function () {
 test('storage key joins parts', function () {
     $this->assertSame('tallkit', TALLKit::storageKey());
     $this->assertSame('tallkit.table.columns', TALLKit::storageKey('table', 'columns'));
+    $this->assertNull(TALLKit::storageKey('a', ''));
 });
 
-test('generate id slugs parts and skips empty ones', function () {
-    $this->assertSame('tallkit-my-prefix-name-my-suffix', TALLKit::generateId('My Prefix', 'name', 'My Suffix'));
-    $this->assertSame('tallkit-name', TALLKit::generateId(name: 'name'));
-    $this->assertMatchesRegularExpression('/^tallkit-modal-[a-z0-9]{8}$/', TALLKit::generateId('modal'));
-    $this->assertNotSame(TALLKit::generateId(), TALLKit::generateId());
+test('element id slugs parts and skips empty ones', function () {
+    $this->assertSame('tallkit-my-prefix-name-my-suffix', TALLKit::elementId('My Prefix', 'name', 'My Suffix'));
+    $this->assertSame('tallkit-name', TALLKit::elementId(null, 'name'));
+    $this->assertSame('tallkit-modal-user-email', TALLKit::elementId('modal', 'user.email'));
+    $this->assertSame(TALLKit::elementId('modal', 'a'), TALLKit::elementId('modal', 'a'));
+});
+
+test('random id is new on every call', function () {
+    $this->assertMatchesRegularExpression('/^tallkit-modal-[a-z0-9]{8}$/', TALLKit::randomId('modal'));
+    $this->assertMatchesRegularExpression('/^tallkit-[a-z0-9]{8}$/', TALLKit::randomId());
+    $this->assertNotSame(TALLKit::randomId(), TALLKit::randomId());
+    $this->assertMatchesRegularExpression('/^tallkit-disclosure-[a-z0-9]{8}-trigger$/', TALLKit::randomId('disclosure', 'trigger'));
 });
 
 test('id part keeps slugs and hashes anything else', function () {
     $this->assertSame('email', TALLKit::idPart('email'));
     $this->assertSame('42', TALLKit::idPart(42));
-    $this->assertSame('user-name-'.substr(md5('User Name'), 0, 8), TALLKit::idPart('User Name'));
-    $this->assertSame(substr(md5(''), 0, 8), TALLKit::idPart(''));
-    $this->assertSame(substr(md5('!!'), 0, 8), TALLKit::idPart('!!'));
+    $this->assertSame('user-name-'.TALLKit::shortHash('User Name'), TALLKit::idPart('User Name'));
+    $this->assertSame('user-email', TALLKit::idPart('user.email'));
+    $this->assertSame('items-0-name', TALLKit::idPart('items.0..name'));
+    $this->assertSame('items-0', TALLKit::idPart('items[0]'));
+    $this->assertSame('tallkit-0', TALLKit::elementId(null, 0));
 });
 
-test('short hash', function () {
-    $this->assertSame(substr(md5('abc'), 0, 8), TALLKit::shortHash('abc'));
-    $this->assertSame(substr(md5('abc'), 0, 4), TALLKit::shortHash('abc', 4));
+test('short hash is a fixed-width fnv-1a in base 36', function () {
+    $this->assertSame(str_pad(base_convert(hash('fnv1a32', 'abc'), 16, 36), 7, '0', STR_PAD_LEFT), TALLKit::shortHash('abc'));
+    $this->assertMatchesRegularExpression('/^[a-z0-9]{7}$/', TALLKit::shortHash('a'));
+});
+
+test('naming matches the script on the shared fixture', function () {
+    $fixture = json_decode(file_get_contents(__DIR__.'/../../fixtures/naming.json'), true);
+
+    foreach ($fixture['shortHash'] as [$value, $expected]) {
+        $this->assertSame($expected, TALLKit::shortHash($value), $value);
+    }
+
+    foreach ($fixture['idPart'] as [$value, $expected]) {
+        $this->assertSame($expected, TALLKit::idPart($value), $value);
+    }
+
+    foreach ($fixture['elementId'] as [$arguments, $expected]) {
+        $this->assertSame($expected, TALLKit::elementId(...$arguments));
+    }
 });
 
 test('stable id counts per name and normalizes dots and brackets', function () {

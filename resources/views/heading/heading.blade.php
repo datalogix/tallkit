@@ -11,14 +11,14 @@
     $anchorId = null;
     $anchorText = '';
 
-    if ($anchor !== false && $anchor !== null && $anchor !== '' && ($slot->hasActualContent() || TALLKit::hasContent($label))) {
+    if ($anchor !== false && $anchor !== null && $anchor !== '' && (TALLKit::hasContent($slot) || TALLKit::hasContent($label))) {
         $anchorText = TALLKit::plainText($slot, $label);
         $anchorId = (string) ($attributes->get('id') ?: (is_string($anchor) ? $anchor : Str::slug($anchorText)));
         $anchorId = $anchorId !== '' ? $anchorId : null;
     }
 
     // The suffix goes inside a block with the text, so a heading that wraps keeps it after the last word instead of at the far end.
-    $inlineSuffix = TALLKit::hasContent($suffix) && ($slot->hasActualContent() || TALLKit::hasContent($label));
+    $inlineSuffix = TALLKit::hasContent($suffix) && (TALLKit::hasContent($slot) || TALLKit::hasContent($label));
 @endphp
 <tk:element.wrapper
     kind="heading"
@@ -26,6 +26,11 @@
     :attributes="$attributes->withElementProps(get_defined_vars())
         ->whereDoesntStartWith('anchor:')
         ->merge($anchorId !== null ? ['id' => $anchorId] : [])
+        // Named by its text alone: the link inside it, with a name of its own, would repeat the title in the heading's.
+        ->when($anchorId !== null && ! TALLKit::hasContent($ariaLabel) && ! $attributes->hasAny(['aria-label', 'aria-labelledby']), fn ($attrs) => $attrs->merge([
+            'aria-labelledby' => $anchorId.'-text',
+            'content:id' => $anchorId.'-text',
+        ]))
         ->when($inlineSuffix, fn ($attrs) => $attrs->except(['suffix', 'content:class'])->whereDoesntStartWith('suffix:')->merge([
             ...$attrs->prefixed('suffix:', keepPrefix: 'content:suffix:')->getAttributes(),
             'content:suffix' => $attrs->get('suffix'),
@@ -64,9 +69,9 @@
                     [:where(&)]:transition-opacity
                     group-hover/heading:opacity-100
                     focus-visible:opacity-100
-                    [:where(&)]:text-zinc-400
-                    [:where(&)]:hover:text-zinc-600
-                    dark:[:where(&)]:text-zinc-500
+                    [:where(&)]:text-zinc-500
+                    [:where(&)]:hover:text-zinc-700
+                    dark:[:where(&)]:text-zinc-400
                     dark:[:where(&)]:hover:text-zinc-300
                     ')
                 }}

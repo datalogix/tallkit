@@ -128,7 +128,11 @@ For a component that keeps the page somewhere other than `WithPagination`. Every
 ### Simple and cursor paginators
 
 ```blade
-<tk:pagination :paginator="$posts" />
+<tk:pagination
+    :paginator="$posts"
+    :per-page="[5, 10]"
+    per-page-name="postsPerPage"
+/>
 ```
 
 ```php live
@@ -137,13 +141,15 @@ use Livewire\WithPagination;
 
 use WithPagination;
 
+public int $postsPerPage = 5;
+
 public function with(): array
 {
-    return ['posts' => User::query()->simplePaginate(5, pageName: 'posts')];
+    return ['posts' => User::query()->simplePaginate($this->postsPerPage, pageName: 'posts')];
 }
 ```
 
-With `simplePaginate()` or `cursorPaginate()` there is no total, so only the previous and next buttons are shown. When everything fits in one page, a "Total: 3 results" line is shown instead.
+With `simplePaginate()` there is no total: "Page 2" and the page size select are shown beside the previous and next buttons, the select while there are rows, even on a single page. `total="false"` leaves only the buttons. A `cursorPaginate()` has no page number either, so it shows only the buttons. When everything fits in one page and there is no `per-page`, a "Total: 3 results" line is shown instead.
 
 ### A plain collection
 
@@ -180,7 +186,22 @@ A collection or array that is not paginated shows only its total, here without t
 </tk:pagination>
 ```
 
-`results` replaces everything under the line: here a "Page 5 of 20" text and the previous and next buttons, which read the paginator from the pagination around them. `links` replaces only the page numbers and keeps the summary and the arrows:
+```php live
+use Illuminate\Pagination\LengthAwarePaginator;
+use Livewire\WithPagination;
+
+use WithPagination;
+
+public function with(): array
+{
+    $people = collect(range(1, 200))->map(fn (int $number) => "Person {$number}");
+    $page = $this->getPage('people');
+
+    return ['users' => new LengthAwarePaginator($people->forPage($page, 10), $people->count(), 10, $page, ['pageName' => 'people'])];
+}
+```
+
+`results` replaces everything under the line: here a "Page 1 of 20" text and the previous and next buttons, which read the paginator from the pagination around them. `links` replaces only the page numbers and keeps the summary and the arrows:
 
 ```blade
 <tk:pagination :paginator="$users">
@@ -274,9 +295,9 @@ Only the previous button, the page numbers and the next button: `:total="false"`
 | `paginator` | Paginator \| Collection \| array | required | The paginator (`paginate()`, `simplePaginate()`, `cursorPaginate()`), or a collection to show the total of. |
 | `perPage` | array | `null` | Page sizes to choose from in a select. |
 | `perPageName` | string | `perPage` | The Livewire property, or the query string key, the page size is bound to. |
-| `action` | string | `null` | The Livewire action that goes to a page, with `:page` where the number goes (`goToPage(:page)`). Used by every button, the page field and the page size select instead of `WithPagination`'s methods. Cursor paginators keep their own. |
+| `action` | string | `null` | The Livewire action that goes to a page, with `:page` where the number goes (`goToPage(:page)`). Used by every button, the page field and the page size select instead of `WithPagination`'s methods. Cursor paginators keep their own. Outside Livewire the buttons are links to the page URLs and no action is used. |
 | `jump` | bool | `false` | Adds a field to type the page number, when there is more than one page. |
-| `total` | bool \| string | `true` | The results summary: "Showing 1 to 10 of 97 results"; `count` shows only "97 results", after the page field and the page size select; `false` hides it. |
+| `total` | bool \| string | `true` | The results summary: "Showing 1 to 10 of 97 results"; `count` shows only "97 results", after the page field and the page size select; `false` hides it. With a simple paginator it is "Page 2". |
 | `firstPage` | bool | `true` | `false` removes the first page button. |
 | `lastPage` | bool | `true` | `false` removes the last page button. |
 | `eachSide` | int | the paginator's | How many page numbers are shown on each side of the current one. Defaults to the paginator's `onEachSide` (3 unless set with `->onEachSide()`). |
@@ -308,9 +329,9 @@ Classes and attributes on the tag go to the outer element. To reach the parts, p
 
 | Prefix | Tag | Goes to |
 |--------|-----|---------|
-| `container:` | `tk:pagination` | The element with the padding. |
+| `container:` | `tk:pagination` | The element with the padding (`data-tallkit-pagination-container`). |
 | `nav:` | `tk:pagination` | The `<nav>`. |
-| `summary:`, `results:`, `total:` | `tk:pagination` | The summary area, the "Showing..." text, the short total shown in a narrow pagination or with `total="count"`. |
+| `summary:`, `results:`, `total:` | `tk:pagination` | The summary area, the "Showing..." text, the short total shown in a narrow pagination or with `total="count"` (the "Page 2" of a simple paginator). |
 | `per-page:` | `tk:pagination` | The page size select. |
 | `jump:` | `tk:pagination` | The page field. |
 | `pages:` | `tk:pagination` | The group of buttons. |
@@ -331,6 +352,8 @@ Classes and attributes on the tag go to the outer element. To reach the parts, p
 ## Accessibility
 
 A `<nav>` named "Pagination navigation". The current page has `aria-current="page"`; each button has a name ("Go to page 3", "Next page"); the disabled ends have `aria-disabled`. The page size select is named "Items per page", and the page field "Page". The `<nav>` has `tabindex="-1"`: a click on a pagination button moves the focus to it, since the pressed button is disabled while the page loads, and Tab continues from there.
+
+In right-to-left pages the buttons run from right to left, first page at the right, and the arrows point the other way, so the visual order matches the reading and Tab order.
 
 ## Behavior notes
 

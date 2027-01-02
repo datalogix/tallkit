@@ -2,7 +2,8 @@
     :attributes="$attributes->whereDoesntStartWith(['button:'])->except('align')->classes('p-1! w-8')"
     align="center"
 >
-    @if (! $slot->hasActualContent())
+    @if (! TALLKit::hasContent($slot))
+        {{ ($slotMarkers = TALLKit::fragmentMarkers($slot))[0] }}
         <tk:button
             :attributes="$attributes->prefixed('button:')"
             aria-label="Row details"
@@ -13,6 +14,7 @@
             size="xs"
             variant="subtle"
         />
+        {{ $slotMarkers[1] }}
     @else
         {{ $slot }}
     @endif

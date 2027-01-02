@@ -13,12 +13,12 @@ tk:status.group
 <tk:status
     value="R$ 12.480"
     title="Revenue"
-    description="+8% this month"
+    description="Up 8% this month"
     color="green"
 />
 ```
 
-A rounded tile with a light green background, "R$ 12.480" large in the middle, "Revenue" under it and "+8% this month" in muted text.
+A rounded tile with a light green background, "R$ 12.480" large in the middle, "Revenue" under it and "Up 8% this month" in muted text.
 
 ### A row from data
 
@@ -55,6 +55,34 @@ Three tiles in a row, each at least 10rem wide, wrapping on narrow screens. The 
 
 "-3%" under the value with a downward arrow, in green: with `trend-inverse`, falling is good.
 
+### With a sparkline
+
+```blade
+<tk:status.group>
+    <tk:status
+        value="R$ 12k"
+        title="Revenue"
+        color="green"
+        trend="+8%"
+        :sparkline="[8, 9, 7, 10, 11, 10, 12]"
+        sparkline:area
+    />
+    <tk:status
+        value="34"
+        title="Cancellations"
+        :sparkline="[50, 44, 46, 39, 36, 34]"
+    />
+    <tk:status
+        value="99.9%"
+        title="Uptime"
+        color="inverse"
+        :sparkline="[99.2, 99.8, 99.5, 99.9]"
+    />
+</tk:status.group>
+```
+
+A small line under each value shows how it got there, scaled from its lowest to its highest point and drawn in the color of the value; `sparkline:area` fills under the line. It is plain SVG, rendered on the server: no script and no chart library.
+
 ### With extra content
 
 ```blade
@@ -79,21 +107,21 @@ The slot goes under the texts.
         color="green"
         value="R$ 12k"
         title="Revenue"
-        description="+8% this month"
+        description="Up 8% this month"
         icon="mdi:cash"
     />
     <tk:status
         color="blue"
         value="1,204"
         title="Visitors"
-        description="+3% this week"
+        description="Up 3% this week"
         icon="mdi:account-group"
     />
     <tk:status
         color="red"
         value="3"
         title="Refunds"
-        description="-2 since yesterday"
+        description="Down 2 since yesterday"
         icon="mdi:cash-refund"
     />
     <tk:status
@@ -113,10 +141,16 @@ The slot goes under the texts.
         title="Tickets"
         icon="mdi:lifebuoy"
     />
+    <tk:status
+        color="inverse"
+        value="99.9%"
+        title="Uptime"
+        icon="mdi:server"
+    />
 </tk:status.group>
 ```
 
-`color` tints the background and the value; without it the tile is gray. `icon` sits before the texts.
+`color` tints the background and the value; without it the tile is gray. `inverse` inverts the tile instead, dark in light mode and light in dark mode, with its texts, icon and trend in the opposite color. `icon` sits before the texts.
 
 ### Card variant
 
@@ -191,6 +225,7 @@ The slot goes under the texts.
 
 - `outline`: no background, a thin border (in the tint of `color`, when given); a link tile gets a soft background on hover.
 - `ghost`: no background and no border, for tiles inside a card or a panel; a link tile gets a soft background on hover.
+- `soft`: the default look, written out so a tile can undo the group's variant, or one set in `tallkit.defaults`.
 - `solid`: a strong background, dark gray (light gray in dark mode) or the solid shade of `color`, with the value and the texts in its contrasting text color. The trend keeps its arrow but takes that text color too.
 
 ### Trend colors
@@ -298,12 +333,13 @@ The trend's color comes from its sign: "+8%" is green with an upward arrow, "-2%
 | `value` | string \| int \| slot | `null` | The large value. |
 | `title` | string \| slot | `null` | The text under the value, translated. |
 | `description` | string \| slot | `null` | Muted text under the title, translated. |
-| `trend` | string \| int \| float \| slot | `null` | A change shown under the value (`+8%`), with an arrow and a color from its sign: up and green for `+` or a positive number, down and red for `-` or a negative one, no arrow and no color for `0` or text without a sign. |
+| `trend` | string \| int \| float \| slot | `null` | A change shown under the value (`+8%`), with an arrow and a color from its sign: up and green for `+` or a positive number, down and red for `-` or a negative one, no arrow and no color for `0` or text without a sign. The green and red are a shade deeper than the palettes' text (800, 200 in dark mode), for 4.5:1 on every tile. |
+| `sparkline` | array | `null` | Numbers drawn as a small line under the value, oldest first, with a [`tk:sparkline`](sparkline.md). |
 | `trendInverse` | bool | `false` | Swaps the colors, for a number that is better when it falls (cancellations, response time). |
 | `icon` | string \| slot | `null` | An icon before the texts. |
-| `color` | string | gray | A color name for the background and the value (`green`, `red`, `blue`...); with `card`, for the value only; with `outline`, for the border and the value; with `ghost`, for the value and the hover; with `solid`, for the background only. |
+| `color` | string | gray | A color name for the background and the value (`green`, `red`, `blue`...); with `card`, for the value only; with `outline`, for the border and the value; with `ghost`, for the value and the hover; with `solid`, for the background only. `inverse` inverts the soft tile (dark in light mode, light in dark mode). |
 | `href` | string | `null` | Makes the tile a link. |
-| `variant` | string | `null` | The tile's look instead of the soft background: `card` (white, with a border and a shadow, like `tk:card`), `outline` (a border only), `ghost` (nothing around the content) or `solid` (a strong background). Inherited from the group. |
+| `variant` | string | `null` | The tile's look: `soft` (the default, a gray or tinted background), `card` (white, with a border and a shadow, like `tk:card`), `outline` (a border only), `ghost` (nothing around the content) or `solid` (a strong background). Inherited from the group. Named as in the [variant vocabulary](../guides/colors.md#variants). |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Sets the value size and the padding. Inherited from the group. |
 | `prepend`, `append`, `actions` | slot | `null` | Content before the value, after the texts, and actions. |
 
@@ -313,7 +349,7 @@ The trend's color comes from its sign: "+8%" is green with an upward arrow, "-2%
 |------|------|---------|-------------|
 | `items` | array | `null` | The tiles, as arrays of `tk:status` props. |
 | `size` | string | `md` | Passed to every tile; also sets the gap. |
-| `variant` | string | `null` | Passed to every tile (`card`, `outline`, `ghost` or `solid`). |
+| `variant` | string | `null` | Passed to every tile (`soft`, `card`, `outline`, `ghost` or `solid`). |
 
 ## Slots
 
@@ -331,6 +367,7 @@ Classes and attributes on `tk:status` go to the texts block; the tile itself and
 | `container:` | `tk:status` | The tile (`container:class="min-h-32"`). |
 | `value:` | `tk:status` | The large value. |
 | `trend:` | `tk:status` | The trend text. |
+| `sparkline:` | `tk:status` | The [`tk:sparkline`](sparkline.md): its props (`sparkline:area`, `sparkline:min="0"`, `sparkline:label`) and attributes (`sparkline:class="h-12"`). |
 
 ```blade
 <tk:status
@@ -343,10 +380,15 @@ Classes and attributes on `tk:status` go to the texts block; the tile itself and
 
 ## Accessibility
 
-The value and texts are read in order, as plain text; a tile with `href` is a link whose name is its whole text. The value is not a heading: put a heading above the group when the dashboard needs one.
+The value and texts are read in order, as plain text; a tile with `href` is a link whose name is its whole text. The value is not a heading: put a heading above the group when the dashboard needs one. A sparkline is an image named by its first and last values ("Trend: from 50 to 34"), since the tile states only the last one; give it a better name with `sparkline:label`, or hide it from screen readers with `:sparkline:label="false"` when the texts already tell the story.
+
+## Behavior notes
+
+- A number at the start of a text `trend` (`-3%`, `+12 since yesterday`) is wrapped in `<bdi dir="ltr">`, so a right-to-left page shows its sign in front of it instead of "3%-". `description` is shown as written: keep a signed number out of its start, or pass it as the trend.
 
 ## Related
 
 - [Card](card.md): a box for any content.
 - [Badge](badge.md): a small label for a state.
-- [Chart](chart.md): the trend behind the numbers.
+- [Chart](chart.md): the trend behind the numbers, with axes and tooltips.
+- [Sparkline](sparkline.md): the same small line on its own, in a table cell or a card.

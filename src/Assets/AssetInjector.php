@@ -4,6 +4,7 @@ namespace TALLKit\Assets;
 
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Support\Str;
+use TALLKit\TALLKit;
 
 class AssetInjector
 {
@@ -11,10 +12,15 @@ class AssetInjector
     {
         app('events')->listen(RequestHandled::class, function ($handled) {
             try {
+                // An exception thrown inside a slot (abort(403), a validation redirect) leaves the depth moved.
+                $response = $handled->response;
+                app('tallkit')->checkSlotDepth(failed: ! $response->isSuccessful() || ($response->exception ?? null) !== null);
                 self::handle($handled);
             } finally {
                 // Scoped bindings are only flushed by Octane and queue workers, not between requests (tests).
                 app()->forgetInstance('tallkit.state');
+                // What an exception thrown mid-render left there.
+                TALLKit::$tagPath = [];
             }
         });
     }

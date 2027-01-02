@@ -6,21 +6,25 @@
 ])
 @php
     $shortcut = TALLKit::hasContent($shortcut) ? (string) $shortcut : (TALLKit::isShortcut($label) ? $label : null);
+    // Keys read left to right in any page: in a right-to-left one, "⌘⇧K" would otherwise show as "K⌘⇧".
+    $ltr = $shortcut !== null || ! preg_match('/[\x{0590}-\x{08FF}\x{FB1D}-\x{FDFF}\x{FE70}-\x{FEFF}]/u', TALLKit::plainText($label, $slot));
 @endphp
-@if ($slot->hasActualContent() || TALLKit::hasContent($label) || $shortcut !== null)
+@if (TALLKit::rendersSlot($slot) || TALLKit::hasContent($label) || $shortcut !== null)
     <tk:element
         kind="kbd"
         as="kbd"
-        :attributes="$attributes->withElementProps(get_defined_vars())->except(['kind', 'as'])->classes(
+        :attributes="$attributes->withElementProps(get_defined_vars())->except(['kind', 'as'])->merge($ltr ? ['dir' => 'ltr'] : [])->classes(
             TALLKit::fontSize(size: $size, weight: true),
             'pointer-events-none rounded',
             'text-zinc-600 dark:text-zinc-300',
             match ($variant) {
                 'text' => 'bg-transparent',
                 default => TALLKit::classes(
-                    TALLKit::paddingInline(size: TALLKit::adjustSize(size: $size), mode: 'small'),
-                    TALLKit::paddingBlock(size: TALLKit::adjustSize(size: $size), mode: 'smallest'),
+                    TALLKit::paddingInline(size: TALLKit::shiftSize(size: $size), mode: 'small'),
+                    TALLKit::paddingBlock(size: TALLKit::shiftSize(size: $size), mode: 'smallest'),
                     TALLKit::neutralBackground(),
+                    // The background is the key cap, and forced colors drop it.
+                    'forced-colors:border forced-colors:border-[CanvasText]',
                 ),
             },
         )"

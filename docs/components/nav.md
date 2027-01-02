@@ -279,11 +279,12 @@ Items with `action` are buttons that switch a section without leaving the page, 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `items` | array \| Collection | `null` | The items, rendered before the slot. Each is an array of `tk:nav.item` props and attributes. |
-| `label` | string | `null` | The accessible name of the `<nav>`, translated. Give one when the page has more than one nav. |
+| `label` | string | `null` | The accessible name of the `<nav>`, translated. Give one when the page has more than one nav. An `aria-label` given instead is translated too. |
 | `list` | bool | `false` | Lays the items out in a column, for sidebars. |
 | `indicator` | string \| false | `bg` | The highlight of the current item: `bg` (a sliding background), `line-top` or `line-bottom` (in a row), `line-left` or `line-right` (in a list). `false` highlights with a fixed background, without animation. |
 | `persist` | bool | `null` | With Livewire (any value but `false`), keeps the indicator across `wire:navigate` page changes (it is `@persist`ed), so it slides to the new page's item. `false` leaves it out. Inside an element you persist yourself (a persisted `tk:sidebar`, an `@persist` block) it is not needed: the indicator drops its own `@persist` there by itself. Ignored when `indicator` is `false`. |
-| `variant` | string | `null` | `accent` colors the current item with the accent color. |
+| `variant` | string | `null` | `accent` colors the current item with the accent color; it is kept as an alias of `color="accent"`. |
+| `color` | string | `null` | Colors the current item and the indicator: `accent` (as `variant="accent"`), `inverse` or a color name (`blue`, `green`...). Inside a frame (a header, sidebar or aside with a `color` or `variant` frame), they take the frame's text color instead. |
 | `scrollable` | bool | `false` | In a row, scrolls horizontally when the items do not fit. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Inherited by the items. |
 
@@ -294,7 +295,7 @@ Items with `action` are buttons that switch a section without leaving the page, 
 | `label` | string \| slot | `null` | The link text, translated. |
 | `square` | bool | auto | Equal padding on all sides, for an icon-only item. On by default when there is no label. |
 
-Also accepts the [element props](../guides/shared-props.md#element-props) (`icon`, `badge`, `iconDot`...) and the link props of [Element](element.md#props) (`href`, `route`, `current`, `exact`...). `size`, `variant` and `indicator` are inherited from the nav.
+Also accepts the [element props](../guides/shared-props.md#element-props) (`icon`, `badge`, `iconDot`...) and the link props of [Element](element.md#props) (`href`, `route`, `current`, `exact`...). `size`, `variant`, `color` and `indicator` are inherited from the nav; `variant` and `color` only from the nav itself, never from a component around it (a `tk:card color="red"`).
 
 ### `tk:nav.group`
 
@@ -334,7 +335,10 @@ An expandable `tk:nav.group` dispatches these on its own element; they do not bu
     expandable
     @opened="$wire.loadReports()"
 >
-    ...
+    <tk:nav.item
+        href="/reports/sales"
+        label="Sales"
+    />
 </tk:nav.group>
 ```
 
@@ -363,11 +367,11 @@ Classes and attributes on `tk:nav` go to the `<nav>`. To reach the parts, prefix
 
 ## Accessibility
 
-A native `<nav>` landmark, named by `label`, with real links. The current page's link has `aria-current="page"`. An expandable group's button has `aria-expanded` and `aria-controls`, and the indicator is decorative.
+A native `<nav>` landmark, named by `label`, with real links. The current page's link has `aria-current="page"`. In forced colors mode (Windows high contrast) it is filled with the highlight color, and its focus outline is drawn in the system text color around it, also in an accent or colored sidebar. An expandable group's button has `aria-expanded` and `aria-controls`, and the indicator is decorative.
 
 ## Behavior notes
 
-- With Livewire installed, the indicator is kept across `wire:navigate` page changes (it is `@persist`ed), so it slides from the old page's item to the new one. In a nav you persist yourself (a persisted sidebar), the indicator drops its own `@persist` when it starts, because Livewire cannot put back a persisted element nested in another; it then travels with your persisted element and still slides when the current link changes. No `:persist="false"` is needed there. The nav is matched between pages by its `id`, or by its order among the navs of the page when it has none: give it an `id` when the pages render a different number of navs before it, and always when the nav is inside a Livewire component, whose id is part of the generated key and changes on every page. It does not animate when the user prefers reduced motion.
+- With Livewire installed, the indicator is kept across `wire:navigate` page changes (it is `@persist`ed), so it slides from the old page's item to the new one. In a nav you persist yourself (a persisted sidebar), the indicator drops its own `@persist` when it starts, because Livewire cannot put back a persisted element nested in another; it then travels with your persisted element and still slides when the current link changes. In a persisted element, `data-current` and `aria-current="page"` move to the link of the new page by the rule the server uses (a page under the link's path counts, `exact` and `matchQuery` apply), see [Element](element.md#behavior-notes). No `:persist="false"` is needed there. The nav is matched between pages by its `id`, or by its order among the navs of the page when it has none: give it an `id` when the pages render a different number of navs before it, and always when the nav is inside a Livewire component, whose id is part of the generated key and changes on every page. It does not animate when the user prefers reduced motion.
 - The indicator moves when the nav or its links change size, the nav scrolls, the window is resized, the current link changes or the page changes with `wire:navigate`. Content inserted above the nav that does not change the nav's size (a banner shown by a Livewire update, for instance) leaves the indicator out of place until one of these happens.
 - An expandable group keeps the state the user left it in across Livewire updates.
 - A slot that starts with a `<nav>` is rendered as it is, without a second `<nav>` around it.

@@ -36,16 +36,29 @@ test('number separators are the locale ones without configuration', function () 
     $this->assertSame([',', '.'], TALLKit::numberSeparators());
 });
 
-test('number formatter is shared by the calls that ask for the same one', function () {
+test('number formatter is a copy the caller may change', function () {
     app()->setLocale('pt_BR');
     $formatter = TALLKit::numberFormatter();
 
-    $this->assertSame($formatter, TALLKit::numberFormatter());
-    $this->assertNotSame($formatter, TALLKit::numberFormatter(maxFractionDigits: 2));
+    $this->assertNotSame($formatter, TALLKit::numberFormatter());
+
+    $formatter->setSymbol(\NumberFormatter::DECIMAL_SEPARATOR_SYMBOL, '#');
+
+    $this->assertSame([',', '.'], TALLKit::numberSeparators());
+    $this->assertSame('1.234,5', TALLKit::formatNumber(1234.5, 2));
+    $this->assertSame(',', TALLKit::numberFormatter()->getSymbol(\NumberFormatter::DECIMAL_SEPARATOR_SYMBOL));
+});
+
+test('the formatters are shared by the calls that ask for the same one', function () {
+    app()->setLocale('pt_BR');
+    $formatter = (fn () => $this->sharedNumberFormatter())->call(app('tallkit'));
+
+    $this->assertSame($formatter, (fn () => $this->sharedNumberFormatter())->call(app('tallkit')));
+    $this->assertNotSame($formatter, (fn () => $this->sharedNumberFormatter(maxFractionDigits: 2))->call(app('tallkit')));
 
     config(['tallkit.number.decimal_separator' => '#']);
 
-    $this->assertNotSame($formatter, TALLKit::numberFormatter());
+    $this->assertNotSame($formatter, (fn () => $this->sharedNumberFormatter())->call(app('tallkit')));
 });
 
 test('number formatter takes the digits and the currency', function () {
@@ -82,13 +95,6 @@ test('without intl numbers take the configured separators or the plain ones', fu
     $this->assertSame([',', '.'], TALLKit::numberSeparators());
     $this->assertSame('1.234,57', TALLKit::formatNumber(1234.567, 2));
     $this->assertSame('15,3 MB', TALLKit::formatFileSize(16_000_000));
-});
-
-test('format elapsed as hours, minutes and seconds', function () {
-    $this->assertSame('00:00:00', TALLKit::formatElapsed(-5));
-    $this->assertSame('00:00:59', TALLKit::formatElapsed(59.9));
-    $this->assertSame('01:23:45', TALLKit::formatElapsed(5025));
-    $this->assertSame('26:00:01', TALLKit::formatElapsed(93601));
 });
 
 test('currency format reads the shared table, with the currency of the locale by default', function () {
@@ -137,4 +143,18 @@ test('format money takes the numbers is_numeric() takes, as the script does', fu
     $this->assertSame('', TALLKit::formatMoney(INF));
     $this->assertSame('', TALLKit::formatMoney('1e400'));
     $this->assertSame('', TALLKit::formatMoney('0x10'));
+});
+
+test('a locale ICU rejects falls back to the fallback locale, then english', function () {
+    foreach (['jp', 'cn', 'gr', 'cz', 'dk', 'ua', 'vn', 'xx', 'C'] as $locale) {
+        app()->setLocale($locale);
+        config(['app.fallback_locale' => 'pt_BR']);
+
+        $this->assertSame('1.234,5', TALLKit::formatNumber(1234.5, 1), $locale);
+
+        config(['app.fallback_locale' => 'zz']);
+
+        $this->assertSame('1,234.5', TALLKit::formatNumber(1234.5, 1), $locale);
+        $this->assertSame('1,5 KB', str_replace('.', ',', TALLKit::formatFileSize(1536)), $locale);
+    }
 });

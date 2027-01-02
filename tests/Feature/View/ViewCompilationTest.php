@@ -33,6 +33,28 @@ test('package view compiles to valid PHP', function (string $path) {
     }
 })->with('package views');
 
+// An unpaired marker makes Livewire's morph match the wrong blocks and replace everything after the component.
+test('package view opens and closes the same number of livewire morph blocks', function (string $path) {
+    Blade::setPath($path);
+
+    $compiled = Blade::compileString(file_get_contents($path));
+
+    $this->assertSame(substr_count($compiled, '[if BLOCK]'), substr_count($compiled, '[if ENDBLOCK]'), $path);
+})->with('package views');
+
+test('tallkit.defaults reaches the views without props', function () {
+    config(['tallkit.defaults' => ['table.row' => ['class' => 'x-default-row'], 'tab.panels' => ['data-x' => 'panels']]]);
+
+    $this->assertMatchesRegularExpression('/<tr[^>]*x-default-row/', Blade::render('<tk:table :rows="[[\'id\' => 1, \'name\' => \'A\']]" />'));
+    $this->assertStringContainsString('data-x="panels"', Blade::render('<tk:tab.panels>A</tk:tab.panels>'));
+});
+
+test('a view without props marks the request as rendering components', function () {
+    Blade::render('<tk:tab.panels>A</tk:tab.panels>');
+
+    $this->assertTrue(app('tallkit')->state('assets')['components']);
+});
+
 test('tallkit.defaults gives every use of a component its attributes, and the tag wins', function () {
     config(['tallkit.defaults' => ['badge' => ['color' => 'green', 'class' => 'mt-1'], 'table.column' => ['class' => 'uppercase']]]);
 

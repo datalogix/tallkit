@@ -156,7 +156,11 @@ Classes and attributes go to the `<main>` element.
     container="xl"
     class="space-y-8"
 >
-    ...
+    <tk:heading
+        level="1"
+        label="Orders"
+    />
+    <p>Twelve orders are waiting to ship.</p>
 </tk:main>
 ```
 

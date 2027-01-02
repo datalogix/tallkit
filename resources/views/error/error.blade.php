@@ -17,7 +17,7 @@
         x-init="document.readyState === 'complete' && ! $el.hidden && $tk.announce($el.textContent.trim())"
         {{
             $attributes
-                ->dataKey('error')
+                ->withDataKey('error')
                 ->whereDoesntStartWith(['icon:'])
                 ->classes(
                     'flex items-center',
@@ -31,7 +31,7 @@
         @if ($message && $icon !== false)
             <tk:icon
                 :attributes="$attributes->prefixed('icon:')"
-                :icon="TALLKit::stringValue($icon, 'mdi:alert-outline')"
+                :icon="TALLKit::stringOr($icon, 'mdi:alert-outline')"
             />
         @endif
 

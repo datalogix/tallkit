@@ -31,6 +31,10 @@ Tailwind generates a class only when it finds its full name in a file it scans. 
 
 When the class is generated but loses to the component's own, check [Colors & theming](../guides/colors.md#how-the-package-css-layers-with-yours): the package's defaults have no specificity and its own CSS sits in the `base` and `components` layers, so a utility wins, except for the few rules that need `!`.
 
+## A variant, size or color has no effect
+
+A component written with `variant="primay"`, `size="huge"` or `color="grene"` renders with its default look: an unknown value falls back without an error. With `app.debug` on, each unknown value is logged once per request as a warning in the app's log (`TALLKit: unknown variant "primay" on <tk:button>, which falls back to its default. Known values: ...`), with the values the component knows, also for a value set in `config('tallkit.defaults')`. Nothing is logged with `app.debug` off. A `size` with a number (an HTML `size="5"` on a select) and a frame's `variant` with a color name (`<tk:header variant="blue">`) are not warned about.
+
 ## Components render but do nothing
 
 Dropdowns don't open, modals don't show, tabs don't switch, and toasts never appear. The markup is there, but the JavaScript is not running.
@@ -67,7 +71,7 @@ The package itself loads Alpine only when the page has none once the document ha
 
 The console shows `Refused to execute inline script` or `Refused to load the script` errors from the browser, and the components are inert or the dark mode script does not run.
 
-- **The nonce**: give your app a nonce with `Vite::useCspNonce()` in a middleware, as for Vite's own tags. The package script tag, the dark mode script of [`tk:appearance`](../components/appearance.md) and the inline scripts of [`tk:html`](../guides/html.md) take it, and the tags the package adds later take the page's. Without Vite's nonce, pass one yourself: `@tallkitScripts(['nonce' => $nonce])`, `<tk:html :nonce="$nonce">`, `<tk:appearance :nonce="$nonce" />`.
+- **The nonce**: give your app a nonce with `Vite::useCspNonce()` in a middleware, as for Vite's own tags. The package script tag, the dark mode script of [`tk:appearance`](../components/appearance.md), the flashed toasts of [`tk:toast.flashed`](../components/toast.md), the [`tk:google`](../components/google.md) tags and the inline scripts of [`tk:html`](../guides/html.md) take it, and the tags the package adds later take the page's. Without Vite's nonce, pass one yourself: `@tallkitScripts(['nonce' => $nonce])`, `<tk:html :nonce="$nonce">`, `<tk:appearance :nonce="$nonce" />`.
 - **The hosts**: the package loads Alpine from `unpkg.com` when the page has none, and the charts, editors, highlight.js and the calendar load their libraries from `cdn.jsdelivr.net` and `esm.sh`. [Scripts & assets](../getting-started/scripts.md#content-security-policy) lists every directive and host.
 
 ## A Blade directive inside a tag breaks the view
@@ -95,6 +99,14 @@ Bind the attribute instead: a `false` or `null` value leaves it out.
 
 For classes, `@class(['opacity-50' => $locked])` works on the tag, as does `:class="$locked ? 'opacity-50' : null"`.
 
+## The log warns that "the component slot depth moved"
+
+With `APP_DEBUG` on, the log has `TALLKit: the component slot depth moved by N during the request…` after a page rendered without an error. To know which fields sit directly in a [`tk:field.group`](../components/field.md), the package counts, while a page renders, the component slots opened and closed (code added to each compiled view that has a `tk:` tag); a successful request should end where it started. A difference of N means N slots were counted as opened and never closed (a negative N, the reverse), so the field groups rendered after that point may show their fields' errors in the wrong place. Nothing is thrown, and the warning is logged at most once per request.
+
+- Run `php artisan view:clear`: views compiled by another version of the package, or before a change to a template, are the usual cause.
+- Look for a view that leaves a component tag half rendered on success: a `@php return; @endphp`, an `@break` or `@continue` out of a loop from inside a component's slot, or a directive among a tag's attributes ([above](#a-blade-directive-inside-a-tag-breaks-the-view)).
+- If it persists after clearing the views, report it with the template that triggers it; turning off `APP_DEBUG`, as in production, only hides the warning.
+
 ## A component keeps its old state after a Livewire update
 
 A Livewire request changes the options of a combobox, the content of an editor or the data of a chart, but the component on the page still shows the old ones.
@@ -119,6 +131,7 @@ Others keep only their open or selected state on purpose (`wire:ignore.self`): a
 
 - **A light flash before a dark page**: the dark mode script is missing from the `<head>`. [`tk:html`](../guides/html.md) includes it; a layout of your own needs `<tk:appearance />` in the `<head>`, before the stylesheets ([Appearance](../components/appearance.md#without-tkhtml)). With `:appearance="false"` on `tk:html`, nothing sets the mode.
 - **The toggle changes nothing**: the components switch on the `dark` class of `<html>`, through the `@custom-variant dark` the stylesheet declares. A `@custom-variant dark` of your own that reads `prefers-color-scheme` instead of the class makes your pages follow the system only. Keep the package's variant, or declare yours after the import with the same class selector.
+- **Fields or tables inside an inverse card or header have the page's colors**: a `@custom-variant dark` of your own leaves out the scheme classes the panels use. Copy the one in [Media-based dark mode](../guides/colors.md#media-based-dark-mode), or add the scheme selectors of `resources/css/theme.css` to yours.
 - **Your own markup stays light**: give it `dark:` classes; the package's colors switch by themselves.
 
 ## Texts are not translated
@@ -152,6 +165,10 @@ An icon renders nothing: there is no error and no placeholder, only a warning in
 - **An editor's upload answers 403**: `The upload link is invalid or has expired. Reload the page and try again.` The signed link in the page lasts `tallkit.upload.url_ttl` minutes and works only for the user it was made for; reloading the page signs a new one. A 401 means the user is no longer signed in.
 - **Uploaded images don't load in the editor**: the editors' uploads go to the `public` disk by default; run `php artisan storage:link` ([Configuration](../getting-started/configuration.md#editor-uploads)).
 - **`tallkit:prune-uploads` refuses to run**: it prints `Tell TALLKit which uploads are in use first, in a service provider` until your app registers `TALLKit::resolveUploadsInUseUsing(...)` ([PHP helpers](../guides/php.md#pruning-uploads)).
+
+## Memory grows in queue workers or Octane
+
+Without OPcache in the CLI (`opcache.enable_cli=0`, PHP's default), each render of a compiled view compiles its closures again and keeps about 262 bytes per closure: 1,000 renders of a component add 15.5 MB and take 21.7 ms, against no growth and 3.7 ms with OPcache. Set `opcache.enable_cli=1` for queue workers, Octane workers and long Artisan commands ([Configuration](../getting-started/configuration.md#long-running-processes)).
 
 ## An overridden view is ignored
 

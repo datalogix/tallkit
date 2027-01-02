@@ -12,7 +12,7 @@
         :name="$field('zipcode')"
         autocomplete="postal-code"
         :field:class="TALLKit::classes('col-span-2 sm:col-span-1', $attributes->get('zipcode:field:class'))"
-        :attributes="$attributes->prefixed('zipcode:')->except('field:class')->dataKey('address-form-zipcode')"
+        :attributes="$attributes->prefixed('zipcode:')->except('field:class')->withDataKey('address-form-zipcode')"
         :$required
         :$size
     />
@@ -20,7 +20,7 @@
         :name="$field('address')"
         autocomplete="address-line1"
         :field:class="TALLKit::classes('col-span-4 sm:col-span-3 lg:col-span-2', $busy, $attributes->get('address:field:class'))"
-        :attributes="$attributes->prefixed('address:')->except('field:class')->dataKey('address-form-address')"
+        :attributes="$attributes->prefixed('address:')->except('field:class')->withDataKey('address-form-address')"
         :loading:wire:loading.class.remove="false"
         :loading:wire:target="false"
         :$required
@@ -30,7 +30,7 @@
     <tk:input
         :name="$field('number')"
         :field:class="TALLKit::classes('col-span-2 lg:col-span-1', $attributes->get('number:field:class'))"
-        :attributes="$attributes->prefixed('number:')->except('field:class')->dataKey('address-form-number')"
+        :attributes="$attributes->prefixed('number:')->except('field:class')->withDataKey('address-form-number')"
         :$required
         :$size
     />
@@ -38,13 +38,13 @@
         :name="$field('complement')"
         autocomplete="address-line2"
         :field:class="TALLKit::classes('col-span-2 lg:col-span-1', $attributes->get('complement:field:class'))"
-        :attributes="$attributes->prefixed('complement:')->except('field:class')->dataKey('address-form-complement')"
+        :attributes="$attributes->prefixed('complement:')->except('field:class')->withDataKey('address-form-complement')"
         :$size
     />
     <tk:error
         :attributes="$attributes
             ->prefixed('error:')
-            ->dataKey('address-form-error')
+            ->withDataKey('address-form-error')
             ->classes('col-span-full -mt-4')"
         :id="TALLKit::stableId('address-form', $name, 'error')"
         hidden
@@ -57,7 +57,7 @@
         :name="$field('neighborhood')"
         autocomplete="address-level3"
         :field:class="TALLKit::classes($busy, $attributes->get('neighborhood:field:class'))"
-        :attributes="$attributes->prefixed('neighborhood:')->except('field:class')->dataKey('address-form-neighborhood')"
+        :attributes="$attributes->prefixed('neighborhood:')->except('field:class')->withDataKey('address-form-neighborhood')"
         :$required
         :$size
     />
@@ -65,7 +65,7 @@
         :name="$field('city')"
         autocomplete="address-level2"
         :field:class="TALLKit::classes($busy, $attributes->get('city:field:class'))"
-        :attributes="$attributes->prefixed('city:')->except('field:class')->dataKey('address-form-city')"
+        :attributes="$attributes->prefixed('city:')->except('field:class')->withDataKey('address-form-city')"
         :$required
         :$size
     />
@@ -74,7 +74,7 @@
             :name="$field('state')"
             autocomplete="address-level1"
             :field:class="TALLKit::classes('col-span-2 lg:col-span-1', $busy, $attributes->get('state:field:class'))"
-            :attributes="$attributes->prefixed('state:')->except('field:class')->dataKey('address-form-state')"
+            :attributes="$attributes->prefixed('state:')->except('field:class')->withDataKey('address-form-state')"
             :$required
             :$size
             :options="function_exists('statesBR') ? statesBR() : []"
@@ -84,7 +84,7 @@
             :name="$field('state')"
             autocomplete="address-level1"
             :field:class="TALLKit::classes('col-span-2 lg:col-span-1', $busy, $attributes->get('state:field:class'))"
-            :attributes="$attributes->prefixed('state:')->except('field:class')->dataKey('address-form-state')"
+            :attributes="$attributes->prefixed('state:')->except('field:class')->withDataKey('address-form-state')"
             :$required
             :$size
         />

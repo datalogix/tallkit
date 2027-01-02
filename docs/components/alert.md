@@ -66,9 +66,14 @@ A green box with a check icon, the title and the message. Without `closable` or 
     title="Backup finished"
     message="All 3 databases were saved."
 />
+<tk:alert
+    color="inverse"
+    title="Maintenance tonight"
+    message="The app is read-only from 22:00 to 23:00."
+/>
 ```
 
-`color` takes any palette and replaces the type's color in every variant. The icon and the announcement still come from `type`: the second alert keeps the success icon and is read as a status.
+`color` takes any palette and replaces the type's color in every variant. The icon and the announcement still come from `type`: the second alert keeps the success icon and is read as a status. `inverse` turns the soft box into an inverted one, dark in light mode and light in dark mode, its text, icon, links and close button in the opposite color; `subtle` and `outline` stay on the neutral background, the icon in the strong text color.
 
 ### Variants and borders
 
@@ -84,6 +89,13 @@ A green box with a check icon, the title and the message. Without `closable` or 
     message="Subtle uses a neutral background with a colored icon."
 />
 <tk:alert
+    type="danger"
+    variant="solid"
+    title="Payment failed"
+    message="Solid fills the box with the strong color and light text."
+    closable
+/>
+<tk:alert
     type="warning"
     border="left"
     message="A thick border on the left edge."
@@ -95,7 +107,7 @@ A green box with a check icon, the title and the message. Without `closable` or 
 />
 ```
 
-`variant` is `soft` (the default), `outline` or `subtle`. `border` draws a border all around, or a thick one on one side (`top`, `left`, `right` or `bottom`) with square corners.
+`variant` is `soft` (the default), `outline`, `subtle` or `solid`, whose strong background and light text carry to the icon, the close button and the plain buttons of `actions`. `border` draws a border all around, or a thick one on one side (`top`, `left`, `right` or `bottom`) with square corners.
 
 ### Sizes
 
@@ -208,7 +220,7 @@ public function save(): void
 }
 ```
 
-`alert()` stores the alert in the session under `status`, and `tk:alert.session` renders it: in the same Livewire update, as here, or on the next page when the action redirects (`$this->redirect('/profile')`). It is available as `$this->alert()` in a Livewire component, as the `alert()` helper and as `TALLKit::alert()`. Called with no arguments it returns a proxy with one method per type (`alert()->danger('...')`); called with arguments it takes `message`, `type`, `variant`, `icon`, `border`, `title`, `closable`, `duration`, `size`, `name`, `progress` and `pauseOnHover`. Several calls in the same request stack, and each one renders as its own alert. `tk:form` already includes a `tk:alert.session`.
+`alert()` stores the alert in the session under `status`, and `tk:alert.session` renders it: in the same Livewire update, as here, or on the next page when the action redirects (`$this->redirect('/profile')`). It is available as `$this->alert()` in a Livewire component, as the `alert()` helper and as `TALLKit::alert()`. Called with no arguments it returns a proxy with one method per type (`alert()->danger('...')`); called with arguments it takes `message`, `type`, `variant`, `icon`, `border`, `title`, `closable`, `duration`, `size`, `name`, `progress` and `pauseOnHover`. Several calls in the same request stack, and each one renders as its own alert. The `message` and `title` are translation keys, translated once when the alert renders; a text already translated with its replacements goes in `TALLKit::translated()`, shown as is, and an `HtmlString` is rendered as HTML. `tk:form` already includes a `tk:alert.session`.
 
 ## Props
 
@@ -217,8 +229,8 @@ public function save(): void
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `type` | string | neutral | `info`, `success`, `warning` or `danger` (`error` is an alias). Sets the color, the default icon and how the alert is announced. |
-| `color` | string | `null` | A palette name (`purple`, `teal`...) that takes the place of the type's color; the icon and the announcement still follow `type`. |
-| `variant` | string | `soft` | `soft` fills the box with the type color, `outline` keeps it transparent with a colored border, `subtle` uses a neutral background with a colored icon. |
+| `color` | string | `null` | A palette name (`purple`, `teal`...) that takes the place of the type's color; the icon and the announcement still follow `type`. `inverse` gives the soft variant an inverted background. |
+| `variant` | string | `soft` | `soft` fills the box with the type color, `outline` keeps it transparent with a colored border, `subtle` uses a neutral background with a colored icon, `solid` fills it with the strong color and light text. Named as in the [variant vocabulary](../guides/colors.md#variants). |
 | `title` | string \| slot | `null` | The heading above the message. |
 | `message` | string \| array \| slot | `null` | The text. An array renders as a list. |
 | `icon` | string \| bool | by type | An icon name, or `false` for no icon. |

@@ -63,7 +63,7 @@
                                 </span>
 
                                 <span class="flex shrink-0 items-center gap-1 text-xs font-medium opacity-75">
-                                    {!! __($selectAttrs->get('label', $href ? 'Open' : 'Use this')) !!}
+                                    {{ $selectAttrs->plainText('label', $href ? 'Open' : 'Use this') }}
                                     <tk:icon
                                         icon="mdi:chevron-right"
                                         class="size-4 rtl:rotate-180"

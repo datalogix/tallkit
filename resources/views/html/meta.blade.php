@@ -28,13 +28,13 @@
         ) : $canonical;
     $siteName ??= config('app.name');
 @endphp
-@if ($title)
+@if (TALLKit::hasContent($title))
     <meta
         name="title"
         content="{{ $title }}"
     />
 @endif
-@if ($description)
+@if (TALLKit::hasContent($description))
     <meta
         name="description"
         content="{{ $description }}"
@@ -89,13 +89,13 @@
         content="{{ $siteName }}"
     />
 @endif
-@if ($title)
+@if (TALLKit::hasContent($title))
     <meta
         property="og:title"
         content="{{ $title }}"
     />
 @endif
-@if ($description)
+@if (TALLKit::hasContent($description))
     <meta
         property="og:description"
         content="{{ $description }}"
@@ -132,13 +132,13 @@
         content="{{ $twitterCreator }}"
     />
 @endif
-@if ($title)
+@if (TALLKit::hasContent($title))
     <meta
         name="twitter:title"
         content="{{ $title }}"
     />
 @endif
-@if ($description)
+@if (TALLKit::hasContent($description))
     <meta
         name="twitter:description"
         content="{{ $description }}"

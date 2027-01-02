@@ -6,9 +6,8 @@
 ])
 @php
     $lastPage = $paginator->lastPage();
-    // The typed number, kept between the first and the last page.
     $page = 'Math.min(Math.max(parseInt($el.value, 10) || 1, 1), '.$lastPage.')';
-    $goTo = TALLKit::inLivewire()
+    $goTo = TALLKit::isRenderingLivewire()
         ? '$wire.'.TALLKit::paginationAction($paginator, 'page', $action)
         : '(url => { url.searchParams.set('.Js::from($paginator->getPageName()).', page); window.location.href = url.href })(new URL('.Js::from($paginator->url(1)).', window.location.href))';
     // One sentence to translate, the field in place of :page: a language can put it anywhere.
@@ -22,7 +21,7 @@
 >
     @if (trim($before) !== '')
         <tk:text
-            :class="TALLKit::classes(TALLKit::neutralText())"
+            :class="TALLKit::neutralText()"
             :$size
         >{{ trim($before) }}</tk:text>
     @endif
@@ -42,7 +41,7 @@
 
     @if (trim($after) !== '')
         <tk:text
-            :class="TALLKit::classes(TALLKit::neutralText())"
+            :class="TALLKit::neutralText()"
             :$size
         >{{ trim($after) }}</tk:text>
     @endif

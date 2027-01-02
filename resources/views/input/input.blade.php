@@ -6,11 +6,13 @@
     'clearable' => null,
     'copyable' => null,
     'viewable' => null,
+    'stepper' => null,
     'old' => null,
 ])
 @php
     [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
-    $type ??= TALLKit::fieldType(name: $name);
+    $placeholderText = TALLKit::plainText($placeholder);
+    $type ??= $stepper ? 'number' : TALLKit::fieldType(name: $name);
     $mask = TALLKit::fieldMask(name: $name, mask: $mask, type: $type, autocomplete: $attributes->get('autocomplete'));
     $viewable ??= $type === 'password';
     $value = $old === false || in_array($type, ['checkbox', 'radio', 'range', 'submit', 'reset', 'button'], true) ? $value : TALLKit::fieldOldValue($fieldName, $value, $type);
@@ -21,7 +23,8 @@
         'month' => TALLKit::fieldDateValue($value, 'Y-m'),
         default => $value,
     };
-    $hasControl = $clearable || $copyable || $viewable || TALLKit::hasContent($prepend, $icon, $append) || $loading || $iconTrailing || $kbd || $attributes->has('class');
+    $clearable = TALLKit::clearableEnabled($clearable) ? TALLKit::clearableLabel($clearable, $attributes->get('clearable:label'), true) : false;
+    $hasControl = $clearable || $copyable || $viewable || $stepper || TALLKit::hasContent($prepend, $icon, $append) || $loading || $iconTrailing || $kbd || $attributes->has('class');
 @endphp
 @if ($type === 'file')
     <tk:upload
@@ -87,16 +90,16 @@
             <input
                 {{
                     $attributes
-                        ->dataKey('input')
+                        ->withDataKey('input')
                         ->translateAriaLabel()
-                        ->dataKey('control')
-                        ->dataKey('group-target')
+                        ->withDataKey('control')
+                        ->withDataKey('group-target')
                         ->merge([
                             'type' => $type,
                             'name' => $name,
                             'id' => $id,
-                            'value' => TALLKit::unlessLivewire($value ?? $slot, $attributes, $wireModel),
-                            'placeholder' => TALLKit::hasContent($placeholder) ? TALLKit::translate((string) $placeholder) : null,
+                            'value' => TALLKit::unlessWireModel($value ?? $slot, $attributes, $wireModel),
+                            'placeholder' => $placeholderText !== '' ? $placeholderText : null,
                             'wire:model' => $wireModel,
                             'x-data' => $mask ? true : null,
                             'x-mask' => $mask,
@@ -105,7 +108,7 @@
                             'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
                             ...TALLKit::fieldInvalidAttributes($invalid),
                         ])
-                        ->withoutFieldPrefixes(['input:', 'clearable:', 'copyable:', 'viewable:'])
+                        ->withoutFieldPrefixes(['input:', 'clearable:', 'copyable:', 'viewable:', 'stepper:'])
                         ->except('class')
                         ->classes(
                             '
@@ -120,6 +123,8 @@
                                 'color' => TALLKit::hasContent($prepend, $icon) ? '' : 'ps-1 pe-1',
                                 default => '',
                             },
+                            // The buttons replace the native spinner.
+                            $stepper ? '[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none' : '',
                             $attributes->pull('input:class'),
                         )
                         ->when(
@@ -133,7 +138,7 @@
                 }}
             />
 
-            @if ($clearable || $copyable || $viewable)
+            @if ($clearable || $copyable || $viewable || $stepper)
                 <x-slot:append>
                     {{ $append ?? '' }}
 
@@ -141,7 +146,7 @@
                         <tk:clearable
                             :attributes="$attributes->prefixed('clearable:')"
                             :$size
-                            :label="TALLKit::stringValue($clearable)"
+                            :label="TALLKit::stringOr($clearable)"
                         />
                     @endif
 
@@ -149,7 +154,7 @@
                         <tk:copyable
                             :attributes="$attributes->prefixed('copyable:')"
                             :$size
-                            :label="TALLKit::stringValue($copyable)"
+                            :label="TALLKit::stringOr($copyable)"
                         />
                     @endif
 
@@ -157,7 +162,14 @@
                         <tk:input.viewable
                             :attributes="$attributes->prefixed('viewable:')"
                             :$size
-                            :label="TALLKit::stringValue($viewable)"
+                            :label="TALLKit::stringOr($viewable)"
+                        />
+                    @endif
+
+                    @if ($stepper)
+                        <tk:input.stepper
+                            :attributes="$attributes->prefixed('stepper:')"
+                            :$size
                         />
                     @endif
                 </x-slot:append>

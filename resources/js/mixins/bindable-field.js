@@ -1,4 +1,15 @@
-import { queryData, getWireModelInfo, setFieldValue, hasBlurModel, blurOnFocusLeave, emit, onFormReset } from '../utils'
+import {
+  queryData,
+  wireModel,
+  modelModifiers,
+  setFieldValue,
+  hasBlurModel,
+  blurOnFocusLeave,
+  emit,
+  onFormReset,
+  onLivewireCommit,
+  requireValue
+} from '../utils'
 
 export function bindableField({
   key,
@@ -25,7 +36,10 @@ export function bindableField({
         return
       }
 
-      const prop = this.$wire ? getWireModelInfo(this.field) : null
+      const syncRequired = requireValue(this.$root, () => String(serialize.call(this) ?? '') === '')
+
+      const prop = this.$wire ? wireModel(this.field) : null
+      const modifiers = modelModifiers(prop?.modifier)
 
       if (prop) {
         this[property] = deserialize.call(this, this.$wire.get(prop.name) ?? null)
@@ -33,6 +47,17 @@ export function bindableField({
         this.$wire.$watch(prop.name, (value) => {
           this[property] = deserialize.call(this, value ?? null)
         })
+
+        // A value set again to what it was ($wire.$set('date', null) after a wrong typed date) changes nothing to watch.
+        const stop = onLivewireCommit(({ component, commit, succeed }) => {
+          if (component?.id !== this.$wire.$id) return
+          if (!Object.keys(commit?.updates ?? {}).some((key) => key === prop.name || key.startsWith(`${prop.name}.`)))
+            return
+
+          succeed(() => this.onExternalValue?.())
+        })
+
+        window.Alpine.onElRemoved(this.$root, stop)
       }
 
       if (!prop && [null, undefined, ''].includes(this[property]) && this.field.value !== '') {
@@ -61,15 +86,19 @@ export function bindableField({
         })
       }
 
-      if (!prop && this.field.form) {
+      if (this.field.form) {
         let initial = null
 
-        this.$nextTick(() => {
-          initial = JSON.stringify(this[property] ?? null)
-        })
+        if (!prop) {
+          this.$nextTick(() => {
+            initial = JSON.stringify(this[property] ?? null)
+          })
+        }
 
         onFormReset(this.$root, this.field.form, () => {
           if (initial !== null) this[property] = deserialize.call(this, JSON.parse(initial))
+
+          this.onFieldReset?.()
         })
       }
 
@@ -79,23 +108,23 @@ export function bindableField({
           this.field,
           prop && toWire
             ? () => {
-                if (/\blive\b/.test(prop.modifier)) this.$wire.$commit()
+                if (modifiers.live) this.$wire.$commit()
               }
             : undefined
         )
       }
 
+      this.$nextTick(syncRequired)
+
       this.$watch(property, () => {
+        syncRequired()
+
         if (prop && toWire) {
           const next = toWire.call(this)
 
           if (JSON.stringify(next) === JSON.stringify(this.$wire.get(prop.name) ?? null)) return
 
-          const mods = String(prop.modifier).split('.')
-          const live =
-            (mods.includes('live') && !mods.slice(mods.indexOf('live') + 1).includes('blur')) || mods.includes('lazy')
-
-          this.$wire.set(prop.name, next, live)
+          this.$wire.set(prop.name, next, modifiers.lazy || (modifiers.live && modifiers.commitOn !== 'blur'))
 
           return
         }

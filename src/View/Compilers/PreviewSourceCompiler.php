@@ -4,12 +4,6 @@ namespace TALLKit\View\Compilers;
 
 class PreviewSourceCompiler
 {
-    /**
-     * Gives each <tk:preview> (or <tallkit:preview>, <x-tallkit::preview>, <x-tk::preview>) the Blade written inside it (base64, in `source`), so it can show the
-     * code of what it renders. It runs before Blade stores the @php and @verbatim blocks and before
-     * the tk: tags are compiled, so the source is the text as written. What sits between
-     * `{{-- demo --}}` and `{{-- /demo --}}` renders but stays out of the source.
-     */
     public static function compile(string $value): string
     {
         if (! preg_match('/<'.ComponentTagCompiler::TAG_PREFIX.'preview/', $value)) {

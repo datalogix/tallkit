@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { readScriptOptions } from '../../../resources/js/utils/script-options'
 import {
   addDays,
+  relativeTimeParts,
+  dateTimeFormatter,
   addMonths,
   diffDays,
   endOfMonth,
@@ -15,8 +18,10 @@ import {
   parseTypedTime,
   startOfMonth,
   startOfWeek,
-  timeToMinutes
+  timeToMinutes,
+  typedDatePattern
 } from '../../../resources/js/utils/datetime'
+import firstDays from '../../fixtures/first-day-of-week.json'
 
 describe('normalizeIsoDate', () => {
   it('keeps the date part of valid dates', () => {
@@ -37,12 +42,13 @@ describe('normalizeIsoDate', () => {
 
 describe('instants in the app timezone', () => {
   const stubTimeZone = (timezone) =>
-    vi.stubGlobal('document', {
-      querySelector: (selector) => (selector === 'script[data-timezone]' ? { dataset: { timezone } } : null)
+    readScriptOptions({
+      dataset: {},
+      getAttribute: (name) => (name === 'data-tallkit-timezone' ? timezone : null)
     })
 
   afterEach(() => {
-    vi.unstubAllGlobals()
+    readScriptOptions(null)
   })
 
   it('reads an instant in the app timezone', () => {
@@ -95,8 +101,38 @@ describe('localeFirstDayOfWeek', () => {
     expect(localeFirstDayOfWeek('en-GB')).toBe(1)
   })
 
-  it('falls back to sunday', () => {
-    expect(localeFirstDayOfWeek('not a locale!')).toBe(0)
+  it('falls back to the page locale', () => {
+    vi.stubGlobal('document', { documentElement: { lang: 'en-GB' } })
+
+    expect(localeFirstDayOfWeek('not a locale!')).toBe(1)
+    expect(localeFirstDayOfWeek()).toBe(1)
+
+    vi.unstubAllGlobals()
+  })
+
+  it('matches the shared fixture TALLKit::localeFirstDayOfWeek() is tested with, whatever the browser week data', () => {
+    for (const [locale, day] of Object.entries(firstDays)) expect(localeFirstDayOfWeek(locale), locale).toBe(day)
+
+    const { Locale } = Intl
+
+    vi.stubGlobal(
+      'Intl',
+      Object.assign(Object.create(Intl), {
+        Locale: class extends Locale {
+          get weekInfo() {
+            return { firstDay: 3 }
+          }
+
+          getWeekInfo() {
+            return { firstDay: 3 }
+          }
+        }
+      })
+    )
+
+    for (const [locale, day] of Object.entries(firstDays)) expect(localeFirstDayOfWeek(locale), locale).toBe(day)
+
+    vi.unstubAllGlobals()
   })
 })
 
@@ -169,5 +205,47 @@ describe('parseTypedTime', () => {
 
   it('converts a time to minutes', () => {
     expect(timeToMinutes('01:30')).toBe(90)
+  })
+})
+
+describe('dateTimeFormatter', () => {
+  it('makes one formatter per locale and options', () => {
+    const formatter = dateTimeFormatter('en-US', { month: 'long' })
+
+    expect(dateTimeFormatter('en-US', { month: 'long' })).toBe(formatter)
+    expect(dateTimeFormatter('pt-BR', { month: 'long' })).not.toBe(formatter)
+    expect(formatter.format(new Date(2026, 0, 2))).toBe('January')
+  })
+
+  it('falls back to the fallback options for options the browser refuses', () => {
+    const formatter = dateTimeFormatter('en-US', { dateStyle: 'huge' }, { dateStyle: 'short' })
+
+    expect(formatter.resolvedOptions().dateStyle).toBe('short')
+  })
+
+  it('throws for refused options when the fallback is null', () => {
+    expect(() => dateTimeFormatter('en-US', { timeZone: 'Nowhere/Never' }, null)).toThrow()
+  })
+})
+
+describe('typedDatePattern', () => {
+  it('spells the typing mask in the locale order and separators', () => {
+    expect(typedDatePattern('en-US')).toBe('mm/dd/yyyy')
+    expect(typedDatePattern('pt-BR', { day: 'dd', month: 'mm', year: 'aaaa' })).toBe('dd/mm/aaaa')
+    expect(typedDatePattern('de-DE')).toBe('dd.mm.yyyy')
+  })
+})
+
+describe('relativeTimeParts', () => {
+  it('picks the largest whole unit, negative in the past', () => {
+    expect(relativeTimeParts(0)).toEqual({ unit: 'second', value: 0 })
+    expect(relativeTimeParts(0.6)).toEqual({ unit: 'second', value: 0 })
+    expect(relativeTimeParts(59)).toEqual({ unit: 'second', value: -59 })
+    expect(relativeTimeParts(60)).toEqual({ unit: 'minute', value: -1 })
+    expect(relativeTimeParts(-7200)).toEqual({ unit: 'hour', value: 2 })
+    expect(relativeTimeParts(86400 * 6)).toEqual({ unit: 'day', value: -6 })
+    expect(relativeTimeParts(86400 * 14)).toEqual({ unit: 'week', value: -2 })
+    expect(relativeTimeParts(86400 * 45)).toEqual({ unit: 'month', value: -1 })
+    expect(relativeTimeParts(86400 * 800)).toEqual({ unit: 'year', value: -2 })
   })
 })

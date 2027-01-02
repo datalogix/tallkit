@@ -52,6 +52,10 @@ test('uploads in use callback', function () {
     $this->assertSame(['a.png@public'], TALLKit::uploadsInUseOf(['a.png'], 'public'));
 });
 
+test('uploads in use without a resolver is a logic error', function () {
+    TALLKit::uploadsInUseOf(['a.png'], 'public');
+})->throws(\LogicException::class, 'resolveUploadsInUseUsing');
+
 test('upload disk and directory', function () {
     $this->assertSame('public', TALLKit::uploadDisk());
     $this->assertSame('public', TALLKit::uploadDisk(''));
@@ -238,6 +242,8 @@ test('editor upload messages', function () {
         'tooLarge' => 'The file may not be larger than :size.',
         'invalidType' => 'This file type is not allowed.',
         'failed' => 'The file could not be uploaded.',
+        'expired' => 'The page has expired. Reload it and try again.',
+        'tooManyUploads' => 'Too many uploads at once. Wait a moment and try again.',
     ], TALLKit::editorUploadMessages());
 });
 
@@ -575,7 +581,7 @@ test('upload hint text', function () {
     $this->assertSame('Max 20 MB each · PDF', TALLKit::uploadHintText('text/*, .pdf', null, null));
     $this->assertSame('Max 1 KB each', TALLKit::uploadHintText(null, 1, null));
     $this->assertSame('Max 500 KB', TALLKit::uploadHintText(null, 500, null, false));
-    $this->assertSame('Max 1000 KB', TALLKit::uploadHintText(null, 1000, null, false));
+    $this->assertSame('Max 1,000 KB', TALLKit::uploadHintText(null, 1000, null, false));
     $this->assertSame('Max 1.5 MB', TALLKit::uploadHintText(null, 1536, null, false));
     $this->assertSame('Max 1.9 MB', TALLKit::uploadHintText(null, 2000, null, false));
     $this->assertSame('Images up to 5 MB, videos up to 50 MB, other files up to 20 MB', TALLKit::uploadHintText(null, null, null));
@@ -603,6 +609,14 @@ test('upload hint text', function () {
 
     $this->assertSame('Max 20 MB', TALLKit::uploadHintText(null, 20480, null, false));
     $this->assertSame('Max 2 GB', TALLKit::uploadHintText(null, 2 * 1024 * 1024, null, false));
+});
+test('upload hint sizes follow the locale and floor the limit', function () {
+    app()->setLocale('pt_BR');
+
+    $this->assertSame('Máx. 1,5 MB', TALLKit::uploadHintText(null, 1536, null, false));
+    $this->assertSame('Máx. 1,9 MB', TALLKit::uploadHintText(null, 2047, null, false));
+    $this->assertSame('Máx. 1.000 KB', TALLKit::uploadHintText(null, 1000, null, false));
+    $this->assertSame('Máx. 2 MB', TALLKit::uploadHintText(null, 2048, null, false));
 });
 
 test('upload disk allowed', function () {
@@ -663,8 +677,9 @@ test('file icon by the name extension', function () {
 });
 
 test('file icon types are the kinds with an icon of their own', function () {
-    $this->assertContains('pdf', TALLKit::fileIconTypes());
-    $this->assertNotContains('unknown', TALLKit::fileIconTypes());
+    config(['tallkit.upload.file_types' => ['design' => ['fig']]]);
+
+    $this->assertSame(['image', 'video', 'audio', 'pdf', 'doc', 'xls', 'ppt', 'archive', 'text', 'csv', 'code'], TALLKit::fileIconTypes());
 });
 
 test('file type by the kind, the mime type or the name extension', function () {
@@ -677,4 +692,16 @@ test('file type by the kind, the mime type or the name extension', function () {
     $this->assertSame('unknown', TALLKit::fileType('setup.exe'));
     $this->assertSame('ph:file-xls', TALLKit::fileTypeIcon('xls'));
     $this->assertSame('ph:file', TALLKit::fileTypeIcon('unknown'));
+});
+
+test('the extension types are built once per request and follow the config', function () {
+    $this->assertSame('unknown', TALLKit::uploadTypeOfExtension('stl'));
+    $types = TALLKit::state('upload-types')['types'];
+
+    TALLKit::uploadTypeOfExtension('png');
+    $this->assertSame($types, TALLKit::state('upload-types')['types']);
+
+    config(['tallkit.upload.file_types' => ['model' => ['stl']]]);
+
+    $this->assertSame('model', TALLKit::uploadTypeOfExtension('stl'));
 });

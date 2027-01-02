@@ -1,4 +1,5 @@
 import {
+  onLivewireNavigating,
   dataKey,
   dataSelector,
   bind,
@@ -8,18 +9,28 @@ import {
   FOCUSABLE,
   isRendered,
   storageKey,
-  getStoredText,
+  storedText,
   setStoredText
 } from '../utils'
 import { toggleable } from '../mixins/toggleable'
 import { stickable } from '../mixins/stickable'
+
+// The text the item shows: its screen reader only hints (a new tab) are not part of it.
+const visibleText = (el) => {
+  const copy = el.cloneNode(true)
+
+  copy.querySelectorAll('.sr-only, template').forEach((node) => node.remove())
+
+  return copy.textContent.replace(/\s+/g, ' ').trim()
+}
 
 export function sidebar({
   name = null,
   sticky = false,
   stashable = false,
   collapsible = false,
-  scrollToCurrent = true
+  scrollToCurrent = true,
+  label = null
 } = {}) {
   const _toggleable = toggleable()
   const _sticky = stickable()
@@ -29,8 +40,10 @@ export function sidebar({
     ..._sticky,
 
     // Declared so Alpine keeps them on this component: an undeclared key is written to the outermost x-data.
-    _onNavigating: null,
+    _stopNavigating: null,
     _returnFocus: null,
+    _inerted: null,
+    screenLg: false,
     collapsed: false,
     wide: false,
 
@@ -52,13 +65,11 @@ export function sidebar({
       // in onSwap, before the new page is painted, so the menu neither jumps to the top for a frame
       // nor loses its place when another link is followed before the previous navigation ends.
       if (this.$el.parentElement?.closest('[x-persist]')) {
-        this._onNavigating = (event) => {
+        this._stopNavigating = onLivewireNavigating((event) => {
           const saved = this._saveScroll()
 
           event.detail?.onSwap?.(() => this._restoreScroll(saved))
-        }
-
-        document.addEventListener('livewire:navigating', this._onNavigating)
+        })
       }
 
       if (collapsible) this._initCollapse()
@@ -68,10 +79,31 @@ export function sidebar({
 
         this.screenLg = window.innerWidth >= 1024
 
+        const role = this.$el.getAttribute('role')
+        const named = this.$el.hasAttribute('aria-label') || this.$el.hasAttribute('aria-labelledby')
+        const drawer = () => !this.screenLg && this.isOpened()
+
         bind(this.$el, {
           [':data-stashed']() {
             return !this.screenLg
           },
+
+          // The open drawer is a modal dialog over the page: screen readers leave the rest of the page out.
+          [':role']() {
+            return drawer() ? 'dialog' : role
+          },
+
+          [':aria-modal']() {
+            return drawer() ? 'true' : null
+          },
+
+          ...(named
+            ? {}
+            : {
+                [':aria-label']() {
+                  return drawer() ? label : null
+                }
+              }),
 
           [':inert']() {
             return !this.screenLg && !this.isOpened()
@@ -79,6 +111,7 @@ export function sidebar({
 
           ['x-resize.document']() {
             this.screenLg = window.innerWidth >= 1024
+            this._inertOutside(drawer())
           },
 
           [`@${eventName('sidebar-close')}.window`](event) {
@@ -95,7 +128,7 @@ export function sidebar({
           },
 
           ['@keydown.escape.window'](event) {
-            if (this.isOpened() && !event.defaultPrevented && !isEscapeHandled(event)) this.close()
+            if (this.isOpened() && !event.defaultPrevented && !isEscapeHandled(event, this.$el)) this.close()
           },
 
           ['@keydown.tab'](event) {
@@ -132,6 +165,7 @@ export function sidebar({
       this.$el.setAttribute('data-show-stashed-sidebar', '')
       _toggleable.open.call(this)
       this._dispatchState()
+      this._inertOutside(stashable && !this.screenLg)
 
       if (!wasOpened) {
         this._focusInside()
@@ -143,7 +177,7 @@ export function sidebar({
     _initCollapse() {
       const key = storageKey('sidebar-collapsed', name ?? 'main')
 
-      this.collapsed = getStoredText(key) === '1'
+      this.collapsed = storedText(key) === '1'
       this.wide = window.innerWidth >= 1024
 
       bind(this.$el, {
@@ -172,17 +206,16 @@ export function sidebar({
       })
     },
 
-    // A collapsed sidebar shows only the icons: each nav item gets its name as tooltip, and loses it again.
     _collapseTooltips() {
       for (const item of this.$el.querySelectorAll(dataSelector('nav-item'))) {
         const own = item.hasAttribute(dataKey('sidebar-tooltip'))
 
         if (this.collapsed && !item.hasAttribute(dataKey('tooltip'))) {
-          const label = item.getAttribute('aria-label') ?? item.textContent.trim()
+          const label = item.getAttribute('aria-label') ?? visibleText(item)
 
           if (label) {
             item.setAttribute(dataKey('tooltip'), label)
-            item.setAttribute(dataKey('tooltip-position'), 'right')
+            item.setAttribute(dataKey('tooltip-position'), 'end')
             item.setAttribute(dataKey('sidebar-tooltip'), '')
           }
         } else if (!this.collapsed && own) {
@@ -199,12 +232,11 @@ export function sidebar({
       this.$el.removeAttribute('data-show-stashed-sidebar')
       _toggleable.close.call(this)
       this._dispatchState()
+      this._inertOutside(false)
 
       if (wasOpened) this._focusBack()
     },
 
-    // Centers the current page's link (data-current, set by wire:navigate links, or aria-current)
-    // when it is out of view, scrolling the sidebar only, never the page.
     scrollToCurrent() {
       const link = this.$el.querySelector('[data-current], [aria-current="page"]')
       let box = link?.parentElement
@@ -276,6 +308,33 @@ export function sidebar({
       target?.focus?.()
     },
 
+    // aria-modal alone leaves the page in Chrome's accessibility tree: the rest of the page is inert while the drawer is open.
+    _inertOutside(on) {
+      if (!on) {
+        this._inerted?.forEach((el) => (el.inert = false))
+        this._inerted = null
+        return
+      }
+
+      if (this._inerted) return
+
+      this._inerted = []
+
+      for (let el = this.$el; el.parentElement && el !== document.body; el = el.parentElement) {
+        for (const sibling of el.parentElement.children) {
+          if (
+            sibling === el ||
+            sibling.inert ||
+            sibling.matches(`${dataSelector('sidebar-backdrop')}, script, style, template`)
+          )
+            continue
+
+          sibling.inert = true
+          this._inerted.push(sibling)
+        }
+      }
+    },
+
     _dispatchState() {
       emit(window, eventName('sidebar-state'), { name: name ?? null, opened: this.opened })
     },
@@ -285,7 +344,8 @@ export function sidebar({
         _sticky.destroy.call(this)
       }
 
-      document.removeEventListener('livewire:navigating', this._onNavigating)
+      this._stopNavigating?.()
+      this._inertOutside(false)
     }
   }
 }

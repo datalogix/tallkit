@@ -18,14 +18,23 @@
 
     $hasControl = TALLKit::hasContent($prepend, $icon, $append, $loading, $iconTrailing, $kbd) || $attributes->has('class');
     $options = TALLKit::parseOptions(attributes: $attributes);
-    $placeholderText = TALLKit::translate(TALLKit::stringValue($placeholder, '---'));
+    $placeholderText = TALLKit::plainText($placeholder, '---');
     $isInputTrigger = $trigger === 'input';
     $disabled = $attributes->isEnabled('disabled');
     $readonly = $attributes->isEnabled('readonly');
+    $required = $attributes->isEnabled('required') && ! $readonly;
+    // The accessible name and description belong on the role="combobox" element, not the hidden input.
+    $ariaKeys = ['aria-label', 'aria-labelledby', 'aria-describedby'];
+    $ariaAttributes = [
+        ...$attributes->only('aria-label')->translateAriaLabel()->getAttributes(),
+        'aria-labelledby' => $attributes->get('aria-labelledby') ?? ($isInputTrigger || $attributes->has('aria-label') ? null : TALLKit::fieldLabelId($id, $label)),
+        'aria-describedby' => TALLKit::describedBy($attributes->get('aria-describedby'), TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError)),
+    ];
 @endphp
+{{-- The button-like combobox is a div, which a <label for> can't target: a span, whose click it takes (see label.js). --}}
 <tk:field.wrapper
     :$name
-    :attributes="$attributes->withFieldProps(get_defined_vars())"
+    :attributes="$attributes->withFieldProps(get_defined_vars())->merge($isInputTrigger ? [] : ['label:as' => 'span'])"
 >
     <tk:field.control
         :$size
@@ -48,6 +57,7 @@
                     'multiple' => $multiple,
                     'trigger' => $trigger,
                     'creatable' => (bool) $creatable,
+                    'nullable' => ! $multiple && TALLKit::isLivewirePropertyNullable((string) ($attributes->whereStartsWith('wire:model')->first() ?: $wireModel)),
                     'texts' => TALLKit::resultCountMessages(),
                 ])
             }})"
@@ -57,13 +67,14 @@
                 <div
                     {{
                         $attributes->prefixed('trigger:')
-                            ->dataKey('control')
-                            ->dataKey('group-target')
+                            ->withDataKey('control')
+                            ->withDataKey('group-target')
                             ->merge([
                                 'disabled' => $disabled ?: null,
                                 'aria-disabled' => $disabled ? 'true' : null,
                             ])
                             ->except('class')
+                            ->merge(['x-bind:disabled' => 'disabled', 'x-bind:aria-disabled' => "disabled ? 'true' : null"])
                             ->classes([
                                 '
                                     tallkit-field-control-base
@@ -76,9 +87,9 @@
                                 TALLKit::paddingStart(size: $size, mode: 'large'),
                                 TALLKit::paddingEnd(size: $size, mode: 'large'),
                                 TALLKit::paddingBlock(size: $size, mode: 'smallest'),
-                                TALLKit::generateClassBySize(size: $size, name: 'min-h', values: ['8', '9', '10', '12', '14', '16', '18']),
+                                TALLKit::sizeScaleClass(size: $size, name: 'min-h', values: ['8', '9', '10', '12', '14', '16', '18']),
                                 $attributes->pull('combobox:class'),
-                                'pointer-events-none' => $disabled,
+                                'aria-disabled:pointer-events-none',
                             ])
                             ->when(
                                 ! $hasControl,
@@ -94,21 +105,22 @@
                         type="hidden"
                         {{
                             $attributes
-                                ->dataKey('combobox-field')
+                                ->withDataKey('combobox-field')
                                 ->merge([
                                     'name' => $multiple ? null : $name,
-                                    'value' => TALLKit::unlessLivewire(is_array($value) ? implode(',', $value) : $value, $attributes, $wireModel),
+                                    'value' => TALLKit::unlessWireModel(is_array($value) ? implode(',', $value) : $value, $attributes, $wireModel),
                                     'wire:model' => $wireModel,
+                                    'x-bind:disabled' => 'disabled',
                                 ])
                                 ->withoutFieldPrefixes([
                                     'trigger:', 'search:', 'selected:', 'selected-label:', 'selected-clear:', 'selected-option:', 'toggle:',
                                     'popover:', 'listbox:', 'heading:', 'option:',
                                 ])
-                                ->except(['class', 'wire:key'])
+                                ->except(['class', 'wire:key', ...$ariaKeys])
                         }}
                     />
 
-                    @if ($listName && ! TALLKit::inLivewire())
+                    @if ($listName && ! TALLKit::isRenderingLivewire())
                         <template
                             x-for="item in value"
                             :key="item"
@@ -136,8 +148,9 @@
                                 "
                                 closable
                                 :close:disabled="$disabled"
+                                close:x-bind:disabled="disabled"
                                 close:tooltip="Remove"
-                                close:x-bind:aria-label="{{ Js::from(__('Remove')) }} + ': ' + optionLabel(chosen)"
+                                close:x-bind:aria-label="{{ TALLKit::jsTranslate('Remove :name', ['name' => 'optionLabel(chosen)']) }}"
                                 content:class="block truncate"
                             >
                                 <span x-text="optionLabel(chosen)"></span>
@@ -160,12 +173,14 @@
                         @endif
                         {{
                             $attributes->prefixed('search:')
-                                ->dataKey('input')
+                                ->withDataKey('input')
                                 ->merge([
                                     'id' => $id,
-                                    'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
+                                    ...$ariaAttributes,
                                     ...TALLKit::fieldInvalidAttributes($invalid),
                                     'aria-readonly' => $readonly ? 'true' : null,
+                                    'aria-required' => $required ? 'true' : null,
+                                    ...TALLKit::fieldRequiredMessage($required),
                                     'disabled' => $disabled ?: null,
                                     'readonly' => $readonly ?: null,
                                 ])
@@ -185,8 +200,9 @@
                         <tk:button
                             :attributes="$attributes->prefixed('selected-clear:')->classes('shrink-0 order-last')"
                             tooltip="Clear"
-                            :size="TALLKit::adjustSize(size: $size)"
+                            :size="TALLKit::shiftSize(size: $size)"
                             :$disabled
+                            x-bind:disabled="disabled"
                             x-show="! opened && selectedLabel()"
                             x-cloak
                             variant="none"
@@ -201,6 +217,7 @@
                     <tk:button
                         :attributes="$attributes->prefixed('toggle:')->classes('shrink-0 order-last')"
                         :$disabled
+                        x-bind:disabled="disabled"
                         variant="none"
                         icon="ph:caret-up-down"
                         tabindex="-1"
@@ -211,21 +228,24 @@
             @else
                 <div
                     tabindex="{{ $disabled ? '-1' : '0' }}"
+                    :tabindex="disabled ? -1 : 0"
+                    :aria-disabled="disabled ? 'true' : null"
                     role="combobox"
-                    @if (TALLKit::hasContent($label)) aria-labelledby="{{ $id }}-label" @endif
                     aria-haspopup="listbox"
                     :aria-expanded="opened ? 'true' : 'false'"
                     aria-controls="{{ $id.'-listbox' }}"
                     {{
                         $attributes->prefixed('trigger:')
-                            ->dataKey('combobox')
-                            ->dataKey('control')
-                            ->dataKey('group-target')
+                            ->withDataKey('combobox')
+                            ->withDataKey('control')
+                            ->withDataKey('group-target')
                             ->merge([
                                 'id' => $id,
-                                'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
+                                ...$ariaAttributes,
                                 ...TALLKit::fieldInvalidAttributes($invalid),
                                 'aria-readonly' => $readonly ? 'true' : null,
+                                'aria-required' => $required ? 'true' : null,
+                                ...TALLKit::fieldRequiredMessage($required),
                                 'disabled' => $disabled ?: null,
                                 'aria-disabled' => $disabled ? 'true' : null,
                             ])
@@ -253,9 +273,9 @@
                                 TALLKit::paddingStart(size: $size, mode: 'large'),
                                 '[:where(&)]:pe-9',
                                 TALLKit::paddingBlock(size: $size, mode: 'smallest'),
-                                TALLKit::generateClassBySize(size: $size, name: 'min-h', values: ['8', '9', '10', '12', '14', '16', '18']),
+                                TALLKit::sizeScaleClass(size: $size, name: 'min-h', values: ['8', '9', '10', '12', '14', '16', '18']),
                                 $attributes->pull('combobox:class'),
-                                'pointer-events-none' => $disabled,
+                                'aria-disabled:pointer-events-none',
                             ])
                             ->when(
                                 ! $hasControl,
@@ -271,21 +291,32 @@
                         type="hidden"
                         {{
                             $attributes
-                                ->dataKey('combobox-field')
+                                ->withDataKey('combobox-field')
                                 ->merge([
                                     'name' => $multiple ? null : $name,
-                                    'value' => TALLKit::unlessLivewire(is_array($value) ? implode(',', $value) : $value, $attributes, $wireModel),
+                                    'value' => TALLKit::unlessWireModel(is_array($value) ? implode(',', $value) : $value, $attributes, $wireModel),
                                     'wire:model' => $wireModel,
+                                    'x-bind:disabled' => 'disabled',
                                 ])
                                 ->withoutFieldPrefixes([
                                     'trigger:', 'search:', 'selected:', 'selected-label:', 'selected-clear:', 'selected-option:', 'toggle:',
                                     'popover:', 'listbox:', 'heading:', 'option:',
                                 ])
-                                ->except(['class', 'wire:key'])
+                                ->except(['class', 'wire:key', ...$ariaKeys])
                         }}
                     />
 
-                    @if ($listName && ! TALLKit::inLivewire())
+                    <input
+                        type="text"
+                        tabindex="-1"
+                        aria-hidden="true"
+                        autocomplete="off"
+                        class="sr-only"
+                        {{ TALLKit::dataKey('required-proxy') }}
+                        @disabled($disabled || ! $required)
+                    />
+
+                    @if ($listName && ! TALLKit::isRenderingLivewire())
                         <template
                             x-for="item in value"
                             :key="item"
@@ -301,7 +332,7 @@
 
                     @if ($multiple)
                         <span
-                            {{ $attributes->prefixed('selected-label:')->classes('truncate', TALLKit::neutralText(variant: 'muted')) }}
+                            {{ $attributes->prefixed('selected-label:')->classes('truncate tallkit-placeholder-text') }}
                             x-show="selectedValues().length === 0"
                             x-text="{{ Js::from($placeholderText) }}"
                         ></span>
@@ -323,9 +354,10 @@
                                     "
                                     closable
                                     :close:disabled="$disabled"
+                                    close:x-bind:disabled="disabled"
                                     close:tooltip="Remove"
                                     close:tabindex="-1"
-                                    close:x-bind:aria-label="{{ Js::from(__('Remove')) }} + ': ' + optionLabel(chosen)"
+                                    close:x-bind:aria-label="{{ TALLKit::jsTranslate('Remove :name', ['name' => 'optionLabel(chosen)']) }}"
                                     content:class="block truncate"
                                 >
                                     <span x-text="optionLabel(chosen)"></span>
@@ -337,14 +369,15 @@
                             <span
                                 {{ $attributes->prefixed('selected-label:')->classes('truncate flex-1') }}
                                 x-text="selectedLabel() ?? {{ Js::from($placeholderText) }}"
-                                :class="{ '{{ TALLKit::neutralText(variant: 'muted') }}': ! selectedLabel() }"
+                                :class="{ 'tallkit-placeholder-text': ! selectedLabel() }"
                             ></span>
 
                             <tk:button
                                 :attributes="$attributes->prefixed('selected-clear:')->classes('shrink-0')"
                                 tooltip="Clear"
-                                :size="TALLKit::adjustSize(size: $size)"
+                                :size="TALLKit::shiftSize(size: $size)"
                                 :$disabled
+                                x-bind:disabled="disabled"
                                 tabindex="-1"
                                 x-show="! opened && selectedLabel()"
                                 x-cloak
@@ -373,9 +406,11 @@
                     :$multiple
                     :standalone="false"
                     :search:color="$color"
+                    search:id="{{ $id.'-search' }}"
+                    search:x-bind:aria-expanded="opened ? 'true' : 'false'"
                     items:class="focus-visible:ring-0!"
                     items:id="{{ $id.'-listbox' }}"
-                    :items:aria-labelledby="TALLKit::hasContent($label) ? $id.'-label' : null"
+                    :items:aria-labelledby="TALLKit::fieldLabelId($id, $label)"
                 >
                     {{ $slot }}
 
@@ -386,24 +421,10 @@
                     @endif
 
                     @php
-                        $optionRows = [];
-
-                        foreach ($options as $optionItemValue => $optionItemLabel) {
-                            if (is_array($optionItemLabel)) {
-                                $optionRows[] = ['heading', $optionItemValue, null];
-
-                                foreach ($optionItemLabel as $optionItemGroupValue => $optionItemGroupLabel) {
-                                    $optionRows[] = ['option', $optionItemGroupValue, $optionItemGroupLabel];
-                                }
-                            } else {
-                                $optionRows[] = ['option', $optionItemValue, $optionItemLabel];
-                            }
-                        }
-
                         $optionTemplate = null;
                     @endphp
 
-                    @if ($optionRows !== [])
+                    @if ($options !== [])
                         @php
                             ob_start();
                         @endphp
@@ -428,8 +449,8 @@
                                 return null;
                             }
 
-                            $key = TALLKit::generateId(prefix: 'combobox-option', name: $id.'-'.$value);
-                            $livewire = TALLKit::inLivewire();
+                            $key = TALLKit::elementId(prefix: 'combobox-option', name: $id.'-'.$value);
+                            $livewire = TALLKit::isRenderingLivewire();
                             $text = e(TALLKit::translate($label));
 
                             return strtr($optionTemplate, [
@@ -442,19 +463,48 @@
                         };
                     @endphp
 
-                    @foreach ($optionRows as [$optionRowType, $optionItemValue, $optionItemLabel])
-                        @if ($optionRowType === 'heading')
-                            <tk:heading
-                                :attributes="$attributes->prefixed('heading:')->classes('px-1')"
-                                :label="$optionItemValue ?: '---'"
-                                :size="TALLKit::adjustSize(size: $size)"
-                            />
+                    @foreach ($options as $optionItemValue => $optionItemLabel)
+                        @if (is_array($optionItemLabel))
+                            @php
+                                $optionGroupId = TALLKit::elementId(prefix: 'combobox-group', name: $id.'-'.$optionItemValue);
+                            @endphp
+                            {{-- A group whose options the search hid all goes away with them. --}}
+                            <li
+                                role="presentation"
+                                class="[&:not(:has([role=option]:not([hidden])))]:hidden {{ TALLKit::spaceBlock(size: $size, mode: 'smallest') }}"
+                            >
+                                <tk:heading
+                                    :attributes="$attributes->prefixed('heading:')->classes('px-1')"
+                                    :id="$optionGroupId"
+                                    :label="$optionItemValue ?: '---'"
+                                    :size="TALLKit::shiftSize(size: $size)"
+                                />
+                                <ul
+                                    role="group"
+                                    aria-labelledby="{{ $optionGroupId }}"
+                                    class="{{ TALLKit::spaceBlock(size: $size, mode: 'smallest') }}"
+                                >
+                                    @foreach ($optionItemLabel as $optionItemGroupValue => $optionItemGroupLabel)
+                                        @if (($stampedOption = $stampOption($optionItemGroupValue, $optionItemGroupLabel)) !== null)
+                                            {!! $stampedOption !!}
+                                        @else
+                                            <tk:combobox.option
+                                                :attributes="$attributes->prefixed('option:')
+                                                    ->wireKey(TALLKit::elementId(prefix: 'combobox-option', name: $id.'-'.$optionItemGroupValue))
+                                                "
+                                                :value="$optionItemGroupValue"
+                                                :label="$optionItemGroupLabel"
+                                            />
+                                        @endif
+                                    @endforeach
+                                </ul>
+                            </li>
                         @elseif (($stampedOption = $stampOption($optionItemValue, $optionItemLabel)) !== null)
                             {!! $stampedOption !!}
                         @else
                             <tk:combobox.option
                                 :attributes="$attributes->prefixed('option:')
-                                    ->wireKey(TALLKit::generateId(prefix: 'combobox-option', name: $id.'-'.$optionItemValue))
+                                    ->wireKey(TALLKit::elementId(prefix: 'combobox-option', name: $id.'-'.$optionItemValue))
                                 "
                                 :value="$optionItemValue"
                                 :label="$optionItemLabel"
@@ -475,7 +525,7 @@
                         x-on:click="create()"
                         {{
                             $attributes->prefixed('create:')
-                                ->dataKey('combobox-create')
+                                ->withDataKey('combobox-create')
                                 ->classes(
                                     'flex w-full items-center gap-2 border-t border-zinc-200 text-start hover:bg-zinc-100 data-active:bg-zinc-100 dark:border-white/10 dark:hover:bg-white/10 dark:data-active:bg-white/10',
                                     TALLKit::padding(size: $size, mode: 'small'),
@@ -485,7 +535,7 @@
                     >
                         <tk:icon
                             icon="mdi:plus"
-                            :size="TALLKit::adjustSize(size: $size)"
+                            :size="TALLKit::shiftSize(size: $size)"
                         />
                         <span x-text="{{ TALLKit::jsTranslate('Create ":value"', ['value' => 'creatableQuery()']) }}"></span>
                     </button>

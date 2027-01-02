@@ -2,80 +2,56 @@
 
 namespace TALLKit\Concerns;
 
-use Illuminate\View\Factory;
-
 trait InteractsWithStepper
 {
-    public function advanceStepperPosition(): int
-    {
-        $counts = $this->state('component-state');
-        $key = 'stepper-step|'.$this->stepperStackIndex();
-
-        return $counts[$key] = ($counts[$key] ?? 0) + 1;
-    }
-
     public function stepperData(): array
     {
-        static $data;
-
-        $data ??= new \ReflectionProperty(Factory::class, 'componentData');
-
-        return $data->getValue(app('view'))[$this->stepperStackIndex()] ?? [];
+        return $this->scopeData('tallkitStepper', ['current', 'items', 'size', 'vertical']);
     }
 
-    public function resetStepperPosition(): int
+    // Without a scope (a view of v1.3 or earlier), the nearest stepper's, which is what the views pass.
+    public function advanceStepperPosition(?int $scope = null): int
     {
-        $counts = $this->state('component-state');
-        // Runs in stepper.blade after its own pop: count() equals the stepper's index seen by its steps.
-        $key = 'stepper-step|'.count($this->viewComponentStack());
-        $count = $counts[$key] ?? 0;
-        unset($counts[$key]);
+        $scope ??= $this->stepperScope();
 
-        return $count;
+        return $this->updateScopeState('stepper-step', $scope, 0, fn (int $count) => $count + 1);
     }
 
-    /**
-     * Records the state of a step written by hand, for the compact line of its stepper: the first active step, the
-     * first pending one, and the label of each (string labels only).
-     */
-    public function recordStepperStatus(int $position, ?string $status, mixed $label): void
+    public function pullStepperPosition(?int $scope = null): int
     {
-        $counts = $this->state('component-state');
-        $key = 'stepper-status|'.$this->stepperStackIndex();
-        $record = $counts[$key] ?? ['active' => null, 'pending' => null, 'labels' => []];
-        $record['labels'][$position] = is_string($label) && filled($label) ? $label : null;
+        $scope ??= $this->stepperScope();
 
-        if ($status === 'active' || $status === 'pending') {
-            $record[$status] ??= $position;
-        }
-
-        $counts[$key] = $record;
+        return $this->pullScopeState('stepper-step', $scope, 0);
     }
 
-    /**
-     * What recordStepperStatus() kept for the stepper rendering now, and forgets it. Runs in stepper.blade after its own pop.
-     */
-    public function pullStepperStatus(): array
+    public function recordStepperStatus(?int $scope = null, int $position = 0, ?string $status = null, mixed $label = null): void
     {
-        $counts = $this->state('component-state');
-        $key = 'stepper-status|'.count($this->viewComponentStack());
-        $record = $counts[$key] ?? ['active' => null, 'pending' => null, 'labels' => []];
-        unset($counts[$key]);
+        $scope ??= $this->stepperScope();
+        $this->updateScopeState('stepper-status', $scope, $this->emptyStepperStatus(), function (array $record) use ($position, $status, $label) {
+            $record['labels'][$position] = $this->stringOr($label);
 
-        return $record;
+            if ($status === 'active' || $status === 'pending') {
+                $record[$status] ??= $position;
+            }
+
+            return $record;
+        });
     }
 
-    protected function stepperStackIndex(): ?int
+    public function pullStepperStatus(?int $scope = null): array
     {
-        return array_key_last(array_filter($this->viewComponentStack(), fn ($view) => is_string($view) && str_ends_with($view, '::stepper.stepper')));
+        $scope ??= $this->stepperScope();
+
+        return $this->pullScopeState('stepper-status', $scope, $this->emptyStepperStatus());
     }
 
-    protected function viewComponentStack(): array
+    private function stepperScope(): ?int
     {
-        static $stack;
+        return $this->scopeData('tallkitStepper')['scope'];
+    }
 
-        $stack ??= new \ReflectionProperty(Factory::class, 'componentStack');
-
-        return $stack->getValue(app('view'));
+    private function emptyStepperStatus(): array
+    {
+        return ['active' => null, 'pending' => null, 'labels' => []];
     }
 }

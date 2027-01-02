@@ -35,8 +35,8 @@
             type="hidden"
             {{
                 $fieldAttributes
-                    ->dataKey('color-picker')
-                    ->merge(['value' => TALLKit::unlessLivewire($value)])
+                    ->withDataKey('color-picker')
+                    ->merge(['value' => TALLKit::unlessWireModel($value)])
             }}
         />
 @endif
@@ -67,6 +67,7 @@
             >
                 <tk:button
                     :attributes="$attributes->prefixed('option:')
+                        ->withDataKey('color-picker-swatch')
                         ->classes(
                             '
                                 tallkit-control-transition
@@ -111,7 +112,7 @@
                                 TALLKit::roundedSize(size: $size),
                                 TALLKit::widthHeight(size: $size)
                             )
-                            ->merge(['title' => __('Custom color')])
+                            ->merge(['title' => __('Custom color'), 'aria-label' => __('Custom color')])
                     }}
                 />
 
@@ -120,7 +121,7 @@
                         :attributes="$attributes->prefixed('dropper:')"
                         tooltip="Pick color from screen"
                         variant="none"
-                        :size="TALLKit::adjustSize(size: $size)"
+                        :size="TALLKit::shiftSize(size: $size)"
                         @click="dropColor()"
                         x-show="hasEyeDropper()"
                         icon="heroicons:eye-dropper"
@@ -128,11 +129,11 @@
                 @endif
             </div>
 
-            @if ($clearable !== false)
+            @if (TALLKit::clearableEnabled($clearable, true))
                 <tk:clearable
                     :attributes="$attributes->prefixed('clearable:')"
-                    :size="TALLKit::adjustSize(size: $size)"
-                    :label="TALLKit::stringValue($clearable, 'Clear')"
+                    :size="TALLKit::shiftSize(size: $size)"
+                    :label="TALLKit::clearableLabel($clearable, $attributes->get('clearable:label'), 'Clear')"
                     :icon="false"
                     action="clear()"
                     x-bind:class="{ hidden: ! value }"

@@ -4,9 +4,14 @@ namespace TALLKit\Tests\Feature;
 
 use Composer\InstalledVersions;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Queue\Job;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Http\Request;
+use Illuminate\Queue\Events\JobExceptionOccurred;
+use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Queue\Events\JobProcessed;
+use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\RateLimiter;
@@ -58,7 +63,7 @@ test('register binds services', function () {
     $this->assertTrue(class_exists('TALLKit'));
     $this->assertSame(TALLKitFacade::getFacadeRoot(), \TALLKit::getFacadeRoot());
 
-    foreach (['ids', 'component-state', 'field-bags', 'uploads', 'icons', 'avatar-lookups', 'avatars', 'found-images'] as $name) {
+    foreach (['ids', 'scope-ids', 'component-state', 'field-bags', 'uploads', 'icons', 'avatar-lookups', 'avatars', 'found-images'] as $name) {
         $store = app('tallkit')->state($name);
 
         $this->assertInstanceOf(\ArrayObject::class, $store);
@@ -157,8 +162,9 @@ test('compiled views are cleared when the version changes', function () {
     $this->assertFileExists($compiled.'/c.php');
 });
 
-test('blaze optimizes the package views except the stepper and the field group themselves', function () {
-    $blaze = new class
+function fakeBlaze(): object
+{
+    return new class
     {
         public array $paths = [];
 
@@ -174,17 +180,58 @@ test('blaze optimizes the package views except the stepper and the field group t
             return $this;
         }
     };
+}
 
-    $this->app->instance('blaze', $blaze);
+test('blaze optimizes every package view', function () {
+    $this->app->instance('blaze', $blaze = fakeBlaze());
     callProvider('bootBlaze');
 
-    $views = realpath(__DIR__.'/../../resources/views');
+    expect($blaze->paths)->toBe([realpath(__DIR__.'/../../resources/views') => true]);
+});
 
-    expect($blaze->paths)->toBe([
-        $views => true,
-        $views.'/stepper/stepper.blade.php' => false,
-        $views.'/field/group/group.blade.php' => false,
-    ]);
+test('blaze also optimizes the views the app overrides', function () {
+    $base = temp();
+    mkdir($base.'/resources/views/tallkit', 0777, true);
+    $original = $this->app->basePath();
+    $this->app->setBasePath($base);
+
+    try {
+        $this->app->instance('blaze', $blaze = fakeBlaze());
+        callProvider('bootBlaze');
+
+        expect($blaze->paths)->toBe([
+            realpath(__DIR__.'/../../resources/views') => true,
+            realpath($base.'/resources/views/tallkit') => true,
+        ]);
+    } finally {
+        $this->app->setBasePath($original);
+    }
+});
+
+test('an overridden view and the package views around it see each other through @aware', function () {
+    $base = temp();
+    mkdir($base.'/resources/views/tallkit', 0777, true);
+    file_put_contents($base.'/composer.json', '{"autoload":{"psr-4":{"App\\\\":"app/"}}}');
+    // A child that reads its parent's size, and a parent that gives one to the package's tk:button inside it. Their names
+    // change with each run: a compiled template keeps the path of the views it calls.
+    $id = basename($base);
+    file_put_contents($base.'/resources/views/tallkit/'.$id.'-child.blade.php', "@aware(['size'])\n<i>{{ \$size }}</i>");
+    file_put_contents($base.'/resources/views/tallkit/'.$id.'-parent.blade.php', "@props(['size' => null])\n<div>{{ \$slot }}</div>");
+    $original = $this->app->basePath();
+    $this->app->setBasePath($base);
+
+    try {
+        callProvider('bootComponentPath');
+        callProvider('bootBlaze');
+
+        $render = fn (string $template) => preg_replace(['/\s+/', '/>\s+</'], [' ', '><'], trim(Blade::render($template)));
+
+        expect($render('<tk:card size="lg"><tk:'.$id.'-child /></tk:card>'))->toContain('<i>lg</i>')
+            ->and($render('<tk:'.$id.'-parent size="lg"><tk:button>Go</tk:button></tk:'.$id.'-parent>'))
+            ->toBe($render('<div><tk:button size="lg">Go</tk:button></div>'));
+    } finally {
+        $this->app->setBasePath($original);
+    }
 });
 
 test('compiled views are kept when the stamp cannot be written', function () {
@@ -305,13 +352,13 @@ test('asset route and scripts', function () {
 
     $script = TALLKitFacade::scripts();
 
-    $this->assertMatchesRegularExpression('#^<script src="/tallkit/tallkit\.js\?id=[^"]*" data-navigate-once data-tooltip=\'[^\']+\' data-timezone="UTC"></script>$#', $script);
+    $this->assertMatchesRegularExpression('#^<script src="/tallkit/tallkit\.js\?id=[^"]*" data-navigate-once data-tallkit-tooltip-defaults=\'[^\']+\' data-tallkit-timezone="UTC" data-tallkit-locale="en"></script>$#', $script);
     $this->assertStringContainsString(e(json_encode(array_filter(config('tallkit.tooltip'), fn ($value) => $value !== null && $value !== ''))), $script);
 
     config(['tallkit.load_alpine' => false, 'tallkit.tooltip' => []]);
 
     $this->assertMatchesRegularExpression(
-        '#^<script src="[^"]+" data-navigate-once data-load-alpine="false" data-timezone="UTC" nonce="a&quot;b"></script>$#',
+        '#^<script src="[^"]+" data-navigate-once data-tallkit-load-alpine="false" data-tallkit-timezone="UTC" data-tallkit-locale="en" nonce="a&quot;b"></script>$#',
         TALLKitFacade::scripts(['nonce' => 'a"b']),
     );
 });
@@ -347,4 +394,77 @@ test('routes are not registered when cached', function () {
 
 test('the merged config is the package file', function () {
     $this->assertSame(require __DIR__.'/../../config/tallkit.php', config('tallkit'));
+});
+
+test('a queue job renders from a clean state and gives back the one before it', function (string $event) {
+    $job = \Mockery::mock(Job::class)->shouldIgnoreMissing();
+    $payload = $event === JobProcessed::class ? [$job] : [$job, new \RuntimeException('x')];
+
+    try {
+        TALLKit::$tagPath = ['a', 'b'];
+        TALLKit::$slotDepth = TALLKit::$slotDepthAtRest = 3;
+
+        event(new JobProcessing('redis', $job));
+
+        $this->assertSame([], TALLKit::$tagPath);
+        $this->assertSame(0, TALLKit::$slotDepth);
+        $this->assertSame(0, TALLKit::$slotDepthAtRest);
+
+        // What an exception thrown mid-render would leave.
+        TALLKit::$tagPath = ['x'];
+        TALLKit::$slotDepth = 5;
+
+        event(new $event('redis', ...$payload));
+
+        $this->assertSame(['a', 'b'], TALLKit::$tagPath);
+        $this->assertSame(3, TALLKit::$slotDepth);
+        $this->assertSame(3, TALLKit::$slotDepthAtRest);
+
+        TALLKit::$slotDepth = 4;
+        event(new JobFailed('redis', $job, new \RuntimeException('x')));
+
+        $this->assertSame(4, TALLKit::$slotDepth);
+    } finally {
+        TALLKit::$tagPath = [];
+        TALLKit::$slotDepth = TALLKit::$slotDepthAtRest = 0;
+    }
+})->with([
+    JobProcessed::class,
+    JobFailed::class,
+    JobExceptionOccurred::class,
+]);
+
+test('a sync job dispatched while a view renders leaves its tag path and slot depth alone', function () {
+    config(['queue.default' => 'sync']);
+    $seen = new \ArrayObject;
+
+    $html = Blade::render(<<<'BLADE'
+        <tk:field.group>
+            <tk:card>
+                @php($seen[] = [\TALLKit\TALLKit::$slotDepth, \TALLKit\TALLKit::$tagPath])
+                @php(dispatch($render))
+                @php($seen[] = [\TALLKit\TALLKit::$slotDepth, \TALLKit\TALLKit::$tagPath])
+                @php($attempt($fail))
+                @php($seen[] = [\TALLKit\TALLKit::$slotDepth, \TALLKit\TALLKit::$tagPath])
+            </tk:card>
+            <tk:input name="email" />
+        </tk:field.group>
+        BLADE, [
+        'seen' => $seen,
+        'render' => static fn () => Blade::render('<tk:card><tk:badge label="Job" /></tk:card>'),
+        'fail' => static fn () => throw new \RuntimeException('failed job'),
+        'attempt' => static function ($job) {
+            try {
+                dispatch($job);
+            } catch (\RuntimeException) {
+            }
+        },
+    ]);
+
+    $this->assertCount(3, $seen);
+    $this->assertSame($seen[0], $seen[1]);
+    $this->assertSame($seen[0], $seen[2]);
+    $this->assertGreaterThan(0, $seen[0][0]);
+    $this->assertSame(0, TALLKit::$slotDepth);
+    $this->assertStringContainsString('email', $html);
 });

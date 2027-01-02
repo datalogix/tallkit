@@ -284,7 +284,7 @@ Tabs take the element props (`icon`, `suffix`...). `selected` picks Starred as t
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `variant` | string | boxed | `line`, `pills`, `segmented`, or the default tabs with a border joining the selected one to the panel. Inherited by the tabs. |
-| `color` | string | `null` | Colors the selected tab: a palette name (`blue`, `red`...) or `accent`. In `line` it colors the line and the text, in `segmented` the text, in `pills` and the default the background. Inherited by the tabs. |
+| `color` | string | `null` | Colors the selected tab: a palette name (`blue`, `red`...), `accent` or `inverse`. In `line` it colors the line and the text, in `segmented` the text, in `pills` and the default the background. Inherited by the tabs. |
 | `orientation` | string | `horizontal` | `vertical` stacks the tabs in a column. |
 | `selectFirst` | bool | `true` | Selects the first tab when nothing else is selected. `false` starts with no panel shown. |
 | `size` | string | `md` | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` or `3xl`. Inherited by the tabs. |
@@ -328,7 +328,22 @@ Also accepts the [element props](../guides/shared-props.md#element-props) (`icon
 | `tk:tab.group` | `changed` | `{ name }` | The user selected another tab. Dispatched on the group; does not bubble. |
 
 ```blade
-<tk:tab.group x-on:changed="$wire.loadTab($event.detail.name)">...</tk:tab.group>
+<tk:tab.group x-on:changed="$wire.loadTab($event.detail.name)">
+    <tk:tab.tabs>
+        <tk:tab
+            name="profile"
+            label="Profile"
+        />
+        <tk:tab
+            name="billing"
+            label="Billing"
+        />
+    </tk:tab.tabs>
+    <tk:tab.panels>
+        <tk:tab.panel name="profile">Your name and photo.</tk:tab.panel>
+        <tk:tab.panel name="billing">Your plan and invoices.</tk:tab.panel>
+    </tk:tab.panels>
+</tk:tab.group>
 ```
 
 ## Customization
@@ -344,13 +359,20 @@ Classes and attributes on each tag go to its element. `tk:tab.tabs` is inside a 
     class="gap-4"
     scrollable:class="-mx-4 px-4"
 >
-    ...
+    <tk:tab
+        name="profile"
+        label="Profile"
+    />
+    <tk:tab
+        name="billing"
+        label="Billing"
+    />
 </tk:tab.tabs>
 ```
 
 ## Accessibility
 
-Follows the WAI-ARIA tabs pattern with automatic activation: `role="tablist"` with `aria-orientation`, tabs with `role="tab"`, `aria-selected` and `aria-controls`, and panels with `role="tabpanel"` labelled by their tab. Only the selected tab is in the tab order, and the selected panel is focusable.
+Follows the WAI-ARIA tabs pattern with automatic activation: `role="tablist"` with `aria-orientation`, tabs with `role="tab"`, `aria-selected` and `aria-controls` (set only when the tab's panel is on the page, so tabs used without panels point nowhere), and panels with `role="tabpanel"` labelled by their tab. Only the selected tab is in the tab order, and the selected panel is focusable.
 
 | Key | Action |
 |-----|--------|

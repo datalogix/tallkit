@@ -150,7 +150,7 @@ Classes on the tag go to the field control; other attributes go to the hidden fi
 
 ## Accessibility
 
-The editing area is a `role="textbox"` with `aria-multiline`, named by the label and described by the help text and the error, with `aria-invalid` when the field is invalid. The toolbar buttons have translated names ("Bold", "Heading"...). Tab moves the focus out of the editor instead of inserting a tab.
+The editing area is a `role="textbox"` with `aria-multiline`, named by the label and described by the help text and the error, with `aria-invalid` when the field is invalid. The toolbar buttons have translated names ("Bold", "Heading"...). Tab moves the focus out of the editor instead of inserting a tab. A click on the label focuses the editing area.
 
 ## Behavior notes
 
@@ -161,6 +161,7 @@ The editing area is a `role="textbox"` with `aria-multiline`, named by the label
 - Inside a Livewire component, `value` and the slot are ignored: the bound property is the value.
 - The HTML the field sends comes from the browser and can hold anything: sanitize it on the server before showing it to other users.
 - The upload route, its signed link (who can use it and for how long) and the guest limits are described in [Storing and pruning uploads](upload.md#storing-and-pruning-uploads). `php artisan tallkit:prune-uploads` deletes uploaded files that nothing uses anymore.
+- When the server answers 419 (the page expired) or 429 (too many uploads), the error says so in the app's language instead of Laravel's own message; other errors show the server's message.
 - The upload request carries the CSRF token (`X-XSRF-TOKEN` from the cookie, or `X-CSRF-TOKEN` from the `csrf-token` meta tag) only when the upload URL is on the page's origin.
 
 ## Related

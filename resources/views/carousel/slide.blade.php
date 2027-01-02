@@ -19,7 +19,7 @@
     {{
         $attributes
             ->whereDoesntStartWith(['image:', 'content:'])
-            ->dataKey('carousel-slide')
+            ->withDataKey('carousel-slide')
             ->classes([
                 '
                     mx-auto shrink-0 [:where(&)]:min-w-0
@@ -54,7 +54,7 @@
     @if ($src && $hasContent)
         <div {{
             $attributes->prefixed('content:')
-                ->dataKey('carousel-slide-content')
+                ->withDataKey('carousel-slide-content')
                 ->classes(
                     'flex flex-col items-center gap-2 text-center',
                     match ($position) {

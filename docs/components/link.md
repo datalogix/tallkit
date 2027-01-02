@@ -27,7 +27,7 @@ An `<a>` with the text underlined, which loses the underline on hover. Clicking 
 </tk:link>
 ```
 
-Opens in a new tab, without `wire:navigate`, with an icon after the text. `target="_blank"` on the tag does the same, and also adds `rel="noopener noreferrer"` when there is no `rel`.
+Opens in a new tab, without `wire:navigate`, with an icon after the text. `target="_blank"` on the tag does the same, and also adds `rel="noopener noreferrer"`, to a `rel` of its own too.
 
 ### Style
 
@@ -176,13 +176,13 @@ Classes and attributes go to the `<a>` element; the parts take the prefixes of t
 
 ## Accessibility
 
-A native `<a>` with `href`, so it is reached with Tab and opened with Enter. The link to the current page gets `aria-current="page"`. A disabled link (`disabled`) has no `href`, `role="link"` and `aria-disabled="true"`.
+A native `<a>` with `href`, so it is reached with Tab and opened with Enter. The link to the current page gets `aria-current="page"`. A disabled link (`disabled`) has no `href`, `role="link"` and `aria-disabled="true"`. A link that opens a new tab (`external`, `target="_blank"`) ends with a visually hidden "(opens in a new tab)" (translated), added to its `aria-label` when it has one.
 
 ## Behavior notes
 
 - Without `href` or `route`, it renders a `<p>` with the link style and nothing to click.
-- Links to a file (`.pdf`, `.zip`...) and external links skip `wire:navigate`.
-- A link opened in a new tab (`external` or `target="_blank"`) gets `rel="noopener noreferrer"`, unless it sets its own `rel`.
+- Links to a known file type (`.pdf`, `.zip`, `.csv`, images, audio, video...) and external links skip `wire:navigate`; a dot in a page's address (`/users/john.doe`, `/docs/v1.10`) doesn't make it a file. `navigate` forces it either way.
+- A link opened in a new tab (`external` or `target="_blank"`) gets `rel="noopener noreferrer"`, added to a `rel` of its own when missing from it (`rel="nofollow"` becomes `rel="nofollow noopener noreferrer"`); `rel=""` leaves it out. The same goes for every component that renders a link through [`tk:element`](element.md): buttons, nav, menu and breadcrumb items, cards.
 
 ## Related
 

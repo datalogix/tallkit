@@ -18,10 +18,10 @@
     :$align
     :$name
     :attributes="$attributes->withFieldProps(get_defined_vars())"
-    :label="$slot->hasActualContent() ? $slot : $label"
+    :label="TALLKit::slotOr($slot, $label)"
 >
     <div
-        {{ $attributes->only('disabled')->dataKey('control') }}
+        {{ $attributes->only('disabled')->withDataKey('control') }}
         {{
             $attributes->prefixed('control:')
                 ->classes(
@@ -35,8 +35,8 @@
             type="checkbox"
             {{
                 $attributes
-                    ->dataKey('checkbox')
-                    ->dataKey('checkbox-group', $group)
+                    ->withDataKey('checkbox')
+                    ->withDataKey('checkbox-group', $group)
                     ->merge([
                         'name' => $name,
                         'id' => $id,
@@ -44,7 +44,7 @@
                         'wire:model' => $wireModel,
                         'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
                         ...TALLKit::fieldInvalidAttributes($invalid),
-                        'aria-label' => TALLKit::hasContent($label, $slot) ? null : 'Checkbox',
+                        'aria-label' => TALLKit::hasContent($label, $slot) || TALLKit::hasAriaName($attributes) ? null : 'Checkbox',
                         'x-init' => $indeterminate ? '$el.indeterminate = true' : null,
                     ])
                     ->translateAriaLabel()

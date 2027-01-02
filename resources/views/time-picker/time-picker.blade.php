@@ -25,8 +25,9 @@
 
     $disabled = $attributes->isEnabled('disabled');
     $readonly = $attributes->isEnabled('readonly');
-    $placeholderText = TALLKit::translate(TALLKit::stringValue($placeholder, 'Select time'));
-    $describedBy = TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError);
+    $required = $attributes->isEnabled('required') && ! $readonly;
+    $placeholderText = TALLKit::plainText($placeholder, 'Select time');
+    $describedBy = TALLKit::describedBy($attributes->get('aria-describedby'), TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError));
 @endphp
 <tk:field.wrapper
     :$name
@@ -46,6 +47,10 @@
                 'unavailable' => $unavailable,
                 'openTo' => $openTo,
                 'trigger' => $dropdown === false ? 'input' : $trigger,
+                ...(($trigger === 'input' || $dropdown === false) && ! $multiple ? [
+                    'patternLetters' => ['hour' => __('hh'), 'minute' => __('mm')],
+                    'typedMessages' => ['invalid' => __('Enter a valid time.'), 'unavailable' => __('This time is not available.')],
+                ] : []),
             ])
         }})"
         {{
@@ -63,34 +68,46 @@
                     TALLKit::controlFocusRingNested(color: $color, expanded: true),
                 )"
             icon="mdi:clock-outline"
-            :icon:size="TALLKit::adjustSize(size: $size)"
+            :icon:size="TALLKit::shiftSize(size: $size)"
             :iconTrailing="$dropdown === false ? null : 'mdi:chevron-down'"
-            :icon-trailing:size="TALLKit::adjustSize(size: $size)"
+            :icon-trailing:size="TALLKit::shiftSize(size: $size)"
         >
             <input
                 type="hidden"
                 {{
                     $attributes
-                        ->dataKey('time-picker')
+                        ->withDataKey('time-picker')
                         ->merge([
                             'name' => $name,
-                            'value' => TALLKit::unlessLivewire(is_array($value) ? implode(',', $value) : $value, $attributes, $wireModel),
+                            'value' => TALLKit::unlessWireModel(is_array($value) ? implode(',', $value) : $value, $attributes, $wireModel),
                             'wire:model' => $wireModel,
                         ])
                         ->withoutFieldPrefixes([
                             'picker:', 'trigger:', 'placeholder:', 'formatted:', 'popover:', 'list:', 'slot:',
                         ])
-                        ->except(['class', 'wire:key'])
+                        ->except(['class', 'wire:key', 'aria-describedby'])
                 }}
             />
+
+            @if (($trigger !== 'input' && $dropdown !== false) || $multiple)
+                <input
+                    type="text"
+                    tabindex="-1"
+                    aria-hidden="true"
+                    autocomplete="off"
+                    class="sr-only"
+                    {{ TALLKit::dataKey('required-proxy') }}
+                    @disabled($disabled || ! $required)
+                />
+            @endif
 
             @if ($trigger === 'input' || $dropdown === false)
                 <input
                     {{
                         $attributes->prefixed('trigger:')
-                            ->dataKey('input')
-                            ->dataKey('control')
-                            ->dataKey('group-target')
+                            ->withDataKey('input')
+                            ->withDataKey('control')
+                            ->withDataKey('group-target')
                             ->merge([
                                 'type' => 'text',
                                 'role' => $dropdown === false ? null : 'combobox',
@@ -101,11 +118,14 @@
                                 'aria-describedby' => $describedBy,
                                 ...TALLKit::fieldInvalidAttributes($invalid),
                                 'aria-readonly' => $readonly ? 'true' : null,
+                                'aria-required' => $required ? 'true' : null,
+                                ...TALLKit::fieldRequiredMessage($required),
                                 'disabled' => $disabled ?: null,
                                 'readonly' => ($multiple || $readonly) ?: null,
                             ])
                             ->classes(
-                                'tallkit-field-control-base w-full',
+                                // Direction from the text, so 1:45 PM stays in order in a right-to-left page.
+                                'tallkit-field-control-base w-full [unicode-bidi:plaintext]',
                                 TALLKit::fontSize(size: $size, mode: 'large'),
                                 TALLKit::height(size: $size),
                                 TALLKit::paddingStart(size: $size, mode: 'large'),
@@ -115,18 +135,29 @@
                     @if ($multiple)
                         x-bind:value="formatted() ?? ''"
                     @else
+                        x-bind:inputmode="usesHour12() ? 'text' : 'numeric'"
+                        @unless (TALLKit::hasContent($placeholder))
+                            x-bind:placeholder="typedPlaceholder()"
+                        @endunless
                         x-model="typed"
                         x-mask:dynamic="maskPattern()"
                         @focus="typing = true"
                         @keydown.enter.prevent="confirmTyped()"
+                        @keydown.tab="onFieldTab($event)"
                         @blur="onFieldBlur($event)"
                     @endif
                 />
             @else
                 <tk:button
                     :attributes="$attributes->prefixed('trigger:')
-                        ->dataKey('control')
-                        ->merge(TALLKit::fieldInvalidAttributes($invalid))
+                        ->withDataKey('control')
+                        ->merge([
+                            ...TALLKit::fieldInvalidAttributes($invalid),
+                            ...TALLKit::fieldRequiredMessage($required),
+                            // A button takes no aria-readonly: the picker reads this mark instead.
+                            TALLKit::dataKey('readonly') => $readonly ?: null,
+                            'x-bind:aria-labelledby' => TALLKit::hasContent($label) ? 'formatted() ? '.Js::from(TALLKit::fieldLabelId($id).' '.$id.'-value').' : '.Js::from(TALLKit::fieldLabelId($id).' '.$id.'-placeholder') : null,
+                        ])
                         ->classes(
                             '
                                 [:where(&)]:w-full
@@ -142,9 +173,8 @@
                     "
                     variant="none"
                     :$id
-                    :aria-labelledby="TALLKit::hasContent($label) ? $id.'-label '.$id.'-value' : null"
+                    :aria-labelledby="TALLKit::hasContent($label) ? TALLKit::fieldLabelId($id).' '.$id.'-placeholder' : null"
                     :aria-describedby="$describedBy"
-                    :aria-readonly="$readonly ? 'true' : null"
                     :$disabled
                     :$size
                 >
@@ -152,18 +182,21 @@
                         x-show="! formatted()"
                         {{
                             $attributes->prefixed('placeholder:')
-                                ->classes('min-w-0 flex-1 truncate text-start', TALLKit::neutralText(variant: 'muted'))
+                                ->merge(['id' => $id.'-placeholder'])
+                                ->classes('min-w-0 flex-1 truncate text-start tallkit-placeholder-text')
                         }}
                     >{{ $placeholderText }}</span>
                     <span
                         x-show="formatted()"
-                        x-text="formatted()"
                         {{
                             $attributes->prefixed('formatted:')
                                 ->merge(['id' => $id.'-value'])
                                 ->classes('min-w-0 flex-1 line-clamp-1 whitespace-normal text-start')
                         }}
-                    ></span>
+                    >
+                        {{-- Isolated, so 1:45 PM stays in order in a right-to-left page. --}}
+                        <bdi x-text="formatted()"></bdi>
+                    </span>
                 </tk:button>
             @endif
         </tk:field.control>
@@ -186,7 +219,7 @@
                     }}
                 >
                     <template
-                        x-for="slot in slots()"
+                        x-for="slot in rendered ? slots() : []"
                         :key="slot"
                     >
                         <tk:button

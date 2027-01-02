@@ -189,6 +189,9 @@ export function otp(submit, digitLabel = 'Digit :n of :total') {
           this._submitted = this.value
 
           if (submit === 'auto') {
+            // The value's watcher writes the hidden field after this tick: the form would post the code without its last character.
+            if (this.field && this.field.value !== this.value) setFieldValue(this.field, this.value)
+
             this.$root.closest('form')?.requestSubmit()
           } else if (submit && hasLivewire()) {
             window.Livewire.dispatch(submit, this.value)

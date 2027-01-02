@@ -111,7 +111,7 @@ test('wire key only while rendering livewire', function () {
 
     $this->assertSame($bag, $bag->wireKey('k'));
 
-    TALLKit::partialMock()->shouldReceive('inLivewire')->andReturn(true);
+    TALLKit::partialMock()->shouldReceive('isRenderingLivewire')->andReturn(true);
 
     $this->assertEquals(['id' => 'a', 'wire:key' => 'k'], $bag->wireKey('k')->getAttributes());
     $this->assertSame($bag, $bag->wireKey(null));
@@ -139,12 +139,12 @@ test('prefixed with nested prefixes', function () {
     );
 });
 
-test('data key', function () {
+test('with data key', function () {
     $bag = new ComponentAttributeBag(['id' => 'a']);
 
-    $this->assertSame($bag, $bag->dataKey());
-    $this->assertEquals(['id' => 'a', 'data-tallkit-button' => true], $bag->dataKey('button')->getAttributes());
-    $this->assertEquals(['id' => 'a', 'data-tallkit-size' => 'sm'], $bag->dataKey('size', 'sm')->getAttributes());
+    $this->assertSame($bag, $bag->withDataKey());
+    $this->assertEquals(['id' => 'a', 'data-tallkit-button' => true], $bag->withDataKey('button')->getAttributes());
+    $this->assertEquals(['id' => 'a', 'data-tallkit-size' => 'sm'], $bag->withDataKey('size', 'sm')->getAttributes());
 });
 
 test('translateAriaLabel translates the aria-label once', function () {
@@ -177,4 +177,26 @@ test('ariaLabel merges the translated text or the default', function () {
     $bag = new ComponentAttributeBag;
     $this->assertSame($bag, $bag->ariaLabel(null));
     $this->assertSame($bag, $bag->ariaLabel(false));
+});
+
+test('ariaLabel translates an aria-label already in the bag once', function () {
+    app('translator')->addLines(['*.A' => 'B', '*.B' => 'TWICE'], 'en');
+
+    $this->assertSame('B', (new ComponentAttributeBag(['aria-label' => 'A']))->ariaLabel('Other')->get('aria-label'));
+    $this->assertSame('B', (new ComponentAttributeBag)->ariaLabel('A')->get('aria-label'));
+});
+
+test('plainText reads a bag value as decoded and translated text', function () {
+    app('translator')->addLines(['*.Tom & Jerry' => 'Tom e Jerry', '*.Show all' => 'Ver tudo'], 'en');
+
+    $this->assertSame('Tom e Jerry', (new ComponentAttributeBag(['label' => 'Tom &amp; Jerry']))->plainText('label'));
+    $this->assertSame("Tom's & co", (new ComponentAttributeBag(['label' => TALLKit::translated("Tom's & co")]))->plainText('label'));
+    $this->assertSame('Ver tudo', (new ComponentAttributeBag)->plainText('label', 'Show all'));
+    $this->assertSame('', (new ComponentAttributeBag)->plainText('label'));
+});
+
+class ComponentAttributeBagMixinBag extends ComponentAttributeBag {}
+
+test('prefixed keeps the bag class', function () {
+    $this->assertInstanceOf(ComponentAttributeBagMixinBag::class, (new ComponentAttributeBagMixinBag(['icon:size' => 'sm']))->prefixed('icon:'));
 });

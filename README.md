@@ -6,7 +6,7 @@
 [![codecov](https://codecov.io/gh/datalogix/tallkit/branch/main/graph/badge.svg)](https://codecov.io/gh/datalogix/tallkit)
 [![License](https://poser.pugx.org/datalogix/tallkit/license)](https://packagist.org/packages/datalogix/tallkit)
 
-About a hundred Blade components for Laravel apps on the TALL stack (Tailwind, Alpine.js, Laravel, Livewire), usable with or without Livewire: forms, layouts, navigation, data display, charts and editors.
+More than 120 Blade components for Laravel apps on the TALL stack (Tailwind, Alpine.js, Laravel, Livewire), usable with or without Livewire: forms, layouts, navigation, data display, charts and editors.
 
 ```bash
 composer require datalogix/tallkit
@@ -29,7 +29,7 @@ One tag gets the label, the validation error, the old input and dark mode:
 </tk:button>
 ```
 
-Requires PHP 8.2+, Laravel 12.14+ or 13 and Tailwind CSS 4; Livewire 4.4.8+ is optional.
+Requires PHP 8.2+, Laravel 12.14+ or 13 and Tailwind CSS 4; Livewire 4.4.14+ is optional.
 
 ## Documentation
 

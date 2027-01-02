@@ -24,7 +24,7 @@ Set `inject_assets` to `false` and add the directive to your layout, before `@li
 
 ## Alpine.js
 
-The script uses the Alpine.js already on the page, such as the one Livewire ships. When there is none, it loads Alpine 3 and the plugins it needs (collapse, focus, persist, resize, mask, sort) from unpkg; set `load_alpine` to `false` in the config to prevent that. An Alpine you load yourself needs those plugins too.
+The script uses the Alpine.js already on the page, such as the one Livewire ships. When there is none, it loads Alpine 3 and the plugins it needs (collapse, focus, persist, resize, mask, sort) from unpkg; set `load_alpine` to `false` in the config to prevent that (the tag then carries `data-tallkit-load-alpine="false"`; `data-load-alpine`, the old name, still works). An Alpine you load yourself needs those plugins too.
 
 ## Caching
 
@@ -54,7 +54,7 @@ Alpine.plugin(plugin)
 Alpine.start()
 ```
 
-Set `inject_assets` to `false` in this case, so the script tag is not added as well (if it is, the plugin hands over to it, so nothing runs twice). The script tag also carries the tooltip defaults from the config and the app timezone, which the plugin does not get: call `tallkit.tooltip.configure()` yourself with the values you set in `config('tallkit.tooltip')`, as in `tallkit.tooltip.configure({ delay: 500, position: 'bottom' })`, and put the timezone on any script tag of the layout, as in `<script data-timezone="{{ config('app.timezone') }}"></script>`, so dates with an offset are shown in it.
+Set `inject_assets` to `false` in this case, so the script tag is not added as well (if it is, the plugin hands over to it, so nothing runs twice). The script tag also carries the tooltip defaults from the config (`data-tallkit-tooltip-defaults`, JSON; `data-tallkit-tooltip` and `data-tooltip`, the old names, still work on that tag), the app timezone, the locale and the `tallkit.number` separators, which the plugin does not get: call `tallkit.tooltip.configure()` yourself with the values you set in `config('tallkit.tooltip')`, as in `tallkit.tooltip.configure({ delay: 500, position: 'bottom' })`, and put the timezone, the locale and the separators you set on any script tag of the layout, as in `<script data-tallkit-timezone="{{ config('app.timezone') }}" data-tallkit-locale="{{ TALLKit::resolveLocale() }}" data-tallkit-decimal-separator="," data-tallkit-thousands-separator="."></script>` (each on any tag; `data-timezone`, the old name, still works), so dates with an offset are shown in that timezone and the numbers and dates the script writes (file sizes, amounts of money, calendars) use that locale and those separators, as the server's do. Without the locale, the script reads the page's `<html lang>`, then the browser's language. The script tag writes the locale PHP formats with: a locale the `intl` extension doesn't know (`jp`) falls back to `app.fallback_locale`, then `en`, and without `intl` it also writes the `.` and `,` separators PHP then uses.
 
 ## Content Security Policy
 

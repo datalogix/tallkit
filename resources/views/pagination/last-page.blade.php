@@ -7,16 +7,17 @@
     'tooltip' => 'Last page',
 ])
 @php
-    $pageAction = TALLKit::paginationAction($paginator, $paginator->lastPage(), $action);
+    $pageAction = TALLKit::isRenderingLivewire() ? TALLKit::paginationAction($paginator, $paginator->lastPage(), $action) : false;
     $disabled = $paginator->onLastPage();
 @endphp
 <tk:button
     :attributes="$attributes->withElementProps(get_defined_vars(), ['tooltip' => null])"
+    :icon:class="TALLKit::classes('rtl:-scale-x-100', $attributes->get('icon:class'))"
     :aria-disabled="$disabled ? 'true' : false"
     :disabled="$disabled"
-    :rel="TALLKit::inLivewire() ? false : 'last'"
-    :href="(TALLKit::inLivewire() || $disabled) ? false : $paginator->url($paginator->lastPage())"
-    :wire:loading.attr="TALLKit::inLivewire() ? 'disabled' : false"
+    :rel="TALLKit::isRenderingLivewire() ? false : 'last'"
+    :href="(TALLKit::isRenderingLivewire() || $disabled) ? false : $paginator->url($paginator->lastPage())"
+    :wire:loading.attr="TALLKit::isRenderingLivewire() ? 'disabled' : false"
     :action="$pageAction"
 >
     {{ $slot }}

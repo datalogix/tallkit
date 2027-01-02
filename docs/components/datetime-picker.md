@@ -104,10 +104,11 @@ Classes go to the `<fieldset>`. The two pickers take prefixes, with their own pr
 
 ## Accessibility
 
-A `<fieldset>` whose legend is the label, with the pickers labelled "Date" and "Time" ("Dates", "Start time" and "End time" with `range`) for screen readers. Each picker keeps its own keyboard: see [Date picker](date-picker.md#accessibility) and [Time picker](time-picker.md#accessibility).
+A `<fieldset>` whose legend is the label, with the pickers labelled "Date" and "Time" ("Dates", "Start time" and "End time" with `range`) for screen readers. A click on the legend focuses the date picker. A validation error for the field marks both pickers invalid and describes them, so `tk:form`'s `focus-error` moves focus to the date picker. Each picker keeps its own keyboard: see [Date picker](date-picker.md#accessibility) and [Time picker](time-picker.md#accessibility).
 
 ## Behavior notes
 
+- `required` makes the date picker required (the time falls back to `default-time`, else 00:00).
 - With `range`, each end's time is independent: a stay from 14:00 on the first day to 11:00 on the last.
 - The value carries no time zone: it is the date and time as picked.
 

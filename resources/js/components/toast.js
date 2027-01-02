@@ -4,13 +4,13 @@ import {
   dataSelector,
   eventName,
   focusTargetOutside,
-  generateId,
+  randomId,
   queryData,
   readingDuration,
   safeUrl,
   toMilliseconds
 } from '../utils'
-import { sendToastEvent } from '../toast'
+import { TOAST_CONTAINER_KEY, TOAST_QUEUE_KEY, TOAST_READY_KEY, sendToastEvent } from '../toast'
 
 export function toast({ flashed = [], texts = {} } = {}) {
   texts = { loading: 'Loading...', success: 'Success!', error: 'Error!', ...texts }
@@ -24,7 +24,7 @@ export function toast({ flashed = [], texts = {} } = {}) {
     toasts: [],
 
     init() {
-      const active = window.__tallkitToastContainer
+      const active = window[TOAST_CONTAINER_KEY]
 
       if (active && active !== this.$el && active.isConnected) {
         console.warn('[tallkit] There is already a <tk:toast> on the page: this one stays inert.')
@@ -32,7 +32,7 @@ export function toast({ flashed = [], texts = {} } = {}) {
         return
       }
 
-      window.__tallkitToastContainer = this.$el
+      window[TOAST_CONTAINER_KEY] = this.$el
 
       bind(this.$el, {
         [`@${eventName('toast')}.document`](e) {
@@ -43,13 +43,13 @@ export function toast({ flashed = [], texts = {} } = {}) {
         }
       })
 
-      window.__tallkitToastReady = true
-      ;(window.__tallkitToastQueue ?? []).forEach(({ event, detail, promise, messages }) => {
+      window[TOAST_READY_KEY] = true
+      ;(window[TOAST_QUEUE_KEY] ?? []).forEach(({ event, detail, promise, messages }) => {
         if (promise) this.promise(promise, messages)
         if (event === eventName('toast')) this.addToast(detail)
         if (event === eventName('toast-close')) this.removeToast(detail.id)
       })
-      window.__tallkitToastQueue = []
+      window[TOAST_QUEUE_KEY] = []
 
       flashed.forEach((detail) => this.addToast(detail))
 
@@ -102,9 +102,9 @@ export function toast({ flashed = [], texts = {} } = {}) {
       listeners.forEach((off) => off())
       clearTimeout(idleTimer)
 
-      if (window.__tallkitToastContainer === this.$el) {
-        window.__tallkitToastContainer = null
-        window.__tallkitToastReady = false
+      if (window[TOAST_CONTAINER_KEY] === this.$el) {
+        window[TOAST_CONTAINER_KEY] = null
+        window[TOAST_READY_KEY] = false
       }
     },
 
@@ -397,7 +397,7 @@ function createToast(props, position, manager) {
   return window.Alpine.reactive({
     createdAt: Date.now(),
     ...props,
-    id: props.id ?? generateId('toast'),
+    id: props.id ?? randomId('toast'),
     duration,
     position,
 

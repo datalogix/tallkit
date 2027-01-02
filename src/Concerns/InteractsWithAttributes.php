@@ -2,9 +2,9 @@
 
 namespace TALLKit\Concerns;
 
-use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\View\ComponentAttributeBag;
-use Illuminate\View\ComponentSlot;
+use TALLKit\View\ClassBuilder;
+use TALLKit\View\TranslatedText;
 
 trait InteractsWithAttributes
 {
@@ -13,9 +13,34 @@ trait InteractsWithAttributes
         return ! in_array($value, [null, false, '', '0', 0, 'false'], true);
     }
 
+    // `clearable` shows the button; a string in it was its label before `clearable:label`, still read unless it reads
+    // as a boolean ("true", "false").
+    public function clearableEnabled(mixed $clearable, bool $default = false): bool
+    {
+        return $clearable === null ? $default : $this->isAttributeEnabled($clearable);
+    }
+
+    public function clearableLabel(mixed $clearable, mixed $label = null, mixed $default = null): mixed
+    {
+        $text = $clearable instanceof TranslatedText ? $clearable->toHtml() : $clearable;
+        $legacy = is_string($text) && ! in_array(strtolower(trim($text)), ['true', 'false', '1', '0'], true) ? $clearable : null;
+
+        return $this->stringOr($label) ?? $this->stringOr($legacy) ?? $default;
+    }
+
     public function attributesMerge(array|ComponentAttributeBag|null ...$sets): ComponentAttributeBag
     {
         $attributes = null;
+        // The first bag's class: Blaze's BlazeAttributeBag stays one.
+        $class = ComponentAttributeBag::class;
+
+        foreach ($sets as $set) {
+            if ($set instanceof ComponentAttributeBag) {
+                $class = $set::class;
+
+                break;
+            }
+        }
 
         foreach ($sets as $set) {
             if ($set === null) {
@@ -28,11 +53,11 @@ trait InteractsWithAttributes
             );
 
             $attributes = $attributes === null
-                ? new ComponentAttributeBag($values)
-                : (new ComponentAttributeBag($values))->merge($attributes->getAttributes(), escape: false);
+                ? new $class($values)
+                : (new $class($values))->merge($attributes->getAttributes(), escape: false);
         }
 
-        return $attributes ?? new ComponentAttributeBag;
+        return $attributes ?? new $class;
     }
 
     public function attributesFromItem(mixed $item, string $key = 'label'): array
@@ -47,45 +72,21 @@ trait InteractsWithAttributes
         );
     }
 
-    public function isSlot(mixed $slot): bool
+    public function withDescribedBy(ComponentAttributeBag $attributes, ?string ...$ids): ComponentAttributeBag
     {
-        return $slot instanceof ComponentSlot;
-    }
-
-    public function hasContent(mixed ...$values): bool
-    {
-        foreach ($values as $value) {
-            if ($this->isSlot($value) ? $value->hasActualContent() : $value !== false && filled($value)) {
-                return true;
-            }
+        if (array_filter($ids) === []) {
+            return $attributes;
         }
 
-        return false;
+        return $attributes->except('aria-describedby')->merge([
+            'aria-describedby' => $this->describedBy($attributes->get('aria-describedby'), ...$ids),
+        ]);
     }
 
-    public function stringValue(mixed $value, mixed $default = null): mixed
+    public function describedBy(?string ...$ids): ?string
     {
-        return is_string($value) && $value !== '' ? $value : $default;
-    }
+        $list = ClassBuilder::normalize(implode(' ', $ids));
 
-    /**
-     * The text of the first value that has some, for an accessible name: a string is text and is translated,
-     * a slot or other HTML loses its tags and entities. Empty when none has text.
-     */
-    public function plainText(mixed ...$values): string
-    {
-        foreach ($values as $value) {
-            $text = match (true) {
-                $value instanceof Htmlable => html_entity_decode(strip_tags($value->toHtml()), ENT_QUOTES | ENT_HTML5),
-                is_string($value), is_int($value), is_float($value) => (string) $this->translate((string) $value),
-                default => '',
-            };
-
-            if (($text = trim($text)) !== '') {
-                return $text;
-            }
-        }
-
-        return '';
+        return $list !== '' ? $list : null;
     }
 }

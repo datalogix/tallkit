@@ -56,7 +56,7 @@ test('hydrate', function () {
     $this->assertSame(['2024-01-05', '2024-01-10', null], $hydrate(['start' => '2024-01-05', 'end' => '2024-01-10']));
     $this->assertSame(['2024-01-05', null, null], $hydrate(['start' => '2024-01-05']));
     $this->assertSame(['2024-01-05', '2024-01-10', 'custom'], $hydrate(['start' => '2024-01-05', 'end' => '2024-01-10', 'preset' => 'custom']));
-    $this->assertSame(['2024-05-13', '2024-05-19', 'thisWeek'], $hydrate(['start' => '1999-01-01', 'preset' => 'thisWeek']));
+    $this->assertSame(['2024-05-12', '2024-05-18', 'thisWeek'], $hydrate(['start' => '1999-01-01', 'preset' => 'thisWeek']));
     $this->assertSame(['2020-01-01', '2024-05-15', 'allTime'], $hydrate(['start' => '2020-01-01', 'preset' => 'allTime']));
     $this->assertNull($hydrate(['preset' => 'allTime']));
     $this->assertSame(['2024-01-05', '2024-01-10', null], $hydrate(['start' => '2024-01-05', 'end' => '2024-01-10', 'preset' => 'unknown']));

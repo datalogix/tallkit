@@ -117,12 +117,14 @@ Also accepts the [element props](../guides/shared-props.md#element-props) (`icon
 Classes and attributes go to the `<legend>` element; the parts take the prefixes of the element props (`icon:`, `badge:`...).
 
 ```blade
-<tk:legend
-    label="Billing"
-    size="sm"
-    variant="subtle"
-    class="uppercase tracking-wide"
-/>
+<fieldset>
+    <tk:legend
+        label="Billing"
+        size="sm"
+        variant="subtle"
+        class="uppercase tracking-wide"
+    />
+</fieldset>
 ```
 
 ## Accessibility

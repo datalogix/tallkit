@@ -117,6 +117,8 @@ trait InteractsWithEditor
             'tooLarge' => __('The file may not be larger than :size.'),
             'invalidType' => __('This file type is not allowed.'),
             'failed' => __('The file could not be uploaded.'),
+            'expired' => __('The page has expired. Reload it and try again.'),
+            'tooManyUploads' => __('Too many uploads at once. Wait a moment and try again.'),
         ];
     }
 

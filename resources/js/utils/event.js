@@ -13,12 +13,12 @@ export function emit(el, name, detail = {}, { later = false, bubbles = false, ca
   return event
 }
 
-export function listenWhileConnected(root, target, type, handler) {
+export function listenWhileConnected(root, target, type, handler, options = {}) {
   if (!target) return () => {}
 
   const controller = new AbortController()
 
-  target.addEventListener(type, handler, { signal: controller.signal })
+  target.addEventListener(type, handler, { ...options, signal: controller.signal })
   window.Alpine.onElRemoved(root, () => controller.abort())
 
   return () => controller.abort()

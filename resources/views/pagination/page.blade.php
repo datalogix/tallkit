@@ -1,7 +1,7 @@
 @aware(['paginator', 'action'])
 @props(['paginator', 'page' => 1, 'action' => null])
 @php
-    $pageAction = TALLKit::paginationAction($paginator, $page, $action);
+    $pageAction = TALLKit::isRenderingLivewire() ? TALLKit::paginationAction($paginator, $page, $action) : false;
     $isCurrent = $paginator->currentPage() === $page;
 @endphp
 <tk:button
@@ -10,8 +10,8 @@
     :data-current="$isCurrent ? true : false"
     :tooltip="$isCurrent ? false : TALLKit::translated(__('Go to page :page', ['page' => $page]))"
     :disabled="$isCurrent"
-    :href="(TALLKit::inLivewire() || $isCurrent) ? false : $paginator->url($page)"
-    :wire:loading.attr="TALLKit::inLivewire() ? 'disabled' : false"
+    :href="(TALLKit::isRenderingLivewire() || $isCurrent) ? false : $paginator->url($page)"
+    :wire:loading.attr="TALLKit::isRenderingLivewire() ? 'disabled' : false"
     :label="$page"
     :action="$pageAction"
 >

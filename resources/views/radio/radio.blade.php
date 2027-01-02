@@ -13,10 +13,10 @@
     :$align
     :$name
     :attributes="$attributes->withFieldProps(get_defined_vars())->except('label')"
-    :label="$slot->hasActualContent() ? $slot : $label"
+    :label="TALLKit::slotOr($slot, $label)"
 >
     <div
-        {{ $attributes->only('disabled')->dataKey('control') }}
+        {{ $attributes->only('disabled')->withDataKey('control') }}
         {{
             $attributes->prefixed('control:')
                 ->classes(
@@ -30,7 +30,8 @@
             type="radio"
             {{
                 $attributes
-                    ->dataKey('radio')
+                    ->withDataKey('radio')
+                    ->translateAriaLabel()
                     ->merge([
                         'name' => $name,
                         'id' => $id,
@@ -38,7 +39,7 @@
                         'wire:model' => $wireModel,
                         'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
                         ...TALLKit::fieldInvalidAttributes($invalid),
-                        'aria-label' => TALLKit::hasContent($label, $slot) ? null : __('Radio'),
+                        'aria-label' => TALLKit::hasContent($label, $slot) || TALLKit::hasAriaName($attributes) ? null : __('Radio'),
                     ])
                     ->withoutFieldPrefixes(['icon-area:'])
                     ->classes(

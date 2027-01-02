@@ -249,6 +249,8 @@ Classes and attributes on the tag go to the `<figure>` around everything; its bo
 
 ## Accessibility
 
+While the code is wider than its box, the block is focusable (`tabindex="0"`, `role="region"`, named by the `title`, else "Code"), so keyboard users can scroll it with the arrow keys; the attributes go away when it fits again.
+
 The block is a `<figure>`, and the header, when there is one, its `<figcaption>`, so the title names the code. The copy button is a [`tk:copyable`](copyable.md): named "Copy" when it has no text, announced as "Copied" after a click. The "Expand" button controls the code box (`aria-controls`) and reports `aria-expanded`. Once the code is shown the button is hidden, so the focus moves to the code box (`tabindex="-1"`): it stays inside the block instead of falling back to the page.
 
 | Key | Action |

@@ -124,7 +124,7 @@ When `$user->nickname` is empty nothing is rendered, not even an empty `<span>`;
 />
 ```
 
-`external` opens the link in a new tab, without `wire:navigate`. A disabled link has no `href` and gets `role="link"` and `aria-disabled="true"`.
+`external` opens the link in a new tab, without `wire:navigate`, with `rel="noopener noreferrer"` (the new page gets no `window.opener` and no referrer), added to a `rel` of the tag's own (`rel="me"` becomes `rel="me noopener noreferrer"`); `rel=""` leaves it out. A disabled link has no `href` and gets `role="link"` and `aria-disabled="true"`.
 
 ### Tooltip and info
 
@@ -179,16 +179,16 @@ When `$user->nickname` is empty nothing is rendered, not even an empty `<span>`;
 | `href` | string | `null` | The link URL: relative, or with a scheme in `tallkit.url.allowed_schemes` (`http`, `https`, `mailto`, `tel`, `sms` and `whatsapp` by default). Any other scheme (`file:`, `skype:`...) is dropped, and `javascript:`, `vbscript:` and `data:` always are. |
 | `route` | string | `null` | A route name, turned into `href`. |
 | `parameters` | array | `null` | The route parameters. |
-| `external` | bool \| string | `false` | Opens the link in a new tab (`target="_blank"`) and turns off `wire:navigate`. A string is used as the `target`. `target="_blank"` on the tag has the same effect. |
-| `navigate` | bool | auto | `wire:navigate` on the link. On by default, except for external links and links to a file (`.pdf`, `.zip`...). `true` forces it, `false` turns it off. |
+| `external` | bool \| string | `false` | Opens the link in a new tab (`target="_blank"`) and turns off `wire:navigate`. A string is used as the `target`. `target="_blank"` on the tag has the same effect. A new tab gets `rel="noopener noreferrer"`, added to a `rel` of its own; `rel=""` leaves it out. |
+| `navigate` | bool | auto | `wire:navigate` on the link. On by default, except for external links and links to a known file type (`.pdf`, `.zip`, `.csv`, images, audio, video...; a dot in a page's address, `/users/john.doe` or `/docs/v1.10`, doesn't count). `true` forces it, `false` turns it off. |
 | `current` | bool \| string | from the URL | Marks the link as the current page. `true` sets `aria-current="page"`, a string sets that value (`step`, `location`...), `false` never marks it. |
 | `exact` | bool | `false` | Counts the link as current only on its own URL, not on the pages under it. |
 | `matchQuery` | bool | `true` | Compares the query string of `href` too, when it has one. |
 | `type` | string | `button` | The button type, for a `<button>`. |
-| `action` | string | `null` | A Livewire method called on click, as `wire:click`. Makes the element a button. |
-| `confirm` | bool \| string \| array | `null` | Asks through [`tallkit.confirm()`](../guides/javascript.md#confirmations) before the click does anything: the `action` or `wire:click`, the link, the form submit, and the element's own `x-on:click`, modifiers included (`wire:click.prevent`, `x-on:click.stop`, whose `.prevent` and `.stop` still apply). `true` asks the default question, a string is the message, an array sets `title`, `message`, `confirm`, `cancel` and `danger`. The texts are translated. |
+| `action` | string | `null` | A Livewire method called on click, as `wire:click`. Makes the element a button; ignored, with a warning in debug, when there is an `href`. |
+| `confirm` | bool \| string \| array | `null` | Asks through [`tallkit.confirm()`](../guides/javascript.md#confirmations) before the click does anything: the `action` or `wire:click`, the link, the form submit, and the element's own `x-on:click`, modifiers included (`wire:click.prevent`, `x-on:click.stop`, whose `.prevent` and `.stop` still apply). `true` asks the default question, a string is the message, an array sets `title`, `message`, `confirm`, `cancel` and `danger`, and `phrase`, a text the user types before Confirm is enabled ([typed confirmation](modal.md#typing-to-confirm)). The texts are translated; the phrase is kept as written. |
 | `tooltip` | string \| slot | `null` | A tooltip, translated. On a link or button with no text it is the accessible name too. |
-| `ariaLabel` | string \| bool | from the label | The accessible name. On a link or button it defaults to `label`, or to the tooltip when there is no label and no slot content. `false` leaves it out. |
+| `ariaLabel` | string \| bool | `null` | The accessible name. A link or button shown with its label is named by its content (label, badge, suffix, keyboard hint...); it gets an `aria-label` only when nothing shows the label: the `label` when slot content takes its place, the tooltip when there is no label and no slot content. `false` leaves it out. |
 | `info` | string \| slot | `null` | A help icon after the label, with this text as its tooltip. Replaces `iconTrailing`. |
 | `kind` | string | `null` | Adds `data-tallkit-<kind>` to the element, for styling and for scripts. Used by the components built on it. |
 
@@ -238,14 +238,16 @@ Classes and attributes on the tag go to the element itself. Each part takes attr
 
 ## Accessibility
 
-A link is a real `<a>` and an action a real `<button>`, so neither needs a role. A disabled link (`disabled` with `href`) has no `href` and carries `role="link"` and `aria-disabled="true"`. The current page link gets `aria-current`. The tooltip is linked with `aria-describedby`, unless it repeats the accessible name. An element with only an icon has no name of its own: give it a `tooltip` or an `aria-label`.
+A link is a real `<a>` and an action a real `<button>`, so neither needs a role. A disabled link (`disabled` with `href`) has no `href` and carries `role="link"` and `aria-disabled="true"`. The current page link gets `aria-current`. A link that opens a new tab ends with a visually hidden "(opens in a new tab)" (translated); when the link has an `aria-label`, its own or one from the tooltip, the hint is added to it, since the label hides the content. The tooltip is linked with `aria-describedby`, unless it repeats the accessible name. An element with only an icon has no name of its own: give it a `tooltip` or an `aria-label`.
 
 ## Behavior notes
 
 - `href` wins over `as`, and `type` or `action` win over `as` when there is no `href`.
+- With both `href` and `action`, the link wins: it renders an `<a>` and the action is dropped, logged as a warning when `app.debug` is on. To run a Livewire action on a link, put `wire:click` on the tag (with `wire:navigate` the page may leave before the action ends, so prefer redirecting from the action).
 - A `label` with line breaks keeps them, as `<br>`.
-- On a link or a button, a text `label` also becomes the `aria-label`, so the badge, the suffix and the keyboard hint are not read as part of the name.
+- A link or a button shown with its label is named by what it shows: the label with the prefix, suffix, badge, keyboard hint, the `info` text and an `iconDot` counter (`Inbox 12`). An `aria-label` of your own replaces all of it. An `iconDot` text longer than three characters, which the dot can't show, is read by screen readers (`icon-dot="New messages"`), also when an `aria-label` or a tooltip names the element: it joins the name, as the new tab hint does.
 - `aria-current` is not set on a `<span>` or a `<p>`, even when `current` is true.
+- A `wire:navigate` link gets `wire:current.ignore`, so Livewire doesn't replace its current state with its own exact-path rule (a link to a section stays current on the pages under it). A link inside a persisted element (`@persist`, a persisted sidebar) isn't rendered again on `wire:navigate`: when its current state comes from the URL, `data-current` and `aria-current="page"` follow the new URL by the same rule (`exact`, `matchQuery`); a `current` written on the tag stays as it is. A `wire:current` of your own on the tag leaves the link to Livewire.
 
 ## Related
 

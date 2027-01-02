@@ -48,6 +48,12 @@
     color: HighlightText;
   }
 
+  /* Their focus ring sits on the Canvas around the Highlight, in the frame's color, which the opt-out keeps. */
+  [data-tallkit-nav-item][data-current]:focus-visible,
+  [data-tallkit-button][aria-current='page']:focus-visible {
+    outline-color: CanvasText;
+  }
+
   [data-tallkit-stepper-step][data-status='active'] > :first-child {
     forced-color-adjust: none;
     border-color: Highlight;
@@ -86,9 +92,15 @@
     color: HighlightText;
   }
 
-  :is([data-tallkit-carousel-indicators], [data-tallkit-carousel-thumbnails]) [data-active] {
+  /* A current dot is filled with Highlight (below): an outline on it would look like the focus. */
+  [data-tallkit-carousel-thumbnails] [data-active] {
     outline: 2px solid Highlight;
     outline-offset: 2px;
+  }
+
+  [data-tallkit-carousel-thumbnails] [data-active]:focus-visible {
+    outline-color: CanvasText;
+    outline-offset: 4px;
   }
 
   [data-tallkit-badge] {
@@ -98,5 +110,79 @@
   [data-tallkit-column-dragging] {
     outline: 2px dashed Highlight;
     outline-offset: -2px;
+  }
+
+  [data-tallkit-tree] [aria-selected='true'] > [data-tallkit-tree-row],
+  [data-tallkit-tree]
+    :is([aria-checked='true'], [aria-checked='mixed'])
+    > [data-tallkit-tree-row]
+    > [data-tallkit-tree-check] {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+
+  /* The row opts out of forced colors, so its label and icon must not keep their palette colors. */
+  [data-tallkit-tree] [aria-selected='true'] > [data-tallkit-tree-row] * {
+    color: inherit;
+  }
+
+  [data-tallkit-tree] [aria-selected='true']:focus-visible > [data-tallkit-tree-row] {
+    outline-color: CanvasText;
+  }
+
+  /* A segmented option's input is hidden: its label shows the checked state. */
+  [data-tallkit-segmented] [data-tallkit-field]:has(:checked) > [data-tallkit-label] {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+
+  /* The fill is a pseudo-element background, which forced colors drop. */
+  [data-tallkit-slider]::before {
+    forced-color-adjust: none;
+    background-color: Highlight;
+  }
+
+  /* The swatch is its own color: the ring around the picked one is a box-shadow, which forced colors drop. */
+  [data-tallkit-color-picker-swatch] {
+    forced-color-adjust: none;
+  }
+
+  [data-tallkit-color-picker-swatch][aria-pressed='true'] {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  /* Heatmap levels are shares of one color, which forced colors flatten: they become shares of Highlight. */
+  [data-tallkit-heatmap] .tallkit-heatmap-level {
+    --tallkit-heatmap-color: Highlight;
+    --tallkit-heatmap-surface: Canvas;
+
+    forced-color-adjust: none;
+    background-color: color-mix(in srgb, Highlight var(--tallkit-heatmap-level), Canvas);
+  }
+
+  [data-tallkit-heatmap] :is(td[title], [aria-hidden='true'] > span) {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+
+  /* Lines, dots and key caps drawn with a background only, which forced colors drop. */
+  [data-tallkit-separator]:empty,
+  [data-tallkit-separator] > div,
+  [data-tallkit-carousel-indicators] button::before,
+  [data-tallkit-avatar-status] {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
+
+  [data-tallkit-carousel-indicators] button[data-active]::before {
+    background-color: Highlight;
+  }
+
+  [data-tallkit-avatar-status] {
+    --tw-ring-color: Canvas;
   }
 }

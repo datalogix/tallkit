@@ -30,6 +30,10 @@ trait InteractsWithUpload
 
     public function uploadsInUseOf(array $paths, string $disk): array
     {
+        if ($this->uploadsInUse === null) {
+            throw new \LogicException('No uploads in use resolver: register one with TALLKit::resolveUploadsInUseUsing().');
+        }
+
         $used = ($this->uploadsInUse)($paths, $disk);
 
         // A callback that forgot to return would say nothing is in use, and the prune would delete everything.
@@ -76,7 +80,6 @@ trait InteractsWithUpload
         })->filter()->values();
     }
 
-    // The browser can send any path: only the ones the server put there are looked up on the disk.
     public function uploadServerValue(object $component, string $field, mixed $value): mixed
     {
         $strings = fn ($items) => collect($items)->flatten()->filter(fn ($item) => is_string($item) && $item !== '');
@@ -273,9 +276,22 @@ trait InteractsWithUpload
         return array_values($types);
     }
 
+    /** @return array<string, list<string>> */
     public function uploadFileTypes(): array
     {
-        $types = [
+        $types = $this->defaultUploadFileTypes();
+
+        foreach ((array) config('tallkit.upload.file_types', []) as $type => $extensions) {
+            $types[$type] = array_values(array_unique([...($types[$type] ?? []), ...array_map(strtolower(...), (array) $extensions)]));
+        }
+
+        return $types;
+    }
+
+    /** @return array<string, list<string>> */
+    protected function defaultUploadFileTypes(): array
+    {
+        return [
             'image' => ['jpg', 'jpeg', 'png', 'gif', 'webp'],
             'video' => ['mp4', 'mov', 'webm'],
             'audio' => ['mp3', 'wav'],
@@ -288,28 +304,13 @@ trait InteractsWithUpload
             'csv' => ['csv'],
             'code' => ['json', 'js', 'ts', 'html', 'css'],
         ];
-
-        foreach ((array) config('tallkit.upload.file_types', []) as $type => $extensions) {
-            $types[$type] = array_values(array_unique([...($types[$type] ?? []), ...array_map(strtolower(...), (array) $extensions)]));
-        }
-
-        return $types;
     }
 
-    /**
-     * The icon of a file by its name's extension: ph:file-pdf, ph:file-image..., ph:file for a kind it doesn't know.
-     * The kinds are the upload's (tallkit.upload.file_types included), plus some only shown, never let in by the
-     * upload: an .svg can carry a script.
-     */
     public function fileIcon(?string $filename): string
     {
         return $this->fileTypeIcon($this->fileType($filename));
     }
 
-    /**
-     * The kind of a file, as fileIcon() reads it: image, pdf, doc... or "unknown". $type is a kind already (returned as
-     * is) or a MIME type (image/png, application/pdf), read before the name's extension.
-     */
     public function fileType(?string $filename, ?string $type = null): string
     {
         $type = Str::lower(trim((string) $type));
@@ -333,23 +334,42 @@ trait InteractsWithUpload
         return $byMime ?? $this->uploadExtensionTypes()[$extension] ?? $shownOnly[$extension] ?? 'unknown';
     }
 
-    /**
-     * The icon of a kind of file (fileType()): a kind of the app's own (tallkit.upload.file_types) has no icon of its
-     * own, so it gets the plain file's.
-     */
     public function fileTypeIcon(?string $type): string
     {
         return in_array($type, $this->fileIconTypes(), true) ? "ph:file-{$type}" : 'ph:file';
     }
 
-    /**
-     * The kinds of file with an icon of their own, ph:file-<kind>: the others get ph:file.
-     *
-     * @return list<string>
-     */
+    /** @return list<string> */
     public function fileIconTypes(): array
     {
-        return ['image', 'video', 'audio', 'pdf', 'doc', 'xls', 'ppt', 'archive', 'text', 'csv', 'code'];
+        return array_keys($this->defaultUploadFileTypes());
+    }
+
+    /** @return list<string> */
+    public function uploadPreviewTypes(?string $accept): array
+    {
+        $known = $this->fileIconTypes();
+        $types = [];
+
+        foreach (array_filter(array_map(trim(...), explode(',', strtolower((string) $accept)))) as $rule) {
+            $group = Str::before($rule, '/');
+            $type = match (true) {
+                str_starts_with($rule, '.') => $this->uploadTypeOfExtension(substr($rule, 1)),
+                $rule === 'application/pdf' => 'pdf',
+                in_array($group, ['image', 'video', 'audio'], true) => $group,
+                str_contains($rule, '/') && ! str_ends_with($rule, '/*') => $this->uploadTypeOfExtension(MimeTypes::getDefault()->getExtensions($rule)[0] ?? null),
+                default => 'unknown',
+            };
+
+            // A rule no type stands for may let any file in, so every type keeps its preview.
+            if (! in_array($type, $known, true)) {
+                return $known;
+            }
+
+            $types[] = $type;
+        }
+
+        return $types ? array_values(array_intersect($known, $types)) : $known;
     }
 
     public function uploadTypeOfExtension(?string $extension): string
@@ -359,6 +379,13 @@ trait InteractsWithUpload
 
     protected function uploadExtensionTypes(): array
     {
+        $memo = $this->state('upload-types');
+        $config = config('tallkit.upload.file_types');
+
+        if ($memo->offsetExists('types') && $memo['config'] === $config) {
+            return $memo['types'];
+        }
+
         $types = [];
 
         foreach ($this->uploadFileTypes() as $type => $extensions) {
@@ -367,7 +394,9 @@ trait InteractsWithUpload
             }
         }
 
-        return $types;
+        $memo['config'] = $config;
+
+        return $memo['types'] = $types;
     }
 
     public function uploadTypeOfFile(?UploadedFile $file): string
@@ -392,6 +421,7 @@ trait InteractsWithUpload
         return $category ?? $this->uploadTypeOfExtension($file->guessExtension());
     }
 
+    /** @return list<string> */
     public function uploadAllowedExtensions(?string $type = null): array
     {
         // Empty means the default: "none" would refuse everything and "any" would let an .html in.
@@ -415,16 +445,10 @@ trait InteractsWithUpload
         return $requested > 0 ? min($requested, $ceiling) : $ceiling;
     }
 
-    /**
-     * The limits the rules of the current Livewire component or of its Form object (#[Validate] included)
-     * give the field: the max of its own rule (of field.* with multiple) is the size in KB, and with
-     * multiple the max of the field's array rule is the number of files.
-     *
-     * @return array{maxSize: ?int, maxFiles: ?int}
-     */
+    /** @return array{maxSize: ?int, maxFiles: ?int} */
     public function uploadRuleLimits(?string $field, bool $multiple = false): array
     {
-        $component = $field && $this->inLivewire() ? $this->livewireComponent() : null;
+        $component = $field && $this->isRenderingLivewire() ? $this->livewireComponent() : null;
         $rules = $component?->getRules() ?? [];
         $prefix = Str::before((string) $field, '.');
         $form = $component && $prefix !== $field ? data_get($component, $prefix) : null;
@@ -442,12 +466,7 @@ trait InteractsWithUpload
         ];
     }
 
-    /**
-     * The rule of a field, or of its wildcard key when the field is an item of an array
-     * (documents.0 reads documents.*, items.0.photo reads items.*.photo), as Livewire matches them.
-     *
-     * @param  array<string, mixed>  $rules
-     */
+    /** @param  array<string, mixed>  $rules */
     protected function uploadFieldRule(array $rules, string $field): mixed
     {
         return $rules[$field] ?? $rules[preg_replace('/\.\d+(?=\.|$)/', '.*', $field)] ?? null;
@@ -494,10 +513,6 @@ trait InteractsWithUpload
         return $hint !== '' ? Str::ucfirst($hint) : null;
     }
 
-    /**
-     * "images up to 5 MB, videos up to 50 MB, other files up to 20 MB": the types of each size, in the order
-     * accepted. Without accept, the kinds at the default size are the "other files", told last.
-     */
     protected function uploadHintSizes(Collection $sizes, int $default, ?array $accepted): string
     {
         $names = ['image' => __('images'), 'video' => __('videos'), 'audio' => __('audio')];
@@ -529,7 +544,7 @@ trait InteractsWithUpload
         return $text->implode(', ');
     }
 
-    // Number::fileSize() needs ext-intl, which the package doesn't require.
+    // The same as formatUploadSize() in resources/js/utils/file.js, which writes the too-large message.
     protected function formatUploadSize(int $kilobytes): string
     {
         $units = ['KB', 'MB', 'GB', 'TB'];
@@ -540,7 +555,9 @@ trait InteractsWithUpload
         }
 
         // Floored, so the hint never states more than the limit; one decimal below 10 keeps 1536 KB as 1.5 MB.
-        return ($size < 10 ? floor($size * 10) / 10 : floor($size)).' '.$units[$i];
+        $size = $size < 10 ? floor($size * 10) / 10 : floor($size);
+
+        return $this->formatNumber($size, 1).' '.$units[$i];
     }
 
     // $inSentence: "images" rather than "Images", for the middle of the hint.
@@ -575,6 +592,7 @@ trait InteractsWithUpload
         return in_array($disk, $allowed, true) && array_key_exists($disk, config('filesystems.disks', []));
     }
 
+    /** @return array<string, array<int, mixed>> */
     public function uploadRules(
         string $field,
         ?string $type = null,

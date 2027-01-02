@@ -9,13 +9,14 @@
     'placeholder' => '—',
 ])
 @php
-    $value = $slot->hasActualContent() ? $slot : $value;
+    $value = TALLKit::hasContent($slot) ? $slot : $value;
     $hasValue = TALLKit::hasContent($value);
+    [$slotOpen, $slotClose] = TALLKit::fragmentMarkers($slot);
 @endphp
-@if ($hasValue || $placeholder !== false)
+@if ($hasValue || $placeholder !== false || $slotOpen->isNotEmpty())
     <div {{
         $attributes
-            ->dataKey('data-list-item')
+            ->withDataKey('data-list-item')
             ->whereDoesntStartWith(['label:', 'value:'])
             ->classes(
                 $inline ? 'flex items-baseline justify-between' : 'flex flex-col items-start',
@@ -41,8 +42,12 @@
             @if ($hasValue)
                 {{ $value }}
             @else
-                <span aria-hidden="true">{{ $placeholder }}</span>
-                <span class="sr-only">{{ __('Not provided') }}</span>
+                {{ $slotOpen }}
+                @if ($placeholder !== false)
+                    <span aria-hidden="true">{{ $placeholder }}</span>
+                    <span class="sr-only">{{ __('Not provided') }}</span>
+                @endif
+                {{ $slotClose }}
             @endif
         </tk:text>
     </div>

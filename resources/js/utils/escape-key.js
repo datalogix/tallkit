@@ -1,7 +1,12 @@
-const handled = new WeakSet()
+const handled = new WeakMap()
 
-export function isEscapeHandled(event) {
-  return handled.has(event)
+// A transient layer (a tooltip) inside `within` doesn't keep that container from closing on the same Escape.
+export function isEscapeHandled(event, within = null) {
+  const by = handled.get(event)
+
+  if (!by) return false
+
+  return !(within && by.transient && within.contains(by.trigger))
 }
 
 const layers = []
@@ -13,11 +18,19 @@ function onEscape(event) {
 
   if (!layers.length) window.removeEventListener('keydown', onEscape, true)
 
-  const top = layers[layers.length - 1]
+  let top = layers[layers.length - 1]
 
   if (!top) return
 
-  handled.add(event)
+  // A tooltip closes with the layer under it (an open dropdown), wherever its trigger is, so the containers
+  // around (a modal, a drawer) see that layer's Escape rather than a tooltip's.
+  for (let index = layers.length - 2; top.transient && index >= 0; index--) {
+    top.close()
+    top = layers[index]
+  }
+
+  // Read before close(), which may clear the layer's trigger.
+  handled.set(event, { transient: !!top.transient, trigger: top.ariaTrigger ?? null })
 
   const focusWasInside = top.popoverElement?.contains(document.activeElement)
 

@@ -19,7 +19,8 @@ trait InteractsWithAvatar
             return null;
         }
 
-        if (Str::isUrl($value)) {
+        // Str::isUrl() runs a long regex: a URL always holds "://", an email or a username never does.
+        if (str_contains($value, '://') && Str::isUrl($value)) {
             return $value;
         }
 

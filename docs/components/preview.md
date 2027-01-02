@@ -111,7 +111,7 @@ public function with(): array
 ```blade
 <tk:preview
     center
-    canvas:class="min-h-64 bg-zinc-50"
+    canvas:class="min-h-64 bg-zinc-50 dark:bg-zinc-800"
 >
     <tk:avatar
         name="Ada Lovelace"
@@ -161,10 +161,10 @@ Classes and attributes on the tag go to the outer box; its border and rounding g
 ```blade
 <tk:preview
     class="rounded-none"
-    canvas:class="bg-[url(/grid.svg)]"
-    code:class="bg-white"
+    canvas:class="bg-[radial-gradient(var(--color-zinc-300)_1px,transparent_1px)] bg-size-[16px_16px]"
+    code:class="bg-white dark:bg-zinc-900"
 >
-    ...
+    <tk:button label="Save" />
 </tk:preview>
 ```
 

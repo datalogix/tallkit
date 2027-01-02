@@ -12,7 +12,13 @@
     'color' => null,
 ])
 @php
-    $variant = $variant ?: 'outline';
+    // soft is the surface vocabulary's name for the tinted look buttons call filled.
+    $variant = $variant === 'soft' ? 'filled' : $variant;
+    [$variant, $color] = match (true) {
+        (bool) $variant => [$variant, $color],
+        in_array($color, ['accent', 'inverse'], true) => [$color, null],
+        default => ['outline', $color],
+    };
     $attributes = $variant === 'danger' ? TALLKit::withDangerConfirm($attributes) : $attributes;
     $isColored = $color
         && TALLKit::isColor($color)
@@ -44,9 +50,9 @@
 <tk:element
     kind="button"
     :type="$type ?? 'button'"
-    :icon:size="TALLKit::adjustSize(size: $size)"
-    :icon-trailing:size="TALLKit::adjustSize(size: $size)"
-    :badge:size="TALLKit::adjustSize(size: $size)"
+    :icon:size="TALLKit::shiftSize(size: $size)"
+    :icon-trailing:size="TALLKit::shiftSize(size: $size)"
+    :badge:size="TALLKit::shiftSize(size: $size)"
     :content:class="($loading && $hasContent) || TALLKit::hasContent($badge, $iconTrailing) ? 'flex-1' : null"
     :attributes="$attributes->withElementProps(get_defined_vars(), ['href' => null, 'tooltip' => null])
         ->whereDoesntStartWith(['loading-indicator:', 'loading:'])
@@ -57,6 +63,7 @@
                 [:where(&)]:disabled:opacity-disabled [:where(&)]:aria-disabled:opacity-disabled
                 [:where(&)]:aria-disabled:cursor-default [:where(&)]:disabled:cursor-default
                 [:where(&)]:transition [:where(&)]:overflow-hidden
+                [&_[data-tallkit-icon]]:shrink-0
                 forced-colors:border
             ',
             TALLKit::fontSize(size: $size),
@@ -66,8 +73,9 @@
                 default => [
                     TALLKit::roundedSize(size: $circle ? 'full': $size),
                     TALLKit::height(size: $size),
+                    // A squeezed row (a header at phone width) would narrow an icon-only button below its height.
                     $square
-                        ? TALLKit::width(size: $size)
+                        ? TALLKit::width(size: $size).' [:where(&)]:shrink-0'
                         : TALLKit::paddingInline(size: $size, mode: 'largest'),
                 ],
             },
@@ -130,7 +138,7 @@
                     [:where(&)]:bg-transparent
                     [:where(&:not(:disabled,[aria-disabled=true]))]:hover:bg-(--tallkit-faint) [:where(&)]:[&[data-active]]:bg-(--tallkit-faint)
                 ',
-                $solidColor !== null => TALLKit::interactiveBackground(color: $solidColor),
+                $solidColor !== null => TALLKit::solidBackground(color: $solidColor, interactive: true),
                 $variant === 'primary' => '
                     [:where(&)]:bg-[var(--color-accent)]
                     [:where(&:not(:disabled,[aria-disabled=true]))]:hover:bg-[color-mix(in_oklab,_var(--color-accent),_transparent_30%)]
@@ -144,12 +152,12 @@
                     ',
                     'inverse' => '
                         [:where(&)]:bg-zinc-700
-                        [:where(&:not(:disabled,[aria-disabled=true]))]:hover:bg-zinc-600/75
-                        [:where(&)]:[&[data-active]]:bg-zinc-600/75
+                        [:where(&:not(:disabled,[aria-disabled=true]))]:hover:bg-zinc-600
+                        [:where(&)]:[&[data-active]]:bg-zinc-600
 
                         dark:[:where(&)]:bg-zinc-200
-                        dark:[:where(&:not(:disabled,[aria-disabled=true]))]:hover:bg-zinc-300/75
-                        dark:[:where(&)]:[&[data-active]]:bg-zinc-300/75
+                        dark:[:where(&:not(:disabled,[aria-disabled=true]))]:hover:bg-zinc-300
+                        dark:[:where(&)]:[&[data-active]]:bg-zinc-300
                     ',
                     'outline' => '
                         [:where(&)]:bg-white
@@ -227,14 +235,14 @@
         <x-slot:prepend>
             <span {{
                 $attributes->prefixed('loading-indicator:')
-                    ->dataKey('button-loading-indicator')
+                    ->withDataKey('button-loading-indicator')
                     ->classes('absolute inset-0 flex items-center justify-center opacity-0')
                     ->merge(['aria-hidden' => 'true'])
             }}>
                 <tk:loading
                     :attributes="$attributes->prefixed('loading:')"
                     :variant="is_string($loading) ? $loading : null"
-                    :size="TALLKit::adjustSize(size: $size)"
+                    :size="TALLKit::shiftSize(size: $size)"
                 />
             </span>
 

@@ -1,6 +1,6 @@
 # Introduction
 
-About a hundred Blade components for Laravel apps on the TALL stack (Tailwind, Alpine.js, Laravel, Livewire): layout, navigation, forms, data display, charts and editors, usable with or without Livewire.
+More than 120 Blade components for Laravel apps on the TALL stack (Tailwind, Alpine.js, Laravel, Livewire): layout, navigation, forms, data display, charts and editors, usable with or without Livewire.
 
 ## What it solves
 
@@ -80,7 +80,7 @@ Optional, only for the features that use them:
 
 | Package | Needed for |
 |---------|------------|
-| [Livewire](https://livewire.laravel.com/) 4.4.8 or later | `wire:model` on the fields, uploads, toasts and modals opened from components, notifications and `DateRange` properties. Older versions conflict with the package: 4.3.0 to 4.4.7 have a [security advisory](https://github.com/advisories/GHSA-mhf7-xp6r-6qrc). |
+| [Livewire](https://livewire.laravel.com/) 4.4.14 or later | `wire:model` on the fields, uploads, toasts and modals opened from components, notifications and `DateRange` properties. Older versions conflict with the package: 4.3.0 to 4.4.7 have a [security advisory](https://github.com/advisories/GHSA-mhf7-xp6r-6qrc), and 4.3.2 to 4.4.13 [another one](https://github.com/advisories/GHSA-cj62-77f8-5j8p). |
 | [livewire/blaze](https://github.com/livewire/blaze) | Faster rendering: the components compile with it when it is installed ([Configuration](configuration.md#blaze)). |
 | The `intl` PHP extension | Numbers in the app's locale and the country names of [`tk:phone`](../components/phone.md). Without it, numbers use the separators of `tallkit.number`, else `.` and `,` ([PHP helpers](../guides/php.md)). |
 | [Laravel Echo](https://laravel.com/docs/broadcasting#client-side-installation) | Notifications that arrive in real time ([Notification](../components/notification.md)). |
@@ -111,17 +111,17 @@ Components are anonymous Blade views registered under the `tk:` tag namespace:
 
 ### Props
 
-Props are written as attributes. A plain value is a string; with a colon in front of the name, the value is a PHP expression, here the name of the current month:
+Props are written as attributes. A plain value is a string; with a colon in front of the name, the value is a PHP expression, here the name of the current month in the app's language:
 
 ```blade
 <tk:badge
     color="green"
-    :label="now()->format('F')"
+    :label="TALLKit::untranslated(now()->translatedFormat('F'))"
     :rounded="true"
 />
 ```
 
-Props are camelCase in the docs and kebab-case on the tag: `iconTrailing` is written `icon-trailing="mdi:arrow-right"`. A boolean prop written alone is `true` (`<tk:table striped />`), and `:prop="false"` turns one off. Labels, placeholders and the other texts you pass are translated, so `label="Save"` shows "Salvar" in an app whose locale has that translation ([Configuration](configuration.md#translations)).
+Props are camelCase in the docs and kebab-case on the tag: `iconTrailing` is written `icon-trailing="mdi:arrow-right"`. A boolean prop written alone is `true` (`<tk:table striped />`), and `:prop="false"` turns one off. Labels, placeholders and the other texts you pass are translated, so `label="Save"` shows "Salvar" in an app whose locale has that translation; a text that is data or already translated, such as the month above, goes in `TALLKit::untranslated()` so it is shown as written ([Configuration](configuration.md#translations)).
 
 ### Attributes
 

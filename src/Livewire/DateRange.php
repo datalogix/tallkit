@@ -31,7 +31,6 @@ class DateRange extends CarbonPeriod
         return $this->preset;
     }
 
-    // A preset names its dates: kept after a change, preset() would name dates the range no longer has.
     public function setStartDate(mixed $date, ?bool $inclusive = null): static
     {
         $this->preset = null;

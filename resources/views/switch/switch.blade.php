@@ -12,13 +12,10 @@
     'loadingMinDuration' => null,
 ])
 @php
-    // fieldContext() turns a label slot into a string of HTML, which is text to plainText(): the name reads the slot.
-    $labelSlot = TALLKit::isSlot($label) ? $label : null;
     [$name, $fieldName, $label, $placeholder, $invalid, $wireModel, $id] = $attributes->fieldContext(label: $label, id: $id, scope: get_defined_vars());
     $checked = is_array($checked) ? in_array($value, $checked) : (bool) $checked;
     $checked = TALLKit::fieldOldChecked($fieldName, $checked, $value);
     $hasStateLabel = TALLKit::hasContent($labelOn, $labelOff);
-    $labelText = $slot->hasActualContent() ? $slot : TALLKit::translate($label);
 
     $liveModel = TALLKit::livewireLiveModel($attributes);
     $hasWireChange = $attributes->whereStartsWith('wire:change')->isNotEmpty();
@@ -31,7 +28,7 @@
     :$align
     :$name
     :attributes="$attributes->withFieldProps(get_defined_vars())->except('label')"
-    :label="$slot->hasActualContent() ? $slot : $label"
+    :label="TALLKit::slotOr($slot, $label)"
 >
     @if ($hasStateLabel)
         <div {{
@@ -46,7 +43,7 @@
     <label
         {{
             $attributes->prefixed('control:')
-                ->dataKey('control')
+                ->withDataKey('control')
                 ->merge([
                     'x-data' => $loading ? 'toggle('.Js::from(array_filter([
                         'action' => $loadingAction,
@@ -86,8 +83,8 @@
 
                         has-[input:disabled]:cursor-not-allowed
                     ',
-                    TALLKit::generateClassBySize(size: $size, name: 'w', values: ['8', '10', '12', '14', '16', '18', '22']),
-                    TALLKit::generateClassBySize(size: $size, name: 'h', values: ['5', '6', '7', '8', '9', '10', '12']),
+                    TALLKit::sizeScaleClass(size: $size, name: 'w', values: ['8', '10', '12', '14', '16', '18', '22']),
+                    TALLKit::sizeScaleClass(size: $size, name: 'h', values: ['5', '6', '7', '8', '9', '10', '12']),
                     TALLKit::iconSize(size: $size),
                     match ($color) {
                         'accent' => '
@@ -95,6 +92,8 @@
                             has-[input:checked]:[&_span]:bg-[var(--color-accent-foreground)]
                             has-[input:checked]:[&_span]:text-[var(--color-accent-content)]
                         ',
+                        // Light in dark mode: the white thumb turns dark, as on the neutral switch.
+                        'inverse' => TALLKit::checkedBackground(color: $color, wrapped: true).' dark:has-[input:checked]:[&_span]:bg-zinc-800',
                         default => TALLKit::checkedBackground(color: $color, wrapped: true)
                         ?? 'has-[input:checked]:bg-zinc-800 dark:has-[input:checked]:bg-white dark:has-[input:checked]:[&_span]:bg-zinc-800',
                     },
@@ -107,7 +106,8 @@
             role="switch"
             {{
                 $attributes
-                    ->dataKey('switch')
+                    ->withDataKey('switch')
+                    ->translateAriaLabel()
                     ->merge([
                         'name' => $name,
                         'id' => $id,
@@ -116,8 +116,8 @@
                         TALLKit::dataKey(name: 'switch-group') => $group,
                         // The state text is aria-hidden, so the name stays the same when the state changes.
                         'aria-label' => match (true) {
-                            $hasStateLabel => TALLKit::plainText($slot, $labelSlot ?? $label) ?: __('Switch'),
-                            TALLKit::hasContent($labelText) => null,
+                            $hasStateLabel => TALLKit::plainText($slot, $label) ?: __('Switch'),
+                            TALLKit::hasContent($slot, $label), TALLKit::hasAriaName($attributes) => null,
                             default => __('Switch'),
                         },
                         'aria-describedby' => TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
@@ -161,7 +161,7 @@
 
                             [:where(&)]:text-zinc-800
                         ',
-                        TALLKit::generateClassBySize(size: $size, name: 'size', values: ['3', '4', '5', '6', '7', '8', '10']),
+                        TALLKit::sizeScaleClass(size: $size, name: 'size', values: ['3', '4', '5', '6', '7', '8', '10']),
                     )
             }}
         >
@@ -192,7 +192,7 @@
                     :attributes="$attributes->prefixed('loading:')"
                     x-show="busy"
                     x-cloak
-                    :size="TALLKit::adjustSize(size: $size)"
+                    :size="TALLKit::shiftSize(size: $size)"
                     :announce="false"
                 />
             @endif

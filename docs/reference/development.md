@@ -34,7 +34,9 @@ vendor/bin/pest tests/Unit/HelpersTest.php     # one file
 npm test                                       # the JavaScript (Vitest)
 ```
 
-The PHP tests run on [Orchestra Testbench](https://github.com/orchestral/testbench).
+The PHP tests run on [Orchestra Testbench](https://github.com/orchestral/testbench). Each component's tests, its sub-parts included, are in `tests/Feature/View/Components/<Name>Test.php` (`ButtonTest.php`, `DatePickerTest.php`).
+
+The values each component's `variant`, `size` and `color` know, for the warning logged in debug on an unknown one, are listed in `src/View/PropValues.php`: a new variant, or a new component with one of those props, goes there too (`tests/Unit/View/PropValuesTest.php` fails while a component with the prop is missing).
 
 ## Code style and static analysis
 

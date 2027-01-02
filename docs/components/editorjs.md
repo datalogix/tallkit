@@ -141,14 +141,14 @@ The parts around the field take the prefixes of the [field props](../guides/shar
 ```blade
 <tk:editorjs
     name="body"
-    editor:class="min-h-64 bg-zinc-50"
+    editor:class="min-h-64 bg-zinc-50 dark:bg-zinc-800"
     help="Type / to see the blocks."
 />
 ```
 
 ## Accessibility
 
-The label is linked to the editing area with `aria-labelledby` on its `role="group"` element, and that element follows the hidden field's `aria-describedby` and `aria-invalid`, so a validation error from Livewire reaches screen readers. Keyboard interaction inside the editor (Tab to the block menu, `/` for blocks, the inline toolbar on selection) is Editor.js's own.
+The label is linked to the editing area with `aria-labelledby` on its `role="group"` element, and that element follows the hidden field's `aria-describedby` and `aria-invalid`, so a validation error from Livewire reaches screen readers. A click on the label focuses the editor. Keyboard interaction inside the editor (Tab to the block menu, `/` for blocks, the inline toolbar on selection) is Editor.js's own.
 
 ## Behavior notes
 

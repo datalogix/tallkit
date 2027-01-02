@@ -15,6 +15,7 @@
             'message' => __('Do you really want to proceed with this action?'),
             'confirmLabel' => __('Confirm'),
             'cancelLabel' => __('Cancel'),
+            'phraseHint' => __('Type :text to confirm'),
         ])
     }})"
 >
@@ -26,6 +27,25 @@
         subtitle:x-text="message"
         x-on:closed="answer(false)"
     >
+        <x-slot:append>
+            {{-- Rendered only for a question with a phrase: the modal's autofocus then lands on it, before Cancel. --}}
+            <template x-if="phrase">
+                <div class="pt-2">
+                    <tk:input
+                        label="Type :text to confirm"
+                        label:content:x-text="$tallkit.format(phraseHint, { text: phrase })"
+                        x-bind:value="typed"
+                        x-on:input="typed = $event.target.value"
+                        x-on:keydown.enter.prevent="matched && (answer(true), $el.closest('dialog').close())"
+                        autocomplete="off"
+                        autocapitalize="off"
+                        spellcheck="false"
+                        autofocus
+                    />
+                </div>
+            </template>
+        </x-slot:append>
+
         <x-slot:actions>
             {{-- Focus starts on the way out: an Enter pressed out of habit mustn't confirm. --}}
             <tk:modal.close
@@ -44,7 +64,8 @@
                 class="ms-auto"
                 :$size
                 x-on:click="answer(true)"
-                :attributes="TALLKit::attributesMerge()->dataKey('modal-auto-close')"
+                x-bind:disabled="! matched"
+                :attributes="TALLKit::attributesMerge()->withDataKey('modal-auto-close')"
             />
 
             <tk:button
@@ -56,7 +77,8 @@
                 class="ms-auto"
                 :$size
                 x-on:click="answer(true)"
-                :attributes="TALLKit::attributesMerge()->dataKey('modal-auto-close')"
+                x-bind:disabled="! matched"
+                :attributes="TALLKit::attributesMerge()->withDataKey('modal-auto-close')"
             />
         </x-slot:actions>
     </tk:modal.confirm>

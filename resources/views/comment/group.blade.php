@@ -1,12 +1,11 @@
 @props([
     'size' => null,
-    // Read by the comments inside through @aware, the replies' groups included.
     'variant' => null,
     'reply' => null,
 ])
 <section {{
     $attributes
-        ->dataKey('comment-group')
+        ->withDataKey('comment-group')
         ->whereDoesntStartWith(['reply:'])
         ->classes(TALLKit::spaceBlock(size: $size, mode: 'large'))
 }}>

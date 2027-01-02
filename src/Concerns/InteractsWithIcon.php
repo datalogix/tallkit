@@ -67,6 +67,28 @@ trait InteractsWithIcon
         return $seen[$name] = $result['svg'];
     }
 
+    // A looked-up icon's ids (a flag's mask) are fixed when it is fetched: the same icon twice on a page would repeat them,
+    // and a Livewire update renders next to what an earlier request put there. The suffix comes from where the tag is
+    // written (and the Livewire component), so it is the same on every render and the morph keeps the nodes.
+    public function uniqueSvgIds(?string $svg): ?string
+    {
+        if ($svg === null || ! str_contains($svg, ' id="') || ! preg_match_all('/\sid="([^"]+)"/', $svg, $matches)) {
+            return $svg;
+        }
+
+        $place = ($this->isRenderingLivewire() ? $this->livewireComponent()?->getId() : '').'|'.implode('/', static::$tagPath);
+        $counts = $this->state('svg-ids');
+        $count = $counts[$place] = ($counts[$place] ?? 0) + 1;
+        $suffix = '-'.$this->shortHash($place).($count > 1 ? '-'.$count : '');
+        $ids = array_flip($matches[1]);
+
+        return (string) preg_replace_callback(
+            '/(\sid="|url\(#|(?:xlink:)?href="#)([^")]+)(?=[")])/',
+            fn (array $match) => isset($ids[$match[2]]) ? $match[1].$match[2].$suffix : $match[0],
+            $svg,
+        );
+    }
+
     protected function warnMissingIcon(string $name, string $status): void
     {
         // Logged once per request (iconSvg memoizes the name): in development a missing icon renders nothing.
@@ -87,6 +109,7 @@ trait InteractsWithIcon
         ]);
     }
 
+    /** @return array<string, array{status: string, svg: ?string, collection?: string}> */
     public function iconLookup(array $names, bool $retry = false, bool $refresh = false, bool $fetch = true): array
     {
         $store = Cache::store();
@@ -202,10 +225,21 @@ trait InteractsWithIcon
                 opcache_invalidate($path, true);
             }
 
-            static::$iconManifest = is_file($path) ? (array) (include $path) : [];
+            static::$iconManifest = is_file($path) ? $this->includeIconManifest($path) : [];
         }
 
         return static::$iconManifest;
+    }
+
+    protected function includeIconManifest(string $path): array
+    {
+        try {
+            return (array) (include $path);
+        } catch (\Throwable) {
+            @unlink($path);
+
+            return [];
+        }
     }
 
     protected function rememberIcons(array $icons, bool $replace = false): void
@@ -223,7 +257,20 @@ trait InteractsWithIcon
             ksort($icons);
 
             $temporary = $path.'.'.Str::random(8).'.tmp';
-            File::put($temporary, '<?php'.PHP_EOL.PHP_EOL.'return '.var_export($icons, true).';'.PHP_EOL);
+            try {
+                $written = File::put($temporary, '<?php'.PHP_EOL.PHP_EOL.'return '.var_export($icons, true).';'.PHP_EOL);
+            } catch (\Throwable $e) {
+                @unlink($temporary);
+
+                throw $e;
+            }
+
+            if ($written === false) {
+                @unlink($temporary);
+
+                return;
+            }
+
             rename($temporary, $path);
 
             if (function_exists('opcache_invalidate')) {

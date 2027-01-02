@@ -2,11 +2,17 @@ import {
   dataKey,
   dataSelector,
   FOCUSABLE,
-  formatShortcut,
-  generateId,
+  shortcutKeys,
+  isApplePlatform,
+  elementId,
+  randomId,
   isShortcut,
   isRtl,
+  PREFIX,
+  shortHash,
   onLivewireCommit,
+  onLivewireNavigated,
+  onLivewireNavigating,
   placeNextTo,
   pushEscapeLayer,
   toMilliseconds,
@@ -22,9 +28,10 @@ const MARGIN = 4
 const ARROW_MARGIN = 10
 const INTERACTIVE = 'a[href], button, input, select, textarea, summary, [role=button], [role=link]'
 const HOLD = { hover: 0, touch: 1, click: 1, focus: 2, manual: 3 }
-const TRIGGER = dataSelector('tooltip')
+// An older package script tag carries its tooltip defaults under the trigger's name.
+const TRIGGER = `${dataSelector('tooltip')}:not(script)`
 const CSS_VARIABLES = ['--tallkit-tooltip-max-width', '--tallkit-tooltip-duration']
-const SCRIPT_TIP_PREFIX = `${generateId('tip-js', '')}-`
+const SCRIPT_TIP_PREFIX = `${PREFIX}-tip-js-`
 
 const config = { ...DEFAULTS }
 
@@ -38,11 +45,12 @@ let closeTimer = null
 let warmUntil = 0
 let suppressed = null
 let lastPointerType = 'mouse'
+let pointerInput = false
 let resizeObserver = null
 let frame = null
 let pruneScheduled = false
 
-const layer = { close: () => hide(), popoverElement: null, ariaTrigger: null }
+const layer = { close: () => hide(), popoverElement: null, ariaTrigger: null, transient: true }
 
 export function installTooltips() {
   if (installed) return
@@ -55,6 +63,7 @@ export function installTooltips() {
   on('pointerout', onPointerOut)
   on('pointerdown', onPointerDown)
   on('click', onClick)
+  on('keydown', onKeyDown)
   on('focusin', onFocusIn)
   on('focusout', onFocusOut)
 
@@ -65,8 +74,8 @@ export function installTooltips() {
     })
   )
 
-  document.addEventListener('livewire:navigating', () => hide())
-  document.addEventListener('livewire:navigated', () => describeAll())
+  onLivewireNavigating(() => hide())
+  onLivewireNavigated(() => describeAll())
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => describeAll(), { once: true })
@@ -209,6 +218,7 @@ function onPointerOut(event) {
 
 function onPointerDown(event) {
   lastPointerType = event.pointerType
+  pointerInput = true
 
   if (current?.via === 'click' && !holds(event.target)) hide()
 
@@ -249,8 +259,15 @@ function onClick(event) {
   }
 }
 
+function onKeyDown() {
+  pointerInput = false
+}
+
 function onFocusIn(event) {
   const trigger = triggerOf(event.target)
+
+  // Chrome may mark a focus moved by script after a click as :focus-visible (a drawer focusing its close button).
+  if (pointerInput) return
 
   if (trigger && !isManual(trigger) && !isClick(trigger) && event.target.matches?.(':focus-visible'))
     show(trigger, 'focus')
@@ -307,7 +324,7 @@ function panelFor(trigger) {
     panel = document.createElement('div')
     panel.setAttribute('popover', 'manual')
     panel.setAttribute('role', 'tooltip')
-    panel.id = generateId('tooltip', 'panel')
+    panel.id = randomId('tooltip', 'panel')
     panel.setAttribute(dataKey('tooltip-panel'), '')
     panel.innerHTML =
       `<span ${dataKey('tooltip-panel-arrow')} aria-hidden="true"></span>` +
@@ -327,11 +344,22 @@ function panelFor(trigger) {
   return panel
 }
 
-// A kbd written as a shortcut (mod.k) is shown with the keys of the user's platform, as tk:kbd does.
+// A kbd written as a shortcut (mod.k) is shown with the keys of the user's platform, as tk:kbd does, named as the
+// server translated them when it wrote them.
 function kbdText(trigger) {
   const kbd = option(trigger, 'kbd')
 
-  return isShortcut(kbd) ? formatShortcut(kbd) : kbd
+  if (!isShortcut(kbd)) return kbd
+
+  try {
+    const keys = JSON.parse(option(trigger, 'kbd-keys') ?? 'null')
+
+    if (keys) return keys[isApplePlatform() ? 'apple' : 'other'] ?? shortcutKeys(kbd)
+  } catch {
+    // Written by hand and not JSON: the English names.
+  }
+
+  return shortcutKeys(kbd)
 }
 
 function fill(trigger) {
@@ -577,12 +605,5 @@ function nameOf(control) {
 const normalizeName = (text) => (text ?? '').replace(/\s+/g, ' ').trim().toLowerCase()
 
 function hashId(text) {
-  let hash = 0x811c9dc5
-
-  for (let i = 0; i < text.length; i++) {
-    hash ^= text.charCodeAt(i)
-    hash = Math.imul(hash, 0x01000193)
-  }
-
-  return generateId('tip-js', (hash >>> 0).toString(36))
+  return elementId('tip-js', shortHash(text))
 }

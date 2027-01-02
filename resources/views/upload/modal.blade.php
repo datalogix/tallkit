@@ -5,6 +5,7 @@
     'description' => null,
     'append' => null,
     'actions' => null,
+    'types' => null,
 ])
 <tk:modal
     :attributes="$attributes
@@ -30,6 +31,7 @@
                 :attributes="$attributes->prefixed('preview:')"
                 :$size
                 variable="previewFile()"
+                :$types
             />
 
             <div class="flex items-center justify-between gap-2 px-1 py-2">

@@ -83,7 +83,7 @@ Also accepts the [field props](../guides/shared-props.md#field-props) and the [f
 | Tag | Event | Detail | When |
 |-----|-------|--------|------|
 | `tk:tinymce` | `rendered` | `{ editor }`, the TinyMCE instance | The editor is ready, also after it is created again for a color scheme change. Dispatched on the hidden field; does not bubble. |
-| `tk:tinymce` | `upload-failed` | `{ error, file, type, message }` | An image could not be uploaded. Dispatched on the hidden field; bubbles and is cancelable. No toast is shown: `message` goes back to TinyMCE, which shows it in its own notice and drops the image. |
+| `tk:tinymce` | `upload-failed` | `{ error, file, type, message }` | An image could not be uploaded. Dispatched on the hidden field; bubbles and is cancelable. No toast is shown: `message` goes back to TinyMCE, which shows it in its own notice and drops the image. An expired page (419) or too many uploads (429) give a message of their own, in the app's language. |
 | `tk:tinymce` | `started`, `completed`, `failed` | | TinyMCE starts loading, is ready, or could not be loaded or started. Dispatched on the editor box (listen with the `editor:` prefix); do not bubble. |
 
 ```blade
@@ -107,7 +107,7 @@ Classes on the tag go to the field control; other attributes go to the hidden fi
 
 ## Accessibility
 
-TinyMCE's own: the editing area is an `iframe` with a labelled body, following the field's `aria-describedby` and `aria-invalid` (a Livewire validation error is announced), the toolbar is a WAI-ARIA toolbar (Alt+F10 moves to it), and Alt+0 opens its keyboard help.
+TinyMCE's own: the editing area is an `iframe` titled with the field's label ("Rich Text Area", translated, without one) with a labelled body, following the field's `aria-describedby` and `aria-invalid` (a Livewire validation error is announced), the toolbar is a WAI-ARIA toolbar (Alt+F10 moves to it), and Alt+0 opens its keyboard help. A click on the label focuses the editor.
 
 ## Behavior notes
 

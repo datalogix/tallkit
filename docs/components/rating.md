@@ -106,18 +106,20 @@ Classes go to the `<fieldset>` (to the `<span>` with `readonly`). The parts take
 
 ## Accessibility
 
-It follows the [WAI-ARIA radio group pattern](https://www.w3.org/WAI/ARIA/apg/patterns/radio/) with native radios: a `<fieldset>` named by its label, and one radio per star, named "1 of 5", "2 of 5"... The focus ring shows around the star that has the focus. With `readonly`, the stars are a single `role="img"` named "4.5 of 5".
+It follows the [WAI-ARIA radio group pattern](https://www.w3.org/WAI/ARIA/apg/patterns/radio/) with native radios: a `<fieldset>` named by its label, and one radio per star, named "1 of 5", "2 of 5"... The focus ring shows around the star that has the focus. With `readonly`, the stars are a single `role="img"` named "4.5 of 5", or by the `aria-label` given, translated.
 
 | Key | Action |
 |-----|--------|
 | Tab | Moves the focus into the group, to the checked star or the first one. |
 | Arrow Right / Arrow Down | Checks the next star. |
 | Arrow Left / Arrow Up | Checks the previous star. |
-| Space | Checks the star that has the focus. |
+| Space | Checks the star that has the focus; with `clearable`, on the checked star it clears the rating. |
+| Delete / Backspace | With `clearable`, clears the rating. |
 
 ## Behavior notes
 
 - A cleared rating sends `null` to the binding. A Livewire property declared with another default (`public ?int $score = 2`) goes back to that default on the next request: declare it as `public ?int $score = null` and set the starting value in `mount()`.
+- Outside Livewire, the old input after a failed submit wins over `value`.
 - Inside a [readonly form](form.md) the stars are locked and keep their colors.
 
 ## Related

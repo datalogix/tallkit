@@ -29,6 +29,10 @@
     'rowExpanded' => null,
     'tree' => null,
     'stack' => null,
+    'toolbar' => null,
+    'bulkActions' => null,
+    'total' => null,
+    'maxSelection' => null,
 ])
 @php
     $attributes = $attributes->filter(fn ($value, $key) => ! preg_match('/^(row|col)_/', $key));
@@ -54,6 +58,8 @@
         default => collect($rows),
     };
 
+    TALLKit::pushTablePageName($rows);
+
     if ($cols->isEmpty() && ($rows?->isNotEmpty() || $query !== null && ! $query instanceof \Illuminate\Database\Query\Builder)) {
         $cols = collect(TALLKit::tableDefaultColumns($rows?->first() ?? $query->getModel()));
     } elseif ($idColumn === null) {
@@ -65,13 +71,29 @@
     $cols = $treeKey ? $cols->except($treeKey) : $cols;
 
     $hasRowExpanded = isset($expanded) || isset($rowExpanded) || Str::contains($slot, 'data-role="row-expanded"', true);
-    $hasRowSelection = $rowSelection || Str::contains($slot, 'data-role="row-selection"', true) || $selectAll;
+    $hasBulkActions = TALLKit::hasContent($bulkActions);
+    $hasToolbar = TALLKit::hasContent($toolbar);
+    // The empty state names the toolbar's search when it found nothing.
+    $toolbarSearch = $hasToolbar && preg_match('/\s'.preg_quote(TALLKit::dataKey('table-toolbar-search'), '/').'="([^"]*)"/', (string) $toolbar, $toolbarSearchMatch)
+        ? html_entity_decode($toolbarSearchMatch[1], ENT_QUOTES)
+        : null;
+    $hasRowSelection = $rowSelection || Str::contains($slot, 'data-role="row-selection"', true) || $selectAll || $hasBulkActions;
     $colspan = max(1, $cols->count() + ($hasRowSelection ? 1 : 0) + ($hasRowExpanded ? 1 : 0));
+
+    // "Select all :count results" reaches past this page, so only while every result fits under maxSelection.
+    $selectTotal = match (true) {
+        ! $hasBulkActions => null,
+        $total === true => $rows instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator ? $rows->total() : null,
+        is_numeric($total) => (int) $total,
+        default => null,
+    };
+    $maxSelection = $hasRowSelection && is_numeric($maxSelection) ? (int) $maxSelection : null;
+    $allSelectable = $maxSelection === null || ($selectTotal !== null && $selectTotal <= $maxSelection);
 
     $hasPinnedColumns = Str::contains($slot, TALLKit::dataKey('column-sticky'), true) || Str::contains($slot, TALLKit::dataKey('column-pinnable'), true) || $cols->contains(fn ($col) => data_get($col, 'sticky') === 'left');
     $hasColumnFeatures = $draggable || $resizable || $toggleable || $pinnable || $hasPinnedColumns;
 
-    $tableData = $hasRowSelection || $hasRowExpanded || $hasColumnFeatures || $treeKey
+    $tableData = $hasRowSelection || $hasRowExpanded || $hasColumnFeatures || $treeKey || $hasToolbar
         ? ['x-data' => 'table('.Js::from(array_filter([
             'draggable' => (bool) $draggable,
             'resizable' => (bool) $resizable,
@@ -80,10 +102,10 @@
             'persist' => $persist,
             'minColumnWidth' => $columnMinWidth,
             'maxMinColumnWidth' => $columnMaxMinWidth,
-        ], fn ($value) => $value !== null && $value !== false)).')']
+            'maxSelection' => $maxSelection,
+        ], fn ($value) => $value !== null && $value !== false) + ($allSelectable ? [] : ['allSelectable' => false])).')']
         : [];
 
-    // Below the breakpoint each row is a card: the first column is its title, the others are labelled with their heading.
     $stackClass = match (TALLKit::tableStacked($stack) ? $stack : null) {
         true => 'tallkit-table-stack',
         'sm' => 'max-sm:tallkit-table-stack',
@@ -96,8 +118,19 @@
     $stackCell = fn ($key, $col, bool $first) => match (true) {
         $stackClass === null => [],
         $first => [TALLKit::dataKey('cell-title') => true],
-        default => ['heading' => data_get($col, 'label', Str::headline((string) data_get($col, 'name', $key)))],
+        default => ['heading' => data_get($col, 'label', TALLKit::labelFromName((string) data_get($col, 'name', $key)))],
     };
+
+    if ($hasBulkActions) {
+        $canSelectAll = $selectTotal !== null && $allSelectable;
+        // Past maxSelection, a message says why the rows can't be checked or why "Select all" is not there.
+        $selectionLimitShow = collect([
+            'selectionFull',
+            $selectTotal !== null && ! $allSelectable ? 'selectAllChecked && selectedIds.length < '.Js::from($selectTotal) : null,
+        ])->filter()->implode(' || ');
+        $selectionText = ($canSelectAll ? 'selectionAll ? '.TALLKit::jsTranslate('All :count results selected', ['count' => Js::from(TALLKit::formatNumber($selectTotal))]).' : ' : '')
+            .TALLKit::jsTranslateChoice(':count row selected|:count rows selected', 'selectedIds.length');
+    }
 
     $tableAttributes = array_filter([
         'role' => $stackClass ? 'table' : null,
@@ -105,15 +138,141 @@
         'x-bind:'.TALLKit::dataKey('column-resized') => $resizable ? 'columnResizeActive()' : null,
     ]);
 @endphp
-<div {{
-    $attributes->prefixed('container:')
-        ->dataKey('table-container')
-        ->classes([
-            'overflow-hidden',
-            'border border-zinc-800/10 dark:border-white/20 rounded-md' => $dense || $border,
-        ])
-        ->merge($tableData)
-}}>
+<div
+    {{
+        $attributes->prefixed('container:')
+            ->withDataKey('table-container')
+            ->classes([
+                'overflow-hidden',
+                'border border-zinc-800/10 dark:border-white/20 rounded-md' => $dense || $border,
+                // In a flush card the table runs edge to edge: the card draws the border, and the first and last cells line up with its title.
+                '
+                    [[data-tallkit-card-flush]>&]:rounded-[inherit] [[data-tallkit-card-flush]>&]:border-0
+                    [[data-tallkit-card-flush]>&_th:first-child]:ps-(--tallkit-card-padding)! [[data-tallkit-card-flush]>&_td:first-child]:ps-(--tallkit-card-padding)!
+                    [[data-tallkit-card-flush]>&_th:last-child]:pe-(--tallkit-card-padding)! [[data-tallkit-card-flush]>&_td:last-child]:pe-(--tallkit-card-padding)!
+                    [[data-tallkit-card-flush]>&_[data-tallkit-pagination-container]]:px-(--tallkit-card-padding)
+                ',
+            ])
+            ->merge($tableData)
+    }}
+>
+    @if ($hasToolbar)
+        <div {{
+            $attributes->prefixed('toolbar:')
+                ->withDataKey('table-toolbar-area')
+                ->classes(
+                    $dense || $border ? 'p-2.5' : 'pb-4',
+                    '[[data-tallkit-card-flush]>*>&]:px-(--tallkit-card-padding)',
+                )
+        }}>
+            {{ $toolbar }}
+        </div>
+    @endif
+
+    @if ($hasBulkActions)
+        <span
+            class="sr-only"
+            role="status"
+            x-text="selectedIds.length > 0 ? {{ $selectionText }} : ''"
+        ></span>
+
+        <div
+            {{
+                $attributes->prefixed('bulk-actions:')
+                    ->withDataKey('table-bulk-actions')
+                    ->classes(
+                        '
+                            flex flex-wrap items-center gap-2 py-2
+                            bg-zinc-50 dark:bg-white/5
+                            border-y border-zinc-800/10 dark:border-white/20
+                            [[data-tallkit-card-flush]>*>&]:px-(--tallkit-card-padding)
+                        ',
+                        $dense ? 'px-2.5' : 'px-6',
+                    )
+            }}
+            x-show="selectedIds.length > 0"
+            x-cloak
+        >
+            <span
+                {{ $attributes->prefixed('selection-count:')->classes('text-sm font-medium', TALLKit::neutralText(variant: 'strong')) }}
+                aria-hidden="true"
+                x-text="{{ $selectionText }}"
+            ></span>
+
+            @if ($canSelectAll)
+                <tk:button
+                    :attributes="$attributes->prefixed('select-all-results:')"
+                    x-show="selectAllChecked && ! selectionAll && selectedIds.length < {{ Js::from($selectTotal) }}"
+                    x-on:click="
+                        selectAllResults();
+                        $nextTick(() => selectionAll && $root.querySelector('[{{ TALLKit::dataKey('table-clear-selection') }}]')?.focus());
+                    "
+                    :label="TALLKit::translated(__('Select all :count results', ['count' => TALLKit::formatNumber($selectTotal)]))"
+                    variant="ghost"
+                    size="sm"
+                />
+            @endif
+
+            @if ($maxSelection !== null)
+                <tk:text
+                    x-show="{{ $selectionLimitShow }}"
+                    variant="subtle"
+                    size="sm"
+                >
+                    {{ trans_choice('At most :max result can be selected at once.|At most :max results can be selected at once.', $maxSelection, ['max' => TALLKit::formatNumber($maxSelection)]) }}
+                </tk:text>
+            @endif
+
+            <tk:button
+                :attributes="$attributes->prefixed('clear-selection:')->withDataKey('table-clear-selection')"
+                x-on:click="resetSelection()"
+                label="Clear selection"
+                variant="ghost"
+                size="sm"
+            />
+
+            <div class="ms-auto flex flex-wrap items-center gap-2">{{ $bulkActions }}</div>
+        </div>
+    @endif
+
+    @if ($maxSelection !== null && ! $hasBulkActions)
+        {{-- Without the bulk actions bar, the capped rows still need a reason and a way out. --}}
+        <span
+            class="sr-only"
+            role="status"
+            x-text="selectionFull ? {{ Js::from(trans_choice('At most :max result can be selected at once.|At most :max results can be selected at once.', $maxSelection, ['max' => TALLKit::formatNumber($maxSelection)])) }} : ''"
+        ></span>
+
+        <div
+            {{
+                $attributes->prefixed('selection-limit:')
+                    ->withDataKey('table-selection-limit')
+                    ->classes(
+                        'flex flex-wrap items-center gap-2 py-2 [[data-tallkit-card-flush]>*>&]:px-(--tallkit-card-padding)',
+                        $dense ? 'px-2.5' : 'px-6',
+                    )
+            }}
+            x-show="selectionFull"
+            x-cloak
+        >
+            <tk:text
+                aria-hidden="true"
+                variant="subtle"
+                size="sm"
+            >
+                {{ trans_choice('At most :max result can be selected at once.|At most :max results can be selected at once.', $maxSelection, ['max' => TALLKit::formatNumber($maxSelection)]) }}
+            </tk:text>
+
+            <tk:button
+                :attributes="$attributes->prefixed('clear-selection:')"
+                x-on:click="resetSelection()"
+                label="Clear selection"
+                variant="ghost"
+                size="sm"
+            />
+        </div>
+    @endif
+
     @if ($toggleable)
         <div
             {{ $attributes->prefixed('hidden-columns:')->classes('flex justify-end p-2') }}
@@ -128,7 +287,7 @@
                 size="sm"
                 icon="mdi:eye"
             >
-                <span x-text="{{ Js::from(__('Show hidden columns')) }} + ' (' + Object.values(columnVisibility).filter((visible) => visible === false).length + ')'"></span>
+                <span x-text="{{ TALLKit::jsTranslateChoice('Show :count hidden column|Show :count hidden columns', 'Object.values(columnVisibility).filter((visible) => visible === false).length') }}"></span>
             </tk:button>
         </div>
     @endif
@@ -137,17 +296,19 @@
     <div
         @if ($tableData === []) x-data @endif
         wire:ignore.self
-        x-init="new ResizeObserver(() => {
+        x-init="const observer = new ResizeObserver(() => {
             if ($el.scrollWidth > $el.clientWidth) {
                 $el.tabIndex = 0
                 $el.setAttribute('role', 'region')
-                $el.setAttribute('aria-label', {{ Js::from(TALLKit::translate((string) ($attributes->get('aria-label') ?? 'Table'))) }})
+                $el.setAttribute('aria-label', {{ Js::from($attributes->plainText('aria-label', 'Table')) }})
             } else {
                 $el.removeAttribute('tabindex')
                 $el.removeAttribute('role')
                 $el.removeAttribute('aria-label')
             }
-        }).observe($el.firstElementChild)"
+        });
+        observer.observe($el.firstElementChild);
+        Alpine.onElRemoved($el, () => observer.disconnect())"
         {{ $attributes->prefixed('area:')->classes('overflow-x-auto') }}
     >
         <table
@@ -155,6 +316,7 @@
                 $attributes
                     ->whereDoesntStartWith([
                         'container:', 'area:', 'hidden-columns:', 'show-columns:',
+                        'toolbar:', 'bulk-actions:', 'selection-limit:', 'selection-count:', 'select-all-results:', 'clear-selection:',
                         'columns:', 'select-all:', 'column:', 'column-',
                         'rows:', 'row:', 'row-', 'cell:', 'cell-',
                         'no-records:', 'footer:',
@@ -254,6 +416,8 @@
                     $expandedRowShell = null;
                     $treeToggle = null;
                     $treeRows = null;
+                    $boolCells = [];
+                    $rowAttributes = $attributes->prefixed('row:');
 
                     if ($treeKey && $rows !== null) {
                         // Each row followed by its children, depth first; a child's parent is the key its row gets.
@@ -277,7 +441,7 @@
                         @endphp
                         <tk:table.row
                             data-id="{{ data_get($row, $rowKey ?? 'id', $index) }}"
-                            :attributes="$attributes->prefixed('row:')->wireKey(data_get($row, $rowKey ?? 'id', $index))
+                            :attributes="$rowAttributes->wireKey(data_get($row, $rowKey ?? 'id', $index))
                                 ->merge($treeRow && $treeRow['level'] > 0 ? [TALLKit::dataKey('tree-parent') => $treeRow['parent'], 'hidden' => true] : [])"
                             :data-state="$hasRowSelection ? 'unchecked' : null"
                             :data-expanded="$hasRowExpanded ? 'close' : null"
@@ -311,10 +475,12 @@
                                     @php
                                         $selectionCell = ob_get_clean();
                                         $selectionId = preg_match('/<input[^>]*\sid="([^"]+)"/', $selectionCell, $match) ? $match[1] : null;
+                                        // Split once around the id; each later row joins the parts with its own.
+                                        $selectionParts = $selectionId ? preg_split('/(?<=["\s])'.preg_quote($selectionId, '/').'(?=["\s-])/', $selectionCell) : null;
                                     @endphp
                                     {!! $selectionCell !!}
                                 @else
-                                    {!! $selectionId ? preg_replace('/(?<=["\s])'.preg_quote($selectionId, '/').'(?=["\s-])/', TALLKit::stableId('field'), $selectionCell) : $selectionCell !!}
+                                    {!! $selectionParts ? implode(TALLKit::stableId('field'), $selectionParts) : $selectionCell !!}
                                 @endif
                             @endif
 
@@ -354,9 +520,18 @@
                                         $cellValue = TALLKit::tableCellValue(row: $row, key: $key, col: $col);
                                     @endphp
 
-                                    @if (is_bool($cellValue))
+                                    @if (is_bool($cellValue) && isset($boolCells[(int) $cellValue]))
+                                        {!! $boolCells[(int) $cellValue] !!}
+                                    @elseif (is_bool($cellValue))
+                                        @php
+                                            ob_start();
+                                        @endphp
                                         <span class="sr-only">{{ $cellValue === true ? __('Yes') : __('No') }}</span>
                                         <tk:icon :icon="$cellValue === true ? 'mdi:check' : 'mdi:close'" />
+                                        @php
+                                            $boolCells[(int) $cellValue] = ob_get_clean();
+                                        @endphp
+                                        {!! $boolCells[(int) $cellValue] !!}
                                     @else
                                         {!! $cellValue !!}
                                     @endif
@@ -462,7 +637,7 @@
                         @endif
                     @empty
                         <tk:table.row.no-records
-                            :attributes="$attributes->prefixed('no-records:')"
+                            :attributes="$attributes->prefixed('no-records:')->merge($toolbarSearch !== null ? ['empty:search' => $toolbarSearch] : [])"
                             :x-bind:colspan="$resizable ? 'columnColspan()' : null"
                             :colspan="$colspan"
                         >
@@ -514,3 +689,4 @@
         />
     @endif
 </div>
+@php(TALLKit::popTablePageName())

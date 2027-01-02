@@ -3,7 +3,14 @@ import { popover } from './popover'
 import { listbox } from './listbox'
 import { bindableField } from '../mixins/bindable-field'
 
-export function combobox({ value = null, multiple = false, trigger = null, creatable = false, texts = {} } = {}) {
+export function combobox({
+  value = null,
+  multiple = false,
+  trigger = null,
+  creatable = false,
+  nullable = false,
+  texts = {}
+} = {}) {
   const isInputTrigger = trigger === 'input'
   const _popover = popover({ mode: 'manual', position: 'bottom', align: 'start', matchTriggerWidth: true })
   const _listbox = listbox({ hideEmpty: false, clearOnSelect: !multiple, tabSelects: false, texts })
@@ -18,11 +25,16 @@ export function combobox({ value = null, multiple = false, trigger = null, creat
 
       return raw ? String(raw).split(',').filter(Boolean) : []
     },
+    // The hidden input would send '' for no value: a nullable property gets null instead.
     toWire: multiple
       ? function () {
           return [...(this.value ?? [])]
         }
-      : null
+      : nullable
+        ? function () {
+            return this.value ?? null
+          }
+        : null
   })
 
   return {
@@ -34,7 +46,9 @@ export function combobox({ value = null, multiple = false, trigger = null, creat
 
     value: value ?? (multiple ? [] : null),
     combobox: null,
+    disabled: false,
     _stopLabelFocus: null,
+    _disabledObserver: null,
 
     selectedLabel() {
       if (multiple || this.value == null) return null
@@ -82,6 +96,7 @@ export function combobox({ value = null, multiple = false, trigger = null, creat
       _popover.destroy.call(this)
       _listbox.destroy.call(this)
       this._stopLabelFocus?.()
+      this._disabledObserver?.disconnect()
     },
 
     init() {
@@ -91,6 +106,11 @@ export function combobox({ value = null, multiple = false, trigger = null, creat
       this.combobox = isInputTrigger ? this.input : queryData(this.$root, 'combobox')
 
       _bindableField.init.call(this)
+
+      // The root is wire:ignore: Livewire syncs only the control's disabled attribute, the rest follows it.
+      this.disabled = this.isDisabled()
+      this._disabledObserver = new MutationObserver(() => (this.disabled = this.isDisabled()))
+      this._disabledObserver.observe(this.combobox, { attributes: true, attributeFilter: ['disabled'] })
 
       if (creatable && this.list) {
         // The Create button sits after the list: owned by it, it is the list's last option for screen readers.
@@ -295,7 +315,6 @@ export function combobox({ value = null, multiple = false, trigger = null, creat
       return this.value.map(String).includes(String(v))
     },
 
-    // The text typed when no option has it exactly and it isn't picked yet: what "Create" would add.
     creatableQuery() {
       const query = creatable ? (this.query ?? '').trim() : ''
 

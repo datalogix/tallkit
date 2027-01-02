@@ -1,5 +1,8 @@
 @props([
     'size' => null,
+    'variant' => null,
+    'color' => null,
+    'scheme' => null,
     'image' => null,
     'alt' => null,
     'header' => null,
@@ -14,26 +17,58 @@
     'divided' => null,
     'content' => null,
     'flush' => null,
+    'href' => null,
+    'route' => null,
+    'parameters' => null,
+    'navigate' => null,
+    'external' => null,
 ])
+@php
+    $linked = TALLKit::hasContent($href) || TALLKit::hasContent($route);
+    $linkLabel = $linked ? TALLKit::plainText($attributes->plainText('aria-label'), $title, $subtitle) : '';
+@endphp
 <div
     {{
         $attributes
-            ->dataKey('card')
+            ->withDataKey('card')
             ->whereDoesntStartWith([
-                'image:', 'section:',
+                'image:', 'section:', 'link:',
                 'icon', 'badge', 'container:', 'list:', 'title:', 'subtitle:', 'separator:', 'content:', 'actions:',
             ])
+            ->when($linked, fn ($attrs) => $attrs->except(['aria-label', 'target', 'rel'])->classes('
+        relative
+        has-[>[data-tallkit-card-link]:focus-visible]:tallkit-focus-outline
+        '))
             ->classes(
-                '
-                    [:where(&)]:bg-white dark:[:where(&)]:bg-zinc-800
-                    border border-zinc-100 dark:border-white/10
-                    overflow-hidden shadow-sm
-                ',
+                TALLKit::cardClasses(color: $color, variant: $variant, scheme: $scheme),
+                'overflow-hidden',
                 TALLKit::fontSize(size: $size),
                 TALLKit::roundedSize(size: $size, mode: 'large'),
             )
     }}
 >
+    {{--
+        A stretched link under the content, not an <a> around it: the buttons and links inside stay
+        interactive (layout.css lets their clicks through) and the card's name is its title.
+    --}}
+    @if ($linked)
+        <tk:element
+            kind="card-link"
+            :attributes="$attributes->prefixed('link:')
+                ->merge(array_filter([
+                    'target' => $attributes->get('target'),
+                    'rel' => $attributes->get('rel'),
+                ], fn ($value) => $value !== null), escape: false)
+                ->classes('absolute inset-0 rounded-[inherit] focus-visible:outline-none hover:bg-current/5 transition-colors')
+            "
+            :$href
+            :$route
+            :$parameters
+            :$navigate
+            :$external
+            :aria-label="$linkLabel === '' ? null : TALLKit::translated($linkLabel)"
+        />
+    @endif
     @if ($image)
         <img
             {{ $attributes->prefixed('image:')->classes('w-full object-cover') }}

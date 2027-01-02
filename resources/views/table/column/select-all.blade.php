@@ -3,18 +3,20 @@
     :sortable="false"
     align="center"
 >
-    @if ($slot->hasActualContent())
+    @if (TALLKit::hasContent($slot))
         {{ $slot }}
     @else
+        {{ ($slotMarkers = TALLKit::fragmentMarkers($slot))[0] }}
         <tk:checkbox
             :attributes="$attributes->prefixed('checkbox:')"
             aria-label="Select all rows"
             x-model="selectAllChecked"
             x-on:change="toggleAll"
             indeterminate
-            x-effect="$el.indeterminate = selected.length > 0 && ! selectAllChecked"
+            x-effect="$el.indeterminate = selectedIds.length > 0 && ! selectAllChecked"
             :label="false"
             size="sm"
         />
+        {{ $slotMarkers[1] }}
     @endif
 </tk:table.column>

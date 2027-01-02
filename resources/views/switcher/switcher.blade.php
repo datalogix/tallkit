@@ -23,7 +23,7 @@
     >
         <tk:button
             :attributes="$attributes->prefixed('trigger:')
-                ->dataKey('control')
+                ->withDataKey('control')
                 ->classes('[:where(&)]:min-h-11 [:where(&)]:min-w-11 [:where(&)]:h-auto [:where(&)]:-mx-2 px-2 [:where(&)]:text-[length:inherit] [:where(&)]:font-[inherit] [:where(&)]:whitespace-normal')"
             variant="ghost"
             :aria-label="TALLKit::hasContent($ariaLabel) ? $ariaLabel : TALLKit::translated(__('Switch from :label', ['label' => $title]))"
@@ -52,7 +52,7 @@
             @foreach (collect($items) as $index => $item)
                 <tk:switcher.item
                     :attributes="TALLKit::attributesMerge($attributes->prefixed('item:'), TALLKit::attributesFromItem($item))"
-                    wire:key="{{ TALLKit::generateId(prefix: 'switcher-item', name: (string) data_get($item, 'href', $index)) }}"
+                    wire:key="{{ TALLKit::elementId(prefix: 'switcher-item', name: (string) data_get($item, 'href', $index)) }}"
                     :$size
                 />
             @endforeach

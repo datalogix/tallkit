@@ -3,10 +3,11 @@
     'icon' => null,
     'cancel' => null,
     'sticky' => true,
+    'disabled' => null,
 ])
 <div {{
     $attributes
-        ->dataKey('form-actions')
+        ->withDataKey('form-actions')
         ->whereDoesntStartWith(['submit:', 'cancel:'])
         ->merge(['x-data' => $sticky ? 'formActions' : null, 'wire:ignore.self' => $sticky ? true : null])
         ->classes('flex flex-wrap items-center justify-end gap-2 py-4')
@@ -35,8 +36,9 @@
         />
     @endif
 
+    {{-- The row only holds buttons: disabled is for the submit, as on a button. --}}
     <tk:submit
-        :attributes="$attributes->prefixed('submit:')"
+        :attributes="$attributes->prefixed('submit:')->merge(TALLKit::isAttributeEnabled($disabled) ? ['disabled' => true] : [])"
         :$label
         :$icon
         variant="primary"

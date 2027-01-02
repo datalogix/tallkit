@@ -11,8 +11,8 @@
         ])
     }})"
     :attributes="$attributes->withElementProps(get_defined_vars())
-        ->dataKey('copyable-content', $content)
-        ->dataKey('copyable-target', $target)
+        ->withDataKey('copyable-content', $content)
+        ->withDataKey('copyable-target', $target)
         ->classes('min-w-6 min-h-6')
     "
     :x-bind:aria-label="TALLKit::hasContent($ariaLabel, $label, $slot)

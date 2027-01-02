@@ -260,7 +260,7 @@ Classes and attributes on `tk:listbox` go to its wrapper. To reach the parts, pr
 
 ## Accessibility
 
-Follows the WAI-ARIA listbox pattern, with the search box as a combobox (`role="combobox"`, `aria-autocomplete="list"`, `aria-controls` pointing to the list). The highlighted option is announced through `aria-activedescendant`, so the focus stays in the search box. After typing, the number of results is announced ("2 results available", "No records found").
+Follows the WAI-ARIA listbox pattern. `aria-label` (translated), `aria-labelledby` and `aria-describedby` on the tag go to the `role="listbox"` list, not the box around it. It uses the search box as a combobox (`role="combobox"`, `aria-autocomplete="list"`, `aria-controls` pointing to the list). The highlighted option is announced through `aria-activedescendant`, so the focus stays in the search box. Each option has its own id, even when two lists on the page use the same `wire:key`s. An option with `href` keeps its link for a middle click, but with `tabindex="-1"`: Tab leaves the list instead of walking through its links. After typing, the number of results is announced ("2 results available", "No records found").
 
 | Key | Action |
 |-----|--------|

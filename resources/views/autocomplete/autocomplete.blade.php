@@ -50,7 +50,7 @@
             :$items
             :$size
             :id="$listboxId"
-            :aria-labelledby="TALLKit::hasContent($label) ? $id.'-label' : null"
+            :aria-labelledby="TALLKit::fieldLabelId($id, $label)"
         >
             {{ $slot }}
         </tk:listbox.items>

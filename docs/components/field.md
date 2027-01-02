@@ -48,7 +48,7 @@ tk:field
     <tk:field.control
         icon="mdi:magnify"
         kbd="/"
-        class="h-10 items-center rounded-lg border border-zinc-200 bg-white shadow-xs dark:border-white/10 dark:bg-white/5"
+        class="h-10 items-center rounded-lg border border-zinc-200 bg-white shadow-xs focus-within:tallkit-focus-ring dark:border-white/10 dark:bg-white/5"
     >
         <input
             id="order_lookup"
@@ -60,7 +60,7 @@ tk:field
 </tk:field.wrapper>
 ```
 
-A bordered box with a magnifier icon, the input and a `/` key hint at its end. `tk:field.control` places `icon`, `icon-trailing`, `kbd` and `loading` around your own control, in one row whose box you style with `class`.
+A bordered box with a magnifier icon, the input and a `/` key hint at its end; `focus-within:tallkit-focus-ring` rings the box while the input has the focus, since the input itself has no outline. `tk:field.control` places `icon`, `icon-trailing`, `kbd` and `loading` around your own control, in one row whose box you style with `class`.
 
 ### Label extras
 
@@ -309,7 +309,7 @@ With `inline`, `align` chooses where the control goes: `left` before the label, 
 | `inline` | bool | `false` | Puts the control and the label side by side, for checkboxes and switches. |
 | `align` | string | `left` | With `inline`: `left` puts the control before the label, `right` after it. `justify-right` puts the label at the start and the control at the end of the line; `justify-left` puts the control at the start and the label at the end. |
 
-Also accepts the [field props](../guides/shared-props.md#field-props): `label`, `description`, `help`, `prefix`, `suffix`, `badge`, `info`, `size`, `showError`... `bag` has no effect here: the error bag is the one of the control with the same `id`, or the one set with `error:bag`. When there is nothing around the control (no label, description, help, prefix or suffix), only the control and its error are rendered. Inside a `tk:field.group`, that error is rendered below the group's row instead (before the group's help text), with the same `<id>-error` id.
+Also accepts the [field props](../guides/shared-props.md#field-props): `label`, `description`, `help`, `prefix`, `suffix`, `badge`, `info`, `size`, `showError`... `bag` has no effect here: the error bag is the one of the control with the same `id`, or the one set with `error:bag`. When there is nothing around the control (no label, description, help, prefix or suffix), only the control and its error are rendered. Placed directly inside a `tk:field.group`, also through an `@include` or in the view of a component placed there (not in the slot of another component in the group, such as a `tk:dropdown`), that error is rendered below the group's row instead (before the group's help text), with the same `<id>-error` id.
 
 ### `tk:field.control`
 
@@ -377,8 +377,9 @@ The label is a `<label>` whose `for` is the field's id. The description, the hel
 - With `inline`, the field gets `data-tallkit-field-inline` with the `align` value, and the package CSS places the label, control and texts from it, in the `components` layer: a utility class on one of them (`<tk:checkbox align="right" label:class="col-start-2" />`) overrides that placement.
 - A `tk:field.group` with `label:for` keeps a real `<label>` pointing to that id instead of becoming a named group.
 - The validation error is read from the bag by `name`; without a `name`, no error is shown.
-- In a `tk:field.group`, the validation error of a control with no label, description, help, prefix or suffix of its own is shown under the whole row, not between the controls, so the row stays aligned; its id is still `<id>-error`, as listed in the control's `aria-describedby`.
+- Directly inside a `tk:field.group`, the validation error of a control with no label, description, help, prefix or suffix of its own is shown under the whole row, not between the controls, so the row stays aligned; its id is still `<id>-error`, as listed in the control's `aria-describedby`.
 - In a `tk:field.group`, a control with icons, a clear button or a spinner (wrapped by `tk:field.control`) fills the free width of the row, and an invalid control keeps its red border on every side, including the sides next to the prefix and suffix.
+- A nested Livewire component is a boundary: fields, steps or items it renders don't defer to, count in or inherit from a group, stepper or accordion of the parent's view.
 
 ## Related
 

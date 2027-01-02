@@ -99,6 +99,14 @@ test('field context stores the bag by id', function () {
     $this->assertNull(TALLKit::fieldErrorBag(null));
 });
 
+test('field context leaves out the label from the name when the tag has an accessible name', function () {
+    $this->assertNull(fieldContext(['wire:model.live' => 'twoFactor', 'aria-label' => 'Two-factor authentication'])[2]);
+    $this->assertNull(fieldContext(['name' => 'email', 'aria-labelledby' => 'heading'])[2]);
+    $this->assertSame('Email', fieldContext(['name' => 'email', 'aria-label' => 'Mail'], true)[2]);
+    $this->assertSame('Shown', fieldContext(['name' => 'email', 'aria-label' => 'Mail'], 'Shown')[2]);
+    $this->assertSame('Email', fieldContext(['name' => 'email', 'aria-label' => 'Mail'], scope: ['placeholder' => true])[3]);
+});
+
 test('field context scope placeholder', function () {
     $this->assertSame('Email', fieldContext(['name' => 'email', 'placeholder' => 'x'], scope: ['placeholder' => true])[3]);
 });
@@ -219,6 +227,14 @@ test('field date value reads instants in the app timezone', function () {
     $this->assertSame('2026-10-14', TALLKit::fieldDateValue(Carbon::parse('2026-10-15T02:30:00Z')));
 });
 
+test('field date value keeps the calendar days of a date range, as its synthesizer sends them', function () {
+    $range = DateRange::between('2026-01-01', '2026-01-31');
+    config(['app.timezone' => 'America/Sao_Paulo']);
+
+    $this->assertSame(['start' => '2026-01-01', 'end' => '2026-01-31'], TALLKit::fieldDateValue($range));
+    $this->assertSame(['start' => '2026-01-01', 'end' => '2026-01-31'], $range->jsonSerialize());
+});
+
 test('field old checked ignores nested old input', function () {
     withOldInput(['terms' => [['x'], '1']]);
 
@@ -242,6 +258,26 @@ test('field old checked', function () {
     $this->assertFalse(TALLKit::fieldOldChecked('tags', true, 3));
     $this->assertTrue(TALLKit::fieldOldChecked('count', false, 3));
     $this->assertFalse(TALLKit::fieldOldChecked('missing', true));
+});
+
+test('label from name', function () {
+    $this->assertSame('User', TALLKit::labelFromName('user_id'));
+    $this->assertSame('Author', TALLKit::labelFromName('authorId'));
+    $this->assertSame('Name', TALLKit::labelFromName('user.name'));
+    $this->assertSame('Unit Price', TALLKit::labelFromName('items.0.unit_price'));
+    $this->assertSame('Tags', TALLKit::labelFromName('tags.*'));
+    $this->assertSame('Id', TALLKit::labelFromName('id'));
+    $this->assertSame('0', TALLKit::labelFromName('0'));
+    $this->assertNull(TALLKit::labelFromName(''));
+    $this->assertNull(TALLKit::labelFromName(null));
+});
+
+test('field label id', function () {
+    $this->assertSame('email-label', TALLKit::fieldLabelId('email'));
+    $this->assertSame('email-label', TALLKit::fieldLabelId('email', 'Email'));
+    $this->assertNull(TALLKit::fieldLabelId('email', null));
+    $this->assertNull(TALLKit::fieldLabelId('email', ''));
+    $this->assertNull(TALLKit::fieldLabelId(null, 'Email'));
 });
 
 test('field described by', function () {
@@ -388,4 +424,52 @@ test('field mask without masks', function () {
 
     $this->assertNull(TALLKit::fieldMask('cpf', null, 'text'));
     $this->assertSame('cpf', TALLKit::fieldMask(mask: 'cpf'));
+});
+
+test('field group radius follows the size of its controls', function () {
+    expect(array_map(TALLKit::fieldGroupRadius(...), ['xs', 'sm', null, 'lg', 'xl', '2xl', '3xl']))->toBe([
+        '[--tallkit-group-radius:var(--radius-md)]',
+        '[--tallkit-group-radius:var(--radius-md)]',
+        '[--tallkit-group-radius:var(--radius-lg)]',
+        '[--tallkit-group-radius:var(--radius-lg)]',
+        '[--tallkit-group-radius:var(--radius-xl)]',
+        '[--tallkit-group-radius:var(--radius-xl)]',
+        '[--tallkit-group-radius:var(--radius-2xl)]',
+    ]);
+});
+
+test('choiceGroupClasses styles the options of the cards and segmented variants only', function () {
+    $this->assertStringContainsString('[&_[data-tallkit-field]:has(:checked)]:border-zinc-800', TALLKit::choiceGroupClasses('cards'));
+    $this->assertStringContainsString('[&_[data-tallkit-control]]:sr-only', TALLKit::choiceGroupClasses('segmented'));
+    $this->assertNull(TALLKit::choiceGroupClasses(null));
+    $this->assertNull(TALLKit::choiceGroupClasses('other'));
+
+    foreach (['cards', 'segmented'] as $variant) {
+        $this->assertStringContainsString('[&_[data-tallkit-field]>[data-tallkit-label]]:cursor-pointer', TALLKit::choiceGroupClasses($variant));
+        $this->assertStringContainsString('[&_[data-tallkit-field]:has(:disabled)>[data-tallkit-label]]:cursor-default', TALLKit::choiceGroupClasses($variant));
+    }
+});
+
+test('choiceSegments splits the options into runs of ungrouped options and groups, in order', function () {
+    $this->assertSame([], TALLKit::choiceSegments([]));
+    $this->assertSame([['heading' => null, 'options' => ['a' => 'A', 'b' => 'B']]], TALLKit::choiceSegments(['a' => 'A', 'b' => 'B']));
+    $this->assertSame([
+        ['heading' => null, 'options' => ['a' => 'A']],
+        ['heading' => 'Fruits', 'options' => ['f' => 'F']],
+        ['heading' => 2024, 'options' => ['y' => 'Y']],
+        ['heading' => null, 'options' => ['b' => 'B', 'c' => 'C']],
+    ], TALLKit::choiceSegments(['a' => 'A', 'Fruits' => ['f' => 'F'], 2024 => ['y' => 'Y'], 'b' => 'B', 'c' => 'C']));
+});
+
+test('field context drops an empty aria-label or aria-labelledby and keeps the label from the name', function () {
+    foreach (['', null, false, '  '] as $empty) {
+        $attributes = new ComponentAttributeBag(['name' => 'email', 'aria-label' => $empty, 'aria-labelledby' => $empty]);
+
+        $this->assertSame('Email', TALLKit::fieldContext($attributes)[2]);
+        $this->assertFalse($attributes->has('aria-label'));
+        $this->assertFalse($attributes->has('aria-labelledby'));
+    }
+
+    $this->assertTrue(TALLKit::hasAriaName(new ComponentAttributeBag(['aria-labelledby' => 'heading'])));
+    $this->assertFalse(TALLKit::hasAriaName(new ComponentAttributeBag(['aria-label' => false, 'aria-labelledby' => ''])));
 });

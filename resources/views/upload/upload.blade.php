@@ -32,7 +32,7 @@
     $initials = $pictured && TALLKit::hasContent($initials) ? TALLKit::avatarInitials(value: (string) $initials) : null;
     $disk = TALLKit::uploadDisk($disk);
     $missing = '__tallkit_upload_missing__';
-    $boundValue = TALLKit::inLivewire() && $fieldName && data_get($this, $fieldName, $missing) !== $missing ? data_get($this, $fieldName) : null;
+    $boundValue = TALLKit::isRenderingLivewire() && $fieldName && data_get($this, $fieldName, $missing) !== $missing ? data_get($this, $fieldName) : null;
     $stored = is_string($stored) || $stored === true ? $stored : false;
 
     if ($boundValue !== null && $stored === false) {
@@ -42,16 +42,15 @@
     $keptName = null;
     $keptField = null;
 
-    if (! TALLKit::inLivewire() && $name) {
+    if (! TALLKit::isRenderingLivewire() && $name) {
         $baseName = Str::before($name, '[]');
         $keptName = (str_ends_with($baseName, ']') ? substr($baseName, 0, -1).'_kept]' : $baseName.'_kept');
-        $keptField = Str::replace(['[', ']'], ['.', ''], $keptName);
+        $keptField = TALLKit::errorKey($keptName);
+        $keptFiles = TALLKit::fieldOldValue($keptField, $missing);
 
-        $oldInput = request()->hasSession() ? request()->session()->getOldInput() : [];
-
-        if (Arr::has($oldInput, $keptField)) {
+        if ($keptFiles !== $missing) {
             $value = array_values(array_filter(
-                (array) Arr::get($oldInput, $keptField),
+                (array) $keptFiles,
                 fn ($file) => is_string($file) && ($stored !== false
                     ? TALLKit::isUploadInDirectory($file, $stored, $disk)
                     : TALLKit::isUploadStored($file, $value, $disk)),
@@ -60,10 +59,15 @@
     }
 
     $files = TALLKit::uploadedFiles(value: $value ?? $boundValue, disk: $disk, stored: $stored);
-    $previewName = TALLKit::stableId('upload-preview');
-    $hintText = $hint === false ? null : (TALLKit::hasContent($hint) ? $hint : TALLKit::uploadHintText($accept, $maxSize, $maxFiles, (bool) $multiple));
+    $previewName = $pictured ? null : TALLKit::stableId('upload-preview');
+    $previewTypes = TALLKit::uploadPreviewTypes($accept);
+    // The hint built from the limits is translated already: tk:text shows it as is.
+    $hintText = match (true) {
+        $hint === false => null,
+        TALLKit::hasContent($hint) => $hint,
+        default => ($autoHint = TALLKit::uploadHintText($accept, $maxSize, $maxFiles, (bool) $multiple)) !== null ? TALLKit::translated($autoHint) : null,
+    };
 @endphp
-{{-- In the document variant the label is the card's title: the field's own stays for screen readers. --}}
 <tk:field.wrapper
     :$name
     :attributes="$attributes->withFieldProps(get_defined_vars())->merge($variant === 'document' ? ['label:sr-only' => true] : [])"
@@ -99,7 +103,7 @@
         :aria-invalid="isInvalid() ? 'true' : null"
         {{
             $attributes->prefixed('control:')
-                ->dataKey('control')
+                ->withDataKey('control')
                 ->merge(['wire:key' => $attributes->get('wire:key')])
                 ->classes('flex flex-col gap-2 has-[>input[type=file]:disabled]:opacity-disabled', $attributes->get('class'))
                 ->merge([
@@ -155,13 +159,13 @@
             :$color
         >
             @if ($variant === 'logo')
-                {{-- Whole on white, as tk:avatar logo square. --}}
                 <template x-if="files.length && files[0].url">
                     <tk:upload.preview
                         :attributes="$attributes->prefixed('preview:')->classes('size-full bg-white border border-zinc-200 dark:border-zinc-700', Str::afterLast(TALLKit::roundedSize(size: $size), ':'))"
                         :$size
                         image:class="object-contain p-0.5"
                         variable="files[0]"
+                        :types="$previewTypes"
                         :show-error="false"
                     />
                 </template>
@@ -172,6 +176,7 @@
                         :$size
                         image:class="object-cover"
                         variable="files[0]"
+                        :types="$previewTypes"
                         :show-error="false"
                     />
                 </template>
@@ -190,6 +195,7 @@
                     >
                         <tk:upload.chip
                             :attributes="$attributes->prefixed('tile:')"
+                            :types="$previewTypes"
                             :$size
                             :$color
                         />
@@ -201,6 +207,7 @@
                     >
                         <tk:upload.list-item
                             :attributes="$attributes->prefixed('tile:')"
+                            :types="$previewTypes"
                             :$size
                             :$color
                         />
@@ -212,6 +219,7 @@
                     >
                         <tk:upload.tile
                             :attributes="$attributes->prefixed('tile:')"
+                            :types="$previewTypes"
                             :$size
                             :$multiple
                             :$variant
@@ -229,7 +237,7 @@
                         $attributes->prefixed('error-message:')
                             ->classes(
                                 TALLKit::text(color: 'red'),
-                                TALLKit::fontSize(size: TALLKit::adjustSize(size: $size))
+                                TALLKit::fontSize(size: TALLKit::shiftSize(size: $size))
                             )
                     }}
                     role="alert"
@@ -260,11 +268,14 @@
             </span>
         @endif
 
-        <tk:upload.modal
-            :attributes="$attributes->prefixed('modal:')"
-            :name="$previewName"
-            :$size
-        />
+        @unless ($pictured)
+            <tk:upload.modal
+                :attributes="$attributes->prefixed('modal:')"
+                :name="$previewName"
+                :types="$previewTypes"
+                :$size
+            />
+        @endunless
     </div>
 
     {{-- Outside wire:ignore, so each Livewire update brings it. --}}

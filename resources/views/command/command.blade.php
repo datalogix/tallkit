@@ -11,7 +11,7 @@
         TALLKit::roundedSize(size: $size, mode: 'large')
     )"
     :$size
-    search:class="border-0 py-1 outline-none ring-0! rounded-none"
+    search:class="border-0 py-1 ring-0! -outline-offset-2! rounded-none"
     :items:class="TALLKit::classes(
         TALLKit::paddingInline(size: $size, mode: 'smallest'),
         TALLKit::marginBottom(size: $size, mode: 'small'),

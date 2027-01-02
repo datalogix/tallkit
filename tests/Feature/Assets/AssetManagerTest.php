@@ -26,7 +26,7 @@ test('scripts renders the script tag', function () {
     config(['tallkit.tooltip' => []]);
 
     $this->assertSame(
-        '<script src="/tallkit/tallkit.js?id='.versionHash().'" data-navigate-once data-timezone="UTC"></script>',
+        '<script src="/tallkit/tallkit.js?id='.versionHash().'" data-navigate-once data-tallkit-timezone="UTC" data-tallkit-locale="en"></script>',
         AssetManager::scripts(),
     );
     $this->assertTrue(app('tallkit')->state('assets')['scripts']);
@@ -58,14 +58,14 @@ test('scripts version falls back to the build time without a manifest entry', fu
 test('scripts without alpine', function () {
     config(['tallkit.load_alpine' => false]);
 
-    $this->assertStringContainsString(' data-load-alpine="false"', AssetManager::scripts());
+    $this->assertStringContainsString(' data-tallkit-load-alpine="false"', AssetManager::scripts());
 });
 
 test('scripts with tooltip config drops empty values', function () {
     config(['tallkit.tooltip' => ['delay' => 100, 'position' => null, 'align' => '', 'arrow' => false]]);
 
     $this->assertStringContainsString(
-        " data-tooltip='".e(json_encode(['delay' => 100, 'arrow' => false]))."'",
+        " data-tallkit-tooltip-defaults='".e(json_encode(['delay' => 100, 'arrow' => false]))."'",
         AssetManager::scripts(),
     );
 });
@@ -84,7 +84,7 @@ test('scripts url is relative and keeps the base path', function () {
 test('scripts escapes tooltip values', function () {
     config(['tallkit.tooltip' => ['class' => "a'b<c"]]);
 
-    $this->assertStringContainsString(" data-tooltip='".e(json_encode(['class' => "a'b<c"]))."'", AssetManager::scripts());
+    $this->assertStringContainsString(" data-tallkit-tooltip-defaults='".e(json_encode(['class' => "a'b<c"]))."'", AssetManager::scripts());
     $this->assertStringNotContainsString("a'b", AssetManager::scripts());
 });
 
@@ -121,4 +121,38 @@ test('marks rendered components on every request', function () {
     Blade::render('<tk:badge>Hi</tk:badge>');
 
     $this->assertTrue(app('tallkit')->state('assets')['components']);
+});
+
+test('scripts pass the number separators that are set', function () {
+    $this->assertStringNotContainsString('separator', AssetManager::scripts());
+
+    config(['tallkit.number' => ['decimal_separator' => ',', 'thousands_separator' => null]]);
+    $this->assertStringContainsString(' data-tallkit-decimal-separator=","', AssetManager::scripts());
+    $this->assertStringNotContainsString('data-thousands-separator', AssetManager::scripts());
+
+    config(['tallkit.number' => ['decimal_separator' => null, 'thousands_separator' => '']]);
+    $this->assertStringContainsString(' data-tallkit-thousands-separator=""', AssetManager::scripts());
+});
+
+test('scripts pass the locale numbers and dates are written in', function () {
+    app()->setLocale('pt_BR');
+    $this->assertStringContainsString(' data-tallkit-locale="pt-BR"', AssetManager::scripts());
+
+    app()->setLocale('en-gb');
+    $this->assertStringContainsString(' data-tallkit-locale="en-GB"', AssetManager::scripts());
+
+    app()->setLocale('jp');
+    config(['app.fallback_locale' => 'pt_BR']);
+    $this->assertStringContainsString(' data-tallkit-locale="pt-BR"', AssetManager::scripts());
+});
+
+test('without intl, scripts pass the separators PHP writes numbers with', function () {
+    TALLKit::partialMock()->shouldReceive('hasIntl')->andReturn(false);
+    app()->setLocale('pt_BR');
+
+    $html = AssetManager::scripts();
+
+    $this->assertStringContainsString(' data-tallkit-decimal-separator="."', $html);
+    $this->assertStringContainsString(' data-tallkit-thousands-separator=","', $html);
+    $this->assertStringContainsString(' data-tallkit-locale="pt-BR"', $html);
 });

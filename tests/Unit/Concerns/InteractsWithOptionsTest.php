@@ -248,3 +248,30 @@ test('lazy collections are unwrapped like collections', function () {
 test('a single enum case is one option', function () {
     $this->assertSame(['inactive' => 'Inactive!'], parse(['options' => InteractsWithOptionsStatus::Inactive]));
 });
+
+test('valueDisplay reads label, color and icon from an object, its name from an enum, a scalar as the label', function () {
+    $this->assertSame(['label' => 'Active!', 'color' => null, 'icon' => null], TALLKit::valueDisplay(InteractsWithOptionsStatus::Active));
+    $this->assertSame(['label' => 'Small', 'color' => null, 'icon' => null], TALLKit::valueDisplay(InteractsWithOptionsSize::Small));
+    $this->assertSame(['label' => 'Draft', 'color' => null, 'icon' => null], TALLKit::valueDisplay('Draft'));
+    $this->assertSame(['label' => null, 'color' => null, 'icon' => null], TALLKit::valueDisplay(new \stdClass));
+
+    $object = new class
+    {
+        public function label(): string
+        {
+            return 'Shipped';
+        }
+
+        public function color(): string
+        {
+            return 'blue';
+        }
+
+        public function icon(): int
+        {
+            return 1;
+        }
+    };
+
+    $this->assertSame(['label' => 'Shipped', 'color' => 'blue', 'icon' => null], TALLKit::valueDisplay($object));
+});

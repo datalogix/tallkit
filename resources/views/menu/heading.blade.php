@@ -10,7 +10,7 @@
         TALLKit::neutralText(variant: 'subtle'),
         TALLKit::padding(size: $size, mode: 'smallest'),
     )"
-    :size="TALLKit::adjustSize(size: $size)"
+    :size="TALLKit::shiftSize(size: $size)"
     :$label
 >
     {{ $slot }}

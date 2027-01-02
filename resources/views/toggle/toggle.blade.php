@@ -19,7 +19,7 @@
     $iconOn ??= $icon;
     $iconOff ??= $icon;
     $hasStateLabel = TALLKit::hasContent($labelOn, $labelOff);
-    $content = $slot->hasActualContent() ? $slot : $label;
+    $content = TALLKit::slotOr($slot, $label);
     $hasContent = TALLKit::hasContent($content) || $hasStateLabel;
     $isColored = $color && TALLKit::isColor($color) && ! in_array($color, ['slate', 'gray', 'zinc', 'stone'], true);
 
@@ -42,7 +42,7 @@
     <label
         {{
             $attributes->prefixed('control:')
-                ->dataKey('control')
+                ->withDataKey('control')
                 ->merge($tip['attributes'])
                 ->merge([
                     'x-data' => $loading ? 'toggle('.Js::from(array_filter([
@@ -127,7 +127,8 @@
             type="checkbox"
             {{
                 $attributes
-                    ->dataKey('toggle')
+                    ->withDataKey('toggle')
+                    ->translateAriaLabel()
                     ->merge([
                         'name' => $name,
                         'id' => $id,
@@ -139,10 +140,10 @@
                             $hasContent => null,
                             default => $tipText ?: __('Toggle'),
                         },
-                        'aria-describedby' => collect([
+                        'aria-describedby' => TALLKit::describedBy(
                             TALLKit::fieldDescribedBy(id: $id, description: $description, help: $help, invalid: $invalid, showError: $showError),
                             $tip['describedBy'],
-                        ])->filter()->implode(' ') ?: null,
+                        ),
                         ...TALLKit::fieldInvalidAttributes($invalid),
                     ])
                     ->withoutFieldPrefixes([
@@ -178,7 +179,7 @@
 
         @if ($loading)
             <tk:loading
-                :attributes="$attributes->prefixed('loading:')->dataKey('icon')"
+                :attributes="$attributes->prefixed('loading:')->withDataKey('icon')"
                 x-show="busy"
                 x-cloak
                 :announce="false"
@@ -194,7 +195,7 @@
                 :attributes="$attributes->prefixed('label-unchecked:')->classes('label-unchecked inline peer-checked:hidden')->merge(['aria-hidden' => 'true'])"
                 :label="$labelOff"
             />
-        @elseif (TALLKit::hasContent($content))
+        @elseif (TALLKit::rendersSlot($content))
             <tk:element
                 :attributes="$attributes->prefixed('label:')"
                 :label="$content"

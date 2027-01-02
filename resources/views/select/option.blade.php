@@ -8,11 +8,15 @@
     @selected($selected)
     @isset($value) value="{{ $value }}" @endisset
 >
-    @if ($slot->hasActualContent())
+    @if (TALLKit::hasContent($slot))
         {{ $slot }}
-    @elseif (is_array($label) || is_object($label))
-        @json($label)
     @else
-        {{ TALLKit::translate($label) }}
+        {{ ($slotMarkers = TALLKit::fragmentMarkers($slot))[0] }}
+        @if (is_array($label) || (is_object($label) && ! $label instanceof \Illuminate\Contracts\Support\Htmlable))
+            @json($label)
+        @else
+            {{ TALLKit::plainText($label) }}
+        @endif
+        {{ $slotMarkers[1] }}
     @endif
 </option>

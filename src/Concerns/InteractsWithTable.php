@@ -6,6 +6,7 @@ use BackedEnum;
 use Carbon\Carbon;
 use DateTimeInterface;
 use Illuminate\Contracts\Container\BindingResolutionException;
+use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Model;
@@ -15,15 +16,12 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Js;
 use Illuminate\Support\Str;
 use Illuminate\View\ComponentAttributeBag;
+use Livewire\Form;
 use Stringable;
 use UnitEnum;
 
 trait InteractsWithTable
 {
-    /**
-     * Whether a value of tk:table's stack shows the rows as cards: true at every width, or below a breakpoint.
-     * The table and its parts read it, so a value it doesn't take stacks none of them.
-     */
     public function tableStacked(mixed $stack): bool
     {
         return in_array($stack, [true, 'sm', 'md', 'lg', 'xl', '2xl'], true);
@@ -67,12 +65,52 @@ trait InteractsWithTable
         return $this->attributesMerge($attributes);
     }
 
+    /** @return array{0: ?string, 1: 'asc'|'desc'} */
     public function tableSortState(): array
     {
-        $query = $this->currentQuery();
+        $query = $this->tableSortsLivewire()
+            ? ['sortBy' => data_get($this->livewireComponent(), 'sortBy'), 'sortDirection' => data_get($this->livewireComponent(), 'sortDirection')]
+            : $this->currentQuery();
         $by = $query['sortBy'] ?? null;
 
         return [is_string($by) && $by !== '' ? $by : null, ($query['sortDirection'] ?? null) === 'desc' ? 'desc' : 'asc'];
+    }
+
+    // A component with sortBy and sortDirection sorts by setting them, as the page links call setPage(): a link would
+    // load the whole page again (scroll, focus and the other components' state lost).
+    public function tableSortAction(string $column, string $direction): ?string
+    {
+        if (! $this->tableSortsLivewire()) {
+            return null;
+        }
+
+        $pageNames = $this->state('table-page-names')['stack'] ?? [];
+        $pageName = $pageNames === [] ? null : $pageNames[array_key_last($pageNames)];
+        $reset = method_exists($this->livewireComponent(), 'resetPage')
+            ? '; resetPage('.($pageName !== null && $pageName !== 'page' ? Js::from($pageName) : '').')'
+            : '; $commit()';
+
+        return '$set(\'sortBy\', '.Js::from($column).', false); $set(\'sortDirection\', '.Js::from($direction).', false)'.$reset;
+    }
+
+    // The columns of a table read its paginator's page name, which a sort sends back to the first page.
+    public function pushTablePageName(mixed $rows): void
+    {
+        $state = $this->state('table-page-names');
+        $state['stack'] = [...$state['stack'] ?? [], $rows instanceof Paginator && method_exists($rows, 'getPageName') ? $rows->getPageName() : null];
+    }
+
+    public function popTablePageName(): void
+    {
+        $state = $this->state('table-page-names');
+        $state['stack'] = array_slice($state['stack'] ?? [], 0, -1);
+    }
+
+    protected function tableSortsLivewire(): bool
+    {
+        return $this->isRenderingLivewire()
+            && $this->isLivewirePropertyBindable('sortBy')
+            && $this->isLivewirePropertyBindable('sortDirection');
     }
 
     public function tableSortHref(string $column, string $direction): string
@@ -82,6 +120,118 @@ trait InteractsWithTable
         unset($query['page']);
 
         return url($this->currentPath()).'?'.Arr::query($query);
+    }
+
+    /** @return array{value: string, model: ?string, fields: array<string, string>, action: ?string} */
+    public function tableSearch(string $name = 'search'): array
+    {
+        if ($this->isRenderingLivewire() && $this->isLivewirePropertyBindable($name)) {
+            $value = data_get($this->livewireComponent(), $name);
+
+            return ['value' => is_scalar($value) ? (string) $value : '', 'model' => $name, 'fields' => [], 'action' => null];
+        }
+
+        $query = $this->currentQuery();
+        $value = data_get($query, $name);
+        $fields = [];
+
+        foreach (explode('&', Arr::query(Arr::except($query, [$name, 'page']))) as $pair) {
+            if ($pair !== '') {
+                [$key, $field] = array_pad(explode('=', $pair, 2), 2, '');
+                $fields[urldecode($key)] = urldecode($field);
+            }
+        }
+
+        return ['value' => is_scalar($value) ? (string) $value : '', 'model' => null, 'fields' => $fields, 'action' => url($this->currentPath())];
+    }
+
+    public function tableClearHref(): string
+    {
+        $query = Arr::only($this->currentQuery(), ['sortBy', 'sortDirection', 'perPage']);
+
+        return url($this->currentPath()).($query === [] ? '' : '?'.Arr::query($query));
+    }
+
+    /** @return list<array{0: string, 1: string|int|null, 2: mixed}> */
+    public function tableFilterBadges(iterable $active): array
+    {
+        $badges = [];
+        $text = fn ($label) => $label instanceof UnitEnum ? $this->valueDisplay($label)['label'] : $label;
+
+        foreach ($active as $name => $labels) {
+            if (! is_iterable($labels)) {
+                $badges[] = [$name, null, $text($labels)];
+
+                continue;
+            }
+
+            // A list of enum cases (a property holding them) gives the values itself: their value, or name.
+            $labels = collect($labels);
+            $cases = array_is_list($labels->all()) && $labels->isNotEmpty() && $labels->every(fn ($label) => $label instanceof UnitEnum);
+
+            foreach ($labels as $value => $label) {
+                if ($this->hasContent($label)) {
+                    $badges[] = [$name, $cases ? $this->optionValue($label) : $value, $text($label)];
+                }
+            }
+        }
+
+        return $badges;
+    }
+
+    // With a value, only that one leaves a filter holding many (tags[]=php&tags[]=js).
+    public function tableFilterRemoval(string $name, string|int|UnitEnum|null $value = null): array
+    {
+        if ($this->isRenderingLivewire() && $this->isLivewirePropertyBindable($name)) {
+            $current = data_get($this->livewireComponent(), $name);
+            // A Collection property holds many values too: $set gives it an array, which Livewire hydrates back.
+            $current = $current instanceof Arrayable ? $current->toArray() : ($current instanceof \Traversable ? iterator_to_array($current) : $current);
+            // A value=>label map on a single-valued property: $set(name, []) would break its type.
+            if ($value === null || ! is_array($current)) {
+                return ['wire:click' => '$set('.Js::from($name).', '.Js::from($this->optionValue($this->tableFilterDefault($name))).')'];
+            }
+
+            // The rest is read when clicked: a list rendered here goes stale once another badge closes (Livewire keeps
+            // a kept element's first expression), and would undo a deferred wire:model change.
+            $name = Js::from($name);
+            $value = Js::from((string) $this->optionValue($value));
+
+            return ['x-on:click' => '$wire.$set('.$name.', ((values) => Array.isArray(values)'
+                .' ? values.filter((item) => String(item) !== '.$value.')'
+                .' : Object.fromEntries(Object.entries(values ?? {}).filter(([, item]) => String(item) !== '.$value.')))'
+                .'($wire.$get('.$name.')))'];
+        }
+
+        $query = Arr::except($this->currentQuery(), ['page']);
+        $rest = $value === null ? [] : $this->tableFilterWithout($query[$name] ?? [], $value);
+        $query = $rest === [] ? Arr::except($query, [$name]) : [...$query, $name => $rest];
+
+        return ['href' => url($this->currentPath()).($query === [] ? '' : '?'.Arr::query($query))];
+    }
+
+    protected function tableFilterWithout(mixed $values, string|int|UnitEnum $value): array
+    {
+        $rest = array_filter(Arr::wrap($values), fn ($item) => (string) $this->optionValue($item) !== (string) $this->optionValue($value));
+
+        return array_is_list(Arr::wrap($values)) ? array_values($rest) : $rest;
+    }
+
+    // The value the property is declared with, as reset() would give it back.
+    protected function tableFilterDefault(string $name): mixed
+    {
+        $target = $this->livewireComponent();
+        $segments = explode('.', $name);
+
+        while (true) {
+            $property = new \ReflectionProperty($target, array_shift($segments));
+            $value = $property->isInitialized($target) ? $property->getValue($target) : null;
+
+            if ($segments === [] || ! $value instanceof Form) {
+                return data_get($property->getDefaultValue(), $segments === [] ? null : implode('.', $segments));
+            }
+
+            $target = $value;
+        }
     }
 
     public function applyTableSort($query, $cols, bool $sortable = true): mixed

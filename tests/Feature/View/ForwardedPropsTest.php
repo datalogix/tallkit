@@ -98,9 +98,7 @@ test('an info icon is focusable only outside a link or button', function () {
 });
 
 test('a loading variant reaches the indicator', function () {
-    $dots = Blade::render('<tk:loading variant="dots" />');
-    $this->assertSame(1, preg_match('/style="([^"]{200})/', $dots, $match), 'The dots indicator has no inline style to compare.');
-    $this->assertStringContainsString($match[1], Blade::render('<tk:button loading="dots" wire:click="save">Save</tk:button>'));
+    $this->assertStringContainsString('data-tallkit-loading="dots"', Blade::render('<tk:button loading="dots" wire:click="save">Save</tk:button>'));
 });
 
 test('a slide position wins over the carousel slide position', function () {

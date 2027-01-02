@@ -13,16 +13,139 @@
 		if (!(flags & 1)) __defProp(target, Symbol.toStringTag, { value: "Module" });
 		return flags & 2 ? target : Object.preventExtensions(target);
 	};
+	// resources/js/utils/naming.js
+	var PREFIX = "tallkit";
+	function eventName(name) {
+		return `${PREFIX}:${name}`;
+	}
+	function storageKey(...parts) {
+		return parts.every((part) => part !== null && part !== void 0 && part !== "") ? [PREFIX, ...parts].join(".") : null;
+	}
+	function globalKey(name) {
+		return `__${PREFIX}${name}`;
+	}
+	function dataKey(name) {
+		return `data-${PREFIX}-${name}`;
+	}
+	function dataSelector(name, value) {
+		return value !== null && value !== void 0 && value !== "" ? `[${dataKey(name)}="${CSS.escape(String(value))}"]` : `[${dataKey(name)}]`;
+	}
+	function queryData(root, name, value) {
+		return root?.querySelector(dataSelector(name, value)) ?? null;
+	}
+	function queryAllData(root, name, value) {
+		return Array.from(root?.querySelectorAll(dataSelector(name, value)) ?? []);
+	}
+	var encoder = new TextEncoder();
+	function shortHash(value) {
+		let hash = 0x811c9dc5;
+		for (const byte of encoder.encode(String(value))) {
+			hash ^= byte;
+			hash = Math.imul(hash, 16777619);
+		}
+		return (hash >>> 0).toString(36).padStart(7, "0");
+	}
+	var asciiMap = new Map(Object.entries({
+		a: "àáâãäåÀÁÂÃÄÅ",
+		c: "çÇ",
+		e: "èéêëÈÉÊË",
+		i: "ìíîïÌÍÎÏ",
+		n: "ñÑ",
+		o: "òóôõöÒÓÔÕÖ",
+		u: "ùúûüÙÚÛÜ",
+		y: "ýÿÝ"
+	}).flatMap(([ascii, chars]) => [...chars].map((char) => [char, ascii])));
+	function slug(value) {
+		return [...value].map((char) => asciiMap.get(char) ?? char).join("").replace(/[A-Z]/g, (char) => char.toLowerCase()).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+	}
+	var slugPart = (value) => value === "" || /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) ? value : slug(value);
+	function idPart(value) {
+		const text = String(value);
+		const dashed = /[.[\]]/.test(text) ? text.replace(/[.[\]]+/g, "-").replace(/^-+|-+$/g, "") : text;
+		const part = slugPart(dashed);
+		return part !== "" && part === dashed ? part : [part, shortHash(text)].filter((piece) => piece !== "").join("-");
+	}
+	var randomPart = () => Math.random().toString(36).slice(2, 10).padEnd(8, "0");
+	function joinId(prefix, name, suffix) {
+		return [
+			PREFIX,
+			slugPart(String(prefix ?? "")),
+			name,
+			slugPart(String(suffix ?? ""))
+		].filter((part) => part !== "").join("-");
+	}
+	function elementId(prefix, name, suffix) {
+		return joinId(prefix, idPart(name), suffix);
+	}
+	function randomId(prefix, suffix) {
+		return joinId(prefix, randomPart(), suffix);
+	}
+	// resources/js/utils/script-options.js
+	var PAGE_OPTIONS = {
+		timezone: "timezone",
+		locale: "locale",
+		decimalSeparator: "decimal-separator",
+		thousandsSeparator: "thousands-separator"
+	};
+	var LEGACY_NAMES = { timezone: "data-timezone" };
+	var ownOption = (script, name) => script?.getAttribute(dataKey(name)) ?? script?.getAttribute(`data-${name}`) ?? null;
+	var tagOptions = null;
+	var options = null;
+	var names = (key) => [dataKey(PAGE_OPTIONS[key]), LEGACY_NAMES[key]].filter(Boolean);
+	function read(script) {
+		const tooltipJson = script?.getAttribute(dataKey("tooltip-defaults")) ?? ownOption(script, "tooltip");
+		let tooltip = null;
+		try {
+			tooltip = tooltipJson ? JSON.parse(tooltipJson) : null;
+		} catch {
+			console.warn("[tallkit] The tooltip defaults on the script tag are not valid JSON.");
+		}
+		return {
+			loadAlpine: ownOption(script, "load-alpine") !== "false",
+			tooltip,
+			...Object.fromEntries(Object.keys(PAGE_OPTIONS).map((key) => [key, names(key).map((name) => script?.getAttribute(name)).find((value) => value != null) ?? null]))
+		};
+	}
+	function readPage(key) {
+		for (const name of names(key)) {
+			const value = globalThis.document?.querySelector?.(`script[${name}]`)?.getAttribute(name);
+			if (value != null) return value;
+		}
+		return null;
+	}
+	function readScriptOptions(script) {
+		const own = read(script);
+		if (script) [tagOptions, options] = [own, null];
+		return own;
+	}
+	function scriptOptions() {
+		if (options) return options;
+		const own = tagOptions ?? read(null);
+		const missing = Object.keys(PAGE_OPTIONS).filter((key) => own[key] === null);
+		return options = {
+			...own,
+			...Object.fromEntries(missing.map((key) => [key, readPage(key)]))
+		};
+	}
 	// resources/js/utils/locale.js
-	function canonical(locale) {
+	var canonicals = /* @__PURE__ */ new Map();
+	function canonicalLocale(locale) {
 		try {
 			return Intl.getCanonicalLocales(String(locale).replaceAll("_", "-"))[0] ?? null;
 		} catch {
 			return null;
 		}
 	}
+	function canonical(locale) {
+		if (!canonicals.has(locale)) {
+			const tag = canonicalLocale(locale);
+			canonicals.set(locale, tag && Intl.NumberFormat.supportedLocalesOf(tag).length ? tag : null);
+		}
+		return canonicals.get(locale);
+	}
 	function resolveLocale(locale = null) {
-		return locale && canonical(locale) || typeof document !== "undefined" && document.documentElement.lang && canonical(document.documentElement.lang) || typeof navigator !== "undefined" && navigator.language && canonical(navigator.language) || "en-US";
+		const page = scriptOptions().locale;
+		return locale && canonical(locale) || page && canonical(page) || typeof document !== "undefined" && document.documentElement.lang && canonical(document.documentElement.lang) || typeof navigator !== "undefined" && navigator.language && canonical(navigator.language) || "en-US";
 	}
 	// resources/js/utils/number.js
 	function toNumber(value, fallback = null) {
@@ -32,8 +155,59 @@
 	function clamp(value, min, max) {
 		return Math.max(min, Math.min(value, max));
 	}
+	function decimalPlaces(value) {
+		const [, fraction = "", exponent = "0"] = /^-?\d*(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(String(value)) ?? [];
+		return Math.max(0, fraction.length - Number(exponent));
+	}
+	function stepNumber(value, { step = 1, min = null, max = null, direction = 1, times = 1 } = {}) {
+		const size = toNumber(step) > 0 ? toNumber(step) : 1;
+		const low = toNumber(min, -1e400);
+		const high = toNumber(max, 1e400);
+		const base = Number.isFinite(low) ? low : 0;
+		const position = (toNumber(value, 0) - base) / size;
+		const rounded = Math.round(position);
+		const aligned = Math.abs(position - rounded) < 1e-9;
+		const count = direction > 0 ? (aligned ? rounded : Math.floor(position)) + times : (aligned ? rounded : Math.ceil(position)) - times;
+		const places = Math.max(decimalPlaces(size), decimalPlaces(base));
+		return clamp(Number((base + count * size).toFixed(places)), low, high);
+	}
+	function configuredNumberSeparators() {
+		const { decimalSeparator, thousandsSeparator } = scriptOptions();
+		return {
+			decimal: decimalSeparator,
+			thousands: thousandsSeparator
+		};
+	}
+	function numberSeparators(locale = resolveLocale()) {
+		const { decimal, thousands } = configuredNumberSeparators();
+		const own = localeSeparators(locale);
+		return {
+			decimal: decimal ?? own.decimal,
+			thousands: thousands ?? own.thousands
+		};
+	}
+	var numberFormatters = /* @__PURE__ */ new Map();
+	function numberFormatter(locale, options = {}) {
+		const key = `${locale ?? ""}|${JSON.stringify(options)}`;
+		if (!numberFormatters.has(key)) numberFormatters.set(key, new Intl.NumberFormat(locale ?? void 0, options));
+		return numberFormatters.get(key);
+	}
+	var separators = /* @__PURE__ */ new Map();
+	function localeSeparators(locale) {
+		if (!separators.has(locale)) {
+			const parts = numberFormatter(locale).formatToParts(1000.1);
+			separators.set(locale, {
+				decimal: parts.find((part) => part.type === "decimal")?.value ?? ".",
+				thousands: parts.find((part) => part.type === "group")?.value ?? ","
+			});
+		}
+		return separators.get(locale);
+	}
 	function formatNumber(value, options = {}) {
-		return new Intl.NumberFormat(resolveLocale(), options).format(value);
+		const format = numberFormatter(resolveLocale(), options);
+		const { decimal, thousands } = configuredNumberSeparators();
+		if (decimal === null && thousands === null) return format.format(value);
+		return format.formatToParts(value).map((part) => part.type === "decimal" && decimal !== null ? decimal : part.type === "group" && thousands !== null ? thousands : part.value).join("");
 	}
 	function formatElapsed(total) {
 		const seconds = Math.max(0, Math.floor(toNumber(total, 0)));
@@ -44,7 +218,7 @@
 	function toMilliseconds(value, fallback = 0) {
 		const parsed = toNumber(value);
 		if (parsed === null) return fallback;
-		return Math.max(/\d\s*s$/.test(String(value).trim()) ? parsed * 1e3 : parsed, 0);
+		return Math.max(/\d\s*s$/i.test(String(value).trim()) ? parsed * 1e3 : parsed, 0);
 	}
 	function startTimeout(callback, milliseconds, defaultMilliseconds = 500) {
 		return setTimeout(callback, toMilliseconds(milliseconds, defaultMilliseconds));
@@ -70,11 +244,24 @@
 		time += lines * 300;
 		return clamp(time, min, max);
 	}
+	var secondListeners = /* @__PURE__ */ new Set();
+	var secondTimer = null;
+	function everySecond(callback) {
+		secondListeners.add(callback);
+		secondTimer ??= setInterval(() => secondListeners.forEach((listener) => listener()), 1e3);
+		return () => {
+			secondListeners.delete(callback);
+			if (!secondListeners.size) {
+				clearInterval(secondTimer);
+				secondTimer = null;
+			}
+		};
+	}
 	// resources/js/utils/animation.js
 	function prefersReducedMotion() {
 		return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 	}
-	function getTransitionTimeout(element) {
+	function transitionDuration(element) {
 		const style = window.getComputedStyle(element);
 		const durations = style.transitionDuration.split(",");
 		const delays = style.transitionDelay.split(",");
@@ -83,58 +270,69 @@
 			return Math.max(max, toMilliseconds(duration) + toMilliseconds(delay));
 		}, 0);
 	}
-	function runTransition(el, options = {}) {
-		let frameId = null;
+	function waitTransitionEnd(el, timeout, margin, callback) {
 		let fallbackId = null;
-		let onTransitionEnd = null;
-		let finished = false;
-		const cleanup = () => {
-			if (frameId !== null) {
-				cancelAnimationFrame(frameId);
-				frameId = null;
-			}
-			if (fallbackId !== null) {
-				clearTimeout(fallbackId);
-				fallbackId = null;
-			}
-			if (onTransitionEnd) {
-				el.removeEventListener("transitionend", onTransitionEnd);
-				onTransitionEnd = null;
-			}
+		const onTransitionEnd = (event) => {
+			if (event.target === el) finish();
+		};
+		const stop = () => {
+			clearTimeout(fallbackId);
+			el.removeEventListener("transitionend", onTransitionEnd);
 		};
 		const finish = () => {
-			if (finished) return;
-			finished = true;
-			cleanup();
-			options.onDone?.();
+			stop();
+			callback();
 		};
+		el.addEventListener("transitionend", onTransitionEnd);
+		fallbackId = setTimeout(finish, timeout + margin);
+		return stop;
+	}
+	function afterTransition(el, callback) {
+		let stopWaiting = null;
+		let frameId = requestAnimationFrame(() => {
+			frameId = null;
+			const timeout = transitionDuration(el);
+			if (timeout === 0) return callback();
+			stopWaiting = waitTransitionEnd(el, timeout, 50, callback);
+		});
+		return () => {
+			if (frameId !== null) cancelAnimationFrame(frameId);
+			stopWaiting?.();
+		};
+	}
+	function runTransition(el, options = {}) {
 		const applyClasses = (remove = [], add = []) => {
 			if (remove.length) el.classList.remove(...remove);
 			if (add.length) el.classList.add(...add);
 		};
-		const timeout = getTransitionTimeout(el);
+		const timeout = transitionDuration(el);
 		if (prefersReducedMotion() || timeout === 0) {
 			applyClasses(options.from, options.to);
 			options.start?.();
 			options.finish?.();
-			finish();
+			options.onDone?.();
 			return () => {};
 		}
 		applyClasses(options.to, options.from);
 		options.start?.();
-		frameId = requestAnimationFrame(() => {
+		let frameId = requestAnimationFrame(() => {
 			frameId = null;
 			el.offsetHeight;
 			applyClasses(options.from, options.to);
 			options.finish?.();
 		});
-		onTransitionEnd = (event) => {
-			if (event.target !== el) return;
-			finish();
+		const cancelFrame = () => {
+			if (frameId !== null) cancelAnimationFrame(frameId);
+			frameId = null;
 		};
-		el.addEventListener("transitionend", onTransitionEnd);
-		fallbackId = window.setTimeout(finish, timeout + Math.max(timeout * .1, 50));
-		return cleanup;
+		const stopWaiting = waitTransitionEnd(el, timeout, Math.max(timeout * .1, 50), () => {
+			cancelFrame();
+			options.onDone?.();
+		});
+		return () => {
+			cancelFrame();
+			stopWaiting();
+		};
 	}
 	function fadeOut(el, options = {}) {
 		return runTransition(el, {
@@ -186,87 +384,29 @@
 			}
 		});
 	}
-	// resources/js/utils/string.js
-	function parseCommaList(value) {
-		if (!value) return [];
-		if (Array.isArray(value)) return value.filter(Boolean);
-		return String(value).split(",").map((v) => v.trim()).filter(Boolean);
-	}
-	function escapeHtml(str) {
-		if (str == null) return str;
-		return String(str).replace(/[&<>"']/g, (char) => ({
-			"&": "&amp;",
-			"<": "&lt;",
-			">": "&gt;",
-			"\"": "&quot;",
-			"'": "&#39;"
-		})[char]);
-	}
-	function slug(str) {
-		return str && str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s-]/gi, "").trim().replace(/\s+/g, "-").toLowerCase();
-	}
-	function safeUrl(url) {
-		if (url === null || url === void 0 || String(url).trim() === "") return null;
-		try {
-			const { protocol } = new URL(String(url), window.location.href);
-			return protocol === "http:" || protocol === "https:" ? String(url) : null;
-		} catch {
-			return null;
-		}
-	}
-	function format$1(text, values = {}) {
-		if (text == null) return text;
-		return String(text).replace(/:([\w-]+)/g, (match, key) => Object.hasOwn(values, key) && values[key] != null ? String(values[key]) : match);
-	}
-	// resources/js/utils/naming.js
-	var PREFIX = "tallkit";
-	function eventName(name) {
-		return `${PREFIX}:${name}`;
-	}
-	function storageKey(...parts) {
-		return parts.every((part) => part !== null && part !== void 0 && part !== "") ? [PREFIX, ...parts].join(".") : null;
-	}
-	function dataKey(name) {
-		return `data-${PREFIX}-${name}`;
-	}
-	function dataSelector(name, value) {
-		return value !== null && value !== void 0 && value !== "" ? `[${dataKey(name)}="${CSS.escape(String(value))}"]` : `[${dataKey(name)}]`;
-	}
-	function queryData(root, name, value) {
-		return root?.querySelector(dataSelector(name, value)) ?? null;
-	}
-	function queryAllData(root, name, value) {
-		return Array.from(root?.querySelectorAll(dataSelector(name, value)) ?? []);
-	}
-	function generateId(prefix, name, suffix) {
-		return slug([
-			"tallkit",
-			prefix,
-			name ?? Math.random().toString(36).slice(2, 9),
-			suffix
-		].filter(Boolean).join("-")) ?? "";
-	}
 	// resources/js/utils/announce.js
-	var regions = {};
+	var regions$1 = {};
+	var pending$1 = {};
+	var timers = {};
 	function announce(text, priority = "polite") {
 		if (!text || typeof document === "undefined") return;
-		let region = regions[priority];
+		let region = regions$1[priority];
 		const host = [...document.querySelectorAll("dialog:modal")].pop() ?? document.body;
 		if (!region) {
-			region = regions[priority] = document.createElement("div");
+			region = regions$1[priority] = document.createElement("div");
 			region.setAttribute("aria-live", priority);
 			region.setAttribute("aria-atomic", "true");
 			region.setAttribute(dataKey("announcer"), priority);
 			region.style.cssText = "position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0";
 		}
 		if (region.parentNode !== host) host.appendChild(region);
-		region._tallkitPending = [...region._tallkitPending ?? [], String(text)];
+		pending$1[priority] = [...pending$1[priority] ?? [], String(text)];
 		region.textContent = "";
-		clearTimeout(region._tallkitTimer);
-		region._tallkitTimer = setTimeout(() => {
-			const pending = region._tallkitPending;
-			region.textContent = pending.length > 1 ? pending.map((part) => /[.!?…]$/.test(part) ? part : `${part}.`).join(" ") : pending[0];
-			region._tallkitPending = [];
+		clearTimeout(timers[priority]);
+		timers[priority] = setTimeout(() => {
+			const parts = pending$1[priority];
+			region.textContent = parts.length > 1 ? parts.map((part) => /[.!?…]$/.test(part) ? part : `${part}.`).join(" ") : parts[0];
+			pending$1[priority] = [];
 		}, 50);
 	}
 	// resources/js/utils/assets.js
@@ -326,7 +466,7 @@
 		return promise;
 	}
 	var styles = /* @__PURE__ */ new Map();
-	function loadStyle(href, { integrity, crossorigin } = {}) {
+	async function loadStyle(href, { integrity, crossorigin } = {}) {
 		if (Array.isArray(href)) return Promise.all(href.map((s, i) => loadStyle(s, {
 			integrity: [].concat(integrity)[i],
 			crossorigin
@@ -383,89 +523,6 @@
 		el.addEventListener("error", fail);
 		window.addEventListener("load", done);
 	}
-	// resources/js/utils/shortcut.js
-	var SYSTEM_MODIFIERS = [
-		"mod",
-		"ctrl",
-		"cmd",
-		"super",
-		"meta",
-		"alt"
-	];
-	function isApplePlatform(navigator = window.navigator) {
-		const platform = navigator?.userAgentData?.platform || navigator?.platform || navigator?.userAgent || "";
-		return /mac|iphone|ipad|ipod/i.test(platform);
-	}
-	function resolveShortcut(shortcut, apple = isApplePlatform()) {
-		return String(shortcut ?? "").split(".").map((key) => key === "mod" ? apple ? "meta" : "ctrl" : key).join(".");
-	}
-	function hasSystemModifier(shortcut) {
-		return String(shortcut ?? "").split(".").some((key) => SYSTEM_MODIFIERS.includes(key));
-	}
-	function markPlatform(root = document.documentElement) {
-		root?.setAttribute(dataKey("platform"), isApplePlatform() ? "apple" : "other");
-	}
-	function isShortcut(value) {
-		return typeof value === "string" && /^(?:(?:mod|ctrl|cmd|super|meta|alt|shift)\.)+[a-z0-9-]+$/.test(value);
-	}
-	var APPLE_KEYS = {
-		enter: "↩",
-		tab: "⇥",
-		backspace: "⌫",
-		delete: "⌦"
-	};
-	var OTHER_KEYS = {
-		enter: "Enter",
-		tab: "Tab",
-		backspace: "Backspace",
-		delete: "Del"
-	};
-	var KEYS = {
-		slash: "/",
-		period: ".",
-		comma: ",",
-		equal: "=",
-		minus: "-",
-		underscore: "_",
-		space: "Space",
-		spacebar: "Space",
-		esc: "Esc",
-		escape: "Esc",
-		up: "↑",
-		"arrow-up": "↑",
-		down: "↓",
-		"arrow-down": "↓",
-		left: "←",
-		"arrow-left": "←",
-		right: "→",
-		"arrow-right": "→"
-	};
-	function formatShortcut(shortcut, apple = isApplePlatform()) {
-		const modifiers = /* @__PURE__ */ new Set();
-		const keys = [];
-		for (let key of String(shortcut ?? "").toLowerCase().split(".")) {
-			key = key === "mod" ? apple ? "meta" : "ctrl" : key === "cmd" || key === "super" ? "meta" : key;
-			if ([
-				"ctrl",
-				"alt",
-				"shift",
-				"meta"
-			].includes(key)) modifiers.add(key);
-			else if (key !== "") keys.push((apple ? APPLE_KEYS : OTHER_KEYS)[key] ?? KEYS[key] ?? (key.length === 1 ? key.toUpperCase() : key.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())));
-		}
-		const names = apple ? {
-			ctrl: "⌃",
-			alt: "⌥",
-			shift: "⇧",
-			meta: "⌘"
-		} : {
-			ctrl: "Ctrl",
-			alt: "Alt",
-			shift: "Shift",
-			meta: "Meta"
-		};
-		return [...Object.keys(names).filter((key) => modifiers.has(key)).map((key) => names[key]), ...keys].join(apple ? "" : " ");
-	}
 	// resources/js/utils/bind.js
 	function bind(el, bindings) {
 		const elements = el instanceof Element ? [el] : el;
@@ -473,30 +530,13 @@
 			window.Alpine.bind(element, typeof bindings === "function" ? bindings(element, index) : bindings);
 		});
 	}
-	function bindShortcut(el, shortcut, callback) {
-		const typable = !hasSystemModifier(shortcut);
-		bind(el, { [`@keydown.${resolveShortcut(shortcut)}.document`](event) {
-			if (typable && isTypingIn(event.target)) return;
-			if (callback(event) === false) return;
-			event.preventDefault();
-		} });
-	}
-	var NON_TEXT_INPUTS = [
-		"checkbox",
-		"radio",
-		"button",
-		"submit",
-		"reset",
-		"range",
-		"color",
-		"file",
-		"image"
-	];
-	function isTypingIn(target) {
-		if (!(target instanceof Element)) return false;
-		if (target.isContentEditable || target.closest("[contenteditable]:not([contenteditable=\"false\"])")) return true;
-		if (target.matches("textarea, select")) return true;
-		return target.matches("input") && !NON_TEXT_INPUTS.includes(target.type);
+	// resources/js/utils/object.js
+	var isPlainObject = (value) => value !== null && typeof value === "object" && [Object.prototype, null].includes(Object.getPrototypeOf(value));
+	function mergeOptions(base, extra) {
+		if (!isPlainObject(base) || !isPlainObject(extra)) return extra === void 0 ? base : extra;
+		const merged = { ...base };
+		for (const [key, value] of Object.entries(extra)) merged[key] = key in merged ? mergeOptions(merged[key], value) : value;
+		return merged;
 	}
 	// resources/js/utils/storage.js
 	var STORAGES = {
@@ -556,18 +596,18 @@
 		};
 		const getPart = (key, part, fallback = null) => {
 			const stored = get(key);
-			return isPlainObject$1(stored) && part in stored ? stored[part] : fallback;
+			return isPlainObject(stored) && part in stored ? stored[part] : fallback;
 		};
 		const setPart = (key, part, value) => {
 			const stored = get(key);
 			return set(key, {
-				...isPlainObject$1(stored) ? stored : {},
+				...isPlainObject(stored) ? stored : {},
 				[part]: value
 			});
 		};
 		const removePart = (key, part) => {
 			const stored = get(key);
-			if (!isPlainObject$1(stored) || !(part in stored)) return;
+			if (!isPlainObject(stored) || !(part in stored)) return;
 			const { [part]: removed, ...rest } = stored;
 			if (Object.keys(rest).length) set(key, rest);
 			else remove(key);
@@ -593,13 +633,9 @@
 			keys
 		};
 	}
-	function isPlainObject$1(value) {
-		return value !== null && typeof value === "object" && !Array.isArray(value);
-	}
 	var local = browserStorage("local");
-	var getStoredText = local.getText;
+	var storedText = local.getText;
 	var setStoredText = local.setText;
-	local.remove;
 	var getStoredPart = local.getPart;
 	var setStoredPart = local.setPart;
 	var removeStoredPart = local.removePart;
@@ -644,6 +680,97 @@
 				for (const key of store.keys(`${storageKey("cache", name)}.`)) if (!isFresh(store.get(key))) store.remove(key);
 			}
 		};
+	}
+	// resources/js/utils/string.js
+	function parseCommaList(value) {
+		if (!value) return [];
+		if (Array.isArray(value)) return value.filter(Boolean);
+		return String(value).split(",").map((v) => v.trim()).filter(Boolean);
+	}
+	function escapeHtml(str) {
+		if (str == null) return "";
+		return String(str).replace(/[&<>"']/g, (char) => ({
+			"&": "&amp;",
+			"<": "&lt;",
+			">": "&gt;",
+			"\"": "&quot;",
+			"'": "&#39;"
+		})[char]);
+	}
+	function safeUrl(url) {
+		if (url === null || url === void 0 || String(url).trim() === "") return null;
+		try {
+			const { protocol } = new URL(String(url), window.location.href);
+			return protocol === "http:" || protocol === "https:" ? String(url) : null;
+		} catch {
+			return null;
+		}
+	}
+	var ucfirst = (value) => {
+		const [first = "", ...rest] = value;
+		return first.toUpperCase() + rest.join("");
+	};
+	var escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+	function format$1(text, values = {}) {
+		if (text == null) return "";
+		const replace = {};
+		for (const [key, raw] of Object.entries(values ?? {})) {
+			const value = raw == null ? "" : String(raw);
+			replace[`:${ucfirst(key)}`] = ucfirst(value);
+			replace[`:${key.toUpperCase()}`] = value.toUpperCase();
+			replace[`:${key}`] = value;
+		}
+		const keys = Object.keys(replace).sort((a, b) => b.length - a.length);
+		return keys.length ? String(text).replace(new RegExp(keys.map(escapeRegExp).join("|"), "g"), (match) => replace[match]) : String(text);
+	}
+	// resources/js/utils/choice.js
+	var condition = /^\s*[{[]\s*([-?\d|*,.]*)\s*[}\]](.*)$/s;
+	var categories = [
+		"zero",
+		"one",
+		"two",
+		"few",
+		"many",
+		"other"
+	];
+	function matches(range, number) {
+		if (range.includes(",")) {
+			const [from, to] = range.split(",", 2);
+			if (to === "*" && number >= Number(from) || from === "*" && number <= Number(to)) return true;
+			if (number >= Number(from) && number <= Number(to)) return true;
+		}
+		return range !== "" && Number(range) === number;
+	}
+	var plurals = /* @__PURE__ */ new Map();
+	function pluralRules(locale) {
+		const key = resolveLocale(locale);
+		if (!plurals.has(key)) {
+			const rules = new Intl.PluralRules(key);
+			const used = rules.resolvedOptions().pluralCategories;
+			plurals.set(key, {
+				rules,
+				order: categories.filter((category) => used.includes(category))
+			});
+		}
+		return plurals.get(key);
+	}
+	function pluralIndex(number, locale) {
+		const { rules, order } = pluralRules(locale);
+		return order.indexOf(rules.select(Math.abs(number)));
+	}
+	function choice(text, count, values = {}, locale = null) {
+		if (text == null) return "";
+		const number = Number(count);
+		const segments = String(text).split("|");
+		let line = segments.map((segment) => segment.match(condition)).find((match) => match && matches(match[1], number))?.[2].trim();
+		if (line === void 0) {
+			const forms = segments.map((segment) => segment.replace(condition, "$2"));
+			line = forms.length === 1 ? forms[0] : forms[Math.min(pluralIndex(number, locale), forms.length - 1)];
+		}
+		return format$1(line, {
+			count,
+			...values
+		});
 	}
 	// resources/js/utils/clipboard.js
 	async function copyText(value, anchor) {
@@ -875,6 +1002,10 @@
 	}
 	// resources/js/utils/color-scheme.js
 	var isDarkMode = () => document.documentElement.classList.contains("dark");
+	function isDarkAt(el) {
+		const value = el ? getComputedStyle(el).getPropertyValue("--tallkit-dark").trim() : "";
+		return value === "" ? isDarkMode() : value === "1";
+	}
 	function onColorSchemeChange(callback) {
 		let dark = isDarkMode();
 		const observer = new MutationObserver(() => {
@@ -888,7 +1019,167 @@
 		});
 		return () => observer.disconnect();
 	}
+	var week_info_default = {
+		cldr: "48.0",
+		regions: {
+			"AF": 6,
+			"AG": 0,
+			"AS": 0,
+			"BD": 0,
+			"BH": 6,
+			"BR": 0,
+			"BS": 0,
+			"BT": 0,
+			"BW": 0,
+			"BZ": 0,
+			"CA": 0,
+			"CO": 0,
+			"DJ": 6,
+			"DM": 0,
+			"DO": 0,
+			"DZ": 6,
+			"EG": 6,
+			"ET": 0,
+			"GT": 0,
+			"GU": 0,
+			"HK": 0,
+			"HN": 0,
+			"ID": 0,
+			"IL": 0,
+			"IN": 0,
+			"IQ": 6,
+			"IR": 6,
+			"IS": 0,
+			"JM": 0,
+			"JO": 6,
+			"JP": 0,
+			"KE": 0,
+			"KH": 0,
+			"KR": 0,
+			"KW": 6,
+			"LA": 0,
+			"LY": 6,
+			"MH": 0,
+			"MM": 0,
+			"MO": 0,
+			"MT": 0,
+			"MV": 5,
+			"MX": 0,
+			"MZ": 0,
+			"NI": 0,
+			"NP": 0,
+			"OM": 6,
+			"PA": 0,
+			"PE": 0,
+			"PH": 0,
+			"PK": 0,
+			"PR": 0,
+			"PT": 0,
+			"PY": 0,
+			"QA": 6,
+			"SA": 0,
+			"SD": 6,
+			"SG": 0,
+			"SV": 0,
+			"SY": 6,
+			"TH": 0,
+			"TT": 0,
+			"TW": 0,
+			"UM": 0,
+			"US": 0,
+			"VE": 0,
+			"VI": 0,
+			"WS": 0,
+			"YE": 0,
+			"ZA": 0,
+			"ZW": 0
+		},
+		languages: {
+			"aa": 0,
+			"ae": 6,
+			"af": 0,
+			"am": 0,
+			"ar": 6,
+			"as": 0,
+			"bh": 0,
+			"bn": 0,
+			"ch": 0,
+			"cr": 0,
+			"dv": 5,
+			"dz": 0,
+			"en": 0,
+			"fa": 6,
+			"gn": 0,
+			"gu": 0,
+			"he": 0,
+			"hi": 0,
+			"id": 0,
+			"ik": 0,
+			"in": 0,
+			"is": 0,
+			"iu": 0,
+			"iw": 0,
+			"ja": 0,
+			"jv": 0,
+			"jw": 0,
+			"ki": 0,
+			"km": 0,
+			"kn": 0,
+			"ko": 0,
+			"ks": 0,
+			"lo": 0,
+			"mh": 0,
+			"ml": 0,
+			"mr": 0,
+			"mt": 0,
+			"my": 0,
+			"nd": 0,
+			"ne": 0,
+			"nr": 0,
+			"nv": 0,
+			"oj": 0,
+			"om": 0,
+			"or": 0,
+			"pa": 0,
+			"ps": 6,
+			"pt": 0,
+			"qu": 0,
+			"sa": 0,
+			"sd": 0,
+			"sm": 0,
+			"sn": 0,
+			"ss": 0,
+			"st": 0,
+			"su": 0,
+			"ta": 0,
+			"te": 0,
+			"th": 0,
+			"ti": 0,
+			"tl": 0,
+			"tn": 0,
+			"ts": 0,
+			"ur": 0,
+			"ve": 0,
+			"xh": 0,
+			"zu": 0
+		}
+	};
 	// resources/js/utils/datetime.js
+	var dateTimeFormatters = /* @__PURE__ */ new Map();
+	function dateTimeFormatter(locale, options = {}, fallbackOptions = options) {
+		const key = `${locale ?? ""}|${JSON.stringify(options)}`;
+		if (!dateTimeFormatters.has(key)) {
+			let formatter;
+			try {
+				formatter = new Intl.DateTimeFormat(locale ?? void 0, options);
+			} catch (error) {
+				if (fallbackOptions === null) throw error;
+				formatter = new Intl.DateTimeFormat(void 0, fallbackOptions);
+			}
+			dateTimeFormatters.set(key, formatter);
+		}
+		return dateTimeFormatters.get(key);
+	}
 	function padDatePart(n) {
 		return String(n).padStart(2, "0");
 	}
@@ -898,13 +1189,13 @@
 	function inAppTimeZone(value) {
 		const text = String(value ?? "").trim();
 		if (!/^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}.*(z|[+-]\d{2}:?\d{2})$/i.test(text)) return text;
-		const timeZone = document.querySelector("script[data-timezone]")?.dataset.timezone;
+		const timeZone = scriptOptions().timezone;
 		if (!timeZone) return text;
 		const date = new Date(text.replace(" ", "T").replace(/(\.\d{3})\d+/, "$1"));
 		if (Number.isNaN(date.getTime())) return text;
 		let parts;
 		try {
-			parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+			parts = Object.fromEntries(dateTimeFormatter("en-CA", {
 				timeZone,
 				year: "numeric",
 				month: "2-digit",
@@ -912,7 +1203,7 @@
 				hour: "2-digit",
 				minute: "2-digit",
 				hourCycle: "h23"
-			}).formatToParts(date).map((part) => [part.type, part.value]));
+			}, null).formatToParts(date).map((part) => [part.type, part.value]));
 		} catch {
 			return text;
 		}
@@ -963,13 +1254,10 @@
 		const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
 		return Math.ceil(((d - yearStart) / 864e5 + 1) / 7);
 	}
-	function localeFirstDayOfWeek(locale) {
-		try {
-			const intlLocale = new Intl.Locale(locale);
-			const info = intlLocale.weekInfo ?? intlLocale.getWeekInfo?.();
-			if (info?.firstDay) return info.firstDay % 7;
-		} catch {}
-		return 0;
+	function localeFirstDayOfWeek(locale = null) {
+		const [language, ...subtags] = (locale && canonicalLocale(locale) || resolveLocale()).split("-");
+		const region = subtags.find((subtag, index) => /^([a-z]{2}|\d{3})$/i.test(subtag) && !subtags.slice(0, index).some((part) => part.length === 1));
+		return region ? week_info_default.regions[region.toUpperCase()] ?? 1 : week_info_default.languages[language.toLowerCase()] ?? 1;
 	}
 	var EDITABLE_DATE = {
 		year: "numeric",
@@ -978,25 +1266,37 @@
 		calendar: "gregory",
 		numberingSystem: "latn"
 	};
+	var dateOrders = /* @__PURE__ */ new Map();
 	function localeDateOrder(locale) {
-		try {
-			const order = new Intl.DateTimeFormat(locale, EDITABLE_DATE).formatToParts(new Date(2e3, 0, 2)).filter((part) => [
-				"day",
-				"month",
-				"year"
-			].includes(part.type)).map((part) => part.type);
-			if (order.length === 3) return order;
-		} catch {}
-		return [
+		if (dateOrders.has(locale)) return dateOrders.get(locale);
+		let order = [
 			"month",
 			"day",
 			"year"
 		];
+		try {
+			const types = dateTimeFormatter(locale, EDITABLE_DATE, null).formatToParts(new Date(2e3, 0, 2)).filter((part) => [
+				"day",
+				"month",
+				"year"
+			].includes(part.type)).map((part) => part.type);
+			if (types.length === 3) order = types;
+		} catch {}
+		dateOrders.set(locale, order);
+		return order;
 	}
 	function formatTypedDate(iso, locale) {
 		const date = parseIsoDate(iso);
 		if (!date) return "";
-		return new Intl.DateTimeFormat(locale, EDITABLE_DATE).format(date);
+		return dateTimeFormatter(locale, EDITABLE_DATE).format(date);
+	}
+	function typedDatePattern(locale, { day = "dd", month = "mm", year = "yyyy" } = {}) {
+		const letters = {
+			day,
+			month,
+			year
+		};
+		return dateTimeFormatter(locale, EDITABLE_DATE).formatToParts(new Date(2e3, 0, 2)).map((part) => letters[part.type] ?? part.value).join("");
 	}
 	function parseTypedDate(text, locale) {
 		if (!text) return null;
@@ -1042,6 +1342,34 @@
 		if (h > 23 || m > 59) return null;
 		return `${padDatePart(h)}:${padDatePart(m)}`;
 	}
+	var RELATIVE_UNITS = [
+		["year", 31557600],
+		["month", 2629800],
+		["week", 604800],
+		["day", 86400],
+		["hour", 3600],
+		["minute", 60],
+		["second", 1]
+	];
+	function relativeTimeParts(seconds) {
+		const whole = Math.trunc(seconds);
+		const size = Math.abs(whole);
+		const [unit, length] = RELATIVE_UNITS.find(([, length]) => size >= length) ?? ["second", 1];
+		const value = Math.floor(size / length);
+		return {
+			unit,
+			value: whole < 0 ? value : -value || 0
+		};
+	}
+	var relativeFormatters = /* @__PURE__ */ new Map();
+	function formatRelativeTime(seconds, locale = null) {
+		const { unit, value } = relativeTimeParts(seconds);
+		const tag = resolveLocale(locale);
+		const numeric = value === 0 ? "auto" : "always";
+		const key = `${tag}|${numeric}`;
+		if (!relativeFormatters.has(key)) relativeFormatters.set(key, new Intl.RelativeTimeFormat(tag, { numeric }));
+		return relativeFormatters.get(key).format(value, unit);
+	}
 	// resources/js/utils/direction.js
 	function isRtl(el = document.documentElement) {
 		return el.dir === "rtl" || getComputedStyle(el).direction === "rtl";
@@ -1081,18 +1409,27 @@
 		};
 	}
 	// resources/js/utils/escape-key.js
-	var handled = /* @__PURE__ */ new WeakSet();
-	function isEscapeHandled(event) {
-		return handled.has(event);
+	var handled = /* @__PURE__ */ new WeakMap();
+	function isEscapeHandled(event, within = null) {
+		const by = handled.get(event);
+		if (!by) return false;
+		return !(within && by.transient && within.contains(by.trigger));
 	}
 	var layers = [];
 	function onEscape(event) {
 		if (event.key !== "Escape" || event.isComposing) return;
 		while (layers.length && layers[layers.length - 1].popoverElement?.isConnected === false) layers.pop();
 		if (!layers.length) window.removeEventListener("keydown", onEscape, true);
-		const top = layers[layers.length - 1];
+		let top = layers[layers.length - 1];
 		if (!top) return;
-		handled.add(event);
+		for (let index = layers.length - 2; top.transient && index >= 0; index--) {
+			top.close();
+			top = layers[index];
+		}
+		handled.set(event, {
+			transient: !!top.transient,
+			trigger: top.ariaTrigger ?? null
+		});
 		const focusWasInside = top.popoverElement?.contains(document.activeElement);
 		top.close();
 		if (focusWasInside) top.ariaTrigger?.focus?.();
@@ -1122,10 +1459,13 @@
 		el.dispatchEvent(event);
 		return event;
 	}
-	function listenWhileConnected(root, target, type, handler) {
+	function listenWhileConnected(root, target, type, handler, options = {}) {
 		if (!target) return () => {};
 		const controller = new AbortController();
-		target.addEventListener(type, handler, { signal: controller.signal });
+		target.addEventListener(type, handler, {
+			...options,
+			signal: controller.signal
+		});
 		window.Alpine.onElRemoved(root, () => controller.abort());
 		return () => controller.abort();
 	}
@@ -1158,8 +1498,19 @@
 			});
 		}
 	}
+	function getCsrfToken() {
+		const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
+		return match ? decodeURIComponent(match[1]) : null;
+	}
+	function csrfHeaders(url) {
+		if (new URL(url, window.location.href).origin !== window.location.origin) return {};
+		const token = getCsrfToken();
+		if (token) return { "X-XSRF-TOKEN": token };
+		const meta = document.querySelector("meta[name=\"csrf-token\"]")?.content;
+		return meta ? { "X-CSRF-TOKEN": meta } : {};
+	}
 	// resources/js/utils/file.js
-	function formatBytes(bytes, decimals = 1) {
+	function formatFileSize(bytes, decimals = 1) {
 		const units = [
 			"B",
 			"KB",
@@ -1171,12 +1522,55 @@
 		if (exponent < units.length - 1 && Number((bytes / 1024 ** exponent).toFixed(exponent ? decimals : 0)) >= 1024) exponent++;
 		return `${formatNumber(bytes > 0 ? bytes / Math.pow(1024, exponent) : 0, { maximumFractionDigits: exponent === 0 ? 0 : decimals })} ${units[exponent]}`;
 	}
-	function detectFileType(type, name, fileTypes = {}) {
+	function formatUploadSize(kilobytes) {
+		const units = [
+			"KB",
+			"MB",
+			"GB",
+			"TB"
+		];
+		let size = kilobytes;
+		let index = 0;
+		for (; size / 1024 >= 1 && index < units.length - 1; index++) size /= 1024;
+		size = size < 10 ? Math.floor(size * 10) / 10 : Math.floor(size);
+		return `${formatNumber(size, { maximumFractionDigits: 1 })} ${units[index]}`;
+	}
+	function fileType(name, type, fileTypes = {}) {
 		if (type?.startsWith("image/")) return "image";
 		if (type?.startsWith("video/")) return "video";
 		if (type?.startsWith("audio/")) return "audio";
 		const extension = name?.includes(".") ? name.split(".").pop().toLowerCase() : "";
 		return Object.keys(fileTypes).find((kind) => fileTypes[kind].includes(extension)) ?? "unknown";
+	}
+	async function readTextPrefix(response, maxBytes) {
+		const decoder = new TextDecoder();
+		const reader = response.body?.getReader();
+		if (!reader) {
+			const text = await response.text();
+			return {
+				text: text.slice(0, maxBytes),
+				truncated: text.length > maxBytes
+			};
+		}
+		let text = "";
+		let read = 0;
+		for (;;) {
+			const { done, value } = await reader.read();
+			if (done) return {
+				text: text + decoder.decode(),
+				truncated: false
+			};
+			const room = maxBytes - read;
+			if (value.byteLength > room) {
+				reader.cancel().catch(() => {});
+				return {
+					text: text + decoder.decode(value.subarray(0, room), { stream: true }),
+					truncated: true
+				};
+			}
+			read += value.byteLength;
+			text += decoder.decode(value, { stream: true });
+		}
 	}
 	// resources/js/utils/focus.js
 	var FOCUSABLE = [
@@ -1199,6 +1593,415 @@
 		const preceding = () => candidates.findLast((node) => el.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_PRECEDING);
 		return (backward ? preceding() ?? following() : following() ?? preceding()) ?? null;
 	}
+	function watchScrollRegion(el, label) {
+		if (!el) return () => {};
+		const mark = () => {
+			const scrolls = el.scrollWidth > el.clientWidth;
+			const own = el.hasAttribute(dataKey("scroll-region"));
+			if (scrolls && !own && !el.hasAttribute("tabindex")) {
+				el.setAttribute("tabindex", "0");
+				el.setAttribute("role", "region");
+				el.setAttribute("aria-label", label);
+				el.setAttribute(dataKey("scroll-region"), "");
+			} else if (!scrolls && own) [
+				"tabindex",
+				"role",
+				"aria-label",
+				dataKey("scroll-region")
+			].forEach((name) => el.removeAttribute(name));
+		};
+		mark();
+		window.addEventListener("resize", mark);
+		return () => window.removeEventListener("resize", mark);
+	}
+	// resources/js/utils/shortcut.js
+	var SYSTEM_MODIFIERS = [
+		"mod",
+		"ctrl",
+		"cmd",
+		"super",
+		"meta",
+		"alt"
+	];
+	function isApplePlatform(navigator = window.navigator) {
+		const platform = navigator?.userAgentData?.platform || navigator?.platform || navigator?.userAgent || "";
+		return /mac|iphone|ipad|ipod/i.test(platform);
+	}
+	function resolveShortcut(shortcut, apple = isApplePlatform()) {
+		return String(shortcut ?? "").split(".").map((key) => key === "mod" ? apple ? "meta" : "ctrl" : key).join(".");
+	}
+	function hasSystemModifier(shortcut) {
+		return String(shortcut ?? "").split(".").some((key) => SYSTEM_MODIFIERS.includes(key));
+	}
+	function markPlatform(root = document.documentElement) {
+		root?.setAttribute(dataKey("platform"), isApplePlatform() ? "apple" : "other");
+	}
+	function isShortcut(value) {
+		return typeof value === "string" && /^(?:(?:mod|ctrl|cmd|super|meta|alt|shift)\.)+[a-z0-9-]+$/.test(value);
+	}
+	var APPLE_KEYS = {
+		enter: "↩",
+		tab: "⇥",
+		backspace: "⌫",
+		delete: "⌦"
+	};
+	var OTHER_KEYS = {
+		enter: "Enter",
+		tab: "Tab",
+		backspace: "Backspace",
+		delete: "Del"
+	};
+	var KEYS$1 = {
+		slash: "/",
+		period: ".",
+		comma: ",",
+		equal: "=",
+		minus: "-",
+		underscore: "_",
+		space: "Space",
+		spacebar: "Space",
+		esc: "Esc",
+		escape: "Esc",
+		up: "↑",
+		"arrow-up": "↑",
+		down: "↓",
+		"arrow-down": "↓",
+		left: "←",
+		"arrow-left": "←",
+		right: "→",
+		"arrow-right": "→"
+	};
+	function shortcutKeys(shortcut, apple = isApplePlatform()) {
+		const modifiers = /* @__PURE__ */ new Set();
+		const keys = [];
+		for (let key of String(shortcut ?? "").toLowerCase().split(".")) {
+			key = key === "mod" ? apple ? "meta" : "ctrl" : key === "cmd" || key === "super" ? "meta" : key;
+			if ([
+				"ctrl",
+				"alt",
+				"shift",
+				"meta"
+			].includes(key)) modifiers.add(key);
+			else if (key !== "") keys.push((apple ? APPLE_KEYS : OTHER_KEYS)[key] ?? KEYS$1[key] ?? (key.length === 1 ? key.toUpperCase() : key.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())));
+		}
+		const names = apple ? {
+			ctrl: "⌃",
+			alt: "⌥",
+			shift: "⇧",
+			meta: "⌘"
+		} : {
+			ctrl: "Ctrl",
+			alt: "Alt",
+			shift: "Shift",
+			meta: "Meta"
+		};
+		return [...Object.keys(names).filter((key) => modifiers.has(key)).map((key) => names[key]), ...keys].join(apple ? "" : " ");
+	}
+	function bindShortcut(el, shortcut, callback) {
+		const typable = !hasSystemModifier(shortcut);
+		bind(el, { [`@keydown.${resolveShortcut(shortcut)}.document`](event) {
+			if (typable && isTypingIn(event.target)) return;
+			if (callback(event) === false) return;
+			event.preventDefault();
+		} });
+	}
+	var NON_TEXT_INPUTS = [
+		"checkbox",
+		"radio",
+		"button",
+		"submit",
+		"reset",
+		"range",
+		"color",
+		"file",
+		"image"
+	];
+	function isTypingIn(target) {
+		if (!(target instanceof Element)) return false;
+		if (target.isContentEditable || target.closest("[contenteditable]:not([contenteditable=\"false\"])")) return true;
+		if (target.matches("textarea, select")) return true;
+		return target.matches("input") && !NON_TEXT_INPUTS.includes(target.type);
+	}
+	// resources/js/utils/link.js
+	function followLink(el, newTab = false) {
+		if (!el?.href) return;
+		if (newTab || el.target === "_blank") {
+			window.open(el.href, "_blank", "noopener");
+			return;
+		}
+		window.location.assign(el.href);
+	}
+	function linkTarget(e, apple = isApplePlatform()) {
+		if (e.button !== 0 || apple && e.ctrlKey) return null;
+		return e.ctrlKey || e.metaKey || e.shiftKey ? "_blank" : "_self";
+	}
+	function decode(text, plus = false) {
+		const bytes = [];
+		const raw = plus ? text.replace(/\+/g, " ") : text;
+		for (let i = 0; i < raw.length; i++) if (raw[i] === "%" && /^[0-9a-f]{2}$/i.test(raw.slice(i + 1, i + 3))) {
+			bytes.push(parseInt(raw.slice(i + 1, i + 3), 16));
+			i += 2;
+		} else bytes.push(...new TextEncoder().encode(raw[i]));
+		return new TextDecoder().decode(new Uint8Array(bytes));
+	}
+	function trimPath(path) {
+		return decode(path).replace(/^\/+|\/+$/g, "") || "/";
+	}
+	var isList = (value) => typeof value === "object" && value !== null;
+	function nextIndex(list) {
+		const indexes = Object.keys(list).filter((key) => /^(0|[1-9]\d*)$/.test(key));
+		return String(indexes.length ? Math.max(...indexes.map(Number)) + 1 : 0);
+	}
+	function parseQuery$1(query) {
+		const result = Object.create(null);
+		for (const pair of query.split("&")) {
+			const at = pair.indexOf("=");
+			let name = decode(at < 0 ? pair : pair.slice(0, at), true).replace(/^ +/, "");
+			const value = decode(at < 0 ? "" : pair.slice(at + 1), true);
+			const open = name.indexOf("[");
+			const keys = [];
+			if (open < 0 || !name.includes("]", open)) keys.push(name.replace(/[ .[]/g, "_"));
+			else {
+				keys.push(name.slice(0, open).replace(/[ .]/g, "_"));
+				name = name.slice(open);
+				while (name.startsWith("[") && name.includes("]")) {
+					const close = name.indexOf("]");
+					keys.push(name.slice(1, close));
+					name = name.slice(close + 1);
+				}
+			}
+			if (keys[0] === "") continue;
+			let target = result;
+			keys.forEach((key, index) => {
+				if (key === "" && index > 0) key = nextIndex(target);
+				if (index === keys.length - 1) {
+					target[key] = value;
+					return;
+				}
+				if (!isList(target[key])) target[key] = Object.create(null);
+				target = target[key];
+			});
+		}
+		return result;
+	}
+	var NUMERIC = /^[ \t\n\r\v\f]*[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?[ \t\n\r\v\f]*$/;
+	function looselyEqual(a, b) {
+		if (isList(a) !== isList(b)) return false;
+		if (!isList(a)) return a === b || NUMERIC.test(a) && NUMERIC.test(b) && Number(a) === Number(b);
+		const keys = Object.keys(a);
+		return keys.length === Object.keys(b).length && keys.every((key) => key in b && looselyEqual(a[key], b[key]));
+	}
+	function hrefParts(href, actual) {
+		if (/^([a-z][a-z0-9+.-]*:)?\/\//i.test(href)) {
+			const url = new URL(href, actual);
+			return {
+				hostname: url.hostname,
+				path: url.pathname,
+				query: url.search.slice(1)
+			};
+		}
+		const [, path, query = ""] = href.match(/^(?:[a-z][a-z0-9+.-]*:)?([^?#]*)(?:\?([^#]*))?/i);
+		return {
+			hostname: null,
+			path,
+			query
+		};
+	}
+	function isCurrentHref(href, exact = false, query = true, current = window.location.href) {
+		if (!href || href.startsWith("#")) return false;
+		let wanted, actual;
+		try {
+			actual = new URL(current);
+			wanted = hrefParts(href, actual);
+		} catch {
+			return false;
+		}
+		if (wanted.hostname !== null && wanted.hostname.toLowerCase() !== actual.hostname.toLowerCase()) return false;
+		if (wanted.path === "" && wanted.hostname === null) return false;
+		const path = trimPath(wanted.path);
+		const now = trimPath(actual.pathname);
+		if (!(now === path || !exact && path !== "/" && now.startsWith(`${path}/`))) return false;
+		if (query === false) return true;
+		const actualValues = parseQuery$1(actual.search.slice(1));
+		return Object.entries(parseQuery$1(wanted.query)).every(([key, value]) => isList(value) ? looselyEqual(value, actualValues[key] ?? null) : !isList(actualValues[key] ?? []) && actualValues[key] === value);
+	}
+	// resources/js/utils/livewire.js
+	function hasLivewire() {
+		return !!window.Livewire;
+	}
+	function onLivewireHook(name, handler) {
+		const off = window.Livewire?.hook(name, handler);
+		return typeof off === "function" ? off : () => {};
+	}
+	var onLivewireCommit = (handler) => onLivewireHook("commit", handler);
+	var onLivewireMorphed = (handler) => onLivewireHook("morphed", handler);
+	var onLivewireMorphUpdating = (handler) => onLivewireHook("morph.updating", handler);
+	function onDocument(type, callback) {
+		document.addEventListener(type, callback);
+		return () => document.removeEventListener(type, callback);
+	}
+	var onLivewireNavigating = (callback) => onDocument("livewire:navigating", callback);
+	var onLivewireNavigated = (callback) => onDocument("livewire:navigated", callback);
+	var elementMorphs = /* @__PURE__ */ new WeakMap();
+	var subtreeMorphs = /* @__PURE__ */ new WeakMap();
+	var subtrees = 0;
+	var runningMorphs = false;
+	function runMorphs(args) {
+		if (!args.toEl || !args.el?.getAttribute) return;
+		elementMorphs.get(args.el)?.forEach((callback) => callback(args));
+		if (!subtrees) return;
+		for (let node = args.el; node; node = node.parentElement) subtreeMorphs.get(node)?.forEach((callback) => callback(args));
+	}
+	function registerMorph(registry, key, callback) {
+		if (!runningMorphs && window.Livewire) {
+			runningMorphs = true;
+			onLivewireMorphUpdating(runMorphs);
+		}
+		let callbacks = registry.get(key);
+		if (!callbacks) registry.set(key, callbacks = /* @__PURE__ */ new Set());
+		callbacks.add(callback);
+		return () => {
+			callbacks.delete(callback);
+			if (!callbacks.size && registry.get(key) === callbacks) registry.delete(key);
+		};
+	}
+	var onElementMorph = (el, callback) => registerMorph(elementMorphs, el, callback);
+	function onSubtreeMorph(root, callback) {
+		const stop = registerMorph(subtreeMorphs, root, callback);
+		let stopped = false;
+		subtrees++;
+		return () => {
+			if (stopped) return;
+			stopped = true;
+			subtrees--;
+			stop();
+		};
+	}
+	function keepAttributes(names) {
+		return ({ el, toEl }) => {
+			if (!toEl.setAttribute) return;
+			for (const name of typeof names === "function" ? names(el, toEl) : names) {
+				const value = el.getAttribute(name);
+				if (value !== null) toEl.setAttribute(name, value);
+			}
+		};
+	}
+	function keepAttributesOnMorph(elements, names) {
+		const keep = keepAttributes(names);
+		const stops = [elements].flat().filter(Boolean).map((el) => onElementMorph(el, keep));
+		return () => stops.forEach((stop) => stop());
+	}
+	function keepAttributesInside(root, match, names) {
+		const keep = keepAttributes(names);
+		return onSubtreeMorph(root, (args) => {
+			if (match(args.el)) keep(args);
+		});
+	}
+	var idKeepers = /* @__PURE__ */ new WeakMap();
+	var keepingIds = false;
+	function incomingPath(root, node) {
+		const path = [];
+		for (let el = node; el !== root; el = el.parentElement) {
+			if (!el?.parentElement) return null;
+			path.unshift(el);
+		}
+		return path;
+	}
+	function incomingNode(root, toRoot, node, edge) {
+		const path = incomingPath(root, node);
+		if (!path) return null;
+		let to = toRoot;
+		for (const [depth, el] of path.entries()) {
+			const parent = el.parentElement;
+			if (depth === 0 && edge === "last") to = to.lastElementChild;
+			else if (depth === 0 && edge === "first") to = to.firstElementChild;
+			else {
+				if (to.children.length !== parent.children.length) return null;
+				to = to.children[Array.prototype.indexOf.call(parent.children, el)];
+			}
+			if (!to || to.tagName !== el.tagName) return null;
+			if (depth === 0 && edge === "last" && !to.hasAttribute("popover")) return null;
+		}
+		return to;
+	}
+	function keepIds({ el, toEl }) {
+		const nodes = idKeepers.get(el);
+		if (!nodes || !toEl?.children) return;
+		for (const [node, edge] of nodes()) {
+			if (!node?.id || !el.contains(node)) continue;
+			const incoming = node === el ? toEl : incomingNode(el, toEl, node, edge);
+			if (!incoming || incoming.id || toEl.querySelector(`#${CSS.escape(node.id)}`)) continue;
+			incoming.id = node.id;
+		}
+	}
+	function keepIdsOnMorph(root, nodes) {
+		if (!keepingIds && window.Livewire) {
+			keepingIds = true;
+			onLivewireMorphUpdating(keepIds);
+		}
+		idKeepers.set(root, nodes);
+		return () => {
+			if (idKeepers.get(root) === nodes) idKeepers.delete(root);
+		};
+	}
+	var syncingCurrentLinks = false;
+	function installCurrentLinkSync() {
+		if (syncingCurrentLinks) return;
+		syncingCurrentLinks = true;
+		let navigating = false;
+		onLivewireNavigating(() => navigating = true);
+		onLivewireNavigated(() => {
+			if (!navigating) return;
+			for (const link of document.querySelectorAll(`[x-persist] a[href]${dataSelector("current")}`)) {
+				const match = link.getAttribute(dataKey("current")).split(" ");
+				if (isCurrentHref(link.getAttribute("href"), match.includes("exact"), !match.includes("path"))) {
+					link.setAttribute("data-current", "");
+					link.setAttribute("aria-current", "page");
+				} else {
+					link.removeAttribute("data-current");
+					link.removeAttribute("aria-current");
+				}
+			}
+		});
+	}
+	var syncingIgnoredFields = false;
+	function installIgnoredFieldSync() {
+		if (syncingIgnoredFields || !window.Livewire) return;
+		syncingIgnoredFields = true;
+		const attributes = [
+			"aria-invalid",
+			"data-invalid",
+			"aria-describedby",
+			"disabled",
+			"readonly",
+			"aria-readonly",
+			"aria-required",
+			dataKey("required-message")
+		];
+		onLivewireMorphUpdating(({ el, toEl }) => {
+			if (!toEl?.querySelectorAll) return;
+			const self = !el?.hasAttribute?.("wire:ignore");
+			if (self && !(el?.hasAttribute?.("wire:ignore.self") && el.hasAttribute(dataKey("control")))) return;
+			const pairs = [[el, toEl]];
+			for (const to of self ? [] : toEl.querySelectorAll("[id]")) {
+				const from = el.querySelector(`#${CSS.escape(to.id)}`);
+				if (from) pairs.push([from, to]);
+			}
+			for (const [from, to] of pairs) for (const name of attributes) {
+				let value = to.getAttribute(name);
+				if (from._tallkitMarks?.keys.size && (name === "aria-invalid" || name === "data-invalid")) {
+					if (name === "aria-invalid") from._tallkitMarks.server = value === "true";
+					continue;
+				}
+				if (name === "aria-describedby") {
+					const tips = (from.getAttribute(name) ?? "").split(" ").filter((id) => id && document.getElementById(id)?.closest(dataSelector("tooltip-descriptions")));
+					if (tips.length) value = [.../* @__PURE__ */ new Set([...(value ?? "").split(" ").filter(Boolean), ...tips])].join(" ");
+				}
+				if (value === null) from.removeAttribute(name);
+				else if (from.getAttribute(name) !== value) from.setAttribute(name, value);
+			}
+		});
+	}
 	// resources/js/utils/field.js
 	function setFieldValue(el, value) {
 		if (!el) return;
@@ -1218,9 +2021,6 @@
 	function findFieldInput(el) {
 		return findInField(el, "input", "field-control");
 	}
-	function allChecked(items, getChecked) {
-		return items.length > 0 && items.every(getChecked);
-	}
 	var labelTargets = /* @__PURE__ */ new Map();
 	function onLabelClick(e) {
 		const label = e.target?.closest?.("label");
@@ -1229,6 +2029,17 @@
 		if (!focus) return;
 		e.preventDefault();
 		focus();
+	}
+	function focusLabelledTarget(label) {
+		if (!label?.id) return false;
+		for (const [target, focus] of labelTargets) if (target.getAttribute("aria-labelledby")?.split(/\s+/).includes(label.id)) {
+			focus();
+			return true;
+		}
+		return false;
+	}
+	function hasLabelFocus(target) {
+		return labelTargets.has(target);
 	}
 	function focusOnLabelClick(target, focus) {
 		if (!target?.id) return () => {};
@@ -1239,96 +2050,148 @@
 			if (labelTargets.size === 0) document.removeEventListener("click", onLabelClick);
 		};
 	}
-	// resources/js/utils/link.js
-	function followLink(el, newTab = false) {
-		if (!el?.href) return;
-		if (newTab || el.target === "_blank") {
-			window.open(el.href, "_blank", "noopener");
+	function setValidityMessage(el, key, message) {
+		if (!el?.setCustomValidity) return;
+		const messages = el._tallkitValidity ??= {};
+		if (message) messages[key] = message;
+		else delete messages[key];
+		el.setCustomValidity(messages.typed ?? Object.values(messages)[0] ?? "");
+	}
+	var keepingMarks = false;
+	function keepMarksOnMorph() {
+		if (keepingMarks || !window.Livewire) return;
+		keepingMarks = true;
+		onLivewireMorphUpdating(({ el, toEl }) => {
+			const marks = el?._tallkitMarks;
+			if (!marks?.keys.size || !toEl?.setAttribute) return;
+			marks.server = toEl.getAttribute("aria-invalid") === "true";
+			toEl.setAttribute("aria-invalid", "true");
+			toEl.setAttribute("data-invalid", "");
+		});
+	}
+	function markInvalid(el, key) {
+		if (!el) return;
+		el._tallkitMarks ??= {
+			keys: /* @__PURE__ */ new Set(),
+			server: el.getAttribute("aria-invalid") === "true"
+		};
+		el._tallkitMarks.keys.add(key);
+		el.setAttribute("aria-invalid", "true");
+		el.setAttribute("data-invalid", "");
+		keepMarksOnMorph();
+	}
+	function unmarkInvalid(el, key) {
+		const marks = el?._tallkitMarks;
+		if (!marks?.keys.delete(key) || marks.keys.size) return;
+		delete el._tallkitMarks;
+		if (marks.server) return;
+		el.removeAttribute("aria-invalid");
+		el.removeAttribute("data-invalid");
+	}
+	function isClientInvalid(el) {
+		return !!el?._tallkitMarks?.keys.size && !el._tallkitMarks.server;
+	}
+	function typedError(el, message) {
+		if (!el) return;
+		if (!message) {
+			setValidityMessage(el, "typed", null);
+			unmarkInvalid(el, "typed");
 			return;
 		}
-		window.location.assign(el.href);
+		if (el.validationMessage !== message) announce(message, "assertive");
+		setValidityMessage(el, "typed", message);
+		markInvalid(el, "typed");
 	}
-	function linkTarget(e, apple = isApplePlatform()) {
-		if (e.button !== 0 || apple && e.ctrlKey) return null;
-		return e.ctrlKey || e.metaKey || e.shiftKey ? "_blank" : "_self";
-	}
-	// resources/js/utils/livewire.js
-	function hasLivewire() {
-		return !!window.Livewire;
-	}
-	function onLivewireCommit(handler) {
-		const off = window.Livewire?.hook("commit", handler);
-		return typeof off === "function" ? off : () => {};
-	}
-	function onLivewireMorphed(handler) {
-		const off = window.Livewire?.hook("morphed", handler);
-		return typeof off === "function" ? off : () => {};
-	}
-	function keepAttributesOnMorph(match, names) {
-		const off = window.Livewire?.hook("morph.updating", ({ el, toEl }) => {
-			if (!toEl?.setAttribute || !el?.getAttribute || !match(el)) return;
-			for (const name of names) {
-				const value = el.getAttribute(name);
-				if (value !== null) toEl.setAttribute(name, value);
-			}
-		});
-		return typeof off === "function" ? off : () => {};
-	}
-	var skippingDismissed = false;
-	function keepDismissed(el) {
-		el.hidden = true;
-		el.setAttribute(dataKey("dismissed"), "");
-		el.__tallkitDismissedText = el.textContent;
-		if (skippingDismissed || !window.Livewire) return;
-		skippingDismissed = true;
-		window.Livewire.hook("morph.updating", ({ el: target, toEl, skip }) => {
-			if (!target?.hasAttribute?.(dataKey("dismissed"))) return;
-			const html = toEl?.outerHTML ?? null;
-			if (target.__tallkitDismissedHtml === void 0 && toEl?.textContent === target.__tallkitDismissedText) target.__tallkitDismissedHtml = html;
-			if (html !== null && html !== target.__tallkitDismissedHtml) {
-				target.removeAttribute(dataKey("dismissed"));
-				target.hidden = false;
-				delete target.__tallkitDismissedHtml;
-				delete target.__tallkitDismissedText;
-				emit(target, "restored");
-				return;
-			}
-			skip();
-		});
-	}
-	var syncingIgnoredFields = false;
-	function syncIgnoredFieldState() {
-		if (syncingIgnoredFields || !window.Livewire) return;
-		syncingIgnoredFields = true;
-		const attributes = [
-			"aria-invalid",
-			"data-invalid",
-			"aria-describedby",
-			"disabled",
-			"readonly"
+	function requireValue(root, isEmpty) {
+		const control = () => {
+			const found = queryData(root, "control");
+			return found?.matches("input") ? found : queryData(found, "input") ?? found;
+		};
+		const proxy = () => queryData(root, "required-proxy");
+		let checked = null;
+		const sync = () => {
+			const target = proxy() ?? control();
+			const message = control()?.getAttribute(dataKey("required-message")) || null;
+			const empty = !!message && isEmpty();
+			if (checked && checked !== target && checked._tallkitValidity?.required) setValidityMessage(checked, "required", null);
+			checked = target;
+			const off = !message || !!control()?.hasAttribute("disabled");
+			if (proxy() && proxy().disabled !== off) proxy().disabled = off;
+			if (message || target?._tallkitValidity?.required) setValidityMessage(target, "required", empty ? message : null);
+			if (!empty) unmarkInvalid(control(), "required");
+		};
+		root.addEventListener("invalid", (event) => {
+			const target = control();
+			if (event.target !== proxy() || !target) return;
+			const box = target.getBoundingClientRect();
+			const style = event.target.style;
+			Object.assign(style, {
+				width: `${box.width}px`,
+				height: `${box.height}px`,
+				translate: "none",
+				clip: "auto",
+				clipPath: "none",
+				opacity: "0",
+				pointerEvents: "none"
+			});
+			const own = event.target.getBoundingClientRect();
+			style.translate = `${box.left - own.left}px ${box.top - own.top}px`;
+			markInvalid(target, "required");
+			if (Array.from(event.target.form?.elements ?? []).find((el) => el.willValidate && !el.validity.valid) === event.target) announce(event.target.validationMessage, "assertive");
+		}, true);
+		const named = [
+			"aria-label",
+			"aria-labelledby",
+			"aria-describedby"
 		];
-		window.Livewire.hook("morph.updating", ({ el, toEl }) => {
-			if (!toEl?.querySelectorAll) return;
-			const self = !el?.hasAttribute?.("wire:ignore");
-			if (self && !(el?.hasAttribute?.("wire:ignore.self") && el.hasAttribute(dataKey("control")))) return;
-			const pairs = [[el, toEl]];
-			for (const to of self ? [] : toEl.querySelectorAll("[id]")) {
-				const from = el.querySelector(`#${CSS.escape(to.id)}`);
-				if (from) pairs.push([from, to]);
-			}
-			for (const [from, to] of pairs) for (const name of attributes) {
-				let value = to.getAttribute(name);
-				if (name === "aria-describedby") {
-					const tips = (from.getAttribute(name) ?? "").split(" ").filter((id) => id && document.getElementById(id)?.closest(dataSelector("tooltip-descriptions")));
-					if (tips.length) value = [.../* @__PURE__ */ new Set([...(value ?? "").split(" ").filter(Boolean), ...tips])].join(" ");
-				}
-				if (value === null) from.removeAttribute(name);
-				else if (from.getAttribute(name) !== value) from.setAttribute(name, value);
-			}
+		root.addEventListener("focusin", (event) => {
+			const target = control();
+			if (event.target !== proxy() || !target) return;
+			event.target.removeAttribute("aria-hidden");
+			event.target.setAttribute("aria-invalid", "true");
+			event.target.setAttribute("aria-required", "true");
+			for (const name of named) if (target.hasAttribute(name)) event.target.setAttribute(name, target.getAttribute(name));
 		});
+		root.addEventListener("focusout", (event) => {
+			if (event.target !== proxy()) return;
+			event.target.setAttribute("aria-hidden", "true");
+			for (const name of [
+				"aria-invalid",
+				"aria-required",
+				...named
+			]) event.target.removeAttribute(name);
+		});
+		root.addEventListener("keydown", (event) => {
+			if (event.target !== proxy() || [
+				"Tab",
+				"Shift",
+				"Control",
+				"Alt",
+				"Meta"
+			].includes(event.key)) return;
+			const target = control();
+			if (!target) return;
+			event.preventDefault();
+			target.focus();
+			if ([
+				"Enter",
+				" ",
+				"ArrowDown"
+			].includes(event.key)) target.click();
+		});
+		if (typeof MutationObserver !== "undefined") {
+			const observer = new MutationObserver(sync);
+			observer.observe(root, {
+				subtree: true,
+				attributes: true,
+				attributeFilter: [dataKey("required-message"), "disabled"]
+			});
+			window.Alpine?.onElRemoved?.(root, () => observer.disconnect());
+		}
+		return sync;
 	}
 	// resources/js/utils/model.js
-	function getWireModelInfo(element) {
+	function wireModel(element) {
 		if (!element) return null;
 		for (const attr of element.attributes) if (attr.name.startsWith("wire:model")) {
 			const modifier = attr.name.includes(".") ? attr.name.split(".").slice(1).join(".") : "";
@@ -1339,16 +2202,34 @@
 		}
 		return null;
 	}
+	function modelModifiers(modifier) {
+		const mods = String(modifier ?? "").split(".").filter(Boolean);
+		const liveAt = mods.indexOf("live");
+		const live = liveAt !== -1;
+		const lazy = !live && mods.includes("lazy");
+		const local = live ? mods.slice(0, liveAt) : mods;
+		const network = live ? mods.slice(liveAt + 1) : lazy ? ["change"] : [];
+		const debounceAt = network.indexOf("debounce");
+		return {
+			live,
+			lazy,
+			syncOn: local.includes("blur") ? "blur" : local.includes("change") || local.includes("lazy") ? "change" : "input",
+			commitOn: network.includes("blur") ? "blur" : network.includes("change") ? "change" : null,
+			debounce: debounceAt === -1 ? 150 : toMilliseconds(network[debounceAt + 1], 150)
+		};
+	}
 	function hasBlurModel(field) {
 		return !!field && [...field.attributes].some((attr) => /^(wire:model|x-model)\b/.test(attr.name) && /\.blur\b/.test(attr.name));
 	}
 	function blurOnFocusLeave(root, field, onBlur = () => field.dispatchEvent(new Event("blur"))) {
-		if (!root || !field) return;
-		root.addEventListener("focusout", (e) => {
+		if (!root || !field) return () => {};
+		const onFocusOut = (e) => {
 			if (e.target === field) return;
 			if (e.relatedTarget && root.contains(e.relatedTarget)) return;
 			onBlur();
-		});
+		};
+		root.addEventListener("focusout", onFocusOut);
+		return () => root.removeEventListener("focusout", onFocusOut);
 	}
 	var currencies_default = {
 		currencies: {
@@ -1409,7 +2290,7 @@
 		"default": "EUR"
 	};
 	// resources/js/utils/money.js
-	function moneyFormat({ delimiter = ",", thousands = ".", precision = 2, as = "decimal" } = {}) {
+	function moneyCodec({ delimiter = ",", thousands = ".", precision = 2, as = "decimal" } = {}) {
 		const toDecimal = (text) => {
 			let value = String(text ?? "").trim();
 			if (thousands) value = value.split(thousands).join("");
@@ -1470,13 +2351,15 @@
 		const { currency = null, cents = false } = typeof options === "string" ? { currency: options } : options ?? {};
 		const value = moneyAmount(amount);
 		if (value === null) return "";
+		const { decimal, thousands } = numberSeparators();
 		const format = currencyFormat(currency) ?? {
 			symbol: String(currency ?? "").toUpperCase(),
-			...localeSeparators(resolveLocale()),
+			delimiter: decimal,
+			thousands,
 			position: "prepend",
 			precision: 2
 		};
-		const text = moneyFormat({
+		const text = moneyCodec({
 			delimiter: format.delimiter || ".",
 			thousands: format.thousands,
 			precision: format.precision,
@@ -1495,25 +2378,6 @@
 		if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(text)) return null;
 		const number = Number(text);
 		return Number.isFinite(number) ? number : null;
-	}
-	var separators = /* @__PURE__ */ new Map();
-	function localeSeparators(locale) {
-		if (!separators.has(locale)) {
-			const parts = new Intl.NumberFormat(locale).formatToParts(1000.1);
-			separators.set(locale, {
-				delimiter: parts.find((part) => part.type === "decimal")?.value ?? ".",
-				thousands: parts.find((part) => part.type === "group")?.value ?? ","
-			});
-		}
-		return separators.get(locale);
-	}
-	// resources/js/utils/object.js
-	var isPlainObject = (value) => value !== null && typeof value === "object" && [Object.prototype, null].includes(Object.getPrototypeOf(value));
-	function mergeOptions(base, extra) {
-		if (!isPlainObject(base) || !isPlainObject(extra)) return extra === void 0 ? base : extra;
-		const merged = { ...base };
-		for (const [key, value] of Object.entries(extra)) merged[key] = key in merged ? mergeOptions(merged[key], value) : value;
-		return merged;
 	}
 	// resources/js/utils/position.js
 	function placeNextTo(panel, rect, { position = "bottom", align = "end", margin = 4, rtl = false } = {}) {
@@ -1633,9 +2497,156 @@
 		panel.dataset.align = computedAlign === "center" ? "center" : resolveAlign(computedAlign, computedPosition);
 		return true;
 	}
+	// resources/js/utils/refocus.js
+	var STORE_KEY = storageKey("refocus");
+	var LIFETIME = 3e4;
+	var RELOAD_LIFETIME = 1e4;
+	var intent = null;
+	var pressed = null;
+	var moving = false;
+	var installed$2 = false;
+	var usable = (el) => !!el?.isConnected && !el.closest(`[hidden], [inert], ${dataSelector("dismissed")}`) && isRendered(el);
+	var toolbars = () => Array.from(document.querySelectorAll(dataSelector("table-toolbar")));
+	function filtersOf(toolbar) {
+		return Array.from(toolbar?.querySelectorAll(dataSelector("refocus", "filter")) ?? []);
+	}
+	function searchBox(name, scope) {
+		const toolbar = document.querySelector(dataSelector("table-toolbar-search", name));
+		const slots = Array.from(document.querySelectorAll(dataSelector("table-toolbar-search-slot")));
+		const slotBox = [...slots.filter((slot) => scope?.contains(slot)), ...slots].map((slot) => Array.from(slot.querySelectorAll("input[type=search], input[type=text], input:not([type])")).find(usable)).find(Boolean);
+		return [
+			toolbar?.querySelector("input[type=search]"),
+			name ? document.querySelector(`input[type=search][name="${CSS.escape(name)}"]`) : null,
+			slotBox
+		].find(usable);
+	}
+	function sortControl(column, scope) {
+		const controls = Array.from(document.querySelectorAll(dataSelector("refocus-sort", column)));
+		return [...controls.filter((el) => scope?.contains(el)), ...controls].find(usable);
+	}
+	function target({ kind, toolbar: toolbarIndex, index, search, sort, removed, scope }) {
+		if (kind === "search") return searchBox(search, scope);
+		if (kind === "sort") return sortControl(sort, scope);
+		const toolbar = toolbars()[toolbarIndex];
+		const left = filtersOf(toolbar).filter((el) => el !== removed && !removed?.contains(el) && usable(el));
+		return [
+			left[index],
+			left[index - 1],
+			toolbar?.querySelector(dataSelector("table-toolbar-filters")),
+			toolbar?.querySelector("input[type=search]")
+		].find(usable);
+	}
+	function focusLost() {
+		const active = document.activeElement;
+		return !active || active === document.body || !usable(active) || !!intent.removed?.contains(active);
+	}
+	function refocus() {
+		if (!intent) return;
+		if (Date.now() > intent.until) {
+			intent = null;
+			return;
+		}
+		if (!focusLost()) return;
+		moving = true;
+		try {
+			target(intent)?.focus();
+		} finally {
+			moving = false;
+		}
+	}
+	function settle(of, failed) {
+		queueMicrotask(() => {
+			if (intent !== of) return;
+			if (!failed) refocus();
+			if (intent === of && (failed || of.kind === "sort" || !of.removed || !usable(of.removed))) intent = null;
+		});
+	}
+	function bindCommit({ succeed, fail }) {
+		const of = intent;
+		if (!of || of.href) return;
+		succeed?.(() => settle(of, false));
+		fail?.(() => settle(of, true));
+	}
+	function forget$1(event) {
+		if (intent && !moving && !event.target.closest?.(dataSelector("refocus"))) intent = null;
+	}
+	function remember(event) {
+		const el = event.target.closest?.(dataSelector("refocus"));
+		if (event.type === "pointerdown") {
+			pressed = el;
+			return;
+		}
+		if (event.type === "pointerup") {
+			const same = el && el === pressed;
+			pressed = null;
+			if (!same) return;
+		}
+		if (event.type === "keydown") {
+			if (!["Enter", " "].includes(event.key) || event.ctrlKey || event.metaKey || event.altKey) return;
+			if (event.key === " " && el?.matches("a[href]")) return;
+		}
+		if (!el) return;
+		const kind = el.getAttribute(dataKey("refocus"));
+		const toolbar = el.closest(dataSelector("table-toolbar"));
+		const usableFilters = filtersOf(toolbar).filter(usable);
+		intent = {
+			kind,
+			toolbar: toolbars().indexOf(toolbar),
+			index: Math.max(usableFilters.indexOf(el), 0),
+			search: el.getAttribute(dataKey("refocus-search")),
+			sort: el.getAttribute(dataKey("refocus-sort")),
+			removed: el.closest(dataSelector("badge")) ?? el,
+			scope: el.closest(dataSelector("table-container")),
+			until: Date.now() + LIFETIME
+		};
+		const href = el.closest("a[href]")?.href;
+		if (href) {
+			const { removed, until, scope, ...stored } = intent;
+			intent.href = href;
+			browserStorage("session").setText(STORE_KEY, JSON.stringify({
+				...stored,
+				href,
+				at: Date.now()
+			}));
+		}
+	}
+	function restoreRefocus() {
+		const session = browserStorage("session");
+		const text = session.getText(STORE_KEY);
+		if (!text) return;
+		session.remove(STORE_KEY);
+		try {
+			const { href, at, ...stored } = JSON.parse(text);
+			if (href !== window.location.href || Date.now() - at > RELOAD_LIFETIME) return;
+			intent = {
+				...stored,
+				removed: null,
+				scope: null,
+				until: Date.now() + LIFETIME
+			};
+			refocus();
+			intent = null;
+		} catch {}
+	}
+	function installRefocus() {
+		if (installed$2) return;
+		installed$2 = true;
+		for (const type of [
+			"pointerdown",
+			"pointerup",
+			"keydown",
+			"click"
+		]) document.addEventListener(type, remember, true);
+		for (const type of ["pointerdown", "focusin"]) document.addEventListener(type, forget$1, true);
+		onLivewireCommit(bindCommit);
+		onLivewireMorphed(() => queueMicrotask(refocus));
+		onLivewireNavigated(() => queueMicrotask(restoreRefocus));
+		if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", restoreRefocus, { once: true });
+		else restoreRefocus();
+	}
 	// resources/js/utils/submit.js
 	var guarding = false;
-	function guardFormResubmit() {
+	function installSubmitGuard() {
 		if (guarding) return;
 		guarding = true;
 		document.addEventListener("submit", (event) => {
@@ -1667,7 +2678,7 @@
 		});
 	}
 	var guardingLoading = false;
-	function guardLoadingButtons() {
+	function installClickGuards() {
 		if (guardingLoading) return;
 		guardingLoading = true;
 		document.addEventListener("click", (event) => {
@@ -1685,142 +2696,6 @@
 			event.preventDefault();
 			event.stopImmediatePropagation();
 		}, true);
-	}
-	// resources/js/toast.js
-	function toast$1(...args) {
-		if (args.length === 0) return {
-			success: (...props) => toast$1({
-				...parseArgs(...props),
-				type: "success"
-			}),
-			error: (...props) => toast$1({
-				...parseArgs(...props),
-				type: "error"
-			}),
-			info: (...props) => toast$1({
-				...parseArgs(...props),
-				type: "info"
-			}),
-			warning: (...props) => toast$1({
-				...parseArgs(...props),
-				type: "warning"
-			}),
-			loading: (...props) => toast$1({
-				duration: false,
-				progress: false,
-				swipe: false,
-				...parseArgs(...props),
-				type: "loading"
-			}),
-			promise: (promise, messages = {}) => {
-				const target = findContainer();
-				if (target) return target.promise(promise, messages);
-				(window.__tallkitToastQueue ??= []).push({
-					promise,
-					messages
-				});
-				return promise;
-			},
-			close: (id) => sendToastEvent(eventName("toast-close"), { id })
-		};
-		const detail = { ...parseArgs(...args) };
-		detail.id ??= generateId("toast");
-		sendToastEvent(eventName("toast"), detail);
-		return detail.id;
-	}
-	var findContainer = () => {
-		const el = window.__tallkitToastReady ? window.__tallkitToastContainer : null;
-		return el?.isConnected && window.Alpine ? window.Alpine.$data(el) : null;
-	};
-	function sendToastEvent(event, detail) {
-		if (window.__tallkitToastReady) emit(document, event, detail);
-		else (window.__tallkitToastQueue ??= []).push({
-			event,
-			detail
-		});
-	}
-	var parseArgs = (...args) => {
-		if (typeof args[0] === "object" && args[0] !== null && !Array.isArray(args[0])) return args[0];
-		const [message, title, type, duration, position, progress, size, invert, actions, id] = args;
-		return Object.fromEntries(Object.entries({
-			message,
-			title,
-			type,
-			duration,
-			position,
-			progress,
-			size,
-			invert,
-			actions,
-			id
-		}).filter(([, value]) => value !== null && value !== void 0));
-	};
-	// resources/js/utils/upload.js
-	function readAsDataURL(file) {
-		return new Promise((resolve, reject) => {
-			const reader = new FileReader();
-			reader.onload = () => resolve(reader.result);
-			reader.onerror = () => reject(reader.error);
-			reader.readAsDataURL(file);
-		});
-	}
-	function getCsrfToken() {
-		const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
-		return match ? decodeURIComponent(match[1]) : null;
-	}
-	function csrfHeaders(url) {
-		if (new URL(url, window.location.href).origin !== window.location.origin) return {};
-		const token = getCsrfToken();
-		if (token) return { "X-XSRF-TOKEN": token };
-		const meta = document.querySelector("meta[name=\"csrf-token\"]")?.content;
-		return meta ? { "X-CSRF-TOKEN": meta } : {};
-	}
-	function text(messages, key, replace = {}) {
-		return Object.entries(replace).reduce((result, [name, value]) => result.replaceAll(`:${name}`, value), messages?.[key] ?? {
-			tooLarge: "The file may not be larger than :size.",
-			invalidType: "This file type is not allowed.",
-			failed: "The file could not be uploaded."
-		}[key]);
-	}
-	async function uploadEditorFile(file, type, upload, messages = {}, signal = null) {
-		if (!upload?.url) return readAsDataURL(file);
-		if (upload.maxSize && !(type in upload.maxSize)) throw new Error(text(messages, "invalidType"));
-		const limit = upload.maxSize?.[type];
-		if (limit && file.size > limit * 1024) throw new Error(text(messages, "tooLarge", { size: formatBytes(limit * 1024) }));
-		const body = new FormData();
-		body.append("file", file, file.name);
-		if (limit) body.append("max_size", String(limit));
-		const response = await fetch(upload.url, {
-			method: "POST",
-			credentials: "same-origin",
-			headers: {
-				Accept: "application/json",
-				...csrfHeaders(upload.url)
-			},
-			body,
-			signal
-		}).catch((e) => {
-			throw new Error(text(messages, "failed"), { cause: e });
-		});
-		const result = await response.json().catch(() => ({}));
-		if (!response.ok || !result.url) throw new Error(result.message || text(messages, "failed"));
-		return result.url;
-	}
-	function reportUploadFailed(el, error, file, type, messages = {}, notify = true) {
-		console.error("[tallkit] An upload failed.", error);
-		const message = error instanceof Error && error.message ? error.message : text(messages, "failed");
-		if (emit(el, "upload-failed", {
-			error,
-			file,
-			type,
-			message
-		}, {
-			bubbles: true,
-			cancelable: true
-		})?.defaultPrevented || !notify) return message;
-		if (window.__tallkitToastContainer?.isConnected) toast$1().error({ message });
-		else window.alert(message);
-		return message;
 	}
 	// resources/js/components/address-form.js
 	var address_form_exports = /* @__PURE__ */ __exportAll({ addressForm: () => addressForm });
@@ -1841,6 +2716,7 @@
 			...options
 		});
 		return {
+			_stopMorphHook: null,
 			abortController: null,
 			debouncedSearch: null,
 			$els: {},
@@ -2082,8 +2958,33 @@
 		};
 	}
 	// resources/js/mixins/dismissible.js
+	var DISMISSED_TEXT = Symbol(`${PREFIX}DismissedText`);
+	var DISMISSED_HTML = Symbol(`${PREFIX}DismissedHtml`);
+	var skippingDismissed = false;
+	function keepDismissed(el) {
+		el.hidden = true;
+		el.setAttribute(dataKey("dismissed"), "");
+		el[DISMISSED_TEXT] = el.textContent;
+		if (skippingDismissed || !window.Livewire) return;
+		skippingDismissed = true;
+		onLivewireMorphUpdating(({ el: target, toEl, skip }) => {
+			if (!target?.hasAttribute?.(dataKey("dismissed"))) return;
+			const html = toEl?.outerHTML ?? null;
+			if (target[DISMISSED_HTML] === void 0 && toEl?.textContent === target[DISMISSED_TEXT]) target[DISMISSED_HTML] = html;
+			if (html !== null && html !== target[DISMISSED_HTML]) {
+				target.removeAttribute(dataKey("dismissed"));
+				target.hidden = false;
+				delete target[DISMISSED_HTML];
+				delete target[DISMISSED_TEXT];
+				emit(target, "restored");
+				return;
+			}
+			skip();
+		});
+	}
+	var DISMISSIBLE_KEY = globalKey("Dismissible");
 	function closestDismissible(el) {
-		for (let node = el; node; node = node.parentElement) if (node.__tallkitDismissible) return node;
+		for (let node = el; node; node = node.parentElement) if (node[DISMISSIBLE_KEY]) return node;
 		return null;
 	}
 	function dismissible(animation) {
@@ -2092,7 +2993,7 @@
 			isDismissing: false,
 			_dismissTimeout: null,
 			init() {
-				this.$root.__tallkitDismissible = true;
+				this.$root[DISMISSIBLE_KEY] = true;
 				bind(this.$root, {
 					["@click"]: (event) => {
 						const trigger = event.target.closest?.(dataSelector("dismissible"));
@@ -2114,7 +3015,8 @@
 				if (emit(this.$root, "before-dismiss", { reason }, { cancelable: true })?.defaultPrevented) return;
 				this.isDismissing = true;
 				this.beforeDismiss();
-				const focusTarget = this.$root.contains(document.activeElement) ? focusTargetOutside(this.$root) : null;
+				const refocusing = this.$root.querySelector(dataSelector("refocus")) !== null;
+				const focusTarget = !refocusing && this.$root.contains(document.activeElement) ? focusTargetOutside(this.$root) : null;
 				this.cancelDismiss?.();
 				this.cancelDismiss = null;
 				const onDone = () => {
@@ -2125,6 +3027,7 @@
 					if (!this.$root.isConnected) return;
 					if (hasLivewire() && this.$root.closest("[wire\\:id]")) keepDismissed(this.$root);
 					else this.$root.remove();
+					if (refocusing) refocus();
 				};
 				if (animation === "fade") this.cancelDismiss = fadeOut(this.$root, { onDone });
 				else if (animation === "collapse") this.cancelDismiss = collapse(this.$root, { onDone });
@@ -2133,7 +3036,7 @@
 				this._dismissTimeout = setTimeout(() => {
 					this.isDismissing = false;
 					this._dismissTimeout = null;
-				}, Math.max(getTransitionTimeout(this.$root) * 1.5, 500));
+				}, Math.max(transitionDuration(this.$root) * 1.5, 500));
 			},
 			destroy() {
 				this.cancelDismiss?.();
@@ -2149,8 +3052,8 @@
 	// resources/js/components/alert-component.js
 	var alert_component_exports = /* @__PURE__ */ __exportAll({ alertComponent: () => alertComponent });
 	var navigating = false;
-	document.addEventListener("livewire:navigating", () => navigating = true);
-	document.addEventListener("livewire:navigated", () => navigating = false);
+	onLivewireNavigating(() => navigating = true);
+	onLivewireNavigated(() => navigating = false);
 	function alertComponent({ duration: given = 0, pauseOnHover = false } = {}) {
 		const _dismissible = dismissible("collapse");
 		let duration = 0;
@@ -2168,7 +3071,7 @@
 				_dismissible.init.call(this);
 				const live = this.$root.getAttribute("aria-live");
 				const text = this.$root.textContent.replace(/\s+/g, " ").trim();
-				if (document.readyState === "complete" && !navigating && ["polite", "assertive"].includes(live) && this.$root.checkVisibility() && !this.$root.parentElement?.closest(dataSelector("alert"))) announce(text, live);
+				if (document.readyState === "complete" && !navigating && ["polite", "assertive"].includes(live) && (this.$root.checkVisibility?.() ?? true) && !this.$root.parentElement?.closest(dataSelector("alert"))) announce(text, live);
 				duration = given === true ? readingDuration("", text) : toMilliseconds(given);
 				this.remaining = duration;
 				this.startTimer();
@@ -2565,15 +3468,23 @@
 		const usesClick = () => !["manual", "context"].includes(mode) && (window.matchMedia("(hover: none)").matches || mode === "dropdown");
 		return {
 			..._toggleable,
+			_onPanelFocusIn: null,
+			_lastFocused: null,
+			_onScroll: null,
+			_onResize: null,
+			_onDialogClose: null,
 			popoverElement: null,
 			trigger: null,
 			ariaTrigger: null,
 			resizeObserver: null,
 			mutationObserver: null,
-			livewireCommitCleanup: null,
+			_stopPopoverCommits: null,
+			_stopKeepIds: null,
 			_syncObserver: null,
 			_onBeforeToggle: null,
 			_popoverId: null,
+			_triggerId: null,
+			_menuLabelledBy: null,
 			_unbindTrigger: null,
 			_stopOutsideClick: null,
 			_rAF: null,
@@ -2596,13 +3507,14 @@
 					});
 				};
 				this.refreshPopover();
-				this.livewireCommitCleanup = onLivewireCommit(({ succeed }) => {
+				this._stopPopoverCommits = onLivewireCommit(({ succeed }) => {
 					succeed(() => {
 						if (!this.popoverElement?.matches(":popover-open")) return;
 						if (!this.$root?.isConnected) return;
 						this.boundSetPosition();
 					});
 				});
+				this._stopKeepIds = keepIdsOnMorph(this.$root, () => [[this.ariaTrigger, this.trigger === this.$root.firstElementChild ? "first" : null], [this.popoverElement, "last"]]);
 				this._syncObserver = new MutationObserver((records) => {
 					if (records.some((record) => record.type === "childList" ? !this.popoverElement?.contains(record.target) : record.target === this.ariaTrigger || record.target === this.popoverElement)) this.refreshPopover();
 				});
@@ -2616,7 +3528,9 @@
 						"aria-haspopup",
 						"aria-expanded",
 						"aria-controls",
-						"aria-describedby"
+						"aria-describedby",
+						"aria-label",
+						"aria-labelledby"
 					]
 				});
 			},
@@ -2668,7 +3582,7 @@
 				const el = this.ariaTrigger;
 				const popoverElement = this.popoverElement;
 				if (!el || !popoverElement) return;
-				if (!popoverElement.id) popoverElement.id = this._popoverId ??= generateId("popover");
+				if (!popoverElement.id) popoverElement.id = this._popoverId ??= randomId("popover");
 				const set = (name, value) => {
 					if (el.getAttribute(name) !== value) el.setAttribute(name, value);
 				};
@@ -2680,6 +3594,13 @@
 						"dialog"
 					].includes(role) && !el.hasAttribute("aria-haspopup")) set("aria-haspopup", role === "menu" ? "true" : role);
 					set("aria-expanded", this.isOpened() ? "true" : "false");
+				}
+				const menu = role === "menu" ? popoverElement.matches("[role=menu]") ? popoverElement : popoverElement.querySelector("[role=menu]") : null;
+				const labelledBy = menu?.getAttribute("aria-labelledby");
+				if (menu && !menu.hasAttribute("aria-label") && (!labelledBy || labelledBy === this._menuLabelledBy)) {
+					if (!el.id) el.id = this._triggerId ??= randomId("popover-trigger");
+					this._menuLabelledBy = el.id;
+					if (labelledBy !== el.id) menu.setAttribute("aria-labelledby", el.id);
 				}
 				const current = el.getAttribute("aria-controls");
 				if (!(current ? document.getElementById(current) : null)) set("aria-controls", popoverElement.id);
@@ -2761,7 +3682,7 @@
 						if (this.isOpened()) this.boundSetPosition();
 						else this.open();
 					};
-					cleanups.push(cancelPress, keepAttributesOnMorph((el) => el === trigger, ["tabindex"]));
+					cleanups.push(cancelPress, keepAttributesOnMorph(trigger, ["tabindex"]));
 					on(trigger, "contextmenu", (event) => {
 						if (claimedEvents.has(event)) return;
 						claimedEvents.add(event);
@@ -2874,12 +3795,13 @@
 				this.onClose();
 				this.stopOutsideClick();
 				this.unbindPopoverTrigger();
-				this.livewireCommitCleanup?.();
+				this._stopPopoverCommits?.();
+				this._stopKeepIds?.();
 				this._syncObserver?.disconnect();
 				this.popoverElement?.removeEventListener("beforetoggle", this._onBeforeToggle);
 			},
 			isPopoverReadonly() {
-				return this.ariaTrigger?.getAttribute("aria-readonly") === "true";
+				return this.ariaTrigger?.getAttribute("aria-readonly") === "true" || !!this.ariaTrigger?.hasAttribute(dataKey("readonly"));
 			},
 			open(focus = true) {
 				if (this.isPopoverReadonly()) return;
@@ -2912,12 +3834,7 @@
 					if (!this.popoverElement.matches(":popover-open")) return;
 					if (this._cancelPendingClose) return;
 					this.onClose();
-					const target = this.popoverElement.firstElementChild ?? this.popoverElement;
-					let fallback;
-					const hide = (event) => {
-						if (event && event.target !== target) return;
-						target.removeEventListener("transitionend", hide);
-						clearTimeout(fallback);
+					const cancel = afterTransition(this.popoverElement.firstElementChild ?? this.popoverElement, () => {
 						this._cancelPendingClose = null;
 						if (this.popoverElement?.isConnected && this.popoverElement.matches(":popover-open")) {
 							const active = document.activeElement;
@@ -2927,21 +3844,11 @@
 							this.popoverElement.hidePopover();
 							if (hadFocus) this.ariaTrigger?.focus?.();
 						}
-					};
+					});
 					this._cancelPendingClose = () => {
-						target.removeEventListener("transitionend", hide);
-						clearTimeout(fallback);
+						cancel();
 						this._cancelPendingClose = null;
 					};
-					requestAnimationFrame(() => {
-						const timeout = getTransitionTimeout(target);
-						if (timeout === 0) {
-							hide();
-							return;
-						}
-						target.addEventListener("transitionend", hide);
-						fallback = setTimeout(hide, timeout + 50);
-					});
 				});
 			},
 			onOpen() {
@@ -3062,7 +3969,7 @@
 	function isDefined(value) {
 		return value !== void 0 && value !== null;
 	}
-	function isBlank(value) {
+	function isBlank$2(value) {
 		return !value.trim().length;
 	}
 	function getTag(value) {
@@ -3303,7 +4210,7 @@
 			return this.records.length;
 		}
 		_createStringRecord(doc, docIndex) {
-			if (!isDefined(doc) || isBlank(doc)) return null;
+			if (!isDefined(doc) || isBlank$2(doc)) return null;
 			return {
 				v: doc,
 				i: docIndex,
@@ -3325,7 +4232,7 @@
 						const item = value[i];
 						if (!isDefined(item)) continue;
 						if (isString(item)) {
-							if (!isBlank(item)) {
+							if (!isBlank$2(item)) {
 								const subRecord = {
 									v: item,
 									i,
@@ -3335,7 +4242,7 @@
 							}
 						} else if (isDefined(item.v)) {
 							const text = isString(item.v) ? item.v : toString(item.v);
-							if (!isBlank(text)) {
+							if (!isBlank$2(text)) {
 								const subRecord = {
 									v: text,
 									i: item.i,
@@ -3346,7 +4253,7 @@
 						}
 					}
 					record.$[keyIndex] = subRecords;
-				} else if (isString(value) && !isBlank(value)) {
+				} else if (isString(value) && !isBlank$2(value)) {
 					const subRecord = {
 						v: value,
 						n: this.norm.get(value)
@@ -4590,7 +5497,7 @@
 			fuse: null,
 			lastInteraction: null,
 			debouncedSearch: null,
-			listboxCommitCleanup: null,
+			_stopListboxCommits: null,
 			_itemsByElement: null,
 			_typed: false,
 			init() {
@@ -4598,7 +5505,7 @@
 				this.list = this.$root.querySelector("[role=listbox]");
 				this.noRecords = queryData(this.$root, "listbox-no-records");
 				this.refreshItems();
-				this.listboxCommitCleanup = onLivewireCommit(({ component, succeed }) => {
+				this._stopListboxCommits = onLivewireCommit(({ component, succeed }) => {
 					succeed(() => {
 						if (!this.$root?.isConnected) return;
 						if (component?.el && !component.el.contains(this.$root)) return;
@@ -4711,7 +5618,7 @@
 				});
 			},
 			destroy() {
-				this.listboxCommitCleanup?.();
+				this._stopListboxCommits?.();
 			},
 			refreshItems() {
 				const items = Array.from(this.list.querySelectorAll("[role=option]")).map((item) => {
@@ -4837,7 +5744,7 @@
 				const item = this.filteredItems[index];
 				if (!item) return;
 				item.el.dataset.active = "true";
-				if (!item.li.id) item.li.id = generateId("listbox-option");
+				if (!item.li.id) item.li.id = randomId("listbox-option");
 				this.list.setAttribute("aria-activedescendant", item.li.id);
 				(this.input ?? this.combobox)?.setAttribute("aria-activedescendant", item.li.id);
 				item.li.scrollIntoView({ block: "nearest" });
@@ -4978,12 +5885,20 @@
 			init() {
 				this.field = queryData(this.$root, key);
 				if (!this.field) return;
-				const prop = this.$wire ? getWireModelInfo(this.field) : null;
+				const syncRequired = requireValue(this.$root, () => String(serialize.call(this) ?? "") === "");
+				const prop = this.$wire ? wireModel(this.field) : null;
+				const modifiers = modelModifiers(prop?.modifier);
 				if (prop) {
 					this[property] = deserialize.call(this, this.$wire.get(prop.name) ?? null);
 					this.$wire.$watch(prop.name, (value) => {
 						this[property] = deserialize.call(this, value ?? null);
 					});
+					const stop = onLivewireCommit(({ component, commit, succeed }) => {
+						if (component?.id !== this.$wire.$id) return;
+						if (!Object.keys(commit?.updates ?? {}).some((key) => key === prop.name || key.startsWith(`${prop.name}.`))) return;
+						succeed(() => this.onExternalValue?.());
+					});
+					window.Alpine.onElRemoved(this.$root, stop);
 				}
 				if (!prop && [
 					null,
@@ -5004,25 +5919,26 @@
 					});
 					window.Alpine.onElRemoved(this.$root, () => window.Alpine.release(effect));
 				});
-				if (!prop && this.field.form) {
+				if (this.field.form) {
 					let initial = null;
-					this.$nextTick(() => {
+					if (!prop) this.$nextTick(() => {
 						initial = JSON.stringify(this[property] ?? null);
 					});
 					onFormReset(this.$root, this.field.form, () => {
 						if (initial !== null) this[property] = deserialize.call(this, JSON.parse(initial));
+						this.onFieldReset?.();
 					});
 				}
 				if (hasBlurModel(this.field)) blurOnFocusLeave(this.$root, this.field, prop && toWire ? () => {
-					if (/\blive\b/.test(prop.modifier)) this.$wire.$commit();
+					if (modifiers.live) this.$wire.$commit();
 				} : void 0);
+				this.$nextTick(syncRequired);
 				this.$watch(property, () => {
+					syncRequired();
 					if (prop && toWire) {
 						const next = toWire.call(this);
 						if (JSON.stringify(next) === JSON.stringify(this.$wire.get(prop.name) ?? null)) return;
-						const mods = String(prop.modifier).split(".");
-						const live = mods.includes("live") && !mods.slice(mods.indexOf("live") + 1).includes("blur") || mods.includes("lazy");
-						this.$wire.set(prop.name, next, live);
+						this.$wire.set(prop.name, next, modifiers.lazy || modifiers.live && modifiers.commitOn !== "blur");
 						return;
 					}
 					const value = serialize.call(this);
@@ -5040,8 +5956,6 @@
 	var calendar_exports = /* @__PURE__ */ __exportAll({ calendar: () => calendar });
 	function calendar({ value = null, multiple = false, range = false, months = 1, min = null, max = null, unavailable = null, minRange = null, maxRange = null, static: isStatic = false, navigation = true, today = false, selectableHeader = false, fixedWeeks = false, startDay = null, openTo = null, weekNumbers = false, locale = null } = {}) {
 		const mode = range ? "range" : null;
-		const formatters = {};
-		const formatter = (locale, key, options) => formatters[`${locale}|${key}`] ??= new Intl.DateTimeFormat(locale, options);
 		months = Math.max(1, toNumber(months, 1));
 		min = normalizeIsoDate(min);
 		max = normalizeIsoDate(max);
@@ -5080,6 +5994,8 @@
 			focused: null,
 			hoverIso: null,
 			rangeAnchor: null,
+			rendered: true,
+			tabbable: null,
 			destroy() {
 				this.stopFollowingServerOptions();
 			},
@@ -5101,6 +6017,10 @@
 				if (!this.firstSelectedIso()) this.$nextTick(() => {
 					this.anchorMonth = startOfMonth(this.firstAnchorDate());
 				});
+				const tabbable = window.Alpine.effect(() => {
+					this.tabbable = this.rendered ? this.tabbableIso() : null;
+				});
+				window.Alpine.onElRemoved(this.$root, () => window.Alpine.release(tabbable));
 			},
 			parseInitialValue(raw) {
 				if (mode === "range") return this.normalizeRange(raw);
@@ -5157,7 +6077,7 @@
 				return false;
 			},
 			weekdayLabels() {
-				const fmt = formatter(this.locale, "weekday", { weekday: "short" });
+				const fmt = dateTimeFormatter(this.locale, { weekday: "short" });
 				const base = new Date(1970, 0, 4);
 				return Array.from({ length: 7 }, (_, i) => {
 					const date = new Date(base);
@@ -5166,16 +6086,16 @@
 				});
 			},
 			monthLabel(monthIndex) {
-				return formatter(this.locale, "monthYear", {
+				return dateTimeFormatter(this.locale, {
 					month: "long",
 					year: "numeric"
 				}).format(this.monthAt(monthIndex));
 			},
 			dayAriaLabel(iso) {
-				return formatter(this.locale, "full", { dateStyle: "full" }).format(parseIsoDate(iso));
+				return dateTimeFormatter(this.locale, { dateStyle: "full" }).format(parseIsoDate(iso));
 			},
 			monthOptions() {
-				const fmt = formatter(this.locale, "month", { month: "long" });
+				const fmt = dateTimeFormatter(this.locale, { month: "long" });
 				return Array.from({ length: 12 }, (_, i) => ({
 					value: i,
 					label: fmt.format(new Date(2e3, i, 1))
@@ -5492,8 +6412,9 @@
 		carousel: () => carousel,
 		carouselControls: () => carouselControls
 	});
+	var CAROUSELS_KEY = globalKey("Carousels");
 	function registry() {
-		return window.__tallkitCarousels ??= window.Alpine.reactive({});
+		return window[CAROUSELS_KEY] ??= window.Alpine.reactive({});
 	}
 	var SWIPE_THRESHOLD = 50;
 	var DRAG_LOCK = 10;
@@ -5569,7 +6490,7 @@
 				this._slidesObserver?.disconnect();
 				this._visibilityObserver?.disconnect();
 				document.removeEventListener("visibilitychange", this._onVisibilityChange);
-				if (name && registry()[name] === this) delete registry()[name];
+				if (name && registry()[name]?._root === this._root) delete registry()[name];
 			},
 			bindDrag() {
 				const viewport = queryData(this._root, "carousel-viewport");
@@ -5711,7 +6632,7 @@
 			goTo(index) {
 				const max = this.maxIndex();
 				const previous = this.current;
-				let target = Math.min(Math.max(index, 0), max);
+				let target = clamp(index, 0, max);
 				let wrapped = false;
 				if (wrap && max > 0) {
 					if (index > max && previous >= max) {
@@ -5947,6 +6868,7 @@
 	// resources/js/mixins/check-all.js
 	function checkAll(type, group) {
 		return {
+			_modelEffect: null,
 			all: null,
 			_toggling: false,
 			_onChange: null,
@@ -5984,11 +6906,7 @@
 				const checked = !!this.all?.checked;
 				this._toggling = true;
 				try {
-					this.items().forEach((item) => {
-						if (item.checked === checked) return;
-						item.checked = checked;
-						item.dispatchEvent(new Event("change", { bubbles: true }));
-					});
+					this.items().forEach((item) => setFieldChecked(item, checked));
 				} finally {
 					this._toggling = false;
 				}
@@ -5997,7 +6915,7 @@
 			updateState() {
 				if (!this.all) return;
 				const items = this.items();
-				this.all.checked = allChecked(items, (item) => item.checked);
+				this.all.checked = items.length > 0 && items.every((item) => item.checked);
 				if (type === "checkbox") {
 					const checkedCount = items.filter((item) => item.checked).length;
 					this.all.indeterminate = checkedCount > 0 && checkedCount < items.length;
@@ -6014,6 +6932,8 @@
 	var clearable_exports = /* @__PURE__ */ __exportAll({ clearable: () => clearable });
 	function clearable(action = null) {
 		return {
+			_modelEffect: null,
+			_stopCommits: null,
 			destroy() {
 				this._stopCommits?.();
 				if (this._modelEffect) window.Alpine.release(this._modelEffect);
@@ -6073,6 +6993,10 @@
 			init() {
 				if (this.value) this.value = normalizeColor(this.value, this.format) ?? this.value;
 				_bindableField.init.call(this);
+				onFormReset(this.$root, this.field?.form, () => {
+					const native = this.$root.querySelector("input[type=color]");
+					if (native) native.value = this.hexValue();
+				});
 			},
 			shownValue() {
 				return this.draft ?? this.value;
@@ -6150,7 +7074,7 @@
 	}
 	// resources/js/components/combobox.js
 	var combobox_exports = /* @__PURE__ */ __exportAll({ combobox: () => combobox });
-	function combobox({ value = null, multiple = false, trigger = null, creatable = false, texts = {} } = {}) {
+	function combobox({ value = null, multiple = false, trigger = null, creatable = false, nullable = false, texts = {} } = {}) {
 		const isInputTrigger = trigger === "input";
 		const _popover = popover({
 			mode: "manual",
@@ -6176,6 +7100,8 @@
 			},
 			toWire: multiple ? function() {
 				return [...this.value ?? []];
+			} : nullable ? function() {
+				return this.value ?? null;
 			} : null
 		});
 		return {
@@ -6186,7 +7112,9 @@
 			..._bindableField,
 			value: value ?? (multiple ? [] : null),
 			combobox: null,
+			disabled: false,
 			_stopLabelFocus: null,
+			_disabledObserver: null,
 			selectedLabel() {
 				if (multiple || this.value == null) return null;
 				const item = this.items.find((i) => String(this.getElementValue(i.el)) === String(this.value));
@@ -6219,12 +7147,19 @@
 				_popover.destroy.call(this);
 				_listbox.destroy.call(this);
 				this._stopLabelFocus?.();
+				this._disabledObserver?.disconnect();
 			},
 			init() {
 				_popover.init.call(this);
 				_listbox.init.call(this);
 				this.combobox = isInputTrigger ? this.input : queryData(this.$root, "combobox");
 				_bindableField.init.call(this);
+				this.disabled = this.isDisabled();
+				this._disabledObserver = new MutationObserver(() => this.disabled = this.isDisabled());
+				this._disabledObserver.observe(this.combobox, {
+					attributes: true,
+					attributeFilter: ["disabled"]
+				});
 				if (creatable && this.list) {
 					const button = this.$root.querySelector(dataSelector("combobox-create"));
 					if (button) this.list.setAttribute("aria-owns", button.id);
@@ -6515,20 +7450,51 @@
 			}
 		};
 	}
+	// resources/js/components/confirm-phrase.js
+	var confirm_phrase_exports = /* @__PURE__ */ __exportAll({ confirmPhrase: () => confirmPhrase });
+	function confirmPhrase(phrase = "") {
+		let dialog = null;
+		let clear = null;
+		return {
+			phrase: String(phrase).trim(),
+			typed: "",
+			get matched() {
+				return this.typed.trim() === this.phrase;
+			},
+			init() {
+				clear = () => {
+					this.typed = "";
+				};
+				dialog = this.$el.closest("dialog");
+				dialog?.addEventListener("close", clear);
+				dialog?.addEventListener("closed", clear);
+			},
+			destroy() {
+				dialog?.removeEventListener("close", clear);
+				dialog?.removeEventListener("closed", clear);
+			}
+		};
+	}
 	// resources/js/components/confirm.js
 	var confirm_exports = /* @__PURE__ */ __exportAll({ confirmDialog: () => confirmDialog });
-	function confirmDialog({ name, title, message, confirmLabel, cancelLabel }) {
+	function confirmDialog({ name, title, message, confirmLabel, cancelLabel, phraseHint = "Type :text to confirm" }) {
 		const defaults = {
 			title,
 			message,
 			confirmLabel,
 			cancelLabel,
-			danger: false
+			danger: false,
+			phrase: null
 		};
 		return {
 			...defaults,
+			phraseHint,
+			typed: "",
 			pending: null,
-			ask({ title, message, confirm, cancel, danger } = {}) {
+			get matched() {
+				return !this.phrase || this.typed.trim() === this.phrase;
+			},
+			ask({ title, message, confirm, cancel, danger, phrase } = {}) {
 				this.answer(false);
 				Object.assign(this, defaults);
 				Object.entries({
@@ -6540,6 +7506,8 @@
 				}).forEach(([key, value]) => {
 					if (value !== null && value !== void 0) this[key] = value;
 				});
+				const text = phrase === null || phrase === void 0 ? "" : String(phrase).trim();
+				this.phrase = text === "" ? null : text;
 				return new Promise((resolve) => {
 					this.pending = resolve;
 					emit(document, eventName("modal-show"), { name });
@@ -6547,8 +7515,106 @@
 			},
 			answer(confirmed) {
 				const resolve = this.pending;
+				const answer = confirmed && this.matched;
 				this.pending = null;
-				resolve?.(confirmed);
+				this.typed = "";
+				resolve?.(answer);
+			}
+		};
+	}
+	// resources/js/consent.js
+	var SIGNALS = {
+		analytics: ["analytics_storage"],
+		ads: [
+			"ad_storage",
+			"ad_user_data",
+			"ad_personalization"
+		]
+	};
+	var CATEGORIES = Object.keys(SIGNALS);
+	var normalize = (value) => value === "granted" ? "granted" : "denied";
+	function readCategories() {
+		const text = storedText(storageKey("consent"));
+		if (text === "granted" || text === "denied") return Object.fromEntries(CATEGORIES.map((category) => [category, text]));
+		let stored = null;
+		try {
+			stored = JSON.parse(text);
+		} catch {}
+		if (!stored || typeof stored !== "object") return {};
+		return Object.fromEntries(CATEGORIES.filter((category) => stored[category] === "granted" || stored[category] === "denied").map((category) => [category, stored[category]]));
+	}
+	function summarize(categories) {
+		if (!CATEGORIES.some((category) => category in categories)) return null;
+		const values = CATEGORIES.map((category) => categories[category] ?? "denied");
+		if (values.every((value) => value === "granted")) return "granted";
+		if (values.every((value) => value === "denied")) return "denied";
+		return "partial";
+	}
+	function consent(state = "granted") {
+		const choice = state !== null && typeof state === "object" ? Object.fromEntries(CATEGORIES.filter((category) => state[category] !== void 0).map((category) => [category, normalize(state[category])])) : Object.fromEntries(CATEGORIES.map((category) => [category, normalize(state)]));
+		const update = {};
+		for (const category in choice) for (const signal of SIGNALS[category]) update[signal] = choice[category];
+		window.dataLayer = window.dataLayer || [];
+		window.gtag = window.gtag || function() {
+			window.dataLayer.push(arguments);
+		};
+		if (Object.keys(update).length) window.gtag("consent", "update", update);
+		const categories = {
+			...readCategories(),
+			...choice
+		};
+		const summary = summarize(categories);
+		const complete = CATEGORIES.every((category) => category in categories);
+		if (summary !== null) setStoredText(storageKey("consent"), complete && summary !== "partial" ? summary : JSON.stringify(categories));
+		if (Object.keys(update).length) window.dataLayer.push({
+			event: `${PREFIX}_consent`,
+			consent_state: summary
+		});
+		emit(document, eventName("consent"), {
+			state: summary,
+			categories
+		});
+	}
+	consent.state = (category = null) => {
+		const categories = readCategories();
+		if (category !== null) return categories[category] ?? null;
+		return summarize(categories);
+	};
+	consent.open = () => {
+		emit(document, eventName("consent-open"), { state: consent.state() });
+	};
+	// resources/js/components/cookie-banner.js
+	var cookie_banner_exports = /* @__PURE__ */ __exportAll({ cookieBanner: () => cookieBanner });
+	function cookieBanner() {
+		return {
+			open: consent.state() === null,
+			opener: null,
+			show() {
+				this.opener = document.activeElement;
+				this.open = true;
+				this.$nextTick(() => this.$root.querySelector("button")?.focus());
+			},
+			close() {
+				const opener = this.opener;
+				const restore = () => this.restoreFocus(opener);
+				this.open = false;
+				this.opener = null;
+				if (this.$root.contains(document.activeElement) || document.activeElement === document.body) {
+					restore();
+					return;
+				}
+				this.$root.addEventListener("focusin", restore, { once: true });
+				startTimeout(() => this.$root.removeEventListener("focusin", restore), 1e3);
+			},
+			restoreFocus(opener) {
+				if (opener && opener !== document.body && opener.isConnected && isRendered(opener)) {
+					opener.focus({ preventScroll: true });
+					return;
+				}
+				const main = document.querySelector("main, [role=\"main\"]");
+				if (!main) return;
+				if (!main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1");
+				main.focus({ preventScroll: true });
 			}
 		};
 	}
@@ -6573,9 +7639,9 @@
 		focus: 2,
 		manual: 3
 	};
-	var TRIGGER = dataSelector("tooltip");
+	var TRIGGER = `${dataSelector("tooltip")}:not(script)`;
 	var CSS_VARIABLES = ["--tallkit-tooltip-max-width", "--tallkit-tooltip-duration"];
-	var SCRIPT_TIP_PREFIX = `${generateId("tip-js", "")}-`;
+	var SCRIPT_TIP_PREFIX = `${PREFIX}-tip-js-`;
 	var config = { ...DEFAULTS };
 	var installed$1 = false;
 	var panel = null;
@@ -6587,13 +7653,15 @@
 	var warmUntil = 0;
 	var suppressed = null;
 	var lastPointerType = "mouse";
+	var pointerInput = false;
 	var resizeObserver = null;
 	var frame = null;
 	var pruneScheduled = false;
 	var layer = {
 		close: () => hide(),
 		popoverElement: null,
-		ariaTrigger: null
+		ariaTrigger: null,
+		transient: true
 	};
 	function installTooltips() {
 		if (installed$1) return;
@@ -6606,14 +7674,15 @@
 		on("pointerout", onPointerOut);
 		on("pointerdown", onPointerDown);
 		on("click", onClick);
+		on("keydown", onKeyDown);
 		on("focusin", onFocusIn);
 		on("focusout", onFocusOut);
 		onLivewireCommit(({ succeed }) => succeed(() => {
 			describeAll();
 			refresh();
 		}));
-		document.addEventListener("livewire:navigating", () => hide());
-		document.addEventListener("livewire:navigated", () => describeAll());
+		onLivewireNavigating(() => hide());
+		onLivewireNavigated(() => describeAll());
 		if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => describeAll(), { once: true });
 		else describeAll();
 	}
@@ -6721,6 +7790,7 @@
 	}
 	function onPointerDown(event) {
 		lastPointerType = event.pointerType;
+		pointerInput = true;
 		if (current?.via === "click" && !holds(event.target)) hide();
 		if (event.pointerType === "touch") {
 			if (current && !current.trigger.contains(event.target)) hide();
@@ -6745,8 +7815,12 @@
 		if (current?.trigger === trigger) hide();
 		else show(trigger, "touch");
 	}
+	function onKeyDown() {
+		pointerInput = false;
+	}
 	function onFocusIn(event) {
 		const trigger = triggerOf(event.target);
+		if (pointerInput) return;
 		if (trigger && !isManual(trigger) && !isClick(trigger) && event.target.matches?.(":focus-visible")) show(trigger, "focus");
 	}
 	function onFocusOut(event) {
@@ -6787,7 +7861,7 @@
 			panel = document.createElement("div");
 			panel.setAttribute("popover", "manual");
 			panel.setAttribute("role", "tooltip");
-			panel.id = generateId("tooltip", "panel");
+			panel.id = randomId("tooltip", "panel");
 			panel.setAttribute(dataKey("tooltip-panel"), "");
 			panel.innerHTML = `<span ${dataKey("tooltip-panel-arrow")} aria-hidden="true"></span><span ${dataKey("tooltip-panel-body")}><span ${dataKey("tooltip-panel-text")}></span><kbd ${dataKey("tooltip-panel-kbd")}></kbd></span>`;
 			document.body.appendChild(panel);
@@ -6801,7 +7875,12 @@
 	}
 	function kbdText(trigger) {
 		const kbd = option(trigger, "kbd");
-		return isShortcut(kbd) ? formatShortcut(kbd) : kbd;
+		if (!isShortcut(kbd)) return kbd;
+		try {
+			const keys = JSON.parse(option(trigger, "kbd-keys") ?? "null");
+			if (keys) return keys[isApplePlatform() ? "apple" : "other"] ?? shortcutKeys(kbd);
+		} catch {}
+		return shortcutKeys(kbd);
 	}
 	function fill(trigger) {
 		const text = queryData(panel, "tooltip-panel-text");
@@ -6967,12 +8046,7 @@
 	}
 	var normalizeName = (text) => (text ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 	function hashId(text) {
-		let hash = 0x811c9dc5;
-		for (let i = 0; i < text.length; i++) {
-			hash ^= text.charCodeAt(i);
-			hash = Math.imul(hash, 16777619);
-		}
-		return generateId("tip-js", (hash >>> 0).toString(36));
+		return elementId("tip-js", shortHash(text));
 	}
 	// resources/js/components/copyable.js
 	var copyable_exports = /* @__PURE__ */ __exportAll({ copyable: () => copyable });
@@ -6994,7 +8068,7 @@
 					this.$el.remove();
 					return;
 				}
-				this._stopMorphHook = keepAttributesOnMorph((el) => el === this.$el && this.timeout !== null, [dataKey("tooltip")]);
+				this._stopMorphHook = keepAttributesOnMorph(this.$el, () => this.timeout !== null ? [dataKey("tooltip")] : []);
 				bind(this.$el, { async ["@click"]() {
 					clearTimeout(this.timeout);
 					tooltip.hide(this.$el);
@@ -7220,14 +8294,12 @@
 		"short"
 	];
 	var DEFAULT_FORMAT = "medium";
-	function datePicker({ range = false, dateRange = false, multiple = null, format = null, trigger = null, openTo = null, forceOpenTo = null, confirm = null, ...calendarOptions } = {}) {
+	function datePicker({ range = false, dateRange = false, multiple = null, format = null, trigger = null, openTo = null, forceOpenTo = null, confirm = null, patternLetters = {}, typedMessages = {}, ...calendarOptions } = {}) {
 		if (format && !DATE_STYLES.includes(format)) {
 			console.warn(`[tallkit] tk:date-picker received an invalid "format" ("${format}"). Expected one of: ${DATE_STYLES.join(", ")}. Falling back to "${DEFAULT_FORMAT}".`);
 			format = DEFAULT_FORMAT;
 		}
 		const mode = range ? "range" : null;
-		let formatter = null;
-		let formatterLocale = null;
 		const _popover = popover({
 			mode: "dropdown",
 			position: "bottom",
@@ -7257,10 +8329,12 @@
 			..._popover,
 			..._calendar,
 			..._bindableField,
+			rendered: false,
 			committed: null,
 			preset: null,
 			typed: "",
 			typing: false,
+			typedInvalid: false,
 			destroy() {
 				_popover.destroy.call(this);
 				_calendar.destroy.call(this);
@@ -7295,9 +8369,11 @@
 			},
 			open(focus = true) {
 				if (this.isDisabled()) return;
+				this.rendered = true;
 				_popover.open.call(this, focus);
 			},
 			onOpen() {
+				this.rendered = true;
 				if (confirm) this.value = this.committed;
 				if (forceOpenTo && openTo) this.anchorMonth = startOfMonth(parseIsoDate(openTo));
 				else if (this.firstSelectedIso()) {
@@ -7309,6 +8385,10 @@
 			close() {
 				if (confirm || mode === "range" && this.value && !(this.value.start && this.value.end)) this.revert();
 				_popover.close.call(this);
+			},
+			clear() {
+				_calendar.clear.call(this);
+				this.discardTyped();
 			},
 			revert() {
 				this.value = this.committed;
@@ -7333,14 +8413,7 @@
 			},
 			formatted() {
 				if (!this.value) return null;
-				if (formatterLocale !== this.locale) {
-					try {
-						formatter = new Intl.DateTimeFormat(this.locale, { dateStyle: format ?? DEFAULT_FORMAT });
-					} catch {
-						formatter = new Intl.DateTimeFormat(void 0, { dateStyle: DEFAULT_FORMAT });
-					}
-					formatterLocale = this.locale;
-				}
+				const formatter = dateTimeFormatter(this.locale, { dateStyle: format ?? DEFAULT_FORMAT }, { dateStyle: DEFAULT_FORMAT });
 				if (mode === "range") {
 					if (!this.value.start || !this.value.end) return null;
 					const start = parseIsoDate(this.value.start);
@@ -7380,12 +8453,37 @@
 				const single = formatTypedDate("2000-01-02", this.locale).replace(/\d/g, "9");
 				return mode === "range" ? `${single} – ${single}` : single;
 			},
+			typedPlaceholder() {
+				const single = typedDatePattern(this.locale, patternLetters);
+				return mode === "range" ? `${single} – ${single}` : single;
+			},
+			typedInput() {
+				return findFieldInput(this.field) ?? queryData(this.$root, "input");
+			},
+			setTypedError(message = null) {
+				this.typedInvalid = !!message;
+				typedError(this.typedInput(), message);
+			},
 			requiredDigitCount() {
 				return mode === "range" ? 16 : 8;
 			},
 			syncTyped() {
 				if (!this.typable()) return;
 				this.typed = this.formattedEditable();
+				if (this.typedInvalid) this.setTypedError();
+			},
+			discardTyped() {
+				if (!this.typable()) return;
+				this.typing = false;
+				this.syncTyped();
+				const input = this.typedInput();
+				if (input && input.value !== this.typed) input.value = this.typed;
+			},
+			onFieldReset() {
+				this.discardTyped();
+			},
+			onExternalValue() {
+				if (!this.typing) this.discardTyped();
 			},
 			formattedEditable() {
 				if (mode === "range") {
@@ -7400,21 +8498,26 @@
 				if (this.isDisabled()) return;
 				if (!this.typable()) return;
 				if (final && !this.typed.trim()) {
+					this.setTypedError();
 					if (this.firstSelectedIso()) {
 						this.clear();
 						this.dispatchPicked(this.value);
 					}
 					return;
 				}
-				if ((this.typed.match(/\d/g) ?? []).length < this.requiredDigitCount()) return;
+				const invalid = () => final && this.setTypedError(typedMessages.invalid ?? "Enter a valid date.");
+				const unavailable = () => final && this.setTypedError(typedMessages.unavailable ?? "This date is not available.");
+				if ((this.typed.match(/\d/g) ?? []).length < this.requiredDigitCount()) return invalid();
 				if (mode === "range") {
 					const [rawStart, rawEnd] = this.typed.split(/\s*[–—]\s*/);
 					const start = parseTypedDate(rawStart, this.locale);
 					const end = parseTypedDate(rawEnd, this.locale);
-					if (!start || !end) return;
+					if (!start || !end) return invalid();
 					const [lo, hi] = start <= end ? [start, end] : [end, start];
 					this.rangeAnchor = null;
-					if (!this.rangeAllowed(lo, hi) || this.value?.start === lo && this.value?.end === hi) return;
+					if (!this.rangeAllowed(lo, hi)) return unavailable();
+					this.setTypedError();
+					if (this.value?.start === lo && this.value?.end === hi) return;
 					this.value = {
 						start: lo,
 						end: hi
@@ -7425,18 +8528,19 @@
 					this.dispatchPicked(this.value);
 				} else {
 					const iso = parseTypedDate(this.typed, this.locale);
-					if (iso && !this.isDayDisabled(iso)) {
-						this.value = iso;
-						this.focused = iso;
-						this.anchorMonth = startOfMonth(parseIsoDate(iso));
-						this.dispatchPicked(iso);
-					}
+					if (!iso) return invalid();
+					if (this.isDayDisabled(iso)) return unavailable();
+					this.setTypedError();
+					this.value = iso;
+					this.focused = iso;
+					this.anchorMonth = startOfMonth(parseIsoDate(iso));
+					this.dispatchPicked(iso);
 				}
 			},
 			confirmTyped() {
 				this.commitTyped(true);
 				this.typing = false;
-				this.syncTyped();
+				if (!this.typedInvalid) this.syncTyped();
 				if (!confirm) this.close();
 			},
 			onFieldBlur(event) {
@@ -7446,7 +8550,15 @@
 				}
 				this.commitTyped(true);
 				this.typing = false;
-				this.syncTyped();
+				if (!this.typedInvalid) this.syncTyped();
+			},
+			onFieldTab(event) {
+				if (confirm || !this.isOpened()) return;
+				const next = focusTargetOutside(this.$root, { backward: event.shiftKey });
+				if (!next) return;
+				event.preventDefault();
+				this.close();
+				next.focus();
 			},
 			presetRange(key) {
 				if (mode !== "range") return null;
@@ -7586,6 +8698,11 @@
 			value,
 			init() {
 				this.read(this.value);
+				this.$root.addEventListener("click", (event) => {
+					if (event.target.closest("legend")?.parentElement !== this.$root.querySelector("fieldset")) return;
+					const control = queryData(this.$root, "control");
+					if (control && !control.disabled) control.focus();
+				});
 				this.$watch("value", (next) => {
 					if (next !== this.compose()) this.read(next);
 				});
@@ -7630,14 +8747,15 @@
 		const _toggleable = toggleable();
 		return {
 			..._toggleable,
+			_stopMorphHook: null,
 			observer: null,
 			init() {
 				_toggleable.init.call(this, this.$root.hasAttribute("data-open"));
 				const panel = this.$root.querySelector(":scope > button + *, :scope > [role=\"heading\"] + *");
-				if (panel && !panel.id) panel.id = generateId("disclosure");
+				if (panel && !panel.id) panel.id = randomId("disclosure");
 				const buttons = Array.from(this.$root.querySelectorAll(TRIGGER_SELECTOR));
 				buttons.forEach((button) => {
-					if (!button.id) button.id = generateId("disclosure", null, "trigger");
+					if (!button.id) button.id = randomId("disclosure", "trigger");
 				});
 				if (panel?.getAttribute("role") === "region" && buttons[0] && !panel.hasAttribute("aria-labelledby")) panel.setAttribute("aria-labelledby", buttons[0].id);
 				this.observer = new MutationObserver(() => {
@@ -7647,14 +8765,14 @@
 				});
 				this.observer.observe(this.$root, { attributeFilter: ["data-open"] });
 				const stops = [
-					keepAttributesOnMorph((el) => buttons.includes(el), [
+					keepAttributesOnMorph(buttons, [
 						"id",
 						"aria-controls",
 						"aria-expanded"
 					]),
-					keepAttributesOnMorph((el) => el === panel, ["id", "aria-labelledby"]),
-					window.Livewire?.hook("morph.updating", ({ el, toEl }) => {
-						if (el !== this.$root || !toEl?.querySelectorAll) return;
+					keepAttributesOnMorph(panel, ["id", "aria-labelledby"]),
+					onElementMorph(this.$root, ({ toEl }) => {
+						if (!toEl.querySelectorAll) return;
 						const incoming = [...toEl.querySelectorAll(TRIGGER_SELECTOR), toEl.querySelector(":scope > button + *, :scope > [role=\"heading\"] + *")];
 						[...buttons, panel].forEach((node, index) => {
 							if (node && incoming[index]) incoming[index].id ||= node.id;
@@ -7834,6 +8952,78 @@
 			}
 		};
 	}
+	// resources/js/toast.js
+	var TOAST_CONTAINER_KEY = globalKey("ToastContainer");
+	var TOAST_READY_KEY = globalKey("ToastReady");
+	var TOAST_QUEUE_KEY = globalKey("ToastQueue");
+	function toast$1(...args) {
+		if (args.length === 0) return {
+			success: (...props) => toast$1({
+				...parseArgs(...props),
+				type: "success"
+			}),
+			error: (...props) => toast$1({
+				...parseArgs(...props),
+				type: "error"
+			}),
+			info: (...props) => toast$1({
+				...parseArgs(...props),
+				type: "info"
+			}),
+			warning: (...props) => toast$1({
+				...parseArgs(...props),
+				type: "warning"
+			}),
+			loading: (...props) => toast$1({
+				duration: false,
+				progress: false,
+				swipe: false,
+				...parseArgs(...props),
+				type: "loading"
+			}),
+			promise: (promise, messages = {}) => {
+				const target = findContainer();
+				if (target) return target.promise(promise, messages);
+				(window[TOAST_QUEUE_KEY] ??= []).push({
+					promise,
+					messages
+				});
+				return promise;
+			},
+			close: (id) => sendToastEvent(eventName("toast-close"), { id })
+		};
+		const detail = { ...parseArgs(...args) };
+		detail.id ??= randomId("toast");
+		sendToastEvent(eventName("toast"), detail);
+		return detail.id;
+	}
+	var findContainer = () => {
+		const el = window[TOAST_READY_KEY] ? window[TOAST_CONTAINER_KEY] : null;
+		return el?.isConnected && window.Alpine ? window.Alpine.$data(el) : null;
+	};
+	function sendToastEvent(event, detail) {
+		if (window[TOAST_READY_KEY]) emit(document, event, detail);
+		else (window[TOAST_QUEUE_KEY] ??= []).push({
+			event,
+			detail
+		});
+	}
+	var parseArgs = (...args) => {
+		if (typeof args[0] === "object" && args[0] !== null && !Array.isArray(args[0])) return args[0];
+		const [message, title, type, duration, position, progress, size, invert, actions, id] = args;
+		return Object.fromEntries(Object.entries({
+			message,
+			title,
+			type,
+			duration,
+			position,
+			progress,
+			size,
+			invert,
+			actions,
+			id
+		}).filter(([, value]) => value !== null && value !== void 0));
+	};
 	// resources/js/mixins/editor.js
 	var EDITOR_GROUP_ORDER = [
 		"text",
@@ -7859,12 +9049,25 @@
 	}
 	function editorField() {
 		return {
+			_stopBlur: null,
+			_modelEffect: null,
+			_lockObserver: null,
+			_ariaObserver: null,
+			_stopLabelFocus: null,
 			input: null,
 			_lastSynced: null,
 			initField() {
 				this.input = queryData(this.$root, "control");
-				if (hasBlurModel(this.input)) blurOnFocusLeave(this.$root, this.input);
-				const prop = getWireModelInfo(this.input);
+				this._stopBlur?.();
+				this._stopBlur = hasBlurModel(this.input) ? blurOnFocusLeave(this.$root, this.input) : null;
+				this._stopLabelFocus?.();
+				this._stopLabelFocus = focusOnLabelClick(this.input, () => {
+					const editor = this.getEditor?.();
+					if (this.lockState() === "disabled") return;
+					if (editor?.commands?.focus) editor.commands.focus();
+					else editor?.focus?.();
+				});
+				const prop = wireModel(this.input);
 				if (!prop) onFormReset(this.$root, this.input?.form, () => {
 					if (this.isCompleted()) this.applyExternalValue(this.input.value);
 				});
@@ -7910,10 +9113,14 @@
 				});
 			},
 			stopFollowingField() {
+				this._stopBlur?.();
+				this._stopBlur = null;
 				this._lockObserver?.disconnect();
 				this._lockObserver = null;
 				this._ariaObserver?.disconnect();
 				this._ariaObserver = null;
+				this._stopLabelFocus?.();
+				this._stopLabelFocus = null;
 				if (this._modelEffect) window.Alpine.release(this._modelEffect);
 				this._modelEffect = null;
 			},
@@ -7936,6 +9143,71 @@
 				});
 			}
 		};
+	}
+	function readAsDataURL(file) {
+		return new Promise((resolve, reject) => {
+			const reader = new FileReader();
+			reader.onload = () => resolve(reader.result);
+			reader.onerror = () => reject(reader.error);
+			reader.readAsDataURL(file);
+		});
+	}
+	var FALLBACK_MESSAGES = {
+		tooLarge: "The file may not be larger than :size.",
+		invalidType: "This file type is not allowed.",
+		failed: "The file could not be uploaded.",
+		expired: "The page has expired. Reload it and try again.",
+		tooManyUploads: "Too many uploads at once. Wait a moment and try again."
+	};
+	var STATUS_MESSAGES = {
+		419: "expired",
+		429: "tooManyUploads"
+	};
+	function uploadMessage(messages, key, replace = {}) {
+		return format$1(messages?.[key] ?? FALLBACK_MESSAGES[key], replace);
+	}
+	async function uploadEditorFile(file, { type, upload, messages = {}, signal = null } = {}) {
+		if (!upload?.url) return readAsDataURL(file);
+		if (upload.maxSize && !(type in upload.maxSize)) throw new Error(uploadMessage(messages, "invalidType"));
+		const limit = upload.maxSize?.[type];
+		if (limit && file.size > limit * 1024) throw new Error(uploadMessage(messages, "tooLarge", { size: formatUploadSize(limit) }));
+		const body = new FormData();
+		body.append("file", file, file.name);
+		if (limit) body.append("max_size", String(limit));
+		const response = await fetch(upload.url, {
+			method: "POST",
+			credentials: "same-origin",
+			headers: {
+				Accept: "application/json",
+				...csrfHeaders(upload.url)
+			},
+			body,
+			signal
+		}).catch((e) => {
+			throw new Error(uploadMessage(messages, "failed"), { cause: e });
+		});
+		const result = await response.json().catch(() => ({}));
+		if (!response.ok || !result.url) {
+			const own = STATUS_MESSAGES[response.status];
+			throw new Error(own ? uploadMessage(messages, own) : result.message || uploadMessage(messages, "failed"));
+		}
+		return result.url;
+	}
+	function reportUploadFailed(el, error, { file, type, messages = {}, notify = true } = {}) {
+		console.error("[tallkit] An upload failed.", error);
+		const message = error instanceof Error && error.message ? error.message : uploadMessage(messages, "failed");
+		if (emit(el, "upload-failed", {
+			error,
+			file,
+			type,
+			message
+		}, {
+			bubbles: true,
+			cancelable: true
+		})?.defaultPrevented || !notify) return message;
+		if (window[TOAST_CONTAINER_KEY]?.isConnected) toast$1().error({ message });
+		else window.alert(message);
+		return message;
 	}
 	// resources/js/components/editorjs.js
 	var editorjs_exports = /* @__PURE__ */ __exportAll({ editorjs: () => editorjs });
@@ -8159,6 +9431,42 @@
 			}
 		};
 	}
+	// resources/js/components/file-preview.js
+	var file_preview_exports = /* @__PURE__ */ __exportAll({ filePreview: () => filePreview });
+	function filePreview({ url = null, text = false, maxBytes = 102400 } = {}) {
+		return {
+			text: null,
+			truncated: false,
+			failed: false,
+			_abort: null,
+			_observer: null,
+			init() {
+				if (!text) return;
+				this._observer = new IntersectionObserver(([entry]) => {
+					if (!entry.isIntersecting) return;
+					this._observer.disconnect();
+					this.load();
+				}, { rootMargin: "200px" });
+				this._observer.observe(this.$el);
+			},
+			async load() {
+				this._abort = new AbortController();
+				try {
+					const response = await fetch(url, { signal: this._abort.signal });
+					if (!response.ok) throw new Error(response.statusText);
+					const { text, truncated } = await readTextPrefix(response, maxBytes);
+					this.text = text;
+					this.truncated = truncated;
+				} catch {
+					if (!this._abort?.signal.aborted) this.failed = true;
+				}
+			},
+			destroy() {
+				this._observer?.disconnect();
+				this._abort?.abort();
+			}
+		};
+	}
 	// resources/js/components/form-actions.js
 	var form_actions_exports = /* @__PURE__ */ __exportAll({ formActions: () => formActions });
 	function formActions() {
@@ -8196,20 +9504,20 @@
 	var form_exports = /* @__PURE__ */ __exportAll({ form: () => form });
 	function form({ action = null, focusError = null, clearErrorsOnSubmit = null, toast = null, errorMessage = null, successMessage = null } = {}) {
 		return {
-			livewireCommitCleanup: null,
+			_stopCommits: null,
 			init() {
 				if (hasLivewire() && this.$el.closest("[wire\\:id]")) this.watchLivewireCommits();
-				else if (focusError) this.focusFirstInvalidField();
+				else if (focusError) this.$nextTick(() => this.focusFirstInvalidField());
 			},
 			watchLivewireCommits() {
-				this.livewireCommitCleanup = onLivewireCommit(({ component, commit, succeed }) => {
+				this._stopCommits = onLivewireCommit(({ component, commit, succeed }) => {
 					if (component?.el !== this.$el && !component?.el?.contains(this.$el)) return;
 					if (!action || !(commit?.calls ?? []).some((call) => call.method === action)) return;
 					if (clearErrorsOnSubmit) this.clearErrors();
 					succeed(({ snapshot }) => {
 						if (!this.$el?.isConnected) return;
 						const id = this.$el?.getAttribute("id") ?? component?.el.getAttribute("wire:id") ?? void 0;
-						if (Object.keys(snapshot?.memo?.errors ?? {}).length > 0 || !!this.$el.querySelector("[data-invalid], [aria-invalid=\"true\"]")) {
+						if (Object.keys(snapshot?.memo?.errors ?? {}).length > 0 || Array.from(this.$el.querySelectorAll("[data-invalid], [aria-invalid=\"true\"]")).some((field) => !isClientInvalid(field))) {
 							if ((toast === true || toast === "error") && errorMessage) this.$tallkit.toast().error({
 								message: errorMessage,
 								id,
@@ -8231,6 +9539,10 @@
 			},
 			clearErrors() {
 				this.$el.querySelectorAll("[data-invalid], [aria-invalid=\"true\"]").forEach((field) => {
+					if (field._tallkitMarks) {
+						field._tallkitMarks.server = false;
+						return;
+					}
 					field.removeAttribute("data-invalid");
 					field.removeAttribute("aria-invalid");
 				});
@@ -8249,7 +9561,7 @@
 				field.focus({ preventScroll: true });
 			},
 			destroy() {
-				this.livewireCommitCleanup?.();
+				this._stopCommits?.();
 			}
 		};
 	}
@@ -8391,41 +9703,209 @@
 	// resources/js/components/highlightjs.js
 	var highlightjs_exports = /* @__PURE__ */ __exportAll({ highlightjs: () => highlightjs });
 	var CDN$1 = "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11/build";
-	var THEMES = {
-		light: `${CDN$1}/styles/github.min.css`,
-		dark: `${CDN$1}/styles/github-dark.min.css`
-	};
-	var followingTheme = false;
-	function syncTheme() {
-		const href = isDarkMode() ? THEMES.dark : THEMES.light;
-		let link = document.querySelector(`link${dataSelector("highlightjs-theme")}`);
-		if (!link) {
-			link = document.createElement("link");
-			link.rel = "stylesheet";
-			link.setAttribute(dataKey("highlightjs-theme"), "");
-			if (pageNonce()) link.nonce = pageNonce();
-			document.head.appendChild(link);
-		}
-		if (link.getAttribute("href") !== href) link.setAttribute("href", href);
-	}
-	function followTheme() {
-		syncTheme();
-		if (followingTheme) return;
-		followingTheme = true;
-		onColorSchemeChange(syncTheme);
-	}
-	function highlightjs() {
+	function highlightjs({ language = null, label = "" } = {}) {
+		const _loadable = loadable();
 		return {
-			...loadable(),
+			..._loadable,
+			_stopScrollRegion: null,
+			_source: "",
 			init() {
-				this.load(() => loadRemoteAssets(() => !!window.hljs, `${CDN$1}/highlight.min.js`).then(() => followTheme()));
+				this._source = this.$root.querySelector("code")?.textContent ?? "";
+				this._stopScrollRegion = watchScrollRegion(this.$root.querySelector("pre"), label);
+				this.load(() => loadRemoteAssets(() => !!window.hljs, `${CDN$1}/highlight.min.js`));
 			},
-			render(code, language = null) {
+			destroy() {
+				_loadable.destroy.call(this);
+				this._stopScrollRegion?.();
+			},
+			render(code = this._source, lang = language) {
+				if (!this.isCompleted() || !window.hljs) return escapeHtml(code);
 				try {
-					return (language ? window.hljs.highlight(code, { language }) : window.hljs.highlightAuto(code)).value;
+					return (lang ? window.hljs.highlight(code, { language: lang }) : window.hljs.highlightAuto(code)).value;
 				} catch (e) {
-					return escapeHtml(code) ?? "";
+					return escapeHtml(code);
 				}
+			}
+		};
+	}
+	// resources/js/components/image-fallback.js
+	var image_fallback_exports = /* @__PURE__ */ __exportAll({ imageFallback: () => imageFallback });
+	function imageFallback({ fallback = null } = {}) {
+		return {
+			failed: false,
+			_stopMorphHook: null,
+			init() {
+				const image = this.$refs.image;
+				if (!image) return;
+				image.addEventListener("error", () => this.fail());
+				image.addEventListener("load", () => this.failed = false);
+				if (image.complete && image.getAttribute("src")) image.decode().catch(() => this.fail());
+			},
+			fail() {
+				const image = this.$refs.image;
+				if (fallback && image.getAttribute("src") !== fallback) {
+					const broken = image.getAttribute("src");
+					image.removeAttribute("srcset");
+					image.removeAttribute("sizes");
+					image.setAttribute("src", fallback);
+					this._stopMorphHook ??= onElementMorph(image, ({ toEl }) => {
+						if (toEl.getAttribute?.("src") !== broken) return;
+						toEl.removeAttribute("srcset");
+						toEl.removeAttribute("sizes");
+						toEl.setAttribute("src", fallback);
+					});
+					return;
+				}
+				this.failed = true;
+			},
+			destroy() {
+				this._stopMorphHook?.();
+			}
+		};
+	}
+	// resources/js/components/input-stepper.js
+	var input_stepper_exports = /* @__PURE__ */ __exportAll({ inputStepper: () => inputStepper });
+	var REPEAT_DELAY = 400;
+	var REPEAT_INTERVAL = 60;
+	var KEYS = {
+		ArrowUp: 1,
+		ArrowDown: -1,
+		PageUp: 10,
+		PageDown: -10
+	};
+	function inputStepper() {
+		return {
+			input: null,
+			sync: null,
+			stop: null,
+			_stops: null,
+			_timer: null,
+			destroy() {
+				this.stop?.();
+				this._stops?.forEach((stop) => stop());
+			},
+			init() {
+				const root = this.$el;
+				const input = findFieldInput(root);
+				if (!input) return;
+				const buttons = {
+					[-1]: queryData(root, "input-decrease"),
+					[1]: queryData(root, "input-increase")
+				};
+				this._stops = [];
+				const listen = (target, type, handler, options) => this._stops.push(listenWhileConnected(root, target, type, handler, options));
+				let pressed = false;
+				let held = false;
+				this.input = input;
+				this.sync = () => {
+					const value = toNumber(input.value);
+					const locked = input.disabled || input.readOnly;
+					buttons[-1].disabled = locked || value !== null && value <= toNumber(input.min, -1e400);
+					buttons[1].disabled = locked || value !== null && value >= toNumber(input.max, 1e400);
+				};
+				this.stop = () => {
+					clearTimeout(this._timer);
+					this._timer = null;
+					if (held) input.dispatchEvent(new Event("change", { bubbles: true }));
+					held = false;
+				};
+				Object.entries(buttons).forEach(([direction, button]) => {
+					listen(button, "mousedown", (event) => event.preventDefault());
+					listen(button, "pointerdown", (event) => {
+						if (event.button !== 0) return;
+						pressed = true;
+						this.stop();
+						const repeat = () => {
+							held = this.step(Number(direction), 1, false) || held;
+							this._timer = held ? setTimeout(repeat, REPEAT_INTERVAL) : null;
+						};
+						held = this.step(Number(direction), 1, false);
+						this._timer = setTimeout(repeat, REPEAT_DELAY);
+					});
+					listen(button, "click", () => {
+						if (!pressed) this.step(Number(direction));
+						pressed = false;
+					});
+				});
+				listen(window, "pointerup", () => this.stop());
+				listen(window, "pointercancel", () => this.stop());
+				listen(window, "blur", () => this.stop());
+				const value = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+				const sync = this.sync;
+				Object.defineProperty(input, "value", {
+					configurable: true,
+					get() {
+						return value.get.call(this);
+					},
+					set(next) {
+						value.set.call(this, next);
+						sync();
+					}
+				});
+				["stepUp", "stepDown"].forEach((name) => {
+					input[name] = function(...args) {
+						HTMLInputElement.prototype[name].apply(this, args);
+						sync();
+					};
+				});
+				const number = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "valueAsNumber");
+				Object.defineProperty(input, "valueAsNumber", {
+					configurable: true,
+					get() {
+						return number.get.call(this);
+					},
+					set(next) {
+						number.set.call(this, next);
+						sync();
+					}
+				});
+				this._stops.push(() => {
+					delete input.value;
+					delete input.valueAsNumber;
+					delete input.stepUp;
+					delete input.stepDown;
+				});
+				this._stops.push(onFormReset(root, input.form, sync));
+				listen(root, "pointerenter", this.sync);
+				listen(input, "input", this.sync);
+				listen(input, "change", this.sync);
+				listen(input, "keydown", (event) => {
+					const amount = KEYS[event.key];
+					if (!amount || event.altKey || event.ctrlKey || event.metaKey) return;
+					event.preventDefault();
+					this.step(Math.sign(amount), Math.abs(amount) * (event.shiftKey && Math.abs(amount) === 1 ? 10 : 1));
+				});
+				const clampOnLeave = (event) => {
+					const value = toNumber(input.value);
+					if (event.target !== input || value === null || input.readOnly) return;
+					const clamped = clamp(value, toNumber(input.min, -1e400), toNumber(input.max, 1e400));
+					if (clamped !== value) this.write(clamped, event.type === "blur");
+				};
+				listen(input.parentElement, "change", clampOnLeave, { capture: true });
+				listen(input.parentElement, "blur", clampOnLeave, { capture: true });
+				this._stops.push(onLivewireCommit(({ component, succeed }) => {
+					if (component?.el?.contains(input)) succeed(() => this.$nextTick(this.sync));
+				}));
+				this.sync();
+			},
+			step(direction, times = 1, change = true) {
+				const input = this.input;
+				if (!input || input.disabled || input.readOnly) return false;
+				const next = stepNumber(input.value, {
+					step: input.step,
+					min: input.min,
+					max: input.max,
+					direction,
+					times
+				});
+				if (String(next) === input.value) return false;
+				this.write(next, change);
+				return true;
+			},
+			write(value, change) {
+				this.input.value = String(value);
+				this.input.dispatchEvent(new Event("input", { bubbles: true }));
+				if (change) this.input.dispatchEvent(new Event("change", { bubbles: true }));
 			}
 		};
 	}
@@ -8433,6 +9913,7 @@
 	var input_viewable_exports = /* @__PURE__ */ __exportAll({ inputViewable: () => inputViewable });
 	function inputViewable() {
 		return {
+			_stopMorphHook: null,
 			viewed: false,
 			inputObserver: null,
 			originalType: "password",
@@ -8457,7 +9938,7 @@
 					attributes: true,
 					attributeFilter: ["type"]
 				});
-				this._stopMorphHook = keepAttributesOnMorph((el) => el === input, ["type"]);
+				this._stopMorphHook = keepAttributesOnMorph(input, ["type"]);
 			},
 			destroy() {
 				this.inputObserver?.disconnect();
@@ -8467,15 +9948,240 @@
 	}
 	// resources/js/components/kanban.js
 	var kanban_exports = /* @__PURE__ */ __exportAll({ kanban: () => kanban });
-	function kanban({ group = "kanban" } = {}) {
+	var isMarker$1 = (node, text) => node?.nodeType === Node.COMMENT_NODE && node.textContent.trim() === text;
+	var isBlank$1 = (node) => node?.nodeType === Node.TEXT_NODE && !node.textContent.trim();
+	var keyOf$1 = (el) => el?.getAttribute(dataKey("kanban-key")) ?? "";
+	function sibling(node, direction) {
+		let next = node[direction];
+		while (isBlank$1(next)) next = next[direction];
+		return next;
+	}
+	function span$1(card) {
+		let [first, last] = [card, card];
+		for (;;) {
+			const before = sibling(first, "previousSibling");
+			const after = sibling(last, "nextSibling");
+			if (!isMarker$1(before, "[if BLOCK]><![endif]") || !isMarker$1(after, "[if ENDBLOCK]><![endif]")) break;
+			[first, last] = [before, after];
+		}
+		const nodes = [first];
+		while (nodes.at(-1) !== last) nodes.push(nodes.at(-1).nextSibling);
+		return nodes;
+	}
+	function kanban({ group = "kanban", texts = {} } = {}) {
 		return {
 			group,
+			grabbed: null,
+			_origin: null,
+			_moving: false,
+			_morphing: false,
+			_board: null,
+			_pending: null,
+			_refocus: null,
+			_stopMorph: null,
+			_stopMorphed: null,
+			init() {
+				this.$root.addEventListener("keydown", (event) => this._onCardKeydown(event));
+				this.$root.addEventListener("keyup", (event) => {
+					if (event.key === " " && this._cardOf(event.target)) event.preventDefault();
+				});
+				this.$root.addEventListener("focusout", (event) => {
+					if (this._moving || this._morphing || !this.grabbed || this.grabbed.contains(event.relatedTarget)) return;
+					this._dropCard();
+				});
+				this._stopMorph = onLivewireHook("morph", ({ el }) => {
+					if (!el?.contains(this.$root)) return;
+					const card = this._cardOf(document.activeElement);
+					this._morphing = true;
+					this._pending = this.grabbed ? {
+						list: keyOf$1(this.grabbed.parentElement),
+						index: this._cards(this.grabbed.parentElement).indexOf(this.grabbed)
+					} : null;
+					this._refocus = card ? keyOf$1(card) : null;
+				});
+				this._stopMorphed = onLivewireMorphed(({ el }) => {
+					if (!el?.contains(this.$root)) return;
+					this._morphing = false;
+					this._afterMorph();
+					if (this._refocus === null) return;
+					const key = this._refocus;
+					this._refocus = null;
+					if (document.activeElement && document.activeElement !== document.body) return;
+					this._lists().flatMap((list) => this._cards(list)).find((card) => keyOf$1(card) === key)?.focus();
+				});
+			},
+			destroy() {
+				this._stopMorph?.();
+				this._stopMorphed?.();
+			},
+			_afterMorph() {
+				const card = this.grabbed;
+				const pending = this._pending;
+				this._pending = null;
+				if (!card) return;
+				const lists = this._lists();
+				const current = lists.flatMap((list) => this._cards(list)).find((other) => keyOf$1(other) === keyOf$1(card));
+				const list = lists.find((other) => keyOf$1(other) === pending?.list);
+				const origin = lists.find((other) => keyOf$1(other) === keyOf$1(this._origin.list));
+				if (current && list && origin && this._boardState() === this._board) {
+					this.grabbed = current;
+					this._origin.list = origin;
+					this._place(current, list, pending.index);
+					current.setAttribute(dataKey("kanban-grabbed"), "");
+					return;
+				}
+				this.grabbed = current ?? card;
+				this._releaseCard();
+				this._say(texts.cancelled, current ?? card);
+			},
+			_boardState() {
+				return JSON.stringify(this._lists().map((list) => [keyOf$1(list), this._cards(list).map(keyOf$1)]));
+			},
 			moved(card, position, column) {
 				emit(this.$root, "moved", {
 					card,
 					column,
 					position
 				});
+			},
+			_lists() {
+				return Array.from(this.$root.querySelectorAll(dataSelector("kanban-cards"))).filter((list) => list.closest(dataSelector("kanban")) === this.$root);
+			},
+			_cards(list) {
+				return Array.from(list.querySelectorAll(`:scope > ${dataSelector("kanban-card")}`));
+			},
+			_cardOf(el) {
+				const list = el?.parentElement;
+				return el?.hasAttribute?.(dataKey("kanban-key")) && el.hasAttribute(dataKey("kanban-card")) && list?.hasAttribute(dataKey("kanban-cards")) && list.closest(dataSelector("kanban")) === this.$root ? el : null;
+			},
+			_columnName(list) {
+				return (list.closest(dataSelector("kanban-column"))?.querySelector(`:scope > header ${dataSelector("heading")}`))?.textContent.trim() || keyOf$1(list);
+			},
+			_cardName(card) {
+				return card.getAttribute("aria-label") || card.innerText?.trim().replace(/\s+/g, " ") || keyOf$1(card);
+			},
+			_say(text, card) {
+				const list = card.parentElement;
+				const cards = this._cards(list);
+				announce(format$1(text, {
+					name: this._cardName(card),
+					column: this._columnName(list),
+					position: cards.indexOf(card) + 1,
+					total: cards.length
+				}));
+			},
+			_position(card) {
+				return Array.from(card.parentElement.children).filter((el) => el.tagName !== "TEMPLATE").indexOf(card);
+			},
+			_place(card, list, index) {
+				const others = this._cards(list).filter((other) => other !== card);
+				const nodes = span$1(card);
+				const active = document.activeElement;
+				let reference = null;
+				if (others[index]) reference = span$1(others[index])[0];
+				else if (others.length) reference = span$1(others.at(-1)).at(-1).nextSibling;
+				else reference = [...list.childNodes].reverse().find((node) => isMarker$1(node, "[if ENDBLOCK]><![endif]")) ?? null;
+				this._moving = true;
+				try {
+					nodes.forEach((node) => list.insertBefore(node, reference));
+					if (card.contains(active) && document.activeElement !== active) active.focus();
+				} finally {
+					this._moving = false;
+				}
+			},
+			_step(card, key) {
+				const list = card.parentElement;
+				const index = this._cards(list).indexOf(card);
+				const forward = isRtl(this.$root) ? "ArrowLeft" : "ArrowRight";
+				const backward = forward === "ArrowRight" ? "ArrowLeft" : "ArrowRight";
+				const last = this._cards(list).length - 1;
+				if (key === "ArrowUp" || key === "ArrowDown" || key === "Home" || key === "End") {
+					const to = {
+						ArrowUp: index - 1,
+						ArrowDown: index + 1,
+						Home: 0,
+						End: last
+					}[key];
+					if (to < 0 || to > last || to === index) return false;
+					this._place(card, list, to);
+					return true;
+				}
+				const lists = this._lists();
+				const target = lists[lists.indexOf(list) + (key === forward ? 1 : key === backward ? -1 : 0)];
+				if (!target || target === list) return false;
+				this._place(card, target, Math.min(index, this._cards(target).length));
+				return true;
+			},
+			_commitCard(card) {
+				this.moved(keyOf$1(card), this._position(card), keyOf$1(card.parentElement));
+			},
+			_grabCard(card) {
+				this.grabbed = card;
+				this._origin = {
+					list: card.parentElement,
+					index: this._cards(card.parentElement).indexOf(card)
+				};
+				this._board = this._boardState();
+				card.setAttribute(dataKey("kanban-grabbed"), "");
+				this._say(texts.grabbed, card);
+			},
+			_dropCard() {
+				const card = this.grabbed;
+				if (!card) return;
+				const { list, index } = this._origin;
+				this._releaseCard();
+				this._say(texts.dropped, card);
+				if (card.parentElement !== list || this._cards(list).indexOf(card) !== index) this._commitCard(card);
+			},
+			_cancelCard() {
+				const card = this.grabbed;
+				if (!card) return;
+				const { list, index } = this._origin;
+				if (list.isConnected) this._place(card, list, index);
+				this._releaseCard();
+				this._say(texts.cancelled, card);
+			},
+			_releaseCard() {
+				this.grabbed?.removeAttribute(dataKey("kanban-grabbed"));
+				this.grabbed = null;
+				this._origin = null;
+				this._board = null;
+			},
+			_onCardKeydown(event) {
+				const card = this._cardOf(event.target);
+				if (!card || event.ctrlKey || event.metaKey) return;
+				const moves = [
+					"ArrowUp",
+					"ArrowDown",
+					"ArrowLeft",
+					"ArrowRight",
+					"Home",
+					"End"
+				];
+				if (moves.includes(event.key) && event.altKey) {
+					event.preventDefault();
+					if (this.grabbed && this.grabbed !== card) this._dropCard();
+					if (this._step(card, event.key)) {
+						this._say(texts.moved, card);
+						if (this.grabbed !== card) this._commitCard(card);
+					}
+					return;
+				}
+				if (moves.includes(event.key) && this.grabbed === card) {
+					event.preventDefault();
+					if (this._step(card, event.key)) this._say(texts.moved, card);
+					return;
+				}
+				if (event.key === " " || event.key === "Enter" && !card.matches("a, button")) {
+					event.preventDefault();
+					this.grabbed === card ? this._dropCard() : this._grabCard(card);
+					return;
+				}
+				if (event.key === "Escape" && this.grabbed === card) {
+					event.preventDefault();
+					event.stopPropagation();
+					this._cancelCard();
+				}
 			}
 		};
 	}
@@ -8484,7 +10190,9 @@
 	function label() {
 		return { init() {
 			bind(this.$el, { ["@click"]() {
-				if (this.$el.tagName.toLowerCase() === "label" && this.$el.hasAttribute("for") && document.getElementById(this.$el.getAttribute("for"))) return;
+				const target = this.$el.tagName.toLowerCase() === "label" && this.$el.hasAttribute("for") ? document.getElementById(this.$el.getAttribute("for")) : null;
+				if (target && (isRendered(target) && target.type !== "hidden" || hasLabelFocus(target))) return;
+				if (focusLabelledTarget(this.$el)) return;
 				let control = findInField(this.$el.parentElement, "control");
 				if (control && !control.matches("input, select, textarea, [contenteditable=\"\"], [contenteditable=\"true\"], [role=\"textbox\"]")) control = control.querySelector("input, select, textarea, [contenteditable=\"\"], [contenteditable=\"true\"], [role=\"textbox\"]");
 				if (!control) return;
@@ -8778,8 +10486,11 @@
 						}
 						handleCloseAttempt(event);
 					},
-					["@keydown.escape.prevent"](event) {
-						if (fromInnerModal(event) || isEscapeHandled(event)) return;
+					["@keydown.escape"](event) {
+						if (event.defaultPrevented) return;
+						event.preventDefault();
+						if (fromInnerModal(event) || isEscapeHandled(event, dialog)) return;
+						if ((persist || dismissible === false) && isEscapeHandled(event)) return;
 						handleCloseAttempt(event, false);
 					},
 					["@cancel"](event) {
@@ -8801,7 +10512,7 @@
 	// resources/js/components/money.js
 	var money_exports = /* @__PURE__ */ __exportAll({ money: () => money });
 	function money({ delimiter = ",", thousands = ".", precision = 2, as = "decimal", model = null, modifiers = "" } = {}) {
-		const { toValue, fromValue } = moneyFormat({
+		const { toValue, fromValue } = moneyCodec({
 			delimiter,
 			thousands,
 			precision,
@@ -8810,6 +10521,13 @@
 		const same = (a, b) => a === null || a === "" || a === void 0 ? b === null || b === "" || b === void 0 : Number(a) === Number(b);
 		return { init() {
 			const input = this.$el;
+			input.addEventListener("blur", () => {
+				const value = toValue(input.value);
+				const padded = value === null ? input.value : fromValue(value);
+				if (padded === input.value) return;
+				input.value = padded;
+				input.dispatchEvent(new Event("input", { bubbles: true }));
+			});
 			listenWhileConnected(this.$root, input.form, "formdata", (event) => {
 				if (input.name && !input.disabled) event.formData.set(input.name, toValue(input.value) ?? "");
 			});
@@ -8818,19 +10536,12 @@
 			this.$wire.$watch(model, (value) => {
 				if (!same(toValue(input.value), value)) input.value = fromValue(value);
 			});
-			const mods = String(modifiers).split(".").filter(Boolean);
-			const liveAt = mods.indexOf("live");
-			const lazy = liveAt === -1 && mods.includes("lazy");
-			const local = liveAt === -1 ? mods : mods.slice(0, liveAt);
-			const network = liveAt === -1 ? lazy ? ["change"] : [] : mods.slice(liveAt + 1);
-			const syncOn = local.includes("blur") ? "blur" : local.includes("change") || local.includes("lazy") ? "change" : "input";
-			const commitOn = network.includes("blur") ? "blur" : network.includes("change") ? "change" : null;
-			const wait = Number(/^(\d+)ms$/.exec(network[network.indexOf("debounce") + 1] ?? "")?.[1] ?? 150);
+			const { live, lazy, syncOn, commitOn, debounce: wait } = modelModifiers(modifiers);
 			input.addEventListener(syncOn, () => {
 				const value = toValue(input.value);
 				if (!same(value, this.$wire.get(model))) this.$wire.set(model, value, false);
 			});
-			if (liveAt !== -1 || lazy) {
+			if (live || lazy) {
 				const commit = () => this.$wire.$commit();
 				input.addEventListener(commitOn ?? syncOn, commitOn ? commit : debounce(commit, wait));
 			}
@@ -8844,18 +10555,17 @@
 			_frame: null,
 			_nav: null,
 			_onMove: null,
-			_onNavigated: null,
+			_stopNavigated: null,
 			_resizeObserver: null,
 			_mutationObserver: null,
 			_link: null,
 			init() {
 				this.unnestPersist();
 				this._onMove = this.move.bind(this);
-				this._onNavigated = () => {
+				this._stopNavigated = onLivewireNavigated(() => {
 					this.observe();
 					this.move();
-				};
-				document.addEventListener("livewire:navigated", this._onNavigated);
+				});
 				window.addEventListener("resize", this._onMove);
 				this.observe();
 				this.$nextTick(() => this.move());
@@ -8887,7 +10597,7 @@
 				this._nav?.removeEventListener("scroll", this._onMove);
 			},
 			destroy() {
-				document.removeEventListener("livewire:navigated", this._onNavigated);
+				this._stopNavigated?.();
 				window.removeEventListener("resize", this._onMove);
 				this.unobserve();
 				cancelAnimationFrame(this._frame);
@@ -8931,7 +10641,7 @@
 						this._visibilityTimeout = setTimeout(() => {
 							indicator.style.visibility = "visible";
 							this._visibilityTimeout = null;
-						}, getTransitionTimeout(indicator));
+						}, transitionDuration(indicator));
 					}
 					if (mode === "line-left" || mode === "line-right") {
 						indicator.style.height = `${linkRect.height}px`;
@@ -8960,7 +10670,7 @@
 	// resources/js/components/notification.js
 	var notification_exports = /* @__PURE__ */ __exportAll({ notification: () => notification });
 	var NOTIFICATION_EVENT = ".Illuminate\\Notifications\\Events\\BroadcastNotificationCreated";
-	var listening = /* @__PURE__ */ new Map();
+	var listening$1 = /* @__PURE__ */ new Map();
 	var warned = false;
 	function notification({ channel = null } = {}) {
 		return {
@@ -8992,7 +10702,7 @@
 				}
 				this._onNotification = () => this.$wire.$refresh();
 				window.Echo.private(channel).notification(this._onNotification);
-				listening.set(channel, (listening.get(channel) ?? 0) + 1);
+				listening$1.set(channel, (listening$1.get(channel) ?? 0) + 1);
 			},
 			destroy() {
 				this._unreadObserver?.disconnect();
@@ -9000,10 +10710,10 @@
 				const subscription = window.Echo.private(channel);
 				subscription.stopListeningForNotification ? subscription.stopListeningForNotification(this._onNotification) : subscription.stopListening(NOTIFICATION_EVENT, this._onNotification);
 				this._onNotification = null;
-				const left = (listening.get(channel) ?? 1) - 1;
-				if (left > 0) listening.set(channel, left);
+				const left = (listening$1.get(channel) ?? 1) - 1;
+				if (left > 0) listening$1.set(channel, left);
 				else {
-					listening.delete(channel);
+					listening$1.delete(channel);
 					window.Echo.leave(channel);
 				}
 			}
@@ -9155,8 +10865,10 @@
 					this.emitOnBox("completed", { value: this.value });
 					if (this.value !== this._submitted) {
 						this._submitted = this.value;
-						if (submit === "auto") this.$root.closest("form")?.requestSubmit();
-						else if (submit && hasLivewire()) window.Livewire.dispatch(submit, this.value);
+						if (submit === "auto") {
+							if (this.field && this.field.value !== this.value) setFieldValue(this.field, this.value);
+							this.$root.closest("form")?.requestSubmit();
+						} else if (submit && hasLivewire()) window.Livewire.dispatch(submit, this.value);
 					}
 				} else {
 					this._submitted = null;
@@ -9207,24 +10919,54 @@
 		"sm",
 		"va"
 	];
-	function phone({ dials = {}, country = "us", value = null } = {}) {
+	function phone({ dials = {}, mains = {}, country = "us", value = null, model = null, modifiers = "" } = {}) {
 		return {
 			dials,
+			mains,
 			country,
 			local: "",
 			value,
 			init() {
 				const input = this.$root.querySelector("input[type=tel]");
-				if (!this.value && input?.value.trim().startsWith("+")) this.value = input.value.trim();
+				if (model && this.$wire) this.value = this.$wire.get(model) ?? null;
 				this.read(this.value);
+				const initial = {
+					country: this.country,
+					local: this.local
+				};
 				this.$watch("value", (next) => {
 					if (next !== this.compose()) this.read(next);
 				});
 				this.$watch("country", () => this.value = this.compose());
-				this.$watch("local", () => this.value = this.compose());
+				this.$watch("local", (next) => {
+					const text = String(next ?? "").trim();
+					if (text.startsWith("+") && this.match(text.replace(/\D/g, ""))) return this.read(text);
+					this.value = this.compose();
+				});
 				listenWhileConnected(this.$root, input?.form, "formdata", (event) => {
 					if (input.name && !input.matches(":disabled")) event.formData.set(input.name, this.value ?? "");
 				});
+				onFormReset(this.$root, input?.form, () => {
+					this.country = initial.country;
+					this.local = initial.local;
+				});
+				if (model && this.$wire) this.bindWire(model);
+			},
+			bindWire(model) {
+				const root = this.$root;
+				const { live, lazy, syncOn, commitOn, debounce: wait } = modelModifiers(modifiers);
+				this.$wire.$watch(model, (next) => {
+					if ((next ?? null) !== (this.value ?? null)) this.value = next ?? null;
+				});
+				const on = (type, handler) => type === "blur" ? root.addEventListener("focusout", (event) => root.contains(event.relatedTarget) || handler()) : root.addEventListener(type, handler);
+				const sync = () => this.$nextTick(() => {
+					if ((this.value ?? null) !== (this.$wire.get(model) ?? null)) this.$wire.set(model, this.value ?? null, false);
+				});
+				on(syncOn, sync);
+				if (live || lazy) {
+					const commit = () => this.$nextTick(() => this.$wire.$commit());
+					on(commitOn ?? syncOn, commitOn ? commit : debounce(commit, wait));
+				}
 			},
 			label() {
 				const code = this.country ?? "";
@@ -9234,6 +10976,15 @@
 				const digits = String(this.local ?? "").replace(/\D/g, "");
 				if (!digits || !this.dials[this.country]) return null;
 				return `+${this.dials[this.country]}${KEEPS_ZERO.includes(this.country) ? digits : digits.replace(/^0+/, "")}`;
+			},
+			match(digits) {
+				if (this.dials[this.country] && digits.startsWith(this.dials[this.country])) return this.country;
+				const found = Object.keys(this.dials).filter((code) => digits.startsWith(this.dials[code]));
+				if (!found.length) return null;
+				const longest = Math.max(...found.map((code) => this.dials[code].length));
+				const best = found.filter((code) => this.dials[code].length === longest);
+				const main = this.mains[this.dials[best[0]]];
+				return best.includes(main) ? main : best[0];
 			},
 			read(full) {
 				const text = String(full ?? "").trim();
@@ -9246,8 +10997,7 @@
 					this.local = digits;
 					return;
 				}
-				const codes = Object.keys(this.dials);
-				const match = digits.startsWith(this.dials[this.country]) && this.country || codes.filter((code) => digits.startsWith(this.dials[code])).sort((a, b) => this.dials[b].length - this.dials[a].length)[0];
+				const match = this.match(digits);
 				if (match) this.country = match;
 				this.local = match ? digits.slice(this.dials[match].length) : digits;
 			}
@@ -9255,14 +11005,16 @@
 	}
 	// resources/js/components/pretty-print-json.js
 	var pretty_print_json_exports = /* @__PURE__ */ __exportAll({ prettyPrintJson: () => prettyPrintJson });
-	function prettyPrintJson() {
+	function prettyPrintJson({ options = null } = {}) {
 		const _loadable = loadable();
 		return {
 			..._loadable,
+			_source: "",
 			_stopColorScheme: null,
 			init() {
-				const syncScheme = (dark) => this.$root.classList.toggle("dark-mode", dark);
-				syncScheme(isDarkMode());
+				this._source = this.$root.querySelector("pre")?.textContent ?? "";
+				const syncScheme = () => this.$root.classList.toggle("dark-mode", isDarkAt(this.$root));
+				syncScheme();
 				this._stopColorScheme = onColorSchemeChange(syncScheme);
 				this.load(() => loadRemoteAssets(() => !!window.prettyPrintJson, "https://cdn.jsdelivr.net/npm/pretty-print-json@3/dist/pretty-print-json.min.js", "https://cdn.jsdelivr.net/npm/pretty-print-json@3/dist/css/pretty-print-json.min.css"));
 			},
@@ -9270,12 +11022,13 @@
 				_loadable.destroy.call(this);
 				this._stopColorScheme?.();
 			},
-			render(data = null, options = null) {
+			render(data = this._source, renderOptions = options) {
+				const text = () => escapeHtml(typeof data === "string" ? data : JSON.stringify(data, null, 2));
+				if (!this.isCompleted() || !window.prettyPrintJson) return text();
 				try {
-					if (typeof data === "string") data = JSON.parse(data);
-					return window.prettyPrintJson.toHtml(data, options || {});
+					return window.prettyPrintJson.toHtml(typeof data === "string" ? JSON.parse(data) : data, renderOptions || {});
 				} catch (e) {
-					return escapeHtml(typeof data === "string" ? data : JSON.stringify(data, null, 2)) ?? "";
+					return text();
 				}
 			}
 		};
@@ -9449,12 +11202,20 @@
 			async uploadImages(range, files) {
 				let index = range?.index ?? editor.getLength();
 				for (const file of files) try {
-					const url = await uploadEditorFile(file, "image", upload, messages);
+					const url = await uploadEditorFile(file, {
+						type: "image",
+						upload,
+						messages
+					});
 					if (!editor) return;
 					editor.insertEmbed(index, "image", url, "user");
 					editor.setSelection(++index, 0, "silent");
 				} catch (e) {
-					reportUploadFailed(this.input ?? this.$root, e, file, "image", messages);
+					reportUploadFailed(this.input ?? this.$root, e, {
+						file,
+						type: "image",
+						messages
+					});
 				}
 			},
 			destroy() {
@@ -9471,16 +11232,16 @@
 		return {
 			invalid: false,
 			message,
-			stopMorphed: null,
+			_stopMorphed: null,
 			init() {
 				this.$root.addEventListener("input", () => this.check());
-				this.stopMorphed = onLivewireMorphed(({ component }) => {
+				this._stopMorphed = onLivewireMorphed(({ component }) => {
 					if (component?.el?.contains(this.$root)) this.$nextTick(() => this.check());
 				});
 				this.check();
 			},
 			destroy() {
-				this.stopMorphed?.();
+				this._stopMorphed?.();
 			},
 			check() {
 				const [from, to] = this.$root.querySelectorAll("input:is([type=number],[type=date],[type=datetime-local],[type=time],[type=month],[type=week])");
@@ -9506,56 +11267,99 @@
 	function rating({ clearable = false } = {}) {
 		return { init() {
 			if (!clearable) return;
+			const clear = (input) => {
+				input.checked = false;
+				if (input._x_model) input._x_model.set(null);
+				else input.dispatchEvent(new Event("change", { bubbles: true }));
+			};
 			let wasChecked = false;
 			this.$root.addEventListener("pointerdown", (event) => {
 				wasChecked = !!event.target.closest("label")?.querySelector("input:checked");
+			});
+			this.$root.addEventListener("keydown", (event) => {
+				const input = event.target.closest("input[type=radio]");
+				wasChecked = false;
+				if (!input) return;
+				const checked = event.key === " " ? input.checked && input : this.$root.querySelector("input[type=radio]:checked");
+				if (event.key !== " " && event.key !== "Delete" && event.key !== "Backspace") return;
+				if (!checked) return;
+				event.preventDefault();
+				clear(checked);
 			});
 			this.$root.addEventListener("click", (event) => {
 				const input = event.target.closest("input[type=radio]");
 				if (!input || !wasChecked) return;
 				wasChecked = false;
-				input.checked = false;
-				if (input._x_model) input._x_model.set(null);
-				else input.dispatchEvent(new Event("change", { bubbles: true }));
+				clear(input);
 			});
 		} };
 	}
+	// resources/js/components/scrollable.js
+	var scrollable_exports = /* @__PURE__ */ __exportAll({ scrollable: () => scrollable });
+	function scrollable({ label = "" } = {}) {
+		return {
+			_stopScrollRegion: null,
+			init() {
+				this._stopScrollRegion = watchScrollRegion(this.$el, label);
+			},
+			destroy() {
+				this._stopScrollRegion?.();
+			}
+		};
+	}
 	// resources/js/components/sidebar.js
 	var sidebar_exports = /* @__PURE__ */ __exportAll({ sidebar: () => sidebar });
-	function sidebar({ name = null, sticky = false, stashable = false, collapsible = false, scrollToCurrent = true } = {}) {
+	var visibleText = (el) => {
+		const copy = el.cloneNode(true);
+		copy.querySelectorAll(".sr-only, template").forEach((node) => node.remove());
+		return copy.textContent.replace(/\s+/g, " ").trim();
+	};
+	function sidebar({ name = null, sticky = false, stashable = false, collapsible = false, scrollToCurrent = true, label = null } = {}) {
 		const _toggleable = toggleable();
 		const _sticky = stickable();
 		return {
 			..._toggleable,
 			..._sticky,
-			_onNavigating: null,
+			_stopNavigating: null,
 			_returnFocus: null,
+			_inerted: null,
+			screenLg: false,
 			collapsed: false,
 			wide: false,
 			init() {
 				_toggleable.init.call(this);
 				if (sticky) _sticky.init.call(this);
 				if (scrollToCurrent) this.$nextTick(() => this.scrollToCurrent());
-				if (this.$el.parentElement?.closest("[x-persist]")) {
-					this._onNavigating = (event) => {
-						const saved = this._saveScroll();
-						event.detail?.onSwap?.(() => this._restoreScroll(saved));
-					};
-					document.addEventListener("livewire:navigating", this._onNavigating);
-				}
+				if (this.$el.parentElement?.closest("[x-persist]")) this._stopNavigating = onLivewireNavigating((event) => {
+					const saved = this._saveScroll();
+					event.detail?.onSwap?.(() => this._restoreScroll(saved));
+				});
 				if (collapsible) this._initCollapse();
 				if (stashable) {
 					this.$el.removeAttribute("data-mobile-cloak");
 					this.screenLg = window.innerWidth >= 1024;
+					const role = this.$el.getAttribute("role");
+					const named = this.$el.hasAttribute("aria-label") || this.$el.hasAttribute("aria-labelledby");
+					const drawer = () => !this.screenLg && this.isOpened();
 					bind(this.$el, {
 						[":data-stashed"]() {
 							return !this.screenLg;
 						},
+						[":role"]() {
+							return drawer() ? "dialog" : role;
+						},
+						[":aria-modal"]() {
+							return drawer() ? "true" : null;
+						},
+						...named ? {} : { [":aria-label"]() {
+							return drawer() ? label : null;
+						} },
 						[":inert"]() {
 							return !this.screenLg && !this.isOpened();
 						},
 						["x-resize.document"]() {
 							this.screenLg = window.innerWidth >= 1024;
+							this._inertOutside(drawer());
 						},
 						[`@${eventName("sidebar-close")}.window`](event) {
 							if ((event.detail?.name ?? null) === (name ?? null)) this.close();
@@ -9567,7 +11371,7 @@
 							if ((event.detail?.name ?? null) === (name ?? null)) this.toggle();
 						},
 						["@keydown.escape.window"](event) {
-							if (this.isOpened() && !event.defaultPrevented && !isEscapeHandled(event)) this.close();
+							if (this.isOpened() && !event.defaultPrevented && !isEscapeHandled(event, this.$el)) this.close();
 						},
 						["@keydown.tab"](event) {
 							if (this.screenLg || !this.isOpened()) return;
@@ -9588,6 +11392,7 @@
 				this.$el.setAttribute("data-show-stashed-sidebar", "");
 				_toggleable.open.call(this);
 				this._dispatchState();
+				this._inertOutside(stashable && !this.screenLg);
 				if (!wasOpened) {
 					this._focusInside();
 					if (scrollToCurrent) this.$nextTick(() => this.scrollToCurrent());
@@ -9595,7 +11400,7 @@
 			},
 			_initCollapse() {
 				const key = storageKey("sidebar-collapsed", name ?? "main");
-				this.collapsed = getStoredText(key) === "1";
+				this.collapsed = storedText(key) === "1";
 				this.wide = window.innerWidth >= 1024;
 				bind(this.$el, {
 					[":data-collapsed"]() {
@@ -9627,10 +11432,10 @@
 				for (const item of this.$el.querySelectorAll(dataSelector("nav-item"))) {
 					const own = item.hasAttribute(dataKey("sidebar-tooltip"));
 					if (this.collapsed && !item.hasAttribute(dataKey("tooltip"))) {
-						const label = item.getAttribute("aria-label") ?? item.textContent.trim();
+						const label = item.getAttribute("aria-label") ?? visibleText(item);
 						if (label) {
 							item.setAttribute(dataKey("tooltip"), label);
-							item.setAttribute(dataKey("tooltip-position"), "right");
+							item.setAttribute(dataKey("tooltip-position"), "end");
 							item.setAttribute(dataKey("sidebar-tooltip"), "");
 						}
 					} else if (!this.collapsed && own) {
@@ -9645,6 +11450,7 @@
 				this.$el.removeAttribute("data-show-stashed-sidebar");
 				_toggleable.close.call(this);
 				this._dispatchState();
+				this._inertOutside(false);
 				if (wasOpened) this._focusBack();
 			},
 			scrollToCurrent() {
@@ -9687,6 +11493,20 @@
 				this._returnFocus = null;
 				target?.focus?.();
 			},
+			_inertOutside(on) {
+				if (!on) {
+					this._inerted?.forEach((el) => el.inert = false);
+					this._inerted = null;
+					return;
+				}
+				if (this._inerted) return;
+				this._inerted = [];
+				for (let el = this.$el; el.parentElement && el !== document.body; el = el.parentElement) for (const sibling of el.parentElement.children) {
+					if (sibling === el || sibling.inert || sibling.matches(`${dataSelector("sidebar-backdrop")}, script, style, template`)) continue;
+					sibling.inert = true;
+					this._inerted.push(sibling);
+				}
+			},
 			_dispatchState() {
 				emit(window, eventName("sidebar-state"), {
 					name: name ?? null,
@@ -9695,7 +11515,8 @@
 			},
 			destroy() {
 				if (sticky) _sticky.destroy.call(this);
-				document.removeEventListener("livewire:navigating", this._onNavigating);
+				this._stopNavigating?.();
+				this._inertOutside(false);
 			}
 		};
 	}
@@ -9703,22 +11524,23 @@
 	var slider_exports = /* @__PURE__ */ __exportAll({ slider: () => slider });
 	function slider() {
 		return {
+			_stopMorphHooks: null,
 			input: null,
 			value: null,
 			init() {
 				this.input = queryData(this.$root, "control");
 				this.$nextTick(() => this.updateRange());
 				if (this.$wire) {
-					const prop = getWireModelInfo(this.input);
+					const prop = wireModel(this.input);
 					if (prop) this.$wire.$watch(prop.name, () => this.updateRange());
 				}
 				this._stopMorphHooks = [
-					keepAttributesOnMorph((el) => el === this.input, [
+					keepAttributesOnMorph(this.input, [
 						"style",
 						"data-low",
 						"aria-valuetext"
 					]),
-					keepAttributesOnMorph((el) => this.$root.contains(el) && (el.hasAttribute(dataKey("slider-ticks")) || el.hasAttribute(dataKey("slider-tick"))), ["style", "data-positioned"]),
+					keepAttributesInside(this.$root, (el) => el.hasAttribute(dataKey("slider-ticks")) || el.hasAttribute(dataKey("slider-tick")), ["style", "data-positioned"]),
 					onLivewireMorphed(({ el }) => {
 						if (el?.contains?.(this.$root)) this.$nextTick(() => this.updateRange());
 					})
@@ -9766,7 +11588,7 @@
 				this._stopMorphHooks?.forEach((off) => off());
 			},
 			isReadonly() {
-				return this.input.hasAttribute("readonly");
+				return this.input.getAttribute("aria-readonly") === "true" || this.input.hasAttribute("readonly");
 			},
 			setValue(value) {
 				if (this.input.disabled || this.isReadonly()) return;
@@ -9792,12 +11614,259 @@
 				const byValue = values.every((value) => value !== null);
 				ticks.forEach((tick, index) => {
 					const percent = byValue ? max === min ? 0 : (values[index] - min) * 100 / (max - min) : ticks.length > 1 ? index * 100 / (ticks.length - 1) : 0;
-					tick.style.setProperty("--tallkit-tick-percent", `${Math.min(100, Math.max(0, percent))}%`);
+					tick.style.setProperty("--tallkit-tick-percent", `${clamp(percent, 0, 100)}%`);
 				});
 				queryData(this.$root, "slider-ticks")?.toggleAttribute("data-positioned", ticks.length > 0);
 				const text = ticks[values.indexOf(val)]?.textContent.trim();
 				if (text && text !== String(this.input.value)) this.input.setAttribute("aria-valuetext", text);
 				else this.input.removeAttribute("aria-valuetext");
+			}
+		};
+	}
+	// resources/js/components/sortable-list.js
+	var sortable_list_exports = /* @__PURE__ */ __exportAll({ sortableList: () => sortableList });
+	var isMarker = (node, text) => node?.nodeType === Node.COMMENT_NODE && node.textContent.trim() === text;
+	var keyOf = (row) => row.getAttribute(dataKey("sortable-item"));
+	var isBlank = (node) => node.nodeType === Node.TEXT_NODE && !node.textContent.trim();
+	function span(nodes, index) {
+		let [from, to] = [index, index];
+		for (;;) {
+			let before = from - 1;
+			let after = to + 1;
+			while (before >= 0 && isBlank(nodes[before])) before--;
+			while (after < nodes.length && isBlank(nodes[after])) after++;
+			if (!isMarker(nodes[before], "[if BLOCK]><![endif]") || !isMarker(nodes[after], "[if ENDBLOCK]><![endif]")) return [from, to];
+			[from, to] = [before, after];
+		}
+	}
+	function mergeOrder(previous, shown) {
+		const visible = new Set(shown);
+		const known = new Set(previous);
+		const queue = shown.filter((key) => known.has(key));
+		const merged = [...new Set(previous)].map((key) => visible.has(key) ? queue.shift() : key);
+		shown.forEach((key, index) => {
+			if (known.has(key)) return;
+			merged.splice(index ? merged.indexOf(shown[index - 1]) + 1 : 0, 0, key);
+		});
+		return [...new Set(merged)];
+	}
+	function sortableList({ texts = {}, named = false, old = [] } = {}) {
+		const _bindableField = bindableField({
+			key: "sortable-field",
+			serialize() {
+				return (this.value ?? []).join(",");
+			},
+			deserialize(raw) {
+				if (Array.isArray(raw)) return raw.map(String);
+				return raw ? String(raw).split(",").filter(Boolean) : [];
+			},
+			toWire() {
+				return [...this.value ?? []];
+			}
+		});
+		return {
+			..._bindableField,
+			value: [],
+			grabbed: null,
+			_origin: null,
+			_grabOrder: null,
+			_moving: false,
+			_morphing: false,
+			_pending: null,
+			_nodes: null,
+			_stopMorph: null,
+			_stopMorphed: null,
+			_refocus: null,
+			init() {
+				_bindableField.init.call(this);
+				if (old.length) this.arrange(old);
+				if (named && !this.value.length) this.value = this.order();
+				if (this.field?.form) onFormReset(this.$root, this.field.form, () => {
+					if (JSON.stringify(this.value) !== JSON.stringify(this.order())) this.arrange(this.value);
+				});
+				this.$root.addEventListener("keydown", (event) => this.onKeydown(event));
+				this.$root.addEventListener("focusout", (event) => {
+					if (this._moving || this._morphing || !this.grabbed || this.grabbed.contains(event.relatedTarget)) return;
+					this.drop();
+				});
+				this.$root.addEventListener("pointerdown", () => {
+					this._nodes = [...this.$root.childNodes];
+				}, true);
+				this._stopMorph = onLivewireHook("morph", ({ el }) => {
+					if (!el?.contains(this.$root)) return;
+					const row = document.activeElement?.closest(dataSelector("sortable-handle"))?.closest(dataSelector("sortable-item"));
+					this._morphing = true;
+					this._pending = this.grabbed ? this.order() : null;
+					this._refocus = row?.parentElement === this.$root ? keyOf(row) : null;
+				});
+				this._stopMorphed = onLivewireMorphed(({ el }) => {
+					if (!el?.contains(this.$root)) return;
+					this._morphing = false;
+					this.afterMorph();
+					if (this._refocus === null) return;
+					const key = this._refocus;
+					this._refocus = null;
+					if (document.activeElement && document.activeElement !== document.body) return;
+					const row = this.rows().find((other) => keyOf(other) === key);
+					if (row) this.handle(row)?.focus();
+				});
+			},
+			destroy() {
+				this._stopMorph?.();
+				this._stopMorphed?.();
+			},
+			afterMorph() {
+				const row = this.grabbed;
+				const pending = this._pending;
+				this._pending = null;
+				if (!row) return;
+				const current = this.rows().find((other) => keyOf(other) === keyOf(row));
+				if (current && JSON.stringify(this.order()) === JSON.stringify(this._grabOrder)) {
+					this.grabbed = current;
+					this.arrange(pending);
+					this.handle(current)?.setAttribute("aria-pressed", "true");
+					return;
+				}
+				this.grabbed = current ?? null;
+				this.release();
+				this.say(texts.cancelled, current ?? row);
+			},
+			rows() {
+				return Array.from(this.$root.querySelectorAll(`:scope > ${dataSelector("sortable-item")}`));
+			},
+			order() {
+				return this.rows().map((row) => keyOf(row));
+			},
+			handle(row) {
+				return row.querySelector(dataSelector("sortable-handle"));
+			},
+			label(row) {
+				return row.getAttribute(dataKey("sortable-name")) || keyOf(row);
+			},
+			say(text, row) {
+				const rows = this.rows();
+				announce(format$1(text, {
+					name: this.label(row),
+					position: rows.indexOf(row) + 1,
+					total: rows.length
+				}));
+			},
+			sorted(key) {
+				const nodes = this._nodes;
+				const order = this.order();
+				this._nodes = null;
+				if (nodes) queueMicrotask(() => this.arrange(order, nodes));
+				this.commit(this.rows().find((row) => keyOf(row) === String(key)));
+			},
+			commit(row) {
+				if (!row) return;
+				const shown = [...new Set(this.order())];
+				const item = keyOf(row);
+				const order = mergeOrder((this.value ?? []).map(String), shown);
+				this.value = order;
+				emit(this.$root, "sorted", {
+					item,
+					position: shown.indexOf(item),
+					order
+				});
+			},
+			arrange(order, nodes = [...this.$root.childNodes]) {
+				nodes = nodes.filter((node) => node.parentNode === this.$root);
+				const slots = nodes.flatMap((node, index) => node.nodeType === Node.ELEMENT_NODE && node.hasAttribute(dataKey("sortable-item")) ? [{
+					key: keyOf(node),
+					range: span(nodes, index)
+				}] : []);
+				const ranges = new Map(slots.map(({ key, range }) => [key, range]));
+				order = [...new Set(order.map(String).filter((key) => ranges.has(key)))];
+				order.push(...slots.map(({ key }) => key).filter((key) => !order.includes(key)));
+				const arranged = [];
+				let cursor = 0;
+				slots.forEach(({ range: [from, to] }, index) => {
+					const [start, end] = ranges.get(order[index]);
+					arranged.push(...nodes.slice(cursor, from), ...nodes.slice(start, end + 1));
+					cursor = to + 1;
+				});
+				arranged.push(...nodes.slice(cursor));
+				const active = this.$root.contains(document.activeElement) ? document.activeElement : null;
+				let previous = null;
+				this._moving = true;
+				try {
+					for (const node of arranged) {
+						if ((previous ? previous.nextSibling : this.$root.firstChild) !== node) previous ? previous.after(node) : this.$root.prepend(node);
+						previous = node;
+					}
+					if (active && document.activeElement !== active) active.focus();
+				} finally {
+					this._moving = false;
+				}
+			},
+			move(row, step) {
+				const order = this.order();
+				const from = order.indexOf(keyOf(row));
+				const to = from + step;
+				if (to < 0 || to >= order.length) return false;
+				[order[from], order[to]] = [order[to], order[from]];
+				this.arrange(order);
+				return true;
+			},
+			grab(row) {
+				this.grabbed = row;
+				this._origin = this.rows().indexOf(row);
+				this._grabOrder = this.order();
+				this.handle(row)?.setAttribute("aria-pressed", "true");
+				this.say(texts.grabbed, row);
+			},
+			drop() {
+				const row = this.grabbed;
+				if (!row) return;
+				this.release();
+				this.say(texts.dropped, row);
+				if (this.rows().indexOf(row) !== this._origin) this.commit(row);
+			},
+			cancel() {
+				const row = this.grabbed;
+				if (!row) return;
+				const order = this.order().filter((key) => key !== keyOf(row));
+				order.splice(this._origin, 0, keyOf(row));
+				this.arrange(order);
+				this.release();
+				this.say(texts.cancelled, row);
+			},
+			release() {
+				this.handle(this.grabbed)?.setAttribute("aria-pressed", "false");
+				this.grabbed = null;
+			},
+			onKeydown(event) {
+				const row = event.target.closest(dataSelector("sortable-handle"))?.closest(dataSelector("sortable-item"));
+				if (!row || row.parentElement !== this.$root) return;
+				const step = {
+					ArrowUp: -1,
+					ArrowDown: 1
+				}[event.key];
+				if (step && event.altKey) {
+					event.preventDefault();
+					if (this.grabbed && this.grabbed !== row) this.drop();
+					if (this.move(row, step)) {
+						this.say(texts.moved, row);
+						if (!this.grabbed) this.commit(row);
+					}
+					return;
+				}
+				if (step && this.grabbed === row) {
+					event.preventDefault();
+					if (this.move(row, step)) this.say(texts.moved, row);
+					return;
+				}
+				if (event.key === " " || event.key === "Enter") {
+					event.preventDefault();
+					this.grabbed === row ? this.drop() : this.grab(row);
+					return;
+				}
+				if (event.key === "Escape" && this.grabbed === row) {
+					event.preventDefault();
+					event.stopPropagation();
+					this.cancel();
+				}
 			}
 		};
 	}
@@ -9923,6 +11992,9 @@
 					}
 				});
 			},
+			panelOf(id) {
+				return this.selected !== void 0 && document.getElementById(id) ? id : null;
+			},
 			isSelected(name) {
 				return this.selected === name;
 			},
@@ -9955,19 +12027,27 @@
 	function columnVar(side, name) {
 		return `--tallkit-column-${side}-${String(name).replace(/[^\w-]/g, "-")}`;
 	}
-	function table({ draggable = false, resizable = false, toggleable = false, pinnable = false, persist = null, minColumnWidth = 80, maxMinColumnWidth = 400 } = {}) {
+	function table({ draggable = false, resizable = false, toggleable = false, pinnable = false, persist = null, minColumnWidth = 80, maxMinColumnWidth = 400, maxSelection = null, allSelectable = true } = {}) {
 		const tableKey = storageKey("table", persist);
+		const capped = dataKey("selection-capped");
+		let root = null;
 		return {
+			_stopMorphHook: null,
 			boundElements: /* @__PURE__ */ new WeakSet(),
 			rows: [],
 			selected: [],
 			selectedIds: [],
 			selectAllChecked: false,
+			selectionAll: false,
+			selectionEmitted: null,
+			selectionEmittedAll: false,
 			observer: null,
 			columnNames: [],
 			columnOrder: [],
 			columnVisibility: {},
 			columnVisibilityDefault: {},
+			columnToggleable: [],
+			columnLabels: {},
 			columnShown: {},
 			columnLocked: [],
 			columnResizableNames: [],
@@ -9990,15 +12070,19 @@
 			columnMeasureFrame: null,
 			columnStickyOffsets: {},
 			columnStickyObserver: null,
+			get selectionFull() {
+				return maxSelection !== null && this.selectedIds.length >= maxSelection;
+			},
 			get columnAnchored() {
 				return this.columnNames.filter((name) => this.columnLocked.includes(name) || this.columnPinned[name]);
 			},
 			init() {
+				root = this.$root;
 				this.resetSelection();
-				bind(this.$root, { [`@${eventName("table-reset")}.window`](event) {
-					if (!event.detail?.id || event.detail.id === this.$root.querySelector("table")?.id) this.resetSelection();
+				bind(root, { [`@${eventName("table-reset")}.window`](event) {
+					if (!event.detail?.id || event.detail.id === this.tableElement()?.id) this.resetSelection();
 				} });
-				const tbody = this.$root.querySelector("table > tbody");
+				const tbody = root.querySelector("table > tbody");
 				if (tbody) {
 					const controls = "[data-role=row-selection], [data-role=row-expanded], [data-role=row-tree]";
 					const touchesRows = (record) => record.target === tbody || [...record.addedNodes, ...record.removedNodes].some((node) => node.nodeType === 1 && (node.matches(controls) || node.querySelector(controls)));
@@ -10009,18 +12093,18 @@
 						childList: true,
 						subtree: true
 					});
-					const inBody = (el, selector) => el.matches(selector) && el.closest("tbody") === tbody;
-					const stops = [
-						keepAttributesOnMorph((el) => inBody(el, "tr[role=row]"), [
+					this._stopMorphHook = keepAttributesInside(tbody, (el) => el.closest("tbody") === tbody, (el, toEl) => {
+						if (el.matches("tr[role=row]")) return [
 							"data-state",
 							"data-expanded",
-							dataKey("tree-open")
-						]),
-						keepAttributesOnMorph((el) => inBody(el, `tr${dataSelector("tree-parent")}`), ["id"]),
-						keepAttributesOnMorph((el) => inBody(el, "button[data-role=row-expanded]"), ["aria-expanded", "aria-controls"]),
-						keepAttributesOnMorph((el) => inBody(el, "tr[data-role=row-expanded]"), ["id"])
-					];
-					this._stopMorphHook = () => stops.forEach((stop) => stop());
+							dataKey("tree-open"),
+							...el.hasAttribute(dataKey("tree-parent")) ? ["id"] : []
+						];
+						if (el.matches("tr[data-role=row-expanded]")) return ["id"];
+						if (el.matches("button[data-role=row-expanded]")) return ["aria-expanded", "aria-controls"];
+						if (el.hasAttribute(capped)) return toEl.hasAttribute("disabled") ? [] : ["disabled", capped];
+						return [];
+					});
 				}
 				this.columnsInit();
 			},
@@ -10033,10 +12117,10 @@
 				cancelAnimationFrame(this.columnMeasureFrame);
 			},
 			tableElement() {
-				return this.$root.querySelector("table");
+				return root?.querySelector("table") ?? null;
 			},
 			update() {
-				const tbody = this.$root.querySelector("table > tbody");
+				const tbody = root?.querySelector("table > tbody");
 				const trs = tbody ? Array.from(tbody.querySelectorAll(":scope > tr[role=\"row\"]")) : [];
 				this.rows = trs.map((tr) => {
 					const selection = tr.querySelector("[data-role=row-selection]");
@@ -10074,52 +12158,98 @@
 					return row;
 				});
 				this.rows.forEach((row) => {
-					if (row.selection && row.id !== void 0) setFieldChecked(row.selection, this.selectedIds.includes(row.id));
+					if (row.selection && row.id !== void 0) {
+						const all = this.selectionAll && !row.selection.disabled;
+						setFieldChecked(row.selection, all || this.selectedIds.includes(row.id));
+					}
 					this._updateRowState(row);
 				});
 				this._applyTree();
-				this._syncSelect();
+				this._syncSelect(true);
 			},
 			_applyTree() {
+				const byId = /* @__PURE__ */ new Map();
+				const children = /* @__PURE__ */ new Map();
 				const shown = /* @__PURE__ */ new Map();
 				this.rows.forEach((row) => {
 					const parent = row.el.getAttribute(dataKey("tree-parent"));
-					if (parent !== null) {
-						const parentRow = this.rows.find((other) => other.id === parent);
-						row.el.hidden = !(shown.get(parent) && parentRow?.el.hasAttribute(dataKey("tree-open")));
-					}
+					byId.set(row.id, row);
+					if (parent === null) return;
+					if (!children.has(parent)) children.set(parent, []);
+					children.get(parent).push(row);
+				});
+				this.rows.forEach((row) => {
+					const parent = row.el.getAttribute(dataKey("tree-parent"));
+					if (parent !== null) row.el.hidden = !(shown.get(parent) && byId.get(parent)?.el.hasAttribute(dataKey("tree-open")));
 					shown.set(row.id, !row.el.hidden);
 					if (row.tree) {
+						const kids = children.get(row.id) ?? [];
 						row.tree.setAttribute("aria-expanded", String(row.el.hasAttribute(dataKey("tree-open"))));
-						const children = this.rows.filter((other) => other.el.getAttribute(dataKey("tree-parent")) === row.id);
-						children.forEach((child) => {
-							if (!child.el.id) child.el.id = generateId("table-row");
+						kids.forEach((child) => {
+							if (!child.el.id) child.el.id = randomId("table-row");
 						});
-						row.tree.setAttribute("aria-controls", children.map((child) => child.el.id).join(" "));
+						row.tree.setAttribute("aria-controls", kids.map((child) => child.el.id).join(" "));
 					}
 				});
 			},
 			_pickableRows() {
-				return this.rows.filter((row) => row.selection && !row.selection.disabled);
+				return this.rows.filter((row) => row.selection && (!row.selection.disabled || row.selection.hasAttribute(capped)));
 			},
 			toggleAll() {
+				let room = maxSelection === null ? 1e400 : maxSelection - this.selectedIds.length;
+				const check = this.selectAllChecked && room > 0;
 				this._pickableRows().forEach((row) => {
-					setFieldChecked(row.selection, this.selectAllChecked);
+					if (check && !row.selection.checked && room-- <= 0) return;
+					setFieldChecked(row.selection, check);
 					this._updateRowState(row);
 				});
 				this._syncSelect();
 			},
 			resetSelection() {
+				const active = document.activeElement;
+				const bar = active?.closest?.(`${dataSelector("table-bulk-actions")}, ${dataSelector("table-selection-limit")}`);
 				this.selected = [];
 				this.selectedIds = [];
 				this.selectAllChecked = false;
+				this.selectionAll = false;
 				this.update();
+				if (!bar || !root.contains(bar)) return;
+				const refocus = () => {
+					const current = document.activeElement;
+					if (current && current !== document.body && !bar.contains(current)) return;
+					(root.querySelector("thead input[type=checkbox]:not(:disabled)") ?? root.querySelector("tbody [data-role=row-selection]:not(:disabled)"))?.focus();
+				};
+				const dialog = active.closest("dialog[open]");
+				if (dialog && bar.contains(dialog)) {
+					const done = () => {
+						dialog.removeEventListener("close", done);
+						dialog.removeEventListener("closed", done);
+						this.$nextTick(refocus);
+					};
+					dialog.addEventListener("close", done);
+					dialog.addEventListener("closed", done);
+				} else this.$nextTick(refocus);
+			},
+			selectAllResults(all = true) {
+				this.selectionAll = all && allSelectable && this.selectAllChecked;
+				this._emitSelection();
+			},
+			_emitSelection(rowsChanged = false) {
+				const detail = {
+					ids: [...this.selectedIds],
+					all: this.selectionAll
+				};
+				const key = JSON.stringify(detail);
+				if (key === this.selectionEmitted) return;
+				if (!(this.selectionEmitted === null || rowsChanged && detail.all && this.selectionEmittedAll)) emit(this.tableElement(), "selection-changed", detail);
+				this.selectionEmitted = key;
+				this.selectionEmittedAll = detail.all;
 			},
 			_updateRowState(row) {
 				if (row.selection) row.el.dataset.state = row.selection.checked ? "checked" : "unchecked";
 				const first = row.el.querySelector(`td${dataSelector("column-key")}`);
 				if (first && (row.selection || row.expanded.length || row.tree)) {
-					if (!first.id) first.id = generateId("table-row-name");
+					if (!first.id) first.id = randomId("table-row-name");
 					[
 						row.selection,
 						...row.expanded,
@@ -10129,21 +12259,38 @@
 				if (row.expanded.length && !row.el.dataset.expanded) row.el.dataset.expanded = "close";
 				if (row.expanded.length) {
 					const details = row.el.nextElementSibling?.matches("[data-role=\"row-expanded\"]") ? row.el.nextElementSibling : null;
-					if (details && !details.id) details.id = generateId("table-row-details");
+					if (details && !details.id) details.id = randomId("table-row-details");
 					row.expanded.forEach((el) => {
 						el.setAttribute("aria-expanded", String(row.el.dataset.expanded === "open"));
 						if (details) el.setAttribute("aria-controls", details.id);
 					});
 				}
 			},
-			_syncSelect() {
+			_syncSelect(rowsChanged = false) {
 				const shownIds = this.rows.filter((row) => row.selection && row.id !== void 0).map((row) => row.id);
 				this.selected = this.rows.filter((row) => row.selection?.checked);
 				this.selectedIds = [...this.selectedIds.filter((id) => !shownIds.includes(id)), ...this.selected.map((row) => row.id).filter((id) => id !== void 0)];
-				this.selectAllChecked = allChecked(this._pickableRows(), (row) => row.selection.checked);
+				const rows = this._pickableRows();
+				this.selectAllChecked = rows.length > 0 && rows.every((row) => row.selection.checked);
+				if (rows.some((row) => !row.selection.checked)) this.selectionAll = false;
+				this._capSelection();
+				this._emitSelection(rowsChanged);
+			},
+			_capSelection() {
+				const full = this.selectionFull;
+				this.rows.forEach(({ selection }) => {
+					if (!selection) return;
+					if (full && !selection.checked && !selection.disabled) {
+						selection.disabled = true;
+						selection.setAttribute(capped, "");
+					} else if (selection.hasAttribute(capped) && (!full || selection.checked)) {
+						selection.disabled = false;
+						selection.removeAttribute(capped);
+					}
+				});
 			},
 			columnHeaderRow() {
-				return this.$root.querySelector(`table thead th${dataSelector("column-key")}`)?.parentElement ?? null;
+				return root?.querySelector(`table thead th${dataSelector("column-key")}`)?.parentElement ?? null;
 			},
 			columnsInit() {
 				const header = this.columnHeaderRow();
@@ -10162,6 +12309,11 @@
 				this.columnOrder = [...this.columnNames];
 				this.columnVisibilityDefault = Object.fromEntries(cells.map((th) => [th.getAttribute(dataKey("column-key")), !th.hasAttribute(dataKey("column-hidden"))]));
 				this.columnVisibility = { ...this.columnVisibilityDefault };
+				this.columnToggleable = names(dataKey("column-toggleable"));
+				this.columnLabels = Object.fromEntries(cells.map((th) => {
+					const name = th.getAttribute(dataKey("column-key"));
+					return [name, th.getAttribute(dataKey("column-label")) || th.textContent.trim() || name];
+				}));
 				this.columnLocked = this.columnNames.filter((name) => !draggableNames.includes(name));
 				this.columnResizableNames = names(dataKey("column-resizable"));
 				this.columnPinnable = names(dataKey("column-pinnable"));
@@ -10173,6 +12325,12 @@
 			},
 			isColumnHidden(name) {
 				return this.columnVisibility[name] === false;
+			},
+			columnsMenu() {
+				return this.columnOrder.filter((name) => this.columnToggleable.includes(name)).map((name) => ({
+					name,
+					label: this.columnLabels[name] ?? name
+				}));
 			},
 			columnHide(name) {
 				this.columnVisibility[name] = false;
@@ -10235,6 +12393,7 @@
 			},
 			columnSortConfig() {
 				return {
+					animation: prefersReducedMotion() ? 0 : 150,
 					onMove: (event) => event.related.hasAttribute(dataKey("column-key")) && !this.columnAnchored.includes(event.related.getAttribute(dataKey("column-key"))),
 					onStart: (event) => {
 						document.body.classList.add("sorting");
@@ -10583,6 +12742,9 @@
 	var text_clamp_exports = /* @__PURE__ */ __exportAll({ textClamp: () => textClamp });
 	function textClamp() {
 		return {
+			_measure: null,
+			_resize: null,
+			_mutation: null,
 			expanded: false,
 			long: false,
 			init() {
@@ -10617,6 +12779,9 @@
 	var textarea_exports = /* @__PURE__ */ __exportAll({ textarea: () => textarea });
 	function textarea({ maxRows = null, counter = null, length = 0 } = {}) {
 		return {
+			_resize: null,
+			_modelEffect: null,
+			_stopCommits: null,
 			length,
 			init() {
 				const el = this.$el.querySelector("textarea");
@@ -10670,10 +12835,10 @@
 		return {
 			_value: null,
 			_start: 0,
-			_interval: null,
+			_stop: null,
 			init() {
 				this.tick();
-				this._interval = setInterval(() => this.tick(), 1e3);
+				this._stop = everySecond(() => this.tick());
 			},
 			tick() {
 				const seconds = this.$el.getAttribute(dataKey("time-elapsed"));
@@ -10681,12 +12846,13 @@
 				const value = this.$el.getAttribute("datetime");
 				if (value !== this._value) {
 					this._value = value;
-					this._start = Date.now() - (Number(seconds) || 0) * 1e3;
+					this._start = Date.now() - toNumber(seconds, 0) * 1e3;
 				}
 				this.$el.textContent = formatElapsed(Math.floor((Date.now() - this._start) / 1e3));
 			},
 			destroy() {
-				clearInterval(this._interval);
+				this._stop?.();
+				this._stop = null;
 			}
 		};
 	}
@@ -10694,7 +12860,7 @@
 	var time_picker_exports = /* @__PURE__ */ __exportAll({ timePicker: () => timePicker });
 	var FORMATS = ["12-hour", "24-hour"];
 	var MINUTES_IN_DAY = 1440;
-	function timePicker({ value = null, multiple = null, format = null, locale = null, interval = null, min = null, max = null, unavailable = null, openTo = null, trigger = null } = {}) {
+	function timePicker({ value = null, multiple = null, format = null, locale = null, interval = null, min = null, max = null, unavailable = null, openTo = null, trigger = null, patternLetters = {}, typedMessages = {} } = {}) {
 		if (format && !FORMATS.includes(format)) {
 			console.warn(`[tallkit] tk:time-picker received an invalid "format" ("${format}"). Expected one of: ${FORMATS.join(", ")}. Falling back to the locale default.`);
 			format = null;
@@ -10702,8 +12868,6 @@
 		interval = Math.max(1, toNumber(interval) || 30);
 		openTo = openTo ? parseTypedTime(openTo) : null;
 		multiple = Boolean(multiple);
-		let formatter = null;
-		let formatterLocale = null;
 		const parseRanges = (list) => parseCommaList(list).map((token) => {
 			if (token.includes("-")) {
 				const [start, end] = token.split("-").map((part) => parseTypedTime(part));
@@ -10734,9 +12898,11 @@
 			minTime: min ? parseTypedTime(min) : null,
 			maxTime: max ? parseTypedTime(max) : null,
 			unavailableRanges: parseRanges(unavailable),
+			rendered: false,
 			value: null,
 			typed: "",
 			typing: false,
+			typedInvalid: false,
 			locale: resolveLocale(locale),
 			destroy() {
 				_popover.destroy.call(this);
@@ -10766,6 +12932,7 @@
 			},
 			open(focus = true) {
 				if (this.isDisabled()) return;
+				this.rendered = true;
 				_popover.open.call(this, false);
 				if (focus) this.$nextTick(() => requestAnimationFrame(() => this.focusSlot(focus)));
 			},
@@ -10781,6 +12948,7 @@
 				return selected ?? (time ? this.$root.querySelector(`[data-slot="${this.nearestSlot(time)}"]`) : null);
 			},
 			onOpen() {
+				this.rendered = true;
 				_popover.onOpen.call(this);
 				this.$nextTick(() => this.scrollToSelected());
 			},
@@ -10831,25 +12999,18 @@
 				if (format === "12-hour") return true;
 				if (format === "24-hour") return false;
 				try {
-					return !!new Intl.DateTimeFormat(this.locale, { hour: "numeric" }).resolvedOptions().hour12;
+					return !!dateTimeFormatter(this.locale, { hour: "numeric" }).resolvedOptions().hour12;
 				} catch {
 					return false;
 				}
 			},
 			formatter() {
-				if (formatter && formatterLocale === this.locale) return formatter;
-				const options = {
+				const hour12 = format === "12-hour" ? true : format === "24-hour" ? false : void 0;
+				return dateTimeFormatter(this.locale, {
 					hour: "numeric",
 					minute: "2-digit",
-					hour12: format === "12-hour" ? true : format === "24-hour" ? false : void 0
-				};
-				try {
-					formatter = new Intl.DateTimeFormat(this.locale, options);
-				} catch {
-					formatter = new Intl.DateTimeFormat(void 0, options);
-				}
-				formatterLocale = this.locale;
-				return formatter;
+					hour12
+				});
 			},
 			formatSlot(hhmm) {
 				const [h, m] = hhmm.split(":").map(Number);
@@ -10865,6 +13026,17 @@
 			maskPattern() {
 				return this.usesHour12() ? "99:99 aa" : "99:99";
 			},
+			typedPlaceholder() {
+				const pattern = `${patternLetters.hour ?? "hh"}:${patternLetters.minute ?? "mm"}`;
+				return this.usesHour12() ? `${pattern} AM` : pattern;
+			},
+			typedInput() {
+				return findFieldInput(this.field) ?? queryData(this.$root, "input");
+			},
+			setTypedError(message = null) {
+				this.typedInvalid = !!message;
+				typedError(this.typedInput(), message);
+			},
 			editable(hhmm) {
 				if (!hhmm || !this.usesHour12()) return hhmm ?? "";
 				const [h, m] = hhmm.split(":").map(Number);
@@ -10873,29 +13045,59 @@
 			syncTyped() {
 				if (!this.typable()) return;
 				this.typed = this.editable(this.value);
+				if (this.typedInvalid) this.setTypedError();
+			},
+			discardTyped() {
+				if (!this.typable()) return;
+				this.typing = false;
+				this.syncTyped();
+				const input = this.typedInput();
+				if (input && input.value !== this.typed) input.value = this.typed;
+			},
+			onFieldReset() {
+				this.discardTyped();
+			},
+			onExternalValue() {
+				if (!this.typing) this.discardTyped();
 			},
 			commitTyped(final = false) {
 				if (this.isDisabled()) return;
 				if (!this.typable()) return;
 				if (final && !this.typed.trim()) {
+					this.setTypedError();
 					if (this.value) {
 						this.clear();
 						this.dispatchPicked(this.value);
 					}
 					return;
 				}
-				if ((this.typed.match(/\d/g) ?? []).length < 4) return;
+				const invalid = () => final && this.setTypedError(typedMessages.invalid ?? "Enter a valid time.");
+				if ((this.typed.match(/\d/g) ?? []).length < 4) return invalid();
 				if (!final && this.usesHour12() && !/[ap]m?\s*$/i.test(this.typed)) return;
 				const parsed = parseTypedTime(this.typed);
-				if (parsed && !this.isTimeDisabled(parsed) && parsed !== this.value) {
+				if (!parsed) return invalid();
+				if (this.isTimeDisabled(parsed)) {
+					if (final) this.setTypedError(typedMessages.unavailable ?? "This time is not available.");
+					return;
+				}
+				this.setTypedError();
+				if (parsed !== this.value) {
 					this.value = parsed;
 					this.dispatchPicked(parsed);
 				}
 			},
+			onFieldTab(event) {
+				if (!this.isOpened()) return;
+				const next = focusTargetOutside(this.$root, { backward: event.shiftKey });
+				if (!next) return;
+				event.preventDefault();
+				this.close();
+				next.focus();
+			},
 			confirmTyped() {
 				this.commitTyped(true);
 				this.typing = false;
-				this.syncTyped();
+				if (!this.typedInvalid) this.syncTyped();
 				this.close();
 			},
 			onFieldBlur(event) {
@@ -10905,11 +13107,11 @@
 				}
 				this.commitTyped(true);
 				this.typing = false;
-				this.syncTyped();
+				if (!this.typedInvalid) this.syncTyped();
 			},
 			clear() {
 				this.value = multiple ? [] : null;
-				this.typed = "";
+				this.discardTyped();
 			},
 			nearestSlot(hhmm) {
 				const target = timeToMinutes(hhmm);
@@ -10937,6 +13139,41 @@
 			},
 			scrollToSelected() {
 				this.slotTarget()?.scrollIntoView({ block: "nearest" });
+			}
+		};
+	}
+	// resources/js/components/time-relative.js
+	var time_relative_exports = /* @__PURE__ */ __exportAll({ timeRelative: () => timeRelative });
+	function timeRelative() {
+		return {
+			_seconds: null,
+			_start: 0,
+			_shown: null,
+			_stop: null,
+			init() {
+				this.tick();
+				this._stop = everySecond(() => this.tick());
+			},
+			tick() {
+				const seconds = this.$el.getAttribute(dataKey("time-relative"));
+				if (seconds === null) return this.destroy();
+				if (seconds !== this._seconds) {
+					this._seconds = seconds;
+					this._start = Date.now() - toNumber(seconds, 0) * 1e3;
+					this._shown = null;
+				}
+				const elapsed = (Date.now() - this._start) / 1e3;
+				const { unit, value } = relativeTimeParts(elapsed);
+				const key = `${value} ${unit}`;
+				if (this._shown === null) this._shown = key;
+				else if (key !== this._shown) {
+					this._shown = key;
+					this.$el.textContent = formatRelativeTime(elapsed);
+				}
+			},
+			destroy() {
+				this._stop?.();
+				this._stop = null;
 			}
 		};
 	}
@@ -11113,10 +13350,19 @@
 				const blob = blobInfo.blob();
 				const file = new File([blob], blobInfo.filename(), { type: blob.type });
 				try {
-					return await uploadEditorFile(file, "image", upload, messages);
+					return await uploadEditorFile(file, {
+						type: "image",
+						upload,
+						messages
+					});
 				} catch (e) {
 					throw {
-						message: reportUploadFailed(this.input ?? this.$root, e, file, "image", messages, false),
+						message: reportUploadFailed(this.input ?? this.$root, e, {
+							file,
+							type: "image",
+							messages,
+							notify: false
+						}),
 						remove: true
 					};
 				}
@@ -11204,7 +13450,7 @@
 		const _loadable = loadable();
 		const resolvedVersion = version || DEFAULT_TIPTAP_VERSION;
 		let editor = null;
-		const message = (key, replace = {}) => Object.entries(replace).reduce((text, [name, value]) => text.replaceAll(`:${name}`, value), messages[key] ?? { linkUrl: "Link URL" }[key]);
+		const message = (key) => messages[key] ?? { linkUrl: "Link URL" }[key];
 		return {
 			..._loadable,
 			...dataOptions(),
@@ -11261,7 +13507,11 @@
 				chain.run();
 			},
 			handleUpload(file, type) {
-				return uploadEditorFile(file, type, upload, messages);
+				return uploadEditorFile(file, {
+					type,
+					upload,
+					messages
+				});
 			},
 			async insertImage(event) {
 				const input = event.target;
@@ -11293,7 +13543,11 @@
 				}
 			},
 			uploadFailed(error, file, type) {
-				reportUploadFailed(this.input ?? this.$root, error, file, type, messages);
+				reportUploadFailed(this.input ?? this.$root, error, {
+					file,
+					type,
+					messages
+				});
 			},
 			textStyle(attr) {
 				this.tick;
@@ -11412,13 +13666,13 @@
 		return {
 			toasts: [],
 			init() {
-				const active = window.__tallkitToastContainer;
+				const active = window[TOAST_CONTAINER_KEY];
 				if (active && active !== this.$el && active.isConnected) {
 					console.warn("[tallkit] There is already a <tk:toast> on the page: this one stays inert.");
 					flashed.forEach((detail) => sendToastEvent(eventName("toast"), detail));
 					return;
 				}
-				window.__tallkitToastContainer = this.$el;
+				window[TOAST_CONTAINER_KEY] = this.$el;
 				bind(this.$el, {
 					[`@${eventName("toast")}.document`](e) {
 						this.addToast(e.detail);
@@ -11427,13 +13681,13 @@
 						this.removeToast(e.detail.id);
 					}
 				});
-				window.__tallkitToastReady = true;
-				(window.__tallkitToastQueue ?? []).forEach(({ event, detail, promise, messages }) => {
+				window[TOAST_READY_KEY] = true;
+				(window[TOAST_QUEUE_KEY] ?? []).forEach(({ event, detail, promise, messages }) => {
 					if (promise) this.promise(promise, messages);
 					if (event === eventName("toast")) this.addToast(detail);
 					if (event === eventName("toast-close")) this.removeToast(detail.id);
 				});
-				window.__tallkitToastQueue = [];
+				window[TOAST_QUEUE_KEY] = [];
 				flashed.forEach((detail) => this.addToast(detail));
 				this.initAttentionListeners();
 			},
@@ -11478,9 +13732,9 @@
 			destroy() {
 				listeners.forEach((off) => off());
 				clearTimeout(idleTimer);
-				if (window.__tallkitToastContainer === this.$el) {
-					window.__tallkitToastContainer = null;
-					window.__tallkitToastReady = false;
+				if (window[TOAST_CONTAINER_KEY] === this.$el) {
+					window[TOAST_CONTAINER_KEY] = null;
+					window[TOAST_READY_KEY] = false;
 				}
 			},
 			syncAttention() {
@@ -11685,7 +13939,7 @@
 		return window.Alpine.reactive({
 			createdAt: Date.now(),
 			...props,
-			id: props.id ?? generateId("toast"),
+			id: props.id ?? randomId("toast"),
 			duration,
 			position,
 			html: props.html === true,
@@ -11903,11 +14157,10 @@
 			_observer: null,
 			_onScroll: null,
 			_onScrollEnd: null,
-			_onNavigated: null,
+			_stopNavigated: null,
 			init() {
 				this._onScroll = () => this.schedule();
 				this._onScrollEnd = () => this.unlock();
-				this._onNavigated = () => this.build();
 				document.addEventListener("scroll", this._onScroll, {
 					capture: true,
 					passive: true
@@ -11916,14 +14169,14 @@
 					capture: true,
 					passive: true
 				});
-				document.addEventListener("livewire:navigated", this._onNavigated);
+				this._stopNavigated = onLivewireNavigated(() => this.build());
 				window.addEventListener("resize", this._onScroll, { passive: true });
 				this.build();
 			},
 			destroy() {
 				document.removeEventListener("scroll", this._onScroll, { capture: true });
 				document.removeEventListener("scrollend", this._onScrollEnd, { capture: true });
-				document.removeEventListener("livewire:navigated", this._onNavigated);
+				this._stopNavigated?.();
 				window.removeEventListener("resize", this._onScroll);
 				this._observer?.disconnect();
 				cancelAnimationFrame(this._frame);
@@ -12058,7 +14311,7 @@
 			busyShownAt: null,
 			delayTimeout: null,
 			minDurationTimeout: null,
-			livewireCommitCleanup: null,
+			_stopCommits: null,
 			init() {
 				const input = this.$root.querySelector("input[type=\"checkbox\"]");
 				if (hasLivewire()) this.watchLivewireCommits();
@@ -12071,7 +14324,7 @@
 				});
 			},
 			watchLivewireCommits() {
-				this.livewireCommitCleanup = onLivewireCommit(({ component, commit, succeed, fail }) => {
+				this._stopCommits = onLivewireCommit(({ component, commit, succeed, fail }) => {
 					if (component?.el !== this.$el && !component?.el?.contains(this.$el)) return;
 					const matchesAction = action && commit?.calls?.some((call) => call.method === action);
 					const matchesModel = model && Object.prototype.hasOwnProperty.call(commit?.updates ?? {}, model);
@@ -12100,7 +14353,256 @@
 			destroy() {
 				clearTimeout(this.delayTimeout);
 				clearTimeout(this.minDurationTimeout);
-				this.livewireCommitCleanup?.();
+				this._stopCommits?.();
+			}
+		};
+	}
+	// resources/js/components/tree.js
+	var tree_exports = /* @__PURE__ */ __exportAll({ tree: () => tree });
+	var ITEM = "[role=treeitem]";
+	function tree({ value = null, checkable = false, selectable = false, expanded = false, persist = null } = {}) {
+		const storage = browserStorage("local");
+		const persistKey = persist ? storageKey("tree", persist) : null;
+		const _bindableField = bindableField({
+			key: "tree-field",
+			serialize() {
+				return checkable ? (this.value ?? []).join(",") : this.value ?? null;
+			},
+			deserialize(raw) {
+				if (!checkable) return raw === null || raw === void 0 || raw === "" ? null : String(raw);
+				if (Array.isArray(raw)) return raw.map(String);
+				return raw ? String(raw).split(",").filter(Boolean) : [];
+			},
+			toWire: checkable ? function() {
+				return [...this.value ?? []];
+			} : null
+		});
+		return {
+			..._bindableField,
+			tree: null,
+			value: checkable ? value ?? [] : value,
+			typed: "",
+			_typedTimeout: null,
+			_observer: null,
+			_stopMorphHook: null,
+			_stopLabelFocus: null,
+			init() {
+				_bindableField.init.call(this);
+				this.tree = this.$root.querySelector("[role=tree]");
+				if (!this.tree) return;
+				const stored = persistKey ? storage.get(persistKey) : null;
+				if (Array.isArray(stored)) this.parents().forEach((item) => this.setExpanded(item, stored.includes(this.itemValue(item)), false));
+				else if (expanded) this.parents().forEach((item) => this.setExpanded(item, true, false));
+				if (selectable && this.value !== null && this.value !== void 0) this.reveal(this.find(this.value));
+				this.sync();
+				this.$watch("value", () => this.sync());
+				const own = (el) => el?.closest?.("[role=tree]") === this.tree;
+				this._stopMorphHook = [keepAttributesInside(this.tree, (el) => el.getAttribute("role") === "treeitem" && own(el), (el, toEl) => [
+					...toEl.hasAttribute("aria-expanded") ? ["aria-expanded"] : [],
+					"aria-checked",
+					"aria-selected",
+					"tabindex"
+				]), onSubtreeMorph(this.tree, ({ el, toEl }) => {
+					if (el.getAttribute("role") === "group" && own(el)) toEl.hidden = el.hidden;
+				})];
+				this._observer = new MutationObserver(() => this.sync());
+				this._observer.observe(this.tree, {
+					childList: true,
+					subtree: true
+				});
+				this._stopLabelFocus = focusOnLabelClick(this.tree, () => this.focusItem(this.visibleItems().find((item) => item.getAttribute("tabindex") === "0")));
+				this.tree.addEventListener("keydown", (event) => this.onKeydown(event));
+				this.tree.addEventListener("click", (event) => this.onClick(event));
+				this.tree.addEventListener("focusin", (event) => {
+					const item = event.target.closest(ITEM);
+					if (item && own(item)) this.setCurrent(item);
+				});
+			},
+			destroy() {
+				this._observer?.disconnect();
+				this._stopMorphHook?.forEach((stop) => stop());
+				this._stopLabelFocus?.();
+				clearTimeout(this._typedTimeout);
+			},
+			items() {
+				return Array.from(this.tree.querySelectorAll(ITEM));
+			},
+			parents() {
+				return this.items().filter((item) => this.isParent(item));
+			},
+			visibleItems() {
+				return this.items().filter((item) => !item.parentElement.closest("[role=group][hidden]"));
+			},
+			find(value) {
+				return this.items().find((item) => this.itemValue(item) === String(value)) ?? null;
+			},
+			reveal(item) {
+				for (let parent = item && this.parentItem(item); parent; parent = this.parentItem(parent)) this.setExpanded(parent, true, false);
+			},
+			itemValue(item) {
+				return item.getAttribute(dataKey("tree-item")) ?? "";
+			},
+			isParent(item) {
+				return item.hasAttribute("aria-expanded");
+			},
+			isExpanded(item) {
+				return item.getAttribute("aria-expanded") === "true";
+			},
+			isDisabled(item) {
+				const disabled = item.closest("[aria-disabled=true]");
+				return !!disabled && this.tree.contains(disabled);
+			},
+			group(item) {
+				return item.querySelector(":scope > [role=group]");
+			},
+			children(item) {
+				const group = item ? this.group(item) : this.tree;
+				return group ? Array.from(group.querySelectorAll(`:scope > ${ITEM}`)) : [];
+			},
+			parentItem(item) {
+				const parent = item.parentElement.closest(ITEM);
+				return parent && this.tree.contains(parent) ? parent : null;
+			},
+			setExpanded(item, open, notify = true) {
+				if (!this.isParent(item) || this.isExpanded(item) === open) return;
+				item.setAttribute("aria-expanded", String(open));
+				const group = this.group(item);
+				if (group) group.hidden = !open;
+				if (!notify) return;
+				if (persistKey) storage.set(persistKey, this.parents().filter((parent) => this.isExpanded(parent)).map((parent) => this.itemValue(parent)));
+				emit(this.$root, "toggled", {
+					value: this.itemValue(item),
+					expanded: open
+				});
+			},
+			toggle(item) {
+				this.setExpanded(item, !this.isExpanded(item));
+			},
+			setCurrent(item) {
+				this.items().forEach((other) => {
+					const tabindex = other === item ? "0" : "-1";
+					if (other.getAttribute("tabindex") !== tabindex) other.setAttribute("tabindex", tabindex);
+				});
+			},
+			focusItem(item) {
+				if (!item) return;
+				this.setCurrent(item);
+				item.focus();
+			},
+			syncChecks() {
+				const checked = new Set(this.value ?? []);
+				const counts = /* @__PURE__ */ new Map();
+				this.items().reverse().forEach((item) => {
+					let total = 0;
+					let on = 0;
+					if (this.isParent(item) && this.children(item).length) this.children(item).forEach((child) => {
+						const count = counts.get(child);
+						total += count.total;
+						on += count.on;
+					});
+					else {
+						total = 1;
+						on = checked.has(this.itemValue(item)) ? 1 : 0;
+					}
+					counts.set(item, {
+						total,
+						on
+					});
+					const state = on === 0 ? "false" : on === total ? "true" : "mixed";
+					if (item.getAttribute("aria-checked") !== state) item.setAttribute("aria-checked", state);
+				});
+			},
+			syncSelection() {
+				const selected = this.value === null || this.value === void 0 ? null : String(this.value);
+				this.items().forEach((item) => {
+					const state = String(this.itemValue(item) === selected);
+					if (item.getAttribute("aria-selected") !== state) item.setAttribute("aria-selected", state);
+				});
+			},
+			sync() {
+				if (checkable) this.syncChecks();
+				if (selectable) this.syncSelection();
+				const items = this.visibleItems();
+				if (!items.find((item) => item.getAttribute("tabindex") === "0")) this.setCurrent(items.find((item) => item.getAttribute("aria-selected") === "true") ?? items.find((item) => item.getAttribute("aria-checked") === "true") ?? items[0]);
+			},
+			leaves(item) {
+				if (!this.isParent(item) || !this.children(item).length) return [item];
+				return Array.from(item.querySelectorAll(ITEM)).filter((leaf) => !this.isParent(leaf) || !this.children(leaf).length);
+			},
+			check(item) {
+				if (this.isDisabled(item)) return;
+				const enabled = this.leaves(item).filter((leaf) => !this.isDisabled(leaf)).map((leaf) => this.itemValue(leaf));
+				if (!enabled.length) return;
+				const current = new Set(this.value ?? []);
+				const on = enabled.every((leaf) => current.has(leaf));
+				enabled.forEach((leaf) => on ? current.delete(leaf) : current.add(leaf));
+				this.value = [...current];
+				emit(this.$root, "checked", { value: [...this.value] });
+			},
+			select(item) {
+				if (this.isDisabled(item)) return;
+				this.value = this.itemValue(item);
+				emit(this.$root, "selected", { value: this.value });
+			},
+			activate(item) {
+				if (checkable) this.check(item);
+				else if (selectable) this.select(item);
+				else this.toggle(item);
+			},
+			onClick(event) {
+				const item = event.target.closest(ITEM);
+				if (!item || !this.tree.contains(item)) return;
+				this.focusItem(item);
+				if (event.target.closest(dataSelector("tree-toggle"))?.closest(ITEM) === item) {
+					this.toggle(item);
+					return;
+				}
+				this.activate(item);
+			},
+			onKeydown(event) {
+				const item = event.target.closest(ITEM);
+				if (!item || event.target !== item || event.altKey || event.ctrlKey || event.metaKey) return;
+				const items = this.visibleItems();
+				const index = items.indexOf(item);
+				const rtl = isRtl(this.$root);
+				const handled = {
+					ArrowDown: () => this.focusItem(items[index + 1]),
+					ArrowUp: () => this.focusItem(items[index - 1]),
+					Home: () => this.focusItem(items[0]),
+					End: () => this.focusItem(items[items.length - 1]),
+					out: () => {
+						if (!this.isParent(item)) return;
+						if (this.isExpanded(item)) this.focusItem(this.children(item)[0]);
+						else this.setExpanded(item, true);
+					},
+					in: () => {
+						if (this.isParent(item) && this.isExpanded(item)) this.setExpanded(item, false);
+						else this.focusItem(this.parentItem(item));
+					},
+					Enter: () => this.activate(item),
+					" ": () => this.activate(item),
+					"*": () => this.children(this.parentItem(item)).forEach((sibling) => this.setExpanded(sibling, true))
+				}[{
+					ArrowRight: rtl ? "in" : "out",
+					ArrowLeft: rtl ? "out" : "in"
+				}[event.key] ?? event.key];
+				if (handled) {
+					event.preventDefault();
+					handled();
+					return;
+				}
+				if (event.key.length === 1 && event.key.trim()) this.typeAhead(event.key, items, item);
+			},
+			typeAhead(key, items, item) {
+				clearTimeout(this._typedTimeout);
+				this.typed += key.toLowerCase();
+				this._typedTimeout = setTimeout(() => this.typed = "", 500);
+				const search = [...this.typed].every((char) => char === this.typed[0]) ? this.typed[0] : this.typed;
+				const start = items.indexOf(item);
+				const from = search.length === 1 ? start + 1 : start;
+				const ordered = [...items.slice(from), ...items.slice(0, from)];
+				const label = (el) => el.querySelector(`:scope > * > ${dataSelector("tree-label")}`)?.textContent.trim().toLowerCase() ?? "";
+				this.focusItem(ordered.find((el) => label(el).startsWith(search)));
 			}
 		};
 	}
@@ -12112,6 +14614,45 @@
 		"audio",
 		"pdf"
 	];
+	var UPLOAD_ACTIONS = [
+		"_startUpload",
+		"_finishUpload",
+		"_uploadErrored"
+	];
+	var uploadingForms = /* @__PURE__ */ new WeakMap();
+	var guardingUploads = false;
+	function guardUploads() {
+		if (guardingUploads) return;
+		guardingUploads = true;
+		document.addEventListener("submit", (event) => {
+			if (!uploadingForms.get(event.target)?.size) return;
+			event.preventDefault();
+			event.stopImmediatePropagation();
+		}, true);
+	}
+	function setUploading(form, owner, active) {
+		const owners = uploadingForms.get(form) ?? /* @__PURE__ */ new Set();
+		uploadingForms.set(form, owners);
+		active ? owners.add(owner) : owners.delete(owner);
+		const busy = owners.size > 0;
+		const mark = dataKey("uploading");
+		for (const button of form.elements) {
+			if (!button.matches(`button[type=submit]${dataSelector("button-loading")}`)) continue;
+			if (busy && !button.disabled) {
+				button.disabled = true;
+				button.setAttribute(mark, "");
+				button._tallkitUploading = onElementMorph(button, ({ toEl }) => {
+					toEl.setAttribute("disabled", "");
+					toEl.setAttribute(mark, "");
+				});
+			} else if (!busy && button.hasAttribute(mark)) {
+				button.disabled = false;
+				button.removeAttribute(mark);
+				button._tallkitUploading?.();
+				delete button._tallkitUploading;
+			}
+		}
+	}
 	var draggingFiles = (event) => !!event?.dataTransfer?.types?.includes("Files");
 	function droppedFiles(event) {
 		const items = Array.from(event.dataTransfer?.items ?? []).filter((item) => item.kind === "file");
@@ -12120,7 +14661,7 @@
 	}
 	function upload({ wireModel = false, multiple = false, droppable = true, maxSize = null, maxSizes = {}, maxFiles = null, sortable = false, invalid = false, files = [], tooLargeMessage = "The file may not be larger than :size.", invalidTypeMessage = "This file type is not allowed.", tooManyFilesMessage = "Too many files selected.", uploadFailedMessage = "The file could not be uploaded.", movedMessage = "Moved to position :position of :total.", addedMessage = ":name added.", removedMessage = ":name removed.", sortHint = "Drag, or press Alt and an arrow key, to move it.", sortHintId = null, previewName = null, fileTypes = {} } = {}) {
 		const fromServer = (file) => ({
-			id: file.id ?? generateId("upload-file"),
+			id: file.id ?? randomId("upload-file"),
 			raw: null,
 			name: file.name ?? "",
 			size: file.size ?? 0,
@@ -12150,6 +14691,11 @@
 			needsValueSync: false,
 			_root: null,
 			_stopCommits: null,
+			_stopActions: null,
+			_failedId: null,
+			_requiredEffect: null,
+			_uploadingEffect: null,
+			_releaseForm: null,
 			wired() {
 				return !!(this.$wire && wireModel);
 			},
@@ -12174,6 +14720,9 @@
 				}, 0);
 				return Math.round(total / this.batchIds.length);
 			},
+			hasFiles() {
+				return this.files.some((file) => file.status !== "error" && file.status !== "cancelled");
+			},
 			hasError() {
 				return this.files.some((file) => file.status === "error");
 			},
@@ -12191,10 +14740,29 @@
 					if (this.wired()) target.value = "";
 					this.addFiles(picked);
 				} });
-				if (this.wired()) this._stopCommits = onLivewireCommit(({ component, succeed }) => {
-					if (!component?.el?.contains(this.$root)) return;
-					succeed(() => this.$nextTick(() => this.syncFromServer()));
+				const input = this.$refs.fileInput;
+				if (input?.required) this._requiredEffect = window.Alpine.effect(() => {
+					input.required = !this.files.some((file) => file.status === "done");
 				});
+				if (input?.form) {
+					const form = input.form;
+					guardUploads();
+					this._uploadingEffect = window.Alpine.effect(() => setUploading(form, this._root, this.hasPendingUploads()));
+					this._releaseForm = () => setUploading(form, this._root, false);
+				}
+				if (this.wired()) {
+					this._stopCommits = onLivewireCommit(({ component, succeed }) => {
+						if (!component?.el?.contains(this.$root)) return;
+						succeed(() => this.$nextTick(() => this.syncFromServer()));
+					});
+					this._stopActions = window.Livewire?.interceptAction?.(({ action, onError, onFailure }) => {
+						if (action.component?.id !== this.$wire.$id || !UPLOAD_ACTIONS.includes(action.name)) return;
+						if (action.params?.[0] !== wireModel) return;
+						const fail = () => this.failUpload(this.activeId);
+						onFailure(fail);
+						onError(fail);
+					});
+				}
 				if (!this.wired() && this.$refs.fileInput?.form) {
 					const initial = this.files.map((file) => ({ ...file }));
 					onFormReset(this.$root, this.$refs.fileInput.form, () => {
@@ -12226,6 +14794,10 @@
 			destroy() {
 				this.files.forEach((file) => this.revoke(file));
 				this._stopCommits?.();
+				this._stopActions?.();
+				if (this._requiredEffect) window.Alpine.release(this._requiredEffect);
+				if (this._uploadingEffect) window.Alpine.release(this._uploadingEffect);
+				this._releaseForm?.();
 			},
 			syncInput() {
 				if (this.wired() || !this.$refs.fileInput) return;
@@ -12319,10 +14891,10 @@
 				this.syncFieldError();
 			},
 			createFileEntry(raw, error = this.validate(raw)) {
-				const type = detectFileType(raw.type, raw.name, fileTypes);
+				const type = fileType(raw.name, raw.type, fileTypes);
 				const url = PREVIEWABLE_TYPES.includes(type) && !error ? URL.createObjectURL(raw) : null;
 				return {
-					id: generateId("upload-file"),
+					id: randomId("upload-file"),
 					raw,
 					name: raw.name,
 					size: raw.size,
@@ -12339,8 +14911,8 @@
 				};
 			},
 			validate(file) {
-				const limit = maxSizes[detectFileType(file.type, file.name, fileTypes)] ?? maxSizes.default ?? maxSize;
-				if (limit && file.size > limit * 1024) return format$1(tooLargeMessage, { size: formatBytes(limit * 1024) });
+				const limit = maxSizes[fileType(file.name, file.type, fileTypes)] ?? maxSizes.default ?? maxSize;
+				if (limit && file.size > limit * 1024) return format$1(tooLargeMessage, { size: formatUploadSize(limit) });
 				if (this.accept() && !this.matchesAccept(file, this.accept())) return invalidTypeMessage;
 				return null;
 			},
@@ -12394,8 +14966,11 @@
 				}, (e) => {
 					entry.progress = e.detail.progress;
 				}, () => {
+					const failed = this._failedId === entry.id;
 					this.keepFocus(entry.id);
-					entry.status = "cancelled";
+					this._failedId = null;
+					entry.status = failed ? "error" : "cancelled";
+					if (failed) entry.error = uploadFailedMessage;
 					this.activeId = null;
 					this.processQueue();
 					this.syncValues();
@@ -12422,6 +14997,11 @@
 				this.processQueue();
 				this.syncInput();
 				this.syncFieldError();
+			},
+			failUpload(id) {
+				if (id === null || this.find(id)?.status !== "uploading") return;
+				this._failedId = id;
+				this.$wire.cancelUpload(wireModel);
 			},
 			cancelUpload(id) {
 				if (id !== this.activeId || !this.wired()) return;
@@ -12557,7 +15137,7 @@
 				this.dragOverIndex = null;
 			},
 			formatSize(bytes) {
-				return formatBytes(bytes);
+				return formatFileSize(bytes);
 			}
 		};
 	}
@@ -12582,9 +15162,11 @@
 		installed.add(Alpine);
 		window.Alpine ??= Alpine;
 		registerAlpineComponents(Alpine);
-		syncIgnoredFieldState();
-		guardFormResubmit();
-		guardLoadingButtons();
+		installIgnoredFieldSync();
+		installCurrentLinkSync();
+		installRefocus();
+		installSubmitGuard();
+		installClickGuards();
 		installTooltips();
 		tooltipDirective(Alpine);
 		tallkit.appearance = Alpine.reactive(tallkit.appearance);
@@ -12633,7 +15215,9 @@
 			color_picker_exports,
 			combobox_exports,
 			composer_exports,
+			confirm_phrase_exports,
 			confirm_exports,
+			cookie_banner_exports,
 			copyable_exports,
 			credit_card_exports,
 			date_picker_exports,
@@ -12643,12 +15227,15 @@
 			echarts_exports,
 			editorjs_exports,
 			fetchable_exports,
+			file_preview_exports,
 			form_actions_exports,
 			form_exports,
 			frappe_charts_exports,
 			full_calendar_exports,
 			header_exports,
 			highlightjs_exports,
+			image_fallback_exports,
+			input_stepper_exports,
 			input_viewable_exports,
 			kanban_exports,
 			label_exports,
@@ -12671,8 +15258,10 @@
 			quill_exports,
 			range_exports,
 			rating_exports,
+			scrollable_exports,
 			sidebar_exports,
 			slider_exports,
+			sortable_list_exports,
 			submenu_exports,
 			switch_all_exports,
 			tab_exports,
@@ -12681,12 +15270,14 @@
 			textarea_exports,
 			time_elapsed_exports,
 			time_picker_exports,
+			time_relative_exports,
 			timeline_exports,
 			tinymce_exports,
 			tiptap_exports,
 			toast_exports,
 			toc_exports,
 			toggle_exports,
+			tree_exports,
 			upload_exports
 		]).flatMap((module) => Object.entries(module).filter(([, v]) => typeof v === "function")));
 		for (const [name, fn] of Object.entries(components)) Alpine.data(name, fn);
@@ -12706,21 +15297,28 @@
 		"dark"
 	];
 	var toMode = (value) => MODES.includes(value) ? value : null;
-	var storedMode = () => toMode(getStoredText(STORAGE_KEY));
+	var storedMode = () => toMode(storedText(STORAGE_KEY));
 	var systemDark = () => window.matchMedia("(prefers-color-scheme: dark)");
+	var listening = false;
+	function listen() {
+		if (listening) return;
+		listening = true;
+		onLivewireNavigated(() => window.tallkit.appearance.show(window.tallkit.appearance.mode));
+		window.addEventListener("storage", (event) => {
+			if (event.key === STORAGE_KEY || event.key === null) window.tallkit.appearance.show(toMode(event.newValue) ?? window.tallkit.appearance.initial);
+		});
+		systemDark().addEventListener("change", () => {
+			if (window.tallkit.appearance.mode === "system") window.tallkit.appearance.show("system");
+		});
+	}
 	var appearance = {
 		initial: "system",
 		mode: storedMode() ?? "system",
+		dark: false,
 		init(initial) {
 			this.initial = toMode(initial) ?? "system";
 			this.show(storedMode() ?? this.initial);
-			document.addEventListener("livewire:navigated", () => window.tallkit.appearance.show(window.tallkit.appearance.mode));
-			window.addEventListener("storage", (event) => {
-				if (event.key === STORAGE_KEY || event.key === null) window.tallkit.appearance.show(toMode(event.newValue) ?? window.tallkit.appearance.initial);
-			});
-			systemDark().addEventListener("change", () => {
-				if (window.tallkit.appearance.mode === "system") window.tallkit.appearance.show("system");
-			});
+			listen();
 		},
 		isDark() {
 			return isDarkMode();
@@ -12729,26 +15327,19 @@
 			return !this.isDark();
 		},
 		show(mode) {
-			document.documentElement.classList.toggle("dark", mode === "dark" || mode === "system" && systemDark().matches);
+			this.dark = mode === "dark" || mode === "system" && systemDark().matches;
+			document.documentElement.classList.toggle("dark", this.dark);
 			this.mode = mode;
 		},
-		applyDark(persist = true) {
-			this.show("dark");
-			if (persist) setStoredText(STORAGE_KEY, "dark");
-		},
-		applyLight(persist = true) {
-			this.show("light");
-			if (persist) setStoredText(STORAGE_KEY, "light");
-		},
-		apply(mode) {
+		apply(mode, { persist = true } = {}) {
 			if (!toMode(mode)) return;
 			this.show(mode);
-			setStoredText(STORAGE_KEY, mode);
+			if (persist) setStoredText(STORAGE_KEY, mode);
 		},
 		toggle(event, options = {}) {
-			if (!(typeof document.startViewTransition === "function" && !prefersReducedMotion()) || !event) return this.isDark() ? this.applyLight() : this.applyDark();
+			if (!(typeof document.startViewTransition === "function" && !prefersReducedMotion()) || !event) return this.apply(this.isDark() ? "light" : "dark");
 			document.documentElement.classList.add("tallkit-appearance-transition");
-			const transition = document.startViewTransition(() => this.isDark() ? this.applyLight() : this.applyDark());
+			const transition = document.startViewTransition(() => this.apply(this.isDark() ? "light" : "dark"));
 			transition.finished.finally(() => document.documentElement.classList.remove("tallkit-appearance-transition"));
 			const rect = event.currentTarget?.getBoundingClientRect?.();
 			const fromKeyboard = !event.clientX && !event.clientY && rect;
@@ -12770,73 +15361,19 @@
 	function confirm(options = {}) {
 		const question = typeof options === "string" ? { message: options } : { ...options };
 		const dialog = document.querySelector(dataSelector("confirm"));
-		if (!dialog || !window.Alpine) return Promise.resolve(window.confirm(question.message ?? question.title ?? ""));
+		if (!dialog || !window.Alpine) {
+			const text = question.message ?? question.title ?? "";
+			const phrase = question.phrase === null || question.phrase === void 0 ? "" : String(question.phrase).trim();
+			if (phrase !== "") return Promise.resolve((window.prompt(`${text}\n\n${phrase}`, "") ?? "").trim() === phrase);
+			return Promise.resolve(window.confirm(text));
+		}
 		return window.Alpine.$data(dialog).ask(question);
 	}
-	// resources/js/consent.js
-	var SIGNALS = {
-		analytics: ["analytics_storage"],
-		ads: [
-			"ad_storage",
-			"ad_user_data",
-			"ad_personalization"
-		]
-	};
-	var CATEGORIES = Object.keys(SIGNALS);
-	var normalize = (value) => value === "granted" ? "granted" : "denied";
-	function readCategories() {
-		const text = getStoredText(storageKey("consent"));
-		if (text === "granted" || text === "denied") return Object.fromEntries(CATEGORIES.map((category) => [category, text]));
-		let stored = null;
-		try {
-			stored = JSON.parse(text);
-		} catch {}
-		if (!stored || typeof stored !== "object") return {};
-		return Object.fromEntries(CATEGORIES.filter((category) => stored[category] === "granted" || stored[category] === "denied").map((category) => [category, stored[category]]));
-	}
-	function summarize(categories) {
-		if (!CATEGORIES.some((category) => category in categories)) return null;
-		const values = CATEGORIES.map((category) => categories[category] ?? "denied");
-		if (values.every((value) => value === "granted")) return "granted";
-		if (values.every((value) => value === "denied")) return "denied";
-		return "partial";
-	}
-	function consent(state = "granted") {
-		const choice = state !== null && typeof state === "object" ? Object.fromEntries(CATEGORIES.filter((category) => state[category] !== void 0).map((category) => [category, normalize(state[category])])) : Object.fromEntries(CATEGORIES.map((category) => [category, normalize(state)]));
-		const update = {};
-		for (const category in choice) for (const signal of SIGNALS[category]) update[signal] = choice[category];
-		window.dataLayer = window.dataLayer || [];
-		window.gtag = window.gtag || function() {
-			window.dataLayer.push(arguments);
-		};
-		if (Object.keys(update).length) window.gtag("consent", "update", update);
-		const categories = {
-			...readCategories(),
-			...choice
-		};
-		const summary = summarize(categories);
-		const complete = CATEGORIES.every((category) => category in categories);
-		if (summary !== null) setStoredText(storageKey("consent"), complete && summary !== "partial" ? summary : JSON.stringify(categories));
-		if (Object.keys(update).length) window.dataLayer.push({
-			event: `${PREFIX}_consent`,
-			consent_state: summary
-		});
-		emit(document, eventName("consent"), {
-			state: summary,
-			categories
-		});
-	}
-	consent.state = (category = null) => {
-		const categories = readCategories();
-		if (category !== null) return categories[category] ?? null;
-		return summarize(categories);
-	};
-	consent.open = () => {
-		emit(document, eventName("consent-open"), { state: consent.state() });
-	};
 	// resources/js/core.js
 	var tallkit = {
 		announce,
+		choice,
+		format: format$1,
 		copy: (text) => copyText(text),
 		formatMoney,
 		plugin,
@@ -12867,7 +15404,7 @@
 		if (window.tallkit) return;
 		window.TALLKit = window.tallkit = tallkit;
 		markPlatform();
-		document.addEventListener("livewire:navigated", () => markPlatform());
+		onLivewireNavigated(() => markPlatform());
 		emit(document, eventName("init"));
 	}
 	function plugin(Alpine) {
@@ -12876,17 +15413,12 @@
 		install(Alpine, tallkit);
 	}
 	// resources/js/tallkit.js
-	var script = document.currentScript;
-	var load = script?.dataset.loadAlpine !== "false";
 	var isFirstCopy = !window.tallkit;
 	exposeGlobals();
 	if (isFirstCopy) {
-		try {
-			if (script?.dataset.tooltip) tallkit.tooltip.configure(JSON.parse(script.dataset.tooltip));
-		} catch {
-			console.warn("[tallkit] The tooltip defaults on the script tag are not valid JSON.");
-		}
-		bootAlpine(tallkit, { load });
+		const { loadAlpine, tooltip } = readScriptOptions(document.currentScript);
+		if (tooltip) tallkit.tooltip.configure(tooltip);
+		bootAlpine(tallkit, { load: loadAlpine });
 	}
 	exports.tallkit = tallkit;
 });

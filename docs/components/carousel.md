@@ -287,7 +287,7 @@ An onboarding with no arrows: each step's own buttons call `prev()`, `next()` an
 | `indicators` | bool \| string | `true` | `false` removes the dots; `counter` replaces them with a `2 / 5` counter. Off by default when `thumbnails` is on. |
 | `thumbnails` | bool | `false` | A scrollable strip of thumbnails under the slides, one per slide: the slide's `thumbnail`, else its first image, else its number. |
 | `autoplay` | bool | `false` | Moves to the next slide on its own and adds a pause button. |
-| `interval` | int | `5000` | With `autoplay`, the milliseconds each slide stays. |
+| `interval` | int \| string | `5000` | With `autoplay`, how long each slide stays: a number is milliseconds, a string can name the unit (`5s`, `500ms`). |
 | `progress` | bool \| string | `false` | With `autoplay`, a bar showing the time until the next slide, under the slides; `overlay` lays it over the bottom edge of the slides. |
 | `color` | string | the accent color | The color of the active dot, the active thumbnail ring and the progress bar. |
 | `name` | string | a generated id | Links the carousel to a `tk:carousel.controls` with the same name. |
@@ -392,7 +392,7 @@ Classes and attributes on `tk:carousel` go to the viewport, the element that cli
 
 ## Accessibility
 
-Follows the WAI-ARIA carousel pattern. The root has `role="region"` when it has a `label`, otherwise `role="group"`, and `aria-roledescription="carousel"`. Each slide is a `group` with `aria-roledescription="slide"` and a name such as "Slide 2 of 5"; slides out of view are `aria-hidden` and `inert`, so their links cannot be tabbed to. The dots are buttons named "Go to slide 3" ("Go to page 2" with `advance="page"`) and the thumbnails "Go to slide 3", each set in a group named "Slides", with `aria-current` on the active one. The arrows are named by their tooltips ("Previous slide", "Next slide") and get `aria-disabled` at the ends when `wrap` is off. The slides are announced politely when they change, except while autoplay is rotating. The progress bar is hidden from screen readers.
+Follows the WAI-ARIA carousel pattern. The root has `role="region"` when it has a `label`, otherwise `role="group"`, and `aria-roledescription="carousel"`. Each slide is a `group` with `aria-roledescription="slide"` and a name such as "Slide 2 of 5"; slides out of view are `aria-hidden` and `inert`, so their links cannot be tabbed to. The dots are buttons named "Go to slide 3" ("Go to page 2" with `advance="page"`) and the thumbnails "Go to slide 3", each set in a group named "Slides", with `aria-current` on the active one. The arrows are named by their tooltips ("Previous slide", "Next slide") and get `aria-disabled` at the ends when `wrap` is off. The slides are announced politely when they change, except while autoplay is rotating. The progress bar is hidden from screen readers. In forced colors mode (Windows high contrast) the dots are drawn in the system text color and the active one in the highlight color, so the focus outline stays the only outline on a dot; the active thumbnail has a highlight outline, which turns to the text color, further out, when it has the focus. With autoplay, the pause button is the first stop in the Tab order (it stays under the dots on screen), so keyboard users reach it before the slides, as the pattern recommends; tabbing to it stops the rotation, and pressing it starts it again.
 
 | Key | Action |
 |-----|--------|

@@ -21,29 +21,31 @@ dataset('colorMethods', fn () => [
     ['border', [], 'border-(--tallkit-fill)'],
     ['text', [], 'text-(--tallkit-text)'],
     ['text', ['hover:'], 'hover:text-(--tallkit-text)'],
-    ['textStrong', [], 'text-(--tallkit-solid)'],
     ['mutedBackground', [], 'bg-(--tallkit-soft) [&:is(a)]:hover:bg-(--tallkit-soft-hover)'],
     ['mutedBackground', ['button'], 'bg-(--tallkit-soft) [&:is(button)]:hover:bg-(--tallkit-soft-hover)'],
     ['mutedText', [], 'text-(--tallkit-on-soft)'],
     ['solidBackground', [], 'bg-(--tallkit-solid) text-(--tallkit-on-solid) [&:is(button)]:hover:bg-(--tallkit-solid-hover)'],
     ['solidBackground', ['a'], 'bg-(--tallkit-solid) text-(--tallkit-on-solid) [&:is(a)]:hover:bg-(--tallkit-solid-hover)'],
+    ['solidBackground', ['button', true], 'bg-(--tallkit-solid) text-(--tallkit-on-solid) hover:bg-(--tallkit-solid-hover) [&[data-active]]:bg-(--tallkit-solid-hover)'],
     ['pastelBackground', [], 'bg-(--tallkit-pastel) text-(--tallkit-on-pastel)'],
 ]);
 
 dataset('frameVariants', fn () => [
     ['none', ''],
-    ['accent', 'tallkit-frame bg-[var(--color-accent)] text-[var(--color-accent-foreground)]'],
-    ['inverse', 'tallkit-frame bg-zinc-800 dark:bg-zinc-100 [:where(&)]:text-white/85 dark:[:where(&)]:text-zinc-900'],
-    ['strong', 'bg-zinc-200 dark:bg-zinc-950 [:where(&)]:text-zinc-900 dark:[:where(&)]:text-white'],
-    ['subtle', 'bg-white dark:bg-zinc-900 [:where(&)]:text-zinc-700/70 dark:[:where(&)]:text-white/70'],
+    ['accent', 'tallkit-frame tallkit-frame-accent tallkit-scheme-inverse bg-[var(--color-accent)] text-[var(--color-accent-foreground)]'],
+    ['inverse', 'tallkit-scheme-inverse bg-zinc-800 dark:bg-zinc-100 [:where(&)]:text-white/85 dark:[:where(&)]:text-zinc-900'],
+    ['strong', 'bg-zinc-200 dark:bg-zinc-950 [:where(&)]:text-zinc-900 dark:[:where(&)]:text-white not-dark:[--color-zinc-500:var(--color-zinc-600)]'],
+    ['subtle', 'bg-white dark:bg-zinc-900 [:where(&)]:text-zinc-700/80 dark:[:where(&)]:text-white/70'],
     ['ghost', 'bg-transparent [:where(&)]:text-zinc-800/85 dark:[:where(&)]:text-white/85'],
-    ['green', 'tallkit-color-green tallkit-frame bg-(--tallkit-frame) text-(--tallkit-on-frame)'],
+    ['green', 'tallkit-color-green tallkit-frame bg-(--tallkit-frame) text-(--tallkit-on-frame) [--tallkit-frame-ring:var(--tallkit-on-frame)]'],
     [null, 'bg-zinc-50 dark:bg-zinc-800 [:where(&)]:text-zinc-800/85 dark:[:where(&)]:text-white/85'],
     ['unknown', 'bg-zinc-50 dark:bg-zinc-800 [:where(&)]:text-zinc-800/85 dark:[:where(&)]:text-white/85'],
 ]);
 
 test('is color', function () {
     $this->assertTrue(TALLKit::isColor('red'));
+    $this->assertTrue(TALLKit::isColor('accent'));
+    $this->assertTrue(TALLKit::isColor('inverse'));
     $this->assertTrue(TALLKit::isColor('stone'));
     $this->assertFalse(TALLKit::isColor('brand'));
     $this->assertFalse(TALLKit::isColor('Red'));
@@ -77,14 +79,6 @@ test('color methods', function (string $method, array $arguments, string $expect
 })->with('colorMethods');
 
 test('multiline color methods', function () {
-    $interactive = preg_split('/\s+/', trim(TALLKit::interactiveBackground('red')));
-
-    $this->assertSame([
-        'tallkit-color-red', 'bg-(--tallkit-solid)', 'text-(--tallkit-on-solid)',
-        'hover:bg-(--tallkit-solid-hover)', '[&[data-active]]:bg-(--tallkit-solid-hover)',
-    ], $interactive);
-    $this->assertNull(TALLKit::interactiveBackground('brand'));
-
     $slider = preg_split('/\s+/', trim(TALLKit::sliderFocusRing('red')));
 
     $this->assertSame([
@@ -110,8 +104,8 @@ test('frame classes', function (?string $variant, string $expected) {
 test('text neutral', function () {
     $this->assertSame('text-zinc-900 dark:text-white', TALLKit::neutralText('emphasis'));
     $this->assertSame('text-zinc-800 dark:text-white', TALLKit::neutralText('strong'));
-    $this->assertSame('text-zinc-500 dark:text-zinc-400', TALLKit::neutralText('subtle'));
-    $this->assertSame('text-zinc-500 dark:text-zinc-400', TALLKit::neutralText('muted'));
+    $this->assertSame('text-[color:var(--tallkit-subtle,var(--color-zinc-500))] dark:text-[color:var(--tallkit-subtle-dark,var(--color-zinc-400))]', TALLKit::neutralText('subtle'));
+    $this->assertSame('text-zinc-700 dark:text-white/80', TALLKit::neutralText('muted'));
     $this->assertSame('text-zinc-700 dark:text-white/80', TALLKit::neutralText());
     $this->assertSame('hover:text-zinc-900 dark:hover:text-white', TALLKit::neutralText('emphasis', 'hover:'));
 });
@@ -152,9 +146,9 @@ test('every generated class reaches the tailwind build', function () {
         TALLKit::controlFocusRingNested('red'), TALLKit::controlFocusRingNested('red', true),
         TALLKit::ring('red'), TALLKit::faintBackground('red'), TALLKit::ringBorder('red'),
         TALLKit::checkedBackground('red'), TALLKit::checkedBackground('red', true), TALLKit::checkedForeground('red'), TALLKit::checkedDot('red'),
-        TALLKit::background('red'), TALLKit::border('red'), TALLKit::text('red'), TALLKit::text('red', '[:where(&)]:'), TALLKit::textStrong('red'),
+        TALLKit::background('red'), TALLKit::border('red'), TALLKit::text('red'), TALLKit::text('red', '[:where(&)]:'),
         TALLKit::frameClasses('red'), TALLKit::mutedBackground('red'), TALLKit::mutedBackground('red', 'button'), TALLKit::mutedBackground('red', $as),
-        TALLKit::mutedText('red'), TALLKit::interactiveBackground('red'), TALLKit::solidBackground('red'), TALLKit::solidBackground('red', $as),
+        TALLKit::mutedText('red'), TALLKit::solidBackground('red', interactive: true), TALLKit::solidBackground('red'), TALLKit::solidBackground('red', $as),
         TALLKit::pastelBackground('red'), TALLKit::sliderFocusRing('red'),
     ];
 
@@ -163,7 +157,7 @@ test('every generated class reaches the tailwind build', function () {
     }
 
     foreach ([
-        [null, null], [null, '[:where(&)]:'], [null, 'hover:[:where(&)]:'], ['emphasis', '[:where(&)]:'], ['muted', null], ['muted', '*:[data-tallkit-icon]:'],
+        [null, null], [null, '[:where(&)]:'], [null, 'hover:[:where(&)]:'], ['emphasis', '[:where(&)]:'], ['subtle', null], ['subtle', '*:[data-tallkit-icon]:'],
         ['strong', null], ['strong', '[:where(&)]:'], ['strong', '[&:is(a,button)]:hover:'], ['strong', '*:'], ['strong', 'data-active:'],
         ['strong', 'data-current:'], ['strong', 'has-[input:checked]:'], ['subtle', null], ['subtle', '[:where(&)]:'],
     ] as [$variant, $prefix]) {
@@ -189,9 +183,10 @@ test('every palette defines the same variables', function () {
 
     preg_match_all('/\.tallkit-color-([a-z]+) \{(.*?)\n  \}/s', $css, $palettes, PREG_SET_ORDER);
 
-    $this->assertSame(TALLKit::colors(), array_column($palettes, 1));
+    $this->assertSame([...TALLKit::colors(), 'accent', 'inverse'], array_column($palettes, 1));
 
-    foreach ($palettes as [, $name, $body]) {
+    // accent and inverse are not hues: they also set their frame colors and change more in dark mode.
+    foreach (array_filter($palettes, fn ($palette) => ! in_array($palette[1], ['accent', 'inverse'], true)) as [, $name, $body]) {
         [$light, $dark] = explode('@variant dark', $body);
 
         preg_match_all('/(--tallkit-[\w-]+):/', $light, $lightVariables);
@@ -203,4 +198,54 @@ test('every palette defines the same variables', function () {
         ], $lightVariables[1], $name);
         $this->assertSame(['--tallkit-fill', '--tallkit-on-fill'], $darkVariables[1], $name);
     }
+});
+
+test('accent and inverse are palettes but not hues', function () {
+    $this->assertNotContains('accent', TALLKit::colors());
+    $this->assertNotContains('inverse', TALLKit::colors());
+    $this->assertSame('tallkit-color-accent text-(--tallkit-text)', TALLKit::text('accent'));
+    $this->assertSame('tallkit-color-inverse bg-(--tallkit-fill) text-(--tallkit-on-fill)', TALLKit::background('inverse'));
+
+    $css = File::get(__DIR__.'/../../../resources/css/colors.css');
+
+    foreach (['accent', 'inverse'] as $name) {
+        preg_match('/\.tallkit-color-'.$name.' \{(.*?)\n  \}/s', $css, $palette);
+        [$light, $dark] = explode('@variant dark', $palette[1]);
+
+        foreach (['--tallkit-solid', '--tallkit-on-solid', '--tallkit-fill', '--tallkit-frame', '--tallkit-on-frame'] as $variable) {
+            $this->assertStringContainsString($variable.':', $light, $name);
+        }
+
+        $this->assertStringContainsString('--tallkit-on-fill:', $dark, $name);
+    }
+});
+
+test('is color reads the configured colors once per request', function () {
+    config(['tallkit.colors' => ['brand']]);
+    $this->assertTrue(TALLKit::isColor('brand'));
+    $this->assertFalse(TALLKit::isColor('other'));
+
+    config(['tallkit.colors' => ['other']]);
+    $this->assertFalse(TALLKit::isColor('other'));
+
+    $this->app->forgetScopedInstances();
+    $this->assertTrue(TALLKit::isColor('other'));
+    $this->assertFalse(TALLKit::isColor(null));
+});
+
+test('scheme class forces a panel scheme, and frames take it in place of the accent inverse scheme', function () {
+    $this->assertSame('tallkit-scheme-dark', TALLKit::schemeClass('dark'));
+    $this->assertSame('tallkit-scheme-light', TALLKit::schemeClass('light'));
+    $this->assertNull(TALLKit::schemeClass('inverse'));
+    $this->assertNull(TALLKit::schemeClass(null));
+
+    $this->assertSame(TALLKit::frameClasses(null).' tallkit-scheme-dark', TALLKit::frameClasses(null, 'dark'));
+    $this->assertSame('tallkit-scheme-light', TALLKit::frameClasses('none', 'light'));
+    $this->assertSame(str_replace('tallkit-scheme-inverse', 'tallkit-scheme-light', TALLKit::frameClasses('accent')), TALLKit::frameClasses('accent', 'light'));
+    $this->assertSame(TALLKit::frameClasses('inverse'), TALLKit::frameClasses('inverse', 'light'));
+    $this->assertSame(TALLKit::frameClasses('blue'), TALLKit::frameClasses('blue', 'other'));
+
+    $this->assertStringEndsWith(' tallkit-scheme-dark', TALLKit::cardClasses(scheme: 'dark'));
+    $this->assertSame(TALLKit::cardClasses('inverse'), TALLKit::cardClasses('inverse', scheme: 'dark'));
+    $this->assertStringEndsWith(' tallkit-scheme-dark', TALLKit::cardClasses('inverse', 'outline', 'dark'));
 });

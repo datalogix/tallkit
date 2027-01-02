@@ -2,7 +2,6 @@
 
 namespace TALLKit\Tests\Unit\Concerns;
 
-use Illuminate\Support\HtmlString;
 use Illuminate\View\ComponentAttributeBag;
 use TALLKit\Facades\TALLKit;
 
@@ -54,16 +53,33 @@ test('attributes from item', function () {
     );
 });
 
-test('plain text gives the first text: a string translated, HTML without tags', function () {
-    app('translator')->addLines(['*.Save' => 'Salvar'], 'en');
-
-    $this->assertSame('Salvar', TALLKit::plainText('Save'));
-    $this->assertSame('42', TALLKit::plainText(42));
-    $this->assertSame('Tom & Jerry', TALLKit::plainText(new HtmlString(' <b>Tom &amp; Jerry</b> ')));
-    $this->assertSame('Salvar', TALLKit::plainText(null, false, '', new HtmlString('<svg></svg>'), 'Save'));
-    $this->assertSame('Body x & y', TALLKit::plainText(new HtmlString('Body <b>x</b> &amp; y')));
-    $this->assertSame('The <x-button> component', TALLKit::plainText('The <x-button> component'));
-    $this->assertSame('List<string> type', TALLKit::plainText('List<string> type'));
-    $this->assertSame('a<b and 1 <2', TALLKit::plainText('a<b and 1 <2'));
-    $this->assertSame('', TALLKit::plainText(null, true, [], ' '));
+test('attributes merge keeps the class of the first bag', function () {
+    $this->assertInstanceOf(InteractsWithAttributesBag::class, TALLKit::attributesMerge(['a' => 1], new InteractsWithAttributesBag(['b' => 2])));
+    $this->assertSame(ComponentAttributeBag::class, TALLKit::attributesMerge(['a' => 1])::class);
 });
+
+test('with described by takes several ids', function () {
+    $attributes = new ComponentAttributeBag(['aria-describedby' => 'a']);
+
+    $this->assertSame($attributes, TALLKit::withDescribedBy($attributes, null, ''));
+    $this->assertSame('a b c', TALLKit::withDescribedBy($attributes, 'b', null, 'c', 'a')->get('aria-describedby'));
+});
+
+test('with described by', function () {
+    $attributes = new ComponentAttributeBag(['aria-describedby' => 'a  b', 'id' => 'x']);
+
+    $this->assertSame($attributes, TALLKit::withDescribedBy($attributes, null));
+    $this->assertSame($attributes, TALLKit::withDescribedBy($attributes, ''));
+    $this->assertSame('a b c', TALLKit::withDescribedBy($attributes, 'c')->get('aria-describedby'));
+    $this->assertSame('a b', TALLKit::withDescribedBy($attributes, 'b')->get('aria-describedby'));
+    $this->assertSame('c', TALLKit::withDescribedBy(new ComponentAttributeBag, 'c')->get('aria-describedby'));
+    $this->assertSame('x', TALLKit::withDescribedBy($attributes, 'c')->get('id'));
+});
+
+test('described by joins ids once each', function () {
+    $this->assertSame('a b c', TALLKit::describedBy('a b', null, ' c ', 'b'));
+    $this->assertNull(TALLKit::describedBy(null, '', ' '));
+    $this->assertNull(TALLKit::describedBy());
+});
+
+class InteractsWithAttributesBag extends ComponentAttributeBag {}

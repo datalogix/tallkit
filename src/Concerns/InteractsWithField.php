@@ -49,7 +49,7 @@ trait InteractsWithField
 
     public function fieldContext(
         ComponentAttributeBag $attributes,
-        null|bool|string $label = null,
+        mixed $label = null,
         ?string $id = null,
         array $scope = [],
     ): array {
@@ -59,18 +59,25 @@ trait InteractsWithField
         $name = $attributes->pull('name', $wireModelAttribute ?? $xModel);
         $fieldName = $name ? $this->errorKey($name) : $name;
 
-        $labelName = $fieldName
-            ? collect(explode('.', $fieldName))->reject(fn ($part) => $part === '*' || is_numeric($part))->last()
-            : null;
-        $label = $label === true || $label === null
-            ? ($labelName ? Str::headline(preg_replace('/(_id|(?<=[a-z])Id)$/', '', $labelName)) : $fieldName)
+        // An empty aria-label or aria-labelledby would leave the control nameless.
+        foreach (['aria-label', 'aria-labelledby'] as $key) {
+            if ($attributes->has($key) && ! $this->hasContent($attributes->get($key))) {
+                $attributes->offsetUnset($key);
+            }
+        }
+
+        $derivedLabel = $label === true || $label === null ? $this->labelFromName($fieldName) : null;
+        // A caller's accessible name would differ from a label made up from the name (WCAG 2.5.3).
+        $label = $label === true || ($label === null && ! $this->hasAriaName($attributes))
+            ? $derivedLabel
             : $label;
 
         $placeholder = $scope['placeholder'] ?? $attributes->pull('placeholder');
-        $placeholder = $placeholder === true ? $label : $placeholder;
+        $placeholder = $placeholder === true ? ($label ?? $derivedLabel) : $placeholder;
 
         $bag = $this->errorBagName($scope['bag'] ?? $attributes->pull('bag') ?? $attributes->get('error:bag'));
-        $hasError = $name && $this->hasError($name, $bag);
+        // The bag is resolved: without one, hasError() would read the component stacks again.
+        $hasError = $name && $this->hasError($name, $bag ?? 'default');
         $invalid = $scope['invalid'] ?? $attributes->pull('invalid', $hasError);
 
         $autoWireModel = ($scope['wireModel'] ?? $attributes->pull('wire-model')) !== false;
@@ -79,7 +86,7 @@ trait InteractsWithField
             && ! $xModel
             && $fieldName
             && ! Str::contains($fieldName, '*')
-            && $this->inLivewire()
+            && $this->isRenderingLivewire()
             && $this->isLivewirePropertyBindable($fieldName)
             ? $fieldName
             : false;
@@ -103,38 +110,60 @@ trait InteractsWithField
         ];
     }
 
+    public function hasAriaName(ComponentAttributeBag $attributes): bool
+    {
+        return $this->hasContent($attributes->get('aria-label'), $attributes->get('aria-labelledby'));
+    }
+
+    public function labelFromName(?string $name): ?string
+    {
+        if ($name === null || $name === '') {
+            return null;
+        }
+
+        $part = collect(explode('.', $name))->reject(fn ($part) => $part === '*' || is_numeric($part))->last();
+
+        return $part ? Str::headline(preg_replace('/(_id|(?<=[a-z])Id)$/', '', $part)) : $name;
+    }
+
     public function fieldErrorBag(?string $id): ?string
     {
         return $id !== null ? ($this->state('field-bags')[$id] ?? null) : null;
     }
 
+    public function fieldGroupRadius(?string $size): string
+    {
+        return match ($size) {
+            'xs', 'sm' => '[--tallkit-group-radius:var(--radius-md)]',
+            'xl', '2xl' => '[--tallkit-group-radius:var(--radius-xl)]',
+            '3xl' => '[--tallkit-group-radius:var(--radius-2xl)]',
+            default => '[--tallkit-group-radius:var(--radius-lg)]',
+        };
+    }
+
     public function deferFieldGroupError(?string $id, ?string $name, mixed $size, ComponentAttributeBag $attributes): bool
     {
-        $stack = $this->viewComponentStack();
-        $index = array_key_last($stack);
+        ['scope' => $scope, 'tallkitFieldGroupDepth' => $depth] = $this->scopeData('tallkitFieldGroup', ['tallkitFieldGroupDepth']);
 
-        if ($index === null || ! is_string($stack[$index]) || ! str_ends_with($stack[$index], '::field.group.group')) {
+        // Only a field one slot down: in the slot of another component inside the group, it keeps its error.
+        if ($scope === null || static::$slotDepth !== (int) $depth + 1) {
             return false;
         }
 
-        $groups = $this->state('component-state');
-        $groups['field-group-errors|'.$index] = [
-            ...$groups['field-group-errors|'.$index] ?? [],
+        $this->updateScopeState('field-group-errors', $scope, [], fn (array $errors) => [
+            ...$errors,
             ['id' => $id, 'name' => $name, 'size' => $size, 'attributes' => $attributes],
-        ];
+        ]);
 
         return true;
     }
 
-    public function pullFieldGroupErrors(): array
+    // Without a scope (a view of v1.3 or earlier), the nearest field group's, which is what its view passes.
+    public function pullFieldGroupErrors(?int $scope = null): array
     {
-        $groups = $this->state('component-state');
-        $key = 'field-group-errors|'.count($this->viewComponentStack());
-        $errors = $groups[$key] ?? [];
+        $scope ??= $this->scopeData('tallkitFieldGroup')['scope'];
 
-        unset($groups[$key]);
-
-        return $errors;
+        return $this->pullScopeState('field-group-errors', $scope, []);
     }
 
     protected function fieldId(?string $fieldName = null): string
@@ -161,7 +190,7 @@ trait InteractsWithField
                 'end' => $value->end()?->format($format),
             ],
             is_iterable($value) => collect($value)->map(fn ($item) => $this->fieldDateValue($item, $format))->all(),
-            is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}[ T]\d/', $value) => rescue(fn () => Carbon::parse($value)->setTimezone(config('app.timezone'))->format($format), $value, false),
+            is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}[ T]\d/', $value) => $this->parseDate($value)?->setTimezone(config('app.timezone'))->format($format) ?? $value,
             default => $value,
         };
     }
@@ -182,9 +211,14 @@ trait InteractsWithField
 
     protected function hasOldInput(): bool
     {
-        return ! $this->inLivewire()
+        return ! $this->isRenderingLivewire()
             && request()->hasSession()
             && request()->session()->has('_old_input');
+    }
+
+    public function fieldShowsError(?string $id): bool
+    {
+        return $id === null || ($this->state('field-errors')[$id] ?? true);
     }
 
     public function fieldDescribedBy(
@@ -199,14 +233,23 @@ trait InteractsWithField
             return null;
         }
 
-        $ids = collect([
+        return $this->describedBy(
             $this->hasContent($description) ? "{$id}-description" : null,
             $this->hasContent($help) ? "{$id}-help" : null,
             $this->hasContent($hint) ? "{$id}-hint" : null,
-            $invalid && $showError !== false && ($this->state('field-errors')[$id] ?? true) ? "{$id}-error" : null,
-        ])->filter();
+            $invalid && $showError !== false && $this->fieldShowsError($id) ? "{$id}-error" : null,
+        );
+    }
 
-        return $ids->isNotEmpty() ? $ids->implode(' ') : null;
+    public function fieldLabelId(?string $id, mixed $label = true): ?string
+    {
+        return $id && ($label === true || $this->hasContent($label)) ? "{$id}-label" : null;
+    }
+
+    public function fieldRequiredMessage(bool $required): array
+    {
+        // On the control, which a Livewire update changes: the script checks it, or a proxy input for a button.
+        return $required ? [$this->dataKey('required-message') => __('Fill in this field.')] : [];
     }
 
     public function fieldInvalidAttributes(mixed $invalid): array
@@ -215,6 +258,65 @@ trait InteractsWithField
             'aria-invalid' => $invalid ? 'true' : null,
             'data-invalid' => $invalid ? true : null,
         ];
+    }
+
+    // Consecutive ungrouped options form one segment, a group another: a variant wraps each, its heading outside.
+    public function choiceSegments(array $options): array
+    {
+        $segments = [];
+
+        foreach ($options as $value => $label) {
+            if (is_array($label)) {
+                $segments[] = ['heading' => $value, 'options' => $label];
+
+                continue;
+            }
+
+            if ($segments === [] || $segments[array_key_last($segments)]['heading'] !== null) {
+                $segments[] = ['heading' => null, 'options' => []];
+            }
+
+            $segments[array_key_last($segments)]['options'][$value] = $label;
+        }
+
+        return $segments;
+    }
+
+    public function choiceGroupClasses(?string $variant): ?string
+    {
+        return match ($variant) {
+            'cards' => '
+                grid gap-2 [&_[data-tallkit-field]]:mb-0!
+                [&_[data-tallkit-field]]:relative [&_[data-tallkit-field]]:p-4 [&_[data-tallkit-field]]:rounded-lg
+                [&_[data-tallkit-field]]:border [&_[data-tallkit-field]]:border-zinc-200 dark:[&_[data-tallkit-field]]:border-white/10
+                [&_[data-tallkit-field]]:bg-white dark:[&_[data-tallkit-field]]:bg-white/5 [&_[data-tallkit-field]]:transition-colors
+                [&_[data-tallkit-field]:hover]:border-zinc-300 dark:[&_[data-tallkit-field]:hover]:border-white/20
+                [&_[data-tallkit-field]:has(:checked)]:border-zinc-800 dark:[&_[data-tallkit-field]:has(:checked)]:border-white
+                [&_[data-tallkit-field]:has(:checked)]:bg-zinc-50 dark:[&_[data-tallkit-field]:has(:checked)]:bg-white/10
+                [&_[data-tallkit-field]:has(:disabled)]:opacity-60
+                [&_[data-tallkit-field]>[data-tallkit-label]]:after:absolute [&_[data-tallkit-field]>[data-tallkit-label]]:after:inset-0
+                [&_[data-tallkit-field]>[data-tallkit-label]]:after:rounded-[inherit]
+                [&_[data-tallkit-field]>[data-tallkit-label]]:cursor-pointer
+                [&_[data-tallkit-field]:has(:disabled)>[data-tallkit-label]]:cursor-default
+            ',
+            'segmented' => '
+                inline-flex flex-wrap gap-1 p-1 rounded-lg bg-zinc-800/10 dark:bg-white/10 [&_[data-tallkit-field]]:mb-0!
+                [&_[data-tallkit-field]]:relative [&_[data-tallkit-control]]:sr-only
+                [&_[data-tallkit-field]>[data-tallkit-label]]:px-3 [&_[data-tallkit-field]>[data-tallkit-label]]:py-1
+                [&_[data-tallkit-field]>[data-tallkit-label]]:rounded-md [&_[data-tallkit-field]>[data-tallkit-label]]:transition-colors
+                [&_[data-tallkit-field]:hover>[data-tallkit-label]]:bg-white/50 dark:[&_[data-tallkit-field]:hover>[data-tallkit-label]]:bg-white/10
+                [&_[data-tallkit-field]:has(:checked)>[data-tallkit-label]]:bg-white dark:[&_[data-tallkit-field]:has(:checked)>[data-tallkit-label]]:bg-white/20
+                [&_[data-tallkit-field]:has(:checked)>[data-tallkit-label]]:shadow-xs
+                [&_[data-tallkit-field]:has(:focus-visible)>[data-tallkit-label]]:outline-2
+                [&_[data-tallkit-field]:has(:focus-visible)>[data-tallkit-label]]:outline-offset-1
+                [&_[data-tallkit-field]:has(:focus-visible)>[data-tallkit-label]]:outline-zinc-800
+                dark:[&_[data-tallkit-field]:has(:focus-visible)>[data-tallkit-label]]:outline-white
+                [&_[data-tallkit-field]:has(:disabled)]:opacity-60
+                [&_[data-tallkit-field]>[data-tallkit-label]]:cursor-pointer
+                [&_[data-tallkit-field]:has(:disabled)>[data-tallkit-label]]:cursor-default
+            ',
+            default => null,
+        };
     }
 
     public function fieldType(?string $name = null): string

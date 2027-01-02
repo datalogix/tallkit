@@ -11,11 +11,14 @@
     'square' => null,
     'overlay' => null,
     'thresholds' => null,
+    'indeterminate' => null,
 ])
 @php
     $displayValue = "Math.max(0, Math.min(100, Number({$variable}) || 0))";
     $percent = max(0, min(100, (float) $value));
     $overlay = in_array($overlay, ['top', 'bottom', 'fill'], true) ? $overlay : null;
+    $indeterminate = TALLKit::isAttributeEnabled($indeterminate);
+    $variable = $indeterminate ? null : $variable;
 
     if ($overlay) {
         $square ??= true;
@@ -26,7 +29,9 @@
     $decorative = $label === false;
     $hasTitle = ! $overlay && TALLKit::hasContent($title);
     $hasValueText = TALLKit::hasContent($valueText);
-    $titleId = $hasTitle ? ($attributes->get('title:id') ?? TALLKit::generateId(prefix: 'progress-title')) : null;
+    // No amount to show: the percent only stays as a value text.
+    $position = $indeterminate && ! $hasValueText ? 'none' : $position;
+    $titleId = $hasTitle ? ($attributes->get('title:id') ?? TALLKit::stableId('progress-title')) : null;
     $valueInRow = $hasTitle && $position === null;
     $position = $valueInRow ? 'none' : $position;
     $layout = [
@@ -60,15 +65,15 @@
         )
 }}>
     @if ($hasTitle)
-        <div {{ $attributes->prefixed('row:')->dataKey('progress-row')->classes('flex w-full min-w-0 items-baseline justify-between', TALLKit::gap(size: $size)) }}>
+        <div {{ $attributes->prefixed('row:')->withDataKey('progress-row')->classes('flex w-full min-w-0 items-baseline justify-between', TALLKit::gap(size: $size)) }}>
             <tk:text
-                :attributes="$attributes->prefixed('title:')->dataKey('progress-title')->merge(['id' => $titleId])->classes('min-w-0 truncate')"
+                :attributes="$attributes->prefixed('title:')->withDataKey('progress-title')->merge(['id' => $titleId])->classes('min-w-0 truncate')"
                 :$size
                 :label="$title"
             />
             @if ($valueInRow)
                 <tk:text
-                    :attributes="$attributes->prefixed('percent:')->dataKey('progress-percent')->classes('shrink-0 whitespace-nowrap')"
+                    :attributes="$attributes->prefixed('percent:')->withDataKey('progress-percent')->classes('shrink-0 whitespace-nowrap')"
                     :$size
                     :label="$hasValueText ? $valueText : round($percent).'%'"
                     :x-text="$variable && ! $hasValueText ? 'Math.round('.$displayValue.') + \'%\'' : null"
@@ -84,7 +89,9 @@
             role="progressbar"
             aria-valuemin="0"
             aria-valuemax="100"
-            aria-valuenow="{{ (int) round($percent) }}"
+            @unless ($indeterminate)
+                aria-valuenow="{{ (int) round($percent) }}"
+            @endunless
             @if ($variable)
                 x-bind:aria-valuenow="Math.round({{ $displayValue }})"
             @endif
@@ -106,7 +113,7 @@
                     'rounded-full' => ! $square,
                     'bg-zinc-200 dark:bg-white/10' => ! $overlay,
                     'h-full' => $overlay === 'fill',
-                    TALLKit::generateClassBySize(size: $size, name: 'h', values: ['px', '0.5', '1', '1.5', '2', '2.5', '3']) => $overlay !== 'fill',
+                    TALLKit::sizeScaleClass(size: $size, name: 'h', values: ['px', '0.5', '1', '1.5', '2', '2.5', '3']) => $overlay !== 'fill',
                 ])
                 ->when(! $decorative && ! ($titleId && $label === null), fn ($attrs) => $attrs->ariaLabel($label, default: 'Progress'))
         }}
@@ -114,15 +121,22 @@
         <div
             {{
                 $attributes->prefixed('bar:')
-                    ->dataKey('progress-bar')
+                    ->withDataKey('progress-bar')
                     ->when($variable, fn ($attrs) => $attrs->merge(['x-data' => 'progress', 'x-effect' => "paint({$variable})"]))
                     ->when($variable && $stops->isNotEmpty(), fn ($attrs) => $attrs->merge([
                         'x-bind:class' => '('.Js::from($stops).'.find(([limit]) => (Number('.$variable.') || 0) >= limit) || [0, '.Js::from($barColor).'])[1]',
                     ]))
-                    ->unless($variable, fn ($attrs) => $attrs->style('width: '.$percent.'%'))
+                    ->unless($variable || $indeterminate, fn ($attrs) => $attrs->style('width: '.$percent.'%'))
                     ->classes([
-                        'w-0 h-full transition-[width] ease-linear motion-reduce:transition-none',
+                        'w-0 h-full transition-[width] ease-linear motion-reduce:transition-none' => ! $indeterminate,
+                        // A segment sweeping across; with reduced motion, the whole track pulses in place.
+                        '
+                            w-2/5 h-full animate-[tallkit-progress-indeterminate_1.5s_ease-in-out_infinite]
+                            motion-reduce:w-full motion-reduce:animate-pulse
+                        ' => $indeterminate,
                         'rounded-full' => ! $square,
+                        // Behind the parent's text: a full-strength bar would leave it unreadable.
+                        'opacity-20' => $overlay === 'fill',
                         $variable && $stops->isNotEmpty() ? null : (($stops->first(fn ($stop) => (float) $value >= $stop[0]) ?? [0, $barColor])[1]),
                     ])
             }}
@@ -131,7 +145,7 @@
 
     @if ($position !== 'none')
         <tk:text
-            :attributes="$attributes->prefixed('percent:')->dataKey('progress-percent')->classes('shrink-0 whitespace-nowrap')"
+            :attributes="$attributes->prefixed('percent:')->withDataKey('progress-percent')->classes('shrink-0 whitespace-nowrap')"
             :$size
             :label="$hasValueText ? $valueText : round($percent).'%'"
             :x-text="$variable && ! $hasValueText ? 'Math.round('.$displayValue.') + \'%\'' : null"

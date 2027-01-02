@@ -115,7 +115,7 @@ public array $menu = [
 ];
 ```
 
-On large screens a button with a double chevron narrows the sidebar to a 4rem column with the brand logo and the nav icons; each nav item then shows its name as a tooltip on the right. Clicking it again brings the labels back. The choice is kept in the browser for the next visits. Content of your own hides with the `in-data-collapsed:` variant (`in-data-collapsed:hidden`). Below `lg` the sidebar always shows its labels.
+On large screens a button with a double chevron narrows the sidebar to a 4rem column with the brand logo and the nav icons; each nav item then shows its name as a tooltip beside it, on the right (on the left in right-to-left pages), and its label and badge stay its accessible name, only visually hidden. Clicking it again brings the labels back. The choice is kept in the browser for the next visits. Content of your own hides with the `in-data-collapsed:` variant (`in-data-collapsed:hidden`). Below `lg` the sidebar always shows its labels.
 
 ### From your own code
 
@@ -142,7 +142,42 @@ On large screens a button with a double chevron narrows the sidebar to a 4rem co
 </tk:sidebar>
 ```
 
+```php live
+public array $menu = [
+    ['label' => 'Introduction', 'href' => '/docs', 'icon' => 'mdi:book-open-outline'],
+    ['label' => 'Installation', 'href' => '/docs/installation', 'icon' => 'mdi:download'],
+    ['label' => 'Configuration', 'href' => '/docs/configuration', 'icon' => 'mdi:cog-outline'],
+    ['label' => 'Components', 'href' => '/docs/components', 'icon' => 'mdi:puzzle-outline'],
+];
+```
+
 With `wire:navigate` links, the sidebar stays on screen while the page changes: the menu keeps its scroll, the nav's indicator slides to the new page's link, and on small screens the drawer closes. On the first load the current page's link is scrolled into view. `variant="ghost"` leaves the column without background or border, as in a docs site, and gives the drawer a background.
+
+### Variants
+
+```blade
+<div class="grid gap-4 sm:grid-cols-3">
+    @foreach (['subtle', 'strong', 'inverse', 'accent', 'blue', 'ghost'] as $variant)
+        <tk:sidebar
+            :name="$variant"
+            :$variant
+            :class="in_array($variant, ['subtle', 'strong']) ? 'w-full rounded-lg border' : 'w-full rounded-lg'"
+        >
+            <tk:brand
+                :logo="false"
+                name="Acme"
+                size="sm"
+            />
+            <tk:nav
+                list
+                :items="[['label' => 'Dashboard', 'icon' => 'mdi:home', 'href' => '#', 'current' => true], ['label' => 'Invoices', 'icon' => 'mdi:file-document-outline', 'href' => '#']]"
+            />
+        </tk:sidebar>
+    @endforeach
+</div>
+```
+
+`variant` sets the background, as on [`tk:header`](header.md#variants): `subtle` (white, near black in dark mode) and `strong` keep the border on the side facing the content; `inverse`, `accent` and a color name (`blue`, `green`...) fill the column and give the nav, the brand and the plain buttons inside their text color; `ghost` and `none` leave the column without background or border, and give the drawer the page's background.
 
 ## Props
 
@@ -156,7 +191,9 @@ With `wire:navigate` links, the sidebar stays on screen while the page changes: 
 | `collapsible` | bool | `false` | From `lg`, lets a `tk:sidebar.collapse` button narrow the sidebar to its icons (4rem), remembered in the browser. |
 | `persist` | bool \| string | `false` | With Livewire, keeps the sidebar across `wire:navigate` page changes, with the scroll of the sidebar and of what scrolls inside it. A string is the persist key; by default it is `sidebar-` followed by the `name` (`sidebar-main` without one), so give each persisted sidebar of a page its own `name`. |
 | `scrollToCurrent` | bool | `true` | Scrolls the current page's link (`data-current` or `aria-current="page"`) to the middle when it is out of view, on page load and when the drawer opens. It scrolls the sidebar, or the nav inside it when that is what scrolls, never the page. |
-| `variant` | string | panel | `ghost` removes the background and the border, and keeps a background only on the drawer. |
+| `variant` | string | light gray panel | The background: `subtle`, `strong` (both with the border), `inverse`, `accent`, a color name (`blue`, `green`...), or `ghost`/`none` (no background nor border, a background only on the drawer). An unknown value gives the default panel. `inverse`, `accent` and the color names are aliases of `color`. Named as in the [variant vocabulary](../guides/colors.md#variants). |
+| `color` | string | `null` | A frame in a palette: `accent`, `inverse` or a color name (`blue`, `green`...). Takes precedence over `variant`. The current nav item and its indicator take the frame's text color. |
+| `scheme` | string | `null` | `dark` or `light`: draws the sidebar and its content in that [color scheme](../guides/colors.md#color-schemes) whatever the page's mode. With `accent`, use the scheme that matches your accent; `inverse` ignores it. |
 | `ariaLabel` | string | `null` | Names the sidebar as a `region` landmark, translated. |
 
 ### `tk:sidebar.collapse`
@@ -200,23 +237,37 @@ Classes and attributes on `tk:sidebar` go to the column. The backdrop takes a pr
 
 ```blade
 <tk:sidebar
+    name="custom"
     stashable
-    class="w-72 bg-white"
+    class="w-72 bg-white dark:bg-zinc-900"
     backdrop:class="bg-black/70"
 >
-    ...
+    <tk:brand
+        :logo="false"
+        name="Acme"
+        size="sm"
+    />
+    <tk:nav
+        list
+        :items="[['label' => 'Dashboard', 'icon' => 'mdi:home', 'href' => '#', 'current' => true], ['label' => 'Invoices', 'icon' => 'mdi:file-document-outline', 'href' => '#']]"
+    />
 </tk:sidebar>
+
+<tk:sidebar.toggle
+    name="custom"
+    class="lg:hidden"
+/>
 ```
 
 The default width (`w-64`), padding, gap, background and border give way to classes passed on the tag.
 
 ## Accessibility
 
-The toggle has `aria-controls` pointing to the sidebar and an `aria-expanded` that follows it. While the drawer is closed on a small screen the sidebar is `inert`, so its links are out of the tab order. Opening it moves the focus to its first focusable element; closing it returns the focus to where it was.
+The toggle has `aria-controls` pointing to the sidebar and an `aria-expanded` that follows it. While the drawer is closed on a small screen the sidebar is `inert`, so its links are out of the tab order. Opening it moves the focus to its first focusable element; closing it returns the focus to where it was. While open on a small screen the drawer is a modal dialog (`role="dialog"`, `aria-modal="true"`, named "Sidebar" unless it has an `aria-label` or `aria-labelledby` of its own), the rest of the page is `inert` (the backdrop excepted) and the page doesn't scroll behind it; all of it is undone when the drawer closes, the screen widens or `wire:navigate` leaves the page.
 
 | Key | Action |
 |-----|--------|
-| Escape | Closes the drawer. |
+| Escape | Closes the drawer, also when a tooltip inside it is open (the tooltip closes with it). An open dropdown inside it takes the Escape first, with any tooltip shown at the same time. |
 | Tab / Shift+Tab | While the drawer is open on a small screen, keeps the focus inside it, wrapping from the last element to the first and back. |
 
 ## Behavior notes
