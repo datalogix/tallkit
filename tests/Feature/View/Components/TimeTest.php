@@ -63,10 +63,11 @@ test('time falls back to english for a locale carbon has no translation for', fu
     $this->freezeTime();
     app()->setLocale('jp');
 
-    $html = Blade::render('<tk:time :value="$v" format="LL" />', ['v' => now()->subMinutes(5)]);
+    $value = now()->subMinutes(5);
+    $html = Blade::render('<tk:time :value="$v" format="LL" />', ['v' => $value]);
 
     $this->assertStringContainsString('>5 minutes ago<', $html);
-    $this->assertStringContainsString('title="'.now()->isoFormat('LL').'"', $html);
+    $this->assertStringContainsString('title="'.$value->isoFormat('LL').'"', $html);
 });
 
 test('live relative time updates in the browser from the seconds of the server', function () {
